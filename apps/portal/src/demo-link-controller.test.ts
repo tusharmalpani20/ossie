@@ -464,3 +464,31 @@ test("confirmed receipt copies are independent and Demo access loss uses its own
   expect(f.controller.view.operation).toBeNull();
   expect(f.controller.view.proposal).toBeNull();
 });
+
+
+test("only a confirmed duplicate Create response identifies its rejected slug", async () => {
+  const message = "This public Link slug or URL has already been used.";
+  const f = fixture();
+  f.setHandler(async () => { throw new ApiError(message, 409, { slug: "Choose a new Link slug." }); });
+  await f.controller.create(f.create);
+  expect(f.controller.view.phase).toBe("failed");
+  expect(f.controller.view.slugConflict).toBe(f.create.slug);
+  expect(f.controller.view.proposal).toEqual({ action: "create", value: f.create });
+  f.controller.dismissError();
+  expect(f.controller.view.slugConflict).toBeNull();
+  for (const [status, error, fields] of [
+    [409, message, {}], [409, "The Publication changed.", { slug: "Review this value." }],
+    [422, message, { slug: "Check syntax." }], [500, message, { slug: "Unknown result." }],
+    [0, message, { slug: "No response." }],
+  ] as const) {
+    const other = fixture();
+    other.setHandler(async () => { throw new ApiError(error, status, fields); });
+    await other.controller.create(other.create);
+    expect(other.controller.view.slugConflict).toBeNull();
+    expect(other.controller.view.phase).toBe(status === 0 || status >= 500 ? "unknown" : "failed");
+  }
+  const revoke = fixture();
+  revoke.setHandler(async () => { throw new ApiError(message, 409, { slug: "Choose a new Link slug." }); });
+  await revoke.controller.revoke(revoke.revoke);
+  expect(revoke.controller.view.slugConflict).toBeNull();
+});

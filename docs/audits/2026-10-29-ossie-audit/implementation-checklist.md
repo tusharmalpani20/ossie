@@ -347,12 +347,12 @@ Acceptance criteria:
 - [ ] Creating with an already-used synthetic slug leaves existing Links unchanged, shows the duplicate error adjacent to the field, sets accessible invalid/error association, and focuses the field.
 - [ ] Correcting the slug allows creation; syntax errors, failure/retry, keyboard and screen-reader use work at desktop and both tablet widths, including Demo Share if shared.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: confirmed duplicate Create responses retain the rejected slug; the shared Document/Demo dialog associates and focuses the field, without conflating uncertain outcomes. Focus intent is cancelled on subsequent interaction. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); six focused test files passed (59 tests, 620 assertions). Task-owned browser replay passed 52 assertions at 1440×1000, 1024×768 and 768×1024, covering duplicate/corrected creation, syntax, 503 uncertainty and GET recovery, old-value clearing and scoped source preservation. A delayed heading-click focus sample passed; a supplemental different-focus-destination probe timed out during sign-in and remains unverified. All nine task-created Links were revoked; two synthetic Contents and two Publications remain in the isolated audit database. Browser and server stopped. Temporary evidence: `/tmp/task023-evidence/`; restricted Link secrets must not be published. Live Doop and actual screen-reader testing remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-024 — Make overlapping Demo CTAs safe to navigate by keyboard
 Priority/severity: Medium. Findings/evidence: UX-024, E-133–E-135, B-EV-200/B-EV-203. Affected surfaces: Demo authoring and private/public playback. User problem and requested change: two default-position CTAs overlap; focus appears on one label while Enter activates another. Prevent silent overlap on creation or provide a clear authoring resolution, and ensure focused action remains visibly distinguishable even for saved overlapping layouts.

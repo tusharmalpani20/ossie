@@ -8,6 +8,8 @@ import {
 import { api, ApiError } from "./api";
 import { contentError, contentUnknown } from "./content-types";
 
+export const linkSlugConflictMessage = "This public Link slug or URL has already been used.";
+
 // Each concrete wrapper fixes its validator bundle; raw receipts never change kind.
 export type LinkValidators<T extends DocumentLinkOperation | DemoLinkOperation> = {
   create(value: unknown): DocumentLinkCreateProposal;
@@ -34,6 +36,8 @@ export type LinkView<T extends DocumentLinkOperation | DemoLinkOperation> = {
   absent: boolean;
   tombstoned: boolean;
   error: string;
+  /** Frozen value rejected by a confirmed Create collision, never an uncertain outcome. */
+  slugConflict: string | null;
 };
 type Attempt = { operationId: string; proposal: LinkProposal };
 const initial = <T extends DocumentLinkOperation | DemoLinkOperation>():
@@ -46,6 +50,7 @@ const initial = <T extends DocumentLinkOperation | DemoLinkOperation>():
   absent: false,
   tombstoned: false,
   error: "",
+  slugConflict: null,
 });
 
 /** Link outcomes are independent of the mutable Draft and its actor Undo history. */
@@ -114,7 +119,7 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
             ? { action, value: this.validators.rename(value) }
             : { action, value: this.validators.revoke(value) };
     } catch (error) {
-      this.publish({ phase: "failed", error: contentError(error) });
+      this.publish({ phase: "failed", error: contentError(error), slugConflict: null });
       return null;
     }
     const proposalView = {
@@ -123,6 +128,7 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
       absent: false,
       tombstoned: false,
       error: "",
+      slugConflict: null,
     };
     if (!this.context.online()) {
       this.publish({
@@ -298,6 +304,9 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
             !this.context.canManage() ||
             (error instanceof ApiError && error.status === 403),
           error: contentError(error),
+          slugConflict: attempt.proposal.action === "create" && error instanceof ApiError &&
+            error.status === 409 && !!error.fields.slug && error.message === linkSlugConflictMessage
+            ? attempt.proposal.value.slug : null,
         });
       }
       return null;
@@ -305,7 +314,7 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
   }
   dismissError() {
     if (!this.readable() || this.attempt) return;
-    this.publish({ error: "" });
+    this.publish({ error: "", slugConflict: null });
   }
   destroy() {
     this.disposed = true;

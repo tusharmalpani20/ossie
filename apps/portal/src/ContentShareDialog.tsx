@@ -1,3 +1,4 @@
+import { linkSlugConflictMessage } from "./link-operation-controller";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   validateDocumentLinkCreateProposal,
@@ -90,6 +91,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     nameInput = useRef<HTMLInputElement>(null),
     slugInput = useRef<HTMLInputElement>(null),
     expiryInput = useRef<HTMLInputElement>(null);
+  const slugFocusIntent = useRef(false), internalFocus = useRef(false), submitInvoker = useRef<Element | null>(null);
   const [name, setName] = useState(""),
     [slug, setSlug] = useState(""),
     [expiry, setExpiry] = useState(""),
@@ -142,6 +144,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setExpiry("");
     setPublicationId("");
     setErrors({});
+    slugFocusIntent.current = false;
     setRevoke(null);
     setRename(null);
     setDuplicate(null);
@@ -265,6 +268,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           },
         })
       : "";
+  const slugError = errors.slug || (view.phase === "failed" && view.slugConflict === slug
+    ? linkSlugConflictMessage : "");
   const title = view.accessDenied
     ? `This ${contentLabel} is unavailable`
     : view.phase === "pending"
@@ -282,12 +287,23 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             : `Share ${contentLabel.toLowerCase()}`;
   useLayoutEffect(() => {
     if (!props.open || !popup.current) return;
+    if (showForm && view.phase === "failed" && typeof view.slugConflict === "string") {
+      const currentFocus = document.activeElement;
+      if (slugFocusIntent.current && view.slugConflict === slug && !slugInput.current?.disabled &&
+        (currentFocus === document.body || currentFocus === heading.current || currentFocus === submitInvoker.current))
+        slugInput.current?.focus();
+      slugFocusIntent.current = false;
+      return;
+    }
     if (
       !popup.current.contains(document.activeElement) ||
       document.activeElement?.matches(":disabled")
-    )
+    ) {
+      internalFocus.current = true;
       heading.current?.focus();
-  }, [props.open, view.phase, revoke, showForm]);
+      internalFocus.current = false;
+    }
+  }, [props.open, view.phase, view.slugConflict, revoke, showForm]);
   const reviewedRevoke =
     revoke &&
     review?.links.find(
@@ -333,6 +349,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         slug,
         expiresAt,
       });
+      submitInvoker.current = document.activeElement;
+      slugFocusIntent.current = true;
       await links.create(proposal);
     } catch {
       setErrors({
@@ -381,6 +399,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       <DialogContent
         ref={popup}
         className="document-share-dialog"
+        onPointerDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
+        onKeyDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
+        onFocusCapture={() => {
+          if (view.phase === "pending" && !internalFocus.current) slugFocusIntent.current = false;
+        }}
         initialFocus={heading}
         finalFocus={props.finalFocus}
         showCloseButton={!busy && !rename && !duplicate}
@@ -713,7 +736,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                         id="document-share-slug"
                         label="Public Link slug · unique in this Project"
                         help="Use 2–63 lowercase letters, numbers and single hyphens. Revoked and expired slugs cannot be reused."
-                        error={errors.slug}
+                        error={slugError}
                       >
                         <Input
                           id="document-share-slug"
@@ -721,13 +744,17 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           value={slug}
                           maxLength={63}
                           disabled={!links.canManage || busy}
-                          aria-invalid={!!errors.slug}
+                          aria-invalid={!!slugError}
                           aria-describedby={fieldDescription(
                             "document-share-slug",
                             "slug-help",
-                            errors.slug,
+                            slugError,
                           )}
-                          onChange={(event) => setSlug(event.target.value)}
+                          onChange={(event) => {
+                            slugFocusIntent.current = false;
+                            setSlug(event.target.value);
+                            setErrors(previous => ({ ...previous, slug: "" }));
+                          }}
                         />
                       </Field>
                       {futureUrl && (

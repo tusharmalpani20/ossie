@@ -20,6 +20,7 @@ const initial = <T extends DocumentLinkOperation | DemoLinkOperation>(): LinkVie
   absent: false,
   tombstoned: false,
   error: "",
+  slugConflict: null,
 });
 type Runtime<T extends DocumentLinkOperation | DemoLinkOperation> = {
   contentId: string;
