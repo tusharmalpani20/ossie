@@ -3,6 +3,7 @@ import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import type { DemoGuide } from "@ossie/shared";
 import type { useDemoGuidePosition } from "./useDemoGuidePosition";
+import { formatGuidePercent } from "./demo-guide-position";
 
 export function DemoGuidePositionFields({ guide, position, disabled }: {
   guide: DemoGuide;
@@ -23,7 +24,7 @@ export function DemoGuidePositionFields({ guide, position, disabled }: {
     input.closest(".draft-label-field")?.scrollIntoView({ block: "center", inline: "nearest" });
   });
   const displayedPoint = position.preview ?? guide.point;
-  const values = position.fields ?? { x: String(displayedPoint.x * 100), y: String(displayedPoint.y * 100) };
+  const values = position.fields ?? { x: formatGuidePercent(displayedPoint.x), y: formatGuidePercent(displayedPoint.y) };
   return <section className="demo-guide-position-fields" aria-labelledby="demo-guide-position-title">
     <h3 id="demo-guide-position-title">Guide position</h3>
     <p>Move the point on the screenshot or enter precise percentages below.</p>
@@ -38,7 +39,7 @@ export function DemoGuidePositionFields({ guide, position, disabled }: {
       </div>)}
     </div>
     <small id="demo-guide-percent-help">0–100% of the screenshot. Apply commits both coordinates together; changes save automatically.</small>
-    {position.stale && <p>Current position: X {guide.point.x * 100}%, Y {guide.point.y * 100}%. Your proposal is retained above.</p>}
+    {position.stale && <p>Current position: X {formatGuidePercent(guide.point.x)}%, Y {formatGuidePercent(guide.point.y)}%. Your proposal is retained above.</p>}
     {position.error && <p className="form-error" role="alert">{position.error}</p>}
     {position.stale && <Button variant="neutral" disabled={disabled} onClick={position.reviewCurrent}>Review current position</Button>}
     <Button disabled={disabled || !position.fields || position.stale || position.invalid.x || position.invalid.y} onClick={() => {

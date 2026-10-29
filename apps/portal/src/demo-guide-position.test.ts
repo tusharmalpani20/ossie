@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { displayedImageBounds, pointFromPointer, dragGuidePoint, moveGuidePoint, parseGuidePercent, projectGuidePoint } from "./demo-guide-position";
+import { displayedImageBounds, pointFromPointer, dragGuidePoint, moveGuidePoint, parseGuidePercent, projectGuidePoint, formatGuidePercent } from "./demo-guide-position";
 
 describe("Guide position in displayed source bounds", () => {
   test("source-to-viewport projection retains full-source identity and literal outside points", () => {
@@ -123,4 +123,53 @@ describe("Guide position in displayed source bounds", () => {
       expect(() => moveGuidePoint({ x: .5, y: .5 }, "ArrowRight", false, crop)).toThrow();
     }
   });
+});
+
+
+test("percent display removes only equivalent noise while keeping precise and boundary coordinates", () => {
+  for (const [point, text] of [[0, "0"], [1, "100"], [.55, "55"], [.551, "55.1"], [.005, "0.5"],
+    [.5512345678901234, "55.12345678901234"]] as const) {
+    expect(formatGuidePercent(point)).toBe(text);
+    expect(parseGuidePercent(text)).toBe(point);
+  }
+  for (const point of [.5500000000000002, .12345678901234567, 1 / 3, Number.MIN_VALUE, .9999999999999999]) {
+    const display = formatGuidePercent(point);
+    expect(parseGuidePercent(display, point)).toBe(point);
+    expect(display).not.toBe("55");
+  }
+});
+
+test("untouched axes retain exact original doubles even when percent multiplication is not invertible", () => {
+  for (const original of [1 / 3, .12345678901234567, .4567890123456789]) {
+    const text = formatGuidePercent(original);
+    expect(parseGuidePercent(text, original)).toBe(original);
+    expect(parseGuidePercent("55.123456789012345", original)).toBe(Number("55.123456789012345") / 100);
+  }
+});
+
+test("fine keyboard increments remain distinct without reducing percent input precision", () => {
+  const point = moveGuidePoint({ x: .55, y: .25 }, "ArrowRight", true)!;
+  expect(point.x).toBe(.551);
+  expect(formatGuidePercent(point.x)).toBe("55.1");
+  const precise = "0.000000000123456789";
+  expect(parseGuidePercent(precise)).toBe(Number(precise) / 100);
+  const source = Number(precise) / 100;
+  expect(parseGuidePercent(formatGuidePercent(source), source)).toBe(source);
+});
+
+test("an explicitly edited shorter percentage changes a genuinely more precise original", () => {
+  const original = .5500000000000002;
+  expect(formatGuidePercent(original)).not.toBe("55");
+  expect(parseGuidePercent("55", original)).toBe(.55);
+  expect(parseGuidePercent("55", original)).not.toBe(original);
+});
+
+test("retained field baseline preserves a noninvertible proposal axis after a newer peer review", () => {
+  const baseline = { x: .55, y: 1 / 3 };
+  const fields = { x: "55.123456789012345", y: formatGuidePercent(baseline.y) };
+  const peer = { x: .55, y: .777 };
+  const proposal = { x: parseGuidePercent(fields.x, baseline.x), y: parseGuidePercent(fields.y, baseline.y) };
+  expect(proposal).toEqual({ x: Number(fields.x) / 100, y: 1 / 3 });
+  expect(proposal.y).not.toBe(peer.y);
+  expect(fields).toEqual({ x: "55.123456789012345", y: formatGuidePercent(1 / 3) });
 });

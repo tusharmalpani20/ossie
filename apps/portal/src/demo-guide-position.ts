@@ -62,8 +62,21 @@ export function moveGuidePoint(point: GuidePoint, key: string, precise: boolean,
   return null;
 }
 
-export function parseGuidePercent(value: string): number | null {
+/** Shorten only when the percentage parses back to the exact source coordinate. */
+export function formatGuidePercent(value: number): string {
+  const percent = value * 100;
+  for (let precision = 1; precision <= 17; precision++) {
+    const text = String(Number(percent.toPrecision(precision)));
+    if (Number(text) / 100 === value) return text;
+  }
+  return String(percent);
+}
+
+export function parseGuidePercent(value: string, original?: number): number | null {
   if (!value.trim()) return null;
   const percent = Number(value);
-  return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent / 100 : null;
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) return null;
+  // Multiplication/division by 100 cannot round-trip every double. An untouched
+  // axis keeps its reviewed value when the other coordinate is edited.
+  return original !== undefined && value.trim() === formatGuidePercent(original) ? original : percent / 100;
 }

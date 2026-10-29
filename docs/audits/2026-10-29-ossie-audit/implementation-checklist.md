@@ -434,12 +434,12 @@ Acceptance criteria:
 - [ ] Enter 55%, apply and reload: the field presents a concise equivalent and the rendered position remains unchanged.
 - [ ] Fractional and boundary values, keyboard increments and precise valid input survive editing/reload; inspect sibling position controls and both tablet widths.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Guide percentages are shortened only when they round-trip to the same coordinate; untouched axes retain their original double and stale review preserves the local proposal. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (39 tests, 211 assertions), plus four pure server-validation tests (12 assertions). Task-owned two-actor browser checks covered 55%, fractional and boundary values, 0.1% keyboard movement, reload, rendered geometry and explicit stale-peer review at 1280×800, 1024×768 and 768×1024. Temporary evidence: `/tmp/task029-evidence/`. No Publication or Link created; browsers closed, server stopped and isolated schema/media removed. Signout requests returned 415; session records were removed with the isolated schema. Live Doop, alternate-theme matrix, drag gesture and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 
 ### TASK-030 — Avoid duplicate Tab stops in roving lists
