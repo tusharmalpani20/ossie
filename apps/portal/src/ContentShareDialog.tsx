@@ -287,7 +287,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             : `Share ${contentLabel.toLowerCase()}`;
   useLayoutEffect(() => {
     if (!props.open || !popup.current) return;
-    if (showForm && view.phase === "failed" && typeof view.slugConflict === "string") {
+    if (showForm && review?.canManage && view.phase === "failed" && typeof view.slugConflict === "string") {
       const currentFocus = document.activeElement;
       if (slugFocusIntent.current && view.slugConflict === slug && !slugInput.current?.disabled &&
         (currentFocus === document.body || currentFocus === heading.current || currentFocus === submitInvoker.current))
@@ -303,7 +303,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       heading.current?.focus();
       internalFocus.current = false;
     }
-  }, [props.open, view.phase, view.slugConflict, revoke, showForm]);
+  }, [props.open, view.phase, view.slugConflict, revoke, showForm, review?.canManage]);
   const reviewedRevoke =
     revoke &&
     review?.links.find(
@@ -667,7 +667,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   rename and revoke Links.
                 </p>
               )}
-              {showForm && !revoke && review && (
+              {/* Retain a submitted proposal while its exact outcome is unresolved. */}
+              {showForm && !revoke && review && (review.canManage || links.busy) && (
                 <form
                   id="document-share-create"
                   className="document-share-form"
@@ -821,7 +822,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                 Revoke Link
               </Button>
             </>
-          ) : showForm ? (
+          ) : !review?.canManage ? null : showForm ? (
             <Button
               type="submit"
               form="document-share-create"
