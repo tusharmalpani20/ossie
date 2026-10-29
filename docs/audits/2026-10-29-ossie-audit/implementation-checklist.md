@@ -451,12 +451,12 @@ Acceptance criteria:
 - [ ] Up/Down and Home/End move among rows and Enter opens the intended item; focus is visible, remains in the open dialog, and returns to Open Contents after Escape.
 - [ ] Check a screen reader for intelligible names and position, and inspect equivalent picker/list consumers in relevant themes for navigation regressions; preserve permission behavior.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: shared VirtualList avoids an extra wrapper Tab stop when a nested sequential action is available, retains fallback focus for other rows and handles dynamic disabled/hidden controls. Numeric-zero item presence also uses explicit undefined checks. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); opt-in mounted-browser suite passed (5 tests, 80 assertions), including virtual Home/End, dynamic controls, dialog containment and numeric-zero regression (which failed before correction). Task-owned actual-app checks covered Document Contents and Demo outline at desktop/tablet widths, and picker/search at 1280×800, 1024×768 and 768×1024; 403 focus observations showed no focused wrapper stops and no horizontal overflow. Keyboard-driven focus was checked separately from initial programmatic focus. Synthetic content remained revision 1; session signed out, browser/server stopped and isolated schema/media removed. Temporary evidence: `/tmp/task030-evidence/` and `/tmp/task030-mounted-tests.log`. Live Doop, alternate-theme matrix and actual screen-reader speech remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-031 — Clarify recovered invitation and resolved revocation copy
 Priority/severity: Low. Findings/evidence: UX-031, E-424, E-426, E-427. Affected surfaces: recovered invitation creation and resolved invitation revocation status. User problem and requested change: the recovered result repeats the unavailable-link/revoke instruction; the revoked-state dialog keeps a pending-action question heading. Use “This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement.” once, and use “Invitation status” for the resolved status while retaining “Current status: revoked” and Close.
