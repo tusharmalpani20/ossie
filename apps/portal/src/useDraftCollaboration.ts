@@ -48,6 +48,8 @@ import { DraftGifController } from "./draft-gif-controller";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { LocalAwarenessProvider } from "./local-awareness-provider";
+import { reconnectDraftProvider } from "./draft-reconnect";
+import { useDraftPendingRecovery } from "./useDraftPendingRecovery";
 import * as Y from "yjs";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import {
@@ -96,6 +98,9 @@ export function useDraftCollaboration(
   actorUserId: string,
 ) {
   const [view, setView] = useState<View>(initial);
+  const reconnectScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
+  const pendingRecovery = useDraftPendingRecovery(view.pending > 0 && view.connected && view.synced && !view.stale,
+    reconnectScope);
   const runtime = useRef<{
     content: Pick<ContentReceipt["content"], "id" | "projectId" | "generation">;
     doc: Y.Doc;
@@ -138,6 +143,7 @@ export function useDraftCollaboration(
     denied: boolean;
     stale: boolean;
     check: () => Promise<void>;
+    reconnect: () => Promise<void>;
     nativeSourceReady: () => boolean;
     nativeMetadataReady: () => boolean;
   } | null>(null);
@@ -641,6 +647,9 @@ export function useDraftCollaboration(
       denied: false,
       stale: false,
       check,
+      reconnect: () => reconnectDraftProvider(provider, async () => { await check(); return authorityConfirmed; }, () =>
+        active && runtime.current?.doc === doc && !runtime.current.denied && !runtime.current.stale,
+      ),
     };
     provider.awareness?.setLocalState({ field: null, cursor: null });
     doc.on("update", publish);
@@ -693,6 +702,8 @@ export function useDraftCollaboration(
       setView(previous => ({ ...previous, [field]: "" }));
   });
   return {
+    reconnectScope,
+    pendingRecovery,
     ...view,
     getStepScreenshotCaptureIdentity(id: string) {
       const current = runtime.current;
@@ -960,18 +971,9 @@ export function useDraftCollaboration(
     retry() {
       const current = runtime.current;
       if (current && !current.denied && !current.stale)
-        void current
-          .check()
-          .then(() => {
-            if (
-              runtime.current === current &&
-              !current.denied &&
-              !current.stale
-            )
-              return current.provider.connect();
-          })
+        void current.reconnect()
           .catch(() => {
-            if (runtime.current !== current) return;
+            if (runtime.current !== current || current.denied || current.stale) return;
             setView((previous) => ({
               ...previous,
               error:

@@ -595,12 +595,12 @@ Acceptance criteria:
 - [ ] Test multiple offline durations, pending and unsaved edits, failed/repeated reconnect, reconnect while access is revoked, and safe fallback without data loss or bypassing authority.
 - [ ] Verify Document and Demo, desktop and tablet widths, keyboard focus and actual screen-reader announcements; capture fresh evidence.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: explicit recovery deduplicates attempts, confirms authority before and after socket close, preserves the local document/history and relies on native synchronization; healthy confirmed sockets are not interrupted. After five seconds of sustained unconfirmed native edits, both editors offer Reconnect & check with truthful status; ordinary saves cancel the offer. Focus recovery does not override deliberate user movement. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (14 tests, 38 assertions). Controlled real-socket tests covered suppressed confirmation, Document/Demo recovery, peer Undo/Redo, queued updates, failed authority checks, actual Member removal and keyboard focus; a direct no-access-failure follow-up passed 24 assertions at Demo 1024×768 and Document 768×1024. Original historical stall and cause were not reproduced. Temporary evidence: `/tmp/task040-evidence/` and `/tmp/task040-recovery-evidence/`. Synthetic Demo `01M64B617M6RK7PD3KT6M3P2ZW` and Document `01M64B618HSR7JP8DW2Q11HX01` retain synthetic Summary markers after cleanup failed to establish clearing; the synthetic peer has no remaining Project/Organization membership. Browser, proxy and server stopped. Live Doop, actual screen-reader output, broader natural outages, lifecycle races and full viewport/theme coverage remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 
 ### TASK-041 — Improve search placeholder contrast

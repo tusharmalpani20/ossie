@@ -1,4 +1,5 @@
 import { Button } from '@ossie/ui/components/button';
+import { useDraftReconnectFocus } from './draft-reconnect-focus';
 import type { useDraftCollaboration } from './useDraftCollaboration';
 import type { DraftCollaborationView } from './draft-collaboration-view';
 type Collaboration = ReturnType<typeof useDraftCollaboration>;
@@ -82,8 +83,14 @@ type Panels = {
 };
 /** A retired panel still leaves its original controller's GET-only Check reachable here. */
 export function DemoEditorOperationStatus({collaboration,summary,panels}: {collaboration:Collaboration;summary:string;panels:Panels}) {
+  const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale;
+  const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale);
   return <div className="draft-editor-status" role="status"><strong>{summary}</strong>
-      {(!collaboration.connected || collaboration.error) && !collaboration.stale && <Button variant="neutral" onClick={collaboration.retry}>Reconnect &amp; check</Button>}
+      {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
+      {reconnectVisible && <Button variant="neutral" onClick={event => {
+        rememberRetryFocus(event.currentTarget);
+        collaboration.retry();
+      }}>Reconnect &amp; check</Button>}
       {collaboration.demoGuideDestination.unknown && !panels.guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoGuide.unknown && !panels.guideReview && !panels.deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
       {collaboration.demoTextNoteSave.unknown && !panels.noteSettingsReview && <Button variant="neutral" disabled={collaboration.demoTextNoteSave.pending} onClick={()=>void collaboration.checkDemoTextNoteSave()}>Check Text note position outcome</Button>}

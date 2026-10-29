@@ -1,4 +1,5 @@
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
+import { useDraftReconnectFocus } from "./draft-reconnect-focus";
 import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
@@ -129,14 +130,8 @@ function DocumentDraftEditor({
   }
   const [insertionProposal, setInsertionProposal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const retryFocus = useRef<string | null>(null), retryScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
-  useEffect(() => {
-    if (retryFocus.current !== retryScope || collaboration.stale) { retryFocus.current = null; return; }
-    if (!collaboration.connected || !collaboration.synced || collaboration.error) return;
-    retryFocus.current = null;
-    // The recovered Retry button disappears; restore focus only if it was lost.
-    if (metadata.isCurrentScope() && document.activeElement === document.body) heading.current?.focus();
-  }, [retryScope, collaboration.connected, collaboration.synced, collaboration.error, collaboration.stale]);
+  const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale;
+  const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale && metadata.isCurrentScope());
   const screenshotFlow = useDraftScreenshotFlow({
     receipt, collaboration, onAccessLost,
     onNotice: setNotice, onSelect: setSelected, editorHeading: heading,
@@ -456,8 +451,11 @@ function DocumentDraftEditor({
       <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading} summary={status}
         status={<div className="draft-editor-status document-save-status" role="status" aria-live="polite">
           <strong>{status}</strong>
-          {(!collaboration.connected || collaboration.error) && !collaboration.stale &&
-            <Button variant="neutral" onClick={event => { retryFocus.current = document.activeElement === event.currentTarget ? retryScope : null; collaboration.retry(); }}>Reconnect &amp; check</Button>}
+          {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
+          {reconnectVisible && <Button variant="neutral" onClick={event => {
+            rememberRetryFocus(event.currentTarget);
+            collaboration.retry();
+          }}>Reconnect &amp; check</Button>}
         </div>}
         presence={<div className="draft-editor-presence">
           <span>
