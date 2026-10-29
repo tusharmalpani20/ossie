@@ -376,12 +376,12 @@ Acceptance criteria:
 - [ ] Maximum-length unbroken title and summary, individually and together, do not cause page-level horizontal overflow at 1440×1000, 1280×800 or both tablet widths; Edit, History, Analytics and Duplicate remain visible/reachable.
 - [ ] Short, Unicode and multiline text remain readable; keyboard focus, 200% zoom and relevant themes work. Check saved Demo and other equivalent detail layouts for regressions.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: saved Document/Demo heading text can shrink and wrap, multiline summaries preserve line breaks, and actions remain bounded and visible after heading autofocus. Shared collection subtitles also wrap. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (24 tests, 213 assertions). Task-owned browser checks passed 40 layout cases at 1440×1000, 1280×800, 1024×768 and 768×1024, plus 44 supplemental keyboard, multiline/Unicode, theme, persisted-value and native 200% zoom assertions. Final action hit-testing found no occlusion in those cases. Temporary evidence: `/tmp/task025-evidence/`. Ten synthetic blank Documents/Demos remain in the isolated audit database; no Links or Publications were created; browser and server stopped. Live Doop, physical touch and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-026 — Make Link analytics Back match its destination
 Priority/severity: Low. Findings/evidence: UX-026, E-145/E-146, B-EV-233/B-EV-234. Affected surface: Link analytics reached from Document Share; inspect Demo Share sibling. User problem and requested change: “Back to Links” opens saved Document instead. Restore the originating Share Link list; if it cannot be restored, label the actual destination accurately and offer a clear route to Links.

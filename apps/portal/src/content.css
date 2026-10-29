@@ -237,6 +237,20 @@
 .content-draft h1 {
   overflow-wrap: anywhere;
 }
+.content-draft > .collection-heading {
+  align-items: flex-start;
+}
+.content-draft > .collection-heading h1 {
+  /* Heading autofocus must also leave the preceding Back/action row in view. */
+  scroll-margin-top: 56px;
+}
+.content-draft > .collection-heading > .document-history-actions {
+  flex-shrink: 0;
+  max-width: min(100%, 22rem);
+}
+.content-draft > .collection-heading > div:first-child > p {
+  white-space: pre-wrap;
+}
 .content-create-form label span {
   font-weight: 400;
   color: var(--muted-ink);
@@ -268,11 +282,5 @@
   }
   .content-row-icon {
     height: 36px;
-  }
-  .content-draft .collection-heading {
-    align-items: start;
-  }
-  .content-draft .collection-heading > div {
-    min-width: 0;
   }
 }
