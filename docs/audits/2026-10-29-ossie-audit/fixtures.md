@@ -267,3 +267,11 @@ A-owned Project `01M63VEGGKEWXQVS5ZBC7PK5QB`, Document `01M63VEGH9BWM34F627GPYVE
 # Retained synthetic fixtures
 
 B Project 01M61Y16ZPP87YZR95VXA1D0WR contains the two private Demo copies 01M63VG93HS2KQEKRJHKWD6CHE (landscape) and 01M63VSBZ6NSG90ENC9WW1M7AN (portrait), each saved at revision 2 in the isolated audit database. Preserve them while audit dependencies remain; review normal Owner cleanup after the audit. The source Demo 01M63143R11RTCCZFH98PGMA21 and its lifecycle dependency counts were unchanged before and after. Browser and observer sessions signed out 200; route removal was invoked, not independently enumerated. The shared server was not stopped by this task.
+
+# Fixture and retained state
+
+Created Project `01M63W7HFW32YNXXEEQC7MAQEX` in isolated Alpha. It is active after the test, with A as Owner and D as direct Member. Both sessions signed out successfully. The Project and history are deliberately retained; lifecycle audit-event dependency counts were 2 before deletion, 3 after deletion, and 4 after restoration. No other resources were intentionally changed. Counts do not prove the contents of those events. The driver performs mutations and should not be replayed during review.
+
+# Retained fixtures and cleanup
+
+B Project 01M61Y16ZPP87YZR95VXA1D0WR retains private Demo copies 01M63VG93HS2KQEKRJHKWD6CHE and 01M63VSBZ6NSG90ENC9WW1M7AN, each revision 2, for audit review. Preserve them while dependencies remain; review Owner cleanup after the audit. Source Demo 01M63143R11RTCCZFH98PGMA21 and both copies had matching pre/post Draft hashes, revision, generation, Project ID and sampled lifecycle dependencies. These are scoped observations, not a full database comparison. Both task sessions signed out and the browser closed; the shared server was left running. No route intercepts, new Links or publications were created by this check.
