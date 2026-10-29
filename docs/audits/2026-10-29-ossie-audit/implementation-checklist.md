@@ -2,7 +2,7 @@
 
 All tasks begin OPEN. No product changes were made during this audit. Findings are historical observations.
 
-Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025 and TASK-028 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
+Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025, TASK-028 and TASK-040 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
 
 ### TASK-001 — Remove repeated signup explanation
 Priority/severity: Low. Findings/evidence: UX-001, E-001. Affected surface: signup. User problem and requested change: the lower paragraph repeats the Organization choice. Exact copy: REMOVE “Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.” Dependencies/decisions: product copy owner should confirm the publishing-control sentence is not required guidance; otherwise rewrite it without repeating the Organization choice.
@@ -566,6 +566,22 @@ Dependencies/decisions: preserve review/publish and Share return focus, current 
 Acceptance criteria:
 - [ ] Keyboard Preview → Back and Preview → Escape return visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
 - [ ] Verify missing/disabled trigger fallback, reviewed Publication preview, Share/review dialogs, focus visibility and actual screen-reader announcement.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+
+### TASK-040 — Restore and confirm Demo collaboration after reconnect
+Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
+Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
+Acceptance criteria:
+- [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.
+- [ ] Test multiple offline durations, pending and unsaved edits, failed/repeated reconnect, reconnect while access is revoked, and safe fallback without data loss or bypassing authority.
+- [ ] Verify Document and Demo, desktop and tablet widths, keyboard focus and actual screen-reader announcements; capture fresh evidence.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
