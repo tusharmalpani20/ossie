@@ -509,12 +509,12 @@ Acceptance criteria:
 - [ ] Each sampled initial read error names the collection and its Retry restores the correct authorized results.
 - [ ] Verify stale-list refresh, HTTP/network errors and denied access separately; preserve mutation-specific uncertainty copy, focus and accessible announcements at desktop and tablet widths.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Invitations, Project media picker and Demo History use collection-specific read-failure copy; Media Library keeps its named heading and Retry without the redundant generic sentence. Explicit 4xx/authority and mutation-uncertainty paths remain distinct. GPT-6.1 Sol implementation reviewed by coordinator and a separate code reviewer. `bun run check` passed (Vite size warnings); focused tests passed (8 tests, 93 assertions), and mounted component tests passed (4 tests, 29 assertions). Task-owned portal checks covered loading/error/Retry across the four surfaces at 1280×800, 1024×768 and 768×1024, stale History and Media network abort. After actual Member removal, Project/media/History returned 404 and Invitations 403, with private data retired; Owner media read remained 200. Temporary evidence: `/tmp/task034-evidence/`; sessions signed out, browser/server stopped and isolated schema/media removed. Alternate themes and actual screen-reader speech remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-035 — Orient saved and reviewed views during loading
 Priority/severity: Low. Findings/evidence: UX-035, LOAD-C-010, E-497–E-501. Affected surfaces: private reviewed Document Draft preview waiting on current publication appearance and the separate saved Demo inspection view (B-DCE-001–B-DCE-003). User problem and requested change: the reader is otherwise blank beneath a truthful loading line. Preserve the status and Back control; show neutral decorative placeholders for title/summary, mode controls, Contents rail and main reader card, with a stacked narrow layout. Starting dimensions: reader title and summary bars up to 300×32 and 360×16 CSS px, two 80×44 mode placeholders, a 256×180 Contents rail and a flexible card at least 180 px high; stack the rail above the card on narrow layouts. For saved Demo, reserve two title bars up to 280×30, an action area up to 320×160 and a flexible content area at least 240 px high; stack title/actions when they cannot fit. Cap blocks at available width and validate against actual responsive geometry; these are proposed starting targets, not a prediction of content.

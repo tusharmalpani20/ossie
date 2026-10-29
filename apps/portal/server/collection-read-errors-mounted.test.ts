@@ -1,0 +1,107 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtemp, rm, symlink } from "node:fs/promises";
+import { resolve } from "node:path";
+import { build } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { runFreshSourceProcess } from "./fresh-source-process";
+
+// Real collection components with modeled transport. Actual portal/auth checks
+// are separate; no invitation credential or media mutation is created here.
+const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === "1", native = enabled ? test : test.skip;
+const session = `ossie-collection-read-${crypto.randomUUID().slice(0, 8)}`;
+const id = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW";
+const project = { id: projectId, organizationId: "org", name: "Fixture Project", slug: "fixture", description: "", role: "owner", revision: 1 };
+const media = { items: [{ id, projectId, title: "Fixture image", filename: "fixture.png", altText: "Synthetic image", mimeType: "image/png", width: 1, height: 1, byteSize: 70, sourceType: "upload", creator: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, usageCount: 0 }], total: 1, totalAll: 1, page: 1, pageSize: 25, maxFileBytes: 26214400 };
+let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null;
+async function browser(...args: string[]) {
+  started = true;
+  const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
+  if (r.exit) throw Error(r.stderr || r.stdout); return r.stdout;
+}
+async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
+async function click(name: string) { await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact"); }
+async function fresh(mode: string) { await browser("open", `${server.url.href}?mode=${mode}&tab=invitations`); await browser("wait", "--text", "Collection read fixture"); }
+const cases = [
+  { mode: "invitations", message: "Couldn't load invitations. Try again.", retry: "Retry loading invitations" },
+  { mode: "picker", message: "Couldn't load Project media. Try again.", retry: "Retry loading media" },
+  { mode: "media", message: "We couldn't show your media", retry: "Retry loading" },
+  { mode: "history", message: "Couldn't load Demo history. Try again.", retry: "Retry history" },
+];
+beforeAll(async () => {
+  if (!enabled) return;
+  root = await mkdtemp("/tmp/ossie-collection-read-"); await symlink(resolve("apps/portal/node_modules"), `${root}/node_modules`);
+  await Bun.write(`${root}/fixture.tsx`, `
+import React from 'react';import {createRoot} from 'react-dom/client';import {ApiError} from '${resolve("apps/portal/src/api.ts")}';
+import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
+import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
+import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
+const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.failures=[];
+createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
+:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
+:mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
+:<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
+`);
+  await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
+  await build({ configFile: false, root, logLevel: "warn", plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve("apps/portal/node_modules/react"), "react-dom": resolve("apps/portal/node_modules/react-dom"), tailwindcss: resolve("apps/portal/node_modules/tailwindcss") } }, build: { outDir: `${root}/dist` } });
+  server = Bun.serve({ hostname: "127.0.0.1", port: 0, idleTimeout: 60, async fetch(req) {
+    const path = new URL(req.url).pathname;
+    if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
+    if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
+    if (path.includes("invitation-operations")) return Response.json({ invitation: null });
+    if (req.method === "POST" && path.endsWith("/invitations")) return Response.json({ error: "Modeled creation response loss" }, { status: 503 });
+    if (req.method === "GET" && (path.endsWith("/invitations") || path.endsWith("/media") || path.endsWith("/history"))) {
+      if (outcome === "hold") await new Promise<void>(r => release = r);
+      if (outcome === "failure") return Response.json({ error: "The server response could not be confirmed." }, { status: 503 });
+      if (outcome === "malformed") return new Response("{", { headers: { "Content-Type": "application/json" } });
+      if (outcome === "denied") return Response.json({ error: "Specific collection access denied" }, { status: 403 });
+      if (outcome === "invalid") return Response.json({ error: "Specific collection filter is invalid" }, { status: 422 });
+      if (path.endsWith("/media")) return Response.json(media);
+      if (path.endsWith("/invitations")) return Response.json({ invitations: [{ id, role: "member", status: "ready", createdAt: "2026-10-30T00:00:00.000Z", expiresAt: "2026-11-06T00:00:00.000Z", creator: { id: "actor", name: "Author", email: "author@example.test" } }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
+      return Response.json({ content: { id, projectId, kind: "demo", title: "Fixture Demo", generation: 1, revision: 1 }, items: [{ id: "event", label: "Demo created", summary: "Created a blank Demo.", actor: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, generation: 1 }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
+    }
+    const file = Bun.file(`${root}/dist${path === "/" ? "/index.html" : path}`); return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
+  } });
+}, 60000);
+afterAll(async () => { if (!enabled) return; release?.(); try { if (started) await browser("close"); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); } });
+
+native("all four collection reads distinguish loading/failure and Retry restores results", async () => {
+  for (const c of cases) {
+    outcome = "hold"; await fresh(c.mode); for(let i=0;i<50&&!release;i++)await Bun.sleep(20); expect(release).not.toBeNull();
+    expect(await evaluate("document.querySelectorAll('[data-virtual-row]').length")).toBe(0);
+    expect(await evaluate("document.body.textContent.includes(\"Couldn't load\")")).toBe(false);
+    outcome = "failure"; release?.(); release = null; await browser("wait", "--text", c.message);
+    expect(await evaluate("document.body.textContent.includes('The server response could not be confirmed.')")).toBe(false);
+    if(c.mode==='media')expect(await evaluate("document.querySelector('.media-state[role=alert] p')")).toBeNull();
+    outcome = "success"; await click(c.retry); await browser("wait", "[data-virtual-row]");
+    expect(await evaluate(`document.body.textContent.includes(${JSON.stringify(c.message)})`)).toBe(false);
+  }
+}, 60000);
+
+native("malformed responses use read copy; validation and authority-callback errors stay specific", async () => {
+  outcome="malformed";await fresh('picker');await browser('wait','--text',"Couldn't load Project media. Try again.");
+  outcome="invalid";await fresh('media');await browser('wait','--text','Specific collection filter is invalid');
+  expect(await evaluate("!!document.querySelector('.media-state[role=alert] p')")).toBe(true);
+  outcome="denied";await fresh('picker-authority');await browser('wait','--text','Authority verification is still unavailable.');
+  expect(await evaluate("document.body.textContent.includes(\"Couldn't load Project media. Try again.\")")).toBe(false);
+  expect(await evaluate("failures")).toContain(403);
+}, 60000);
+
+native("permission retirement and stale History results remain distinct from retryable initial reads", async () => {
+  outcome="denied";await fresh('invitations');await browser('wait','--text','Organization access unavailable');
+  expect(await evaluate("document.body.textContent.includes(\"Couldn't load invitations\")")).toBe(false);
+  await fresh('media');await browser('wait','--text','Media Library is unavailable');
+  expect(await evaluate("document.querySelectorAll('[data-virtual-row]').length")).toBe(0);
+  outcome="success";await fresh('history');await browser('wait','[data-virtual-row]');outcome="failure";
+  await evaluate("window.dispatchEvent(new Event('focus'))");await browser('wait','--text',"Couldn't load Demo history. Try again.");
+  expect(await evaluate("document.body.textContent.includes('Last confirmed results')")).toBe(true);
+  expect(await evaluate("document.querySelectorAll('[data-virtual-row]').length")).toBe(1);
+  outcome="success";await click('Retry history');await browser('wait','--fn',"!document.body.textContent.includes(\"Couldn't load Demo history. Try again.\")");
+},60000);
+
+native("uncertain invitation creation keeps mutation recovery wording", async () => {
+  outcome="success";await fresh('invitations');await browser('wait','[data-virtual-row]');await click('Invite member');await click('Create invitation');
+  await browser('wait','--text','The response was lost. This invitation may have been created.');
+  expect(await evaluate("document.querySelector('[role=dialog]').textContent.includes(\"Couldn't load invitations\")")).toBe(false);
+  await click('Check creation status');await browser('wait','--text','No invitation was created for this operation.');
+},30000);

@@ -1,3 +1,4 @@
+import { collectionReadError } from "./collection-read-error";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -13,7 +14,7 @@ import {
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import {
   mediaBytes,
   mediaError,
@@ -95,13 +96,14 @@ export function ProjectMediaPicker({
       })
       .catch(async (reason) => {
         if (!alive.current || sequence !== reads.current) return;
+        const accessFailure = reason instanceof ApiError && [401, 403, 404, 410].includes(reason.status);
         try {
           if (await failure.current(reason)) return;
         } catch (authorityFailure) {
           reason = authorityFailure;
         }
         if (alive.current && sequence === reads.current)
-          setError(mediaError(reason));
+          setError(accessFailure ? mediaError(reason) : collectionReadError(reason, "Project media"));
       })
       .finally(() => {
         if (alive.current && sequence === reads.current) setLoading(false);

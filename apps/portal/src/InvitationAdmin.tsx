@@ -1,3 +1,4 @@
+import { collectionReadError } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@ossie/ui/components/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
@@ -326,7 +327,7 @@ export function InvitationAdmin({
         }
         if (readSequence.current === sequence && epoch.current === generation) {
           setResult(null);
-          setError(invitationError(failure));
+          setError(collectionReadError(failure, "invitations"));
         }
       })
       .finally(() => {

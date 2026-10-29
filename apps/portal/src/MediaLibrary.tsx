@@ -1,3 +1,4 @@
+import { unconfirmedCollectionRead } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Upload } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -75,7 +76,7 @@ export function MediaLibrary({
   const [result, setResult] = useState<MediaPage | null>(null);
   const [confirmedQuery, setConfirmedQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string } | null>(null);
   const [notice, setNotice] = useState("");
   const [denied, setDenied] = useState(false);
   const [authorityError, setAuthorityError] = useState("");
@@ -118,7 +119,7 @@ export function MediaLibrary({
     blocked.current = false;
     setBusy(false);
     setResult(null);
-    setError("");
+    setError(null);
     setNotice("");
     setUploadOpen(false);
     setDenied(true);
@@ -206,7 +207,7 @@ export function MediaLibrary({
     const sequence = ++reads.current,
       generation = epoch.current;
     setLoading(true);
-    setError("");
+    setError(null);
     void api<MediaPage>(`${path}?${query}`)
       .then((value) => {
         if (
@@ -245,7 +246,7 @@ export function MediaLibrary({
           generation === epoch.current
         ) {
           setResult(null);
-          setError(mediaError(failure));
+          setError({ message: unconfirmedCollectionRead(failure) ? "" : mediaError(failure) });
         }
       })
       .finally(() => {
@@ -403,12 +404,10 @@ export function MediaLibrary({
           </div>
         )}
         {error ? (
-          <div className="media-state">
+          <div className="media-state" role="alert">
             <EmptyStateIllustration kind="offline" />
             <h2>We couldn't show your media</h2>
-            <p className="form-error" role="alert">
-              {error}
-            </p>
+            {error.message && <p className="form-error">{error.message}</p>}
             <Button onClick={() => setRetry((v) => v + 1)}>Retry loading</Button>
           </div>
         ) : !result ? (

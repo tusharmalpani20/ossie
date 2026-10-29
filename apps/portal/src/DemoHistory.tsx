@@ -1,3 +1,4 @@
+import { collectionReadError } from "./collection-read-error";
 import { HistoryEventSummary } from "./HistoryEventSummary";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -228,7 +229,7 @@ export function DemoHistory({
       if (!alive.current || sequence !== reads.current) return;
       if (await failed(failure, "list")) return;
       if (alive.current && sequence === reads.current)
-        setError(contentError(failure));
+        setError(collectionReadError(failure, "Demo history"));
     } finally {
       if (alive.current && sequence === reads.current) {
         setLoading(false);
