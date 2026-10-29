@@ -233,12 +233,12 @@ Acceptance criteria:
 - [ ] Signed-in user with invalid or incomplete request sees correct recovery without references to a nonexistent code on desktop and both tablet layouts; Back returns to workspace.
 - [ ] Valid approval and issued-code states retain applicable security/expiry text; keyboard, focus, error/retry and permission behavior remain correct in relevant themes. Native extension is explicitly out of this re-audit scope.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: invalid/incomplete requests omit approval/copy instructions; the code-specific security footer appears only while a confirmed usable code is available. Existing account, approval, expiry and recovery behavior remains. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused render tests passed (7 tests, 44 assertions). Portal-only browser checks covered 108 state/theme cells at desktop/tablet widths, valid approval, masked issued code, controlled clipboard paths, client-clock expiry UI and revocation; no extension exchange or installed extension was used. The synthetic approval was revoked; session signed out and browser/server stopped. Temporary evidence: `/tmp/task015-evidence/`; code values must not be published. Actual server expiry, consumed state, live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-016 — Remove duplicate reset action in empty Members results
 Priority/severity: Low. Findings/evidence: UX-016, E-083 and B-OTM-E001–E030. Affected surface: Organization Members filtered zero. User problem and requested change: two identical Clear filters buttons appear in the same card. Retain the toolbar Clear filters and remove the redundant centered action when both have the same effect.

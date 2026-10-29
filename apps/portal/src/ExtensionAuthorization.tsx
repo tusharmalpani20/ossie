@@ -368,10 +368,10 @@ export function ExtensionAuthorization({
           <ShieldCheck size={32} aria-hidden="true" />
         </div>
         <h1>Connect the Ossie extension</h1>
-        <p>
+        {validRequest && <p>
           Approve access to this instance, then copy the one-time code into the
           extension.
-        </p>
+        </p>}
         <dl className="extension-approval-context">
           <div>
             <dt>Instance</dt>
@@ -515,10 +515,10 @@ export function ExtensionAuthorization({
             Back to Ossie
           </Button>
         </div>
-        <p className="extension-approval-help">
+        {usable && <p className="extension-approval-help">
           Do not share this code. It works only for the extension request you
           approved and expires after five minutes.
-        </p>
+        </p>}
       </main>
     </div>
   );
