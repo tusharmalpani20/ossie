@@ -186,7 +186,7 @@ function DocumentDraftEditor({
     : null;
   const documentDraft = collaboration.draft?.kind === "document" ? collaboration.draft : null;
   const publication = useDocumentPublicationFlow({
-    contentId: receipt.content.id, projectId: receipt.content.projectId,
+    contentId: receipt.content.id, projectId: receipt.content.projectId, editorHeading: heading,
     generation: receipt.content.generation, draft: documentDraft,
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
     savedSafe: () => !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&

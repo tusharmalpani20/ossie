@@ -579,12 +579,12 @@ Acceptance criteria:
 - [ ] Keyboard Preview → Back and Preview → Escape return visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
 - [ ] Verify missing/disabled trigger fallback, reviewed Publication preview, Share/review dialogs, focus visibility and actual screen-reader announcement.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Direct Document Preview returns focus after the editor remounts to the enabled Preview trigger, with a visible editor-heading fallback. Review and Share retain their existing return paths. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); browser tests passed 3 tests/95 assertions, including 12 Back/Escape repetitions at 1280/768/1024 widths, visible unobscured focus, unchanged Draft, controlled missing/disabled fallback and reviewed-reader/Review/Share paths. Temporary local logs: `/tmp/task039-check-final.log`, `/tmp/task039-mounted-final.log`. Actual screen-reader speech, live Doop comparison and immutable published-copy read remain unverified; fallback conditions were controlled in a real-hook fixture. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect

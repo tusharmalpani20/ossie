@@ -14,7 +14,7 @@ type Props = DocumentReaderMediaProps & {
   context: 'draft-preview' | 'publication'; publication?: DocumentPublication;
   publicationAppearance: boolean; error: string;
   onClose(): void; onAccessLost(): void; onReview?: () => void;
-  finalFocus(): HTMLElement | null;
+  finalFocus(): HTMLElement | null | false;
 };
 
 export function PrivateDocumentReader(props: Props) {

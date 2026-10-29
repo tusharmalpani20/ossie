@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { validateDocumentPublicationOperation, type DocumentDraft, type DocumentPublication, type DocumentPublicationDetail, type DocumentPublicationReviewIssue, type Draft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { api, ApiError } from "./api";
@@ -13,6 +13,7 @@ import type { Project } from "./projects-api";
 type Snapshot = { draft: DocumentDraft; context: "draft-preview" | "publication"; returnToReview: boolean; publication?: DocumentPublication };
 type Inputs = {
   contentId: string; projectId: string; generation: number; draft: DocumentDraft | null;
+  editorHeading: RefObject<HTMLHeadingElement | null>;
   connected: boolean; savedSafe: () => boolean; currentDraft: () => Draft | null;
   onAccessLost: () => void; onSelect: (id: string, issue?: DocumentPublicationReviewIssue) => void; boundary: () => void;
 };
@@ -29,6 +30,9 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const [shareBusy, setShareBusy] = useState(false);
   const shareTrigger = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
+  const readerReturnsToReview = useRef(false);
+  const previewFocus = useRef<{ contentId: string; projectId: string; generation: number } | null>(null);
   const repairFocus = useRef<{ issue: DocumentPublicationReviewIssue; contentId: string; projectId: string; generation: number } | null>(null);
   const callbacks = useRef(inputs);
   callbacks.current = inputs;
@@ -63,10 +67,32 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   }
   function returnFromReader() {
     const review = snapshot?.returnToReview;
+    if (!review) previewFocus.current = { contentId: inputs.contentId, projectId: inputs.projectId, generation: inputs.generation };
     setSnapshot(null);
     if (review) setOpen(true);
-    else requestAnimationFrame(() => trigger.current?.focus());
   }
+  useLayoutEffect(() => {
+    const owner = previewFocus.current;
+    if (!owner || snapshot || open || shareOpen) return;
+    previewFocus.current = null;
+    if (!alive.current || owner.contentId !== inputs.contentId || owner.projectId !== inputs.projectId || owner.generation !== inputs.generation) return;
+    const preview = previewTrigger.current;
+    const visible = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length
+      && getComputedStyle(element).visibility !== "hidden";
+    const target = preview && !preview.disabled && preview.getAttribute("aria-disabled") !== "true" && visible(preview)
+      ? preview : visible(callbacks.current.editorHeading.current) ? callbacks.current.editorHeading.current : null;
+    // Reader replaces the editor DOM. Its Dialog cleanup resolves refs too early;
+    // perform this one handoff after the editor's replacement refs are attached.
+    target?.scrollIntoView({ block: "nearest" });
+    if (target) {
+      if (target !== preview) {
+        target.dataset.previewReturnFocus = "";
+        target.addEventListener("blur", () => { delete target.dataset.previewReturnFocus; }, { once: true });
+      }
+      const options = { preventScroll: true, focusVisible: true };
+      target.focus(options);
+    }
+  }, [snapshot, open, shareOpen, inputs.contentId, inputs.projectId, inputs.generation]);
   async function review() {
     repairFocus.current = null;
     inputs.boundary(); setError(""); setOpen(true);
@@ -76,7 +102,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     inputs.boundary();
     const draft = reviewed ? publication.view.review?.draft : inputs.currentDraft();
     if (!draft || draft.kind !== "document" || (!reviewed && !inputs.savedSafe())) return;
-    setError(""); setOpen(false);
+    setError(""); setOpen(false); readerReturnsToReview.current = reviewed;
     setSnapshot({ draft: structuredClone(draft), context: "draft-preview", returnToReview: reviewed });
   }
   function fix(issue: DocumentPublicationReviewIssue) {
@@ -118,6 +144,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
         || await publicationDraftDigest(JSON.stringify(detail.draft)) !== metadata.source.draftDigest)
         throw new Error("The published copy could not be confirmed.");
       if (!alive.current || sequence !== reads.current) return;
+      readerReturnsToReview.current = true;
       setOpen(false); setSnapshot({ draft: detail.draft, context: "publication", returnToReview: true, publication: metadata });
     } catch (failure) {
       if (!alive.current || sequence !== reads.current) return;
@@ -135,7 +162,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   }
   const blocked = publication.blocked || reading || shareBusy;
   const toolbar = <div className="document-publication-editor-actions">
-    <Button variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}>Preview Document</Button>
+    <Button ref={previewTrigger} variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}>Preview Document</Button>
     <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}>Review &amp; publish</Button>
     <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Document</Button>
     {!open && publication.view.review && <Button variant="neutral" onClick={() => { repairFocus.current = null; setOpen(true); }}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
@@ -151,8 +178,8 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const reader = snapshot ? <PrivateDocumentReader contentId={inputs.contentId} projectId={inputs.projectId}
     draft={snapshot.draft} context={snapshot.context} publication={snapshot.publication}
     publicationAppearance={snapshot.context === "publication" || snapshot.returnToReview} error={error}
-    mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess} onClose={returnFromReader} finalFocus={() => trigger.current}
+    mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess} onClose={returnFromReader} finalFocus={() => alive.current && readerReturnsToReview.current && trigger.current?.isConnected ? trigger.current : false}
     onAccessLost={() => { setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }}
-    onReview={snapshot.context === "draft-preview" ? () => { setSnapshot(null); void review(); } : undefined} /> : null;
+    onReview={snapshot.context === "draft-preview" ? () => { readerReturnsToReview.current = true; setSnapshot(null); void review(); } : undefined} /> : null;
   return { toolbar, dialog, reader, blocked, overlayOpen: open || shareOpen || !!snapshot };
 }
