@@ -84,12 +84,12 @@ Acceptance criteria:
 - [ ] One-item and multiple-item counts display grammatically correct nouns in review, confirmation and Project recent work on desktop and both tablet layouts; check zero where valid.
 - [ ] Published content, theme and permissions are unchanged; loading/error and keyboard behavior remain usable.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: existing Demo count formatting is shared by Document publication review/confirmation and Project recent-work Step/Screen labels. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (63 tests, 493 assertions). Task-owned browser checks verified zero/one/two Steps in review, confirmation and recent work at 1440×1000, 1024×768 and 768×1024; sampled Drafts were unchanged by publication. Six local theme previews and controlled Overview loading/error Retry were sampled. Temporary evidence: `/tmp/task006-browser.log`, `/tmp/task006-resume-final.log`, `/tmp/task006-final-check.log` and associated screenshots. Three synthetic Documents and Publications remain; no Links or images created; browser and server stopped. Browser fixtures had one Section and zero images; other noun counts were unit-tested, and live Demo, actual screen reader and Doop remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-007 — Retain main collection pagination at zero results
 Priority/severity: Low. Findings/evidence: UX-007, E-018, E-023, E-024. Affected surfaces: Projects and Organization Invitations collections; inspect other sibling main collections before choosing shared implementation. User problem and requested change: pagination and page size vanish in true-empty and filtered-zero states. Keep them visible within the collection card with truthful zero status and disabled unavailable navigation; preserve the chosen size. Zero-result popup lists retain their separate hide-pagination convention.

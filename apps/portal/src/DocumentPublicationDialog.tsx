@@ -3,6 +3,7 @@ import type { DocumentPublication, DocumentPublicationReviewIssue } from "@ossie
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DocumentPublicationView } from "./document-publication-controller";
+import { formatCount } from "./format-count";
 import "./document-publication.css";
 
 function issueText(issue: DocumentPublicationReviewIssue) {
@@ -79,7 +80,7 @@ export function DocumentPublicationDialog({
           <section className="document-publication-check">
             <h2>{publication.title}</h2>
             <p>Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>
-            <p>{publication.sectionCount} Sections · {publication.blockCount} blocks · {publication.stepCount} Steps · {publication.mediaCount} images</p>
+            <p>{formatCount(publication.sectionCount, "Section")} · {formatCount(publication.blockCount, "block")} · {formatCount(publication.stepCount, "Step")} · {formatCount(publication.mediaCount, "image")}</p>
           </section>
         ) : review && !view.accessDenied && (
           <>
@@ -101,12 +102,12 @@ export function DocumentPublicationDialog({
                 <p className="document-publication-passed"><span aria-hidden="true">✓ </span>Publication checks passed · Working Draft saved</p>
                 <section className="document-publication-check">
                   <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                  <h3>{review.readiness.counts.blockCount} block{review.readiness.counts.blockCount === 1 ? "" : "s"} across {review.readiness.counts.sectionCount} Section{review.readiness.counts.sectionCount === 1 ? "" : "s"}</h3>
-                  <p>{review.readiness.counts.stepCount} Steps in Document order. Prose and supporting blocks are included.</p>
+                  <h3>{formatCount(review.readiness.counts.blockCount, "block")} across {formatCount(review.readiness.counts.sectionCount, "Section")}</h3>
+                  <p>{formatCount(review.readiness.counts.stepCount, "Step")} in Document order. Prose and supporting blocks are included.</p>
                 </section>
                 <section className="document-publication-check">
                   <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                  <h3>{review.readiness.counts.mediaCount} protected image{review.readiness.counts.mediaCount === 1 ? "" : "s"} available</h3>
+                  <h3>{formatCount(review.readiness.counts.mediaCount, "protected image")} available</h3>
                   <p>Image alternatives, annotations and crops are included in the copy.</p>
                 </section>
                 <section className="document-publication-check">

@@ -3,11 +3,9 @@ import type { DemoPublication, DemoPublicationReview, DemoPublicationReviewIssue
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DemoPublicationView } from "./demo-publication-controller";
+import { formatCount } from "./format-count";
 import "./document-publication.css";
 
-function plural(count: number, label: string) {
-  return `${count} ${label}${count === 1 ? "" : "s"}`;
-}
 
 function issueCopy(issue: DemoPublicationReviewIssue) {
   switch (issue.code) {
@@ -126,11 +124,11 @@ export function DemoPublicationDialog({
             <section className="document-publication-check" aria-label="Confirmed Publication">
               <h2>{publication.title}</h2>
               <p>Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>
-              <p>Saved revision {publication.source.revision} · {plural(publication.chapterCount, "Chapter")} · {plural(publication.screenCount, "Screen")} · {plural(publication.overlayCount, "Overlay")} · {plural(publication.mediaCount, "original image")}</p>
+              <p>Saved revision {publication.source.revision} · {formatCount(publication.chapterCount, "Chapter")} · {formatCount(publication.screenCount, "Screen")} · {formatCount(publication.overlayCount, "Overlay")} · {formatCount(publication.mediaCount, "original image")}</p>
             </section>
           ) : review && !loading && (
             <>
-              <p className="document-publication-source">Reviewed saved revision {review.source.revision} · {plural(review.readiness.counts.chapterCount, "Chapter")} · {plural(review.readiness.counts.screenCount, "Screen")} · {plural(review.readiness.counts.overlayCount, "Overlay")} · {plural(review.readiness.counts.mediaCount, "original image")}.</p>
+              <p className="document-publication-source">Reviewed saved revision {review.source.revision} · {formatCount(review.readiness.counts.chapterCount, "Chapter")} · {formatCount(review.readiness.counts.screenCount, "Screen")} · {formatCount(review.readiness.counts.overlayCount, "Overlay")} · {formatCount(review.readiness.counts.mediaCount, "original image")}.</p>
               {view.stale && view.phase !== "unknown" && view.phase !== "pending" && <p className="form-error" role="status">The saved source changed or needs a fresh review. Review it again before publishing.</p>}
               {view.publishDenied && <p className="content-note">A Project Owner or Organization Admin can publish. You can still inspect content your current access permits.</p>}
               {issues.length > 0 && view.phase !== "pending" && view.phase !== "unknown" ? (
@@ -149,12 +147,12 @@ export function DemoPublicationDialog({
                   <p className="document-publication-passed"><span aria-hidden="true">✓ </span>Publication checks passed · Working Draft saved</p>
                   <section className="document-publication-check">
                     <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                    <h3>{plural(review.readiness.counts.screenCount, "Screen")} across {plural(review.readiness.counts.chapterCount, "Chapter")}</h3>
-                    <p>{plural(review.readiness.counts.overlayCount, "Overlay")} included. Start, destinations and a reachable Finish checked.</p>
+                    <h3>{formatCount(review.readiness.counts.screenCount, "Screen")} across {formatCount(review.readiness.counts.chapterCount, "Chapter")}</h3>
+                    <p>{formatCount(review.readiness.counts.overlayCount, "Overlay")} included. Start, destinations and a reachable Finish checked.</p>
                   </section>
                   <section className="document-publication-check">
                     <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                    <h3>{plural(review.readiness.counts.mediaCount, "protected original image")} available</h3>
+                    <h3>{formatCount(review.readiness.counts.mediaCount, "protected original image")} available</h3>
                     <p>Original dimensions and image alternatives checked.</p>
                   </section>
                   <section className="document-publication-check">

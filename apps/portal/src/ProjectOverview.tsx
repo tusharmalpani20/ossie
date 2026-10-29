@@ -8,6 +8,7 @@ import type {Project} from "./projects-api";
 import {ContentCreate} from "./ContentCreate";
 import {storedContentOperation} from "./content-types";
 import {beforeNavigateEvent} from "./navigation";
+import {formatCount} from "./format-count";
 import "./projects.css";
 import "./project-overview.css";
 
@@ -79,7 +80,7 @@ export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,
    <div className="project-overview-totals">{totals.map(total=><Button key={total.key} variant="neutral" disabled={busy||view.status!=="ready"} onClick={()=>onView(total.view)}><span>{total.label}</span><strong>{view.status==="ready"?view.data.totals[total.key]:<span className="project-overview-placeholder" aria-hidden="true"/>}</strong><span>Open {total.label}</span></Button>)}</div>
    {view.status==="ready"?<div className="project-overview-columns">
     <section className="project-overview-card"><h2>Recent work</h2><p>The latest Documents and Demos in this Project.</p>
-     {view.data.recent.length?<ul className="project-overview-recents">{view.data.recent.map(row=><li key={row.id}><Button variant="neutral" disabled={busy} onClick={()=>onOpenContent(row)}><span>{row.title}</span><span className="project-overview-detail">{row.kind==="document"?"Document":"Demo"} · {row.kind==="document"?`${row.stepCount} Steps`:`${row.screenCount} Screens`} · {row.hasPublication?"Has Publication":"Working Draft"} · <time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString()}</time></span></Button></li>)}</ul>:<div className="project-overview-empty"><EmptyStateIllustration kind="documents"/><h3>Make your first guide</h3><p>Capture a browser workflow or start a blank Document. Screenshots stay in this Project's Media Library.</p></div>}
+     {view.data.recent.length?<ul className="project-overview-recents">{view.data.recent.map(row=><li key={row.id}><Button variant="neutral" disabled={busy} onClick={()=>onOpenContent(row)}><span>{row.title}</span><span className="project-overview-detail">{row.kind==="document"?"Document":"Demo"} · {row.kind==="document"?formatCount(row.stepCount,"Step"):formatCount(row.screenCount,"Screen")} · {row.hasPublication?"Has Publication":"Working Draft"} · <time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString()}</time></span></Button></li>)}</ul>:<div className="project-overview-empty"><EmptyStateIllustration kind="documents"/><h3>Make your first guide</h3><p>Capture a browser workflow or start a blank Document. Screenshots stay in this Project's Media Library.</p></div>}
     </section>
 
    </div>:<div className="project-overview-columns" aria-hidden="true"><div className="project-overview-card"><h2>Recent work</h2>{[0,1,2].map(i=><span key={i} className="project-overview-placeholder"/>)}</div></div>}
