@@ -23,6 +23,8 @@
   overflow: hidden;
   background: var(--main);
   color: var(--main-foreground);
+  /* The normal accent ring disappears on an accent-colored surface. */
+  --focus-ring: var(--main-foreground);
   padding: 32px 48px;
   min-height: 800px;
 }
@@ -263,6 +265,7 @@
     min-height: 74px;
     background: var(--main);
     color: var(--main-foreground);
+    --focus-ring: var(--main-foreground);
     border-bottom: 2px solid var(--border);
     padding: 16px 20px;
     align-items: center;

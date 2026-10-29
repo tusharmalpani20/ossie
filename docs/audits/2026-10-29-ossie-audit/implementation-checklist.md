@@ -744,12 +744,12 @@ Acceptance criteria:
 - [ ] Enter activates each mode switch, and return/navigation and subsequent form focus remain usable; pointer operation and non-focused styling remain correct.
 - [ ] Check relevant entry backgrounds, supported themes where applicable, keyboard and actual screen-reader behavior; verify sibling header controls using the same focus style without altering permission behavior.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: accent entry surfaces use the semantic foreground color for the existing focus ring; global focus styling and control behavior remain unchanged. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings). Fresh anonymous browser checks passed 87 exact-size keyboard/navigation assertions at 1440×1000, 1024×768 and 768×1024 with native 100%/200% zoom; 12 focused/unfocused mode-switch pairs differed, with sampled ring contrast at least 5.008:1 and no clipping. Six settled token previews passed; one immediate Midnight Signal sample failed before a later settled repeat, with cause unknown. Temporary evidence: `/tmp/task050-evidence/`; no fixture or account mutations, browser and server stopped. Live Doop, actual screen-reader speech, forced colors and other browser engines remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-051 — Display nonzero small export sizes accurately
 Priority/severity: Low. Findings/evidence: UX-051, B-MDO-E001–E015. Affected surface: Document export ready file-size display. User problem and requested change: nonempty ZIPs of approximately 4.3 KiB are labeled `0.00 MB`. Use an appropriate unit and precision so a nonzero file is distinguishable from an empty file; retain clear, consistent unit labels.
