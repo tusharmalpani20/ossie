@@ -7,7 +7,7 @@ Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK
 ## Implementation tasks
 
 ### TASK-001 — Remove repeated signup explanation
-Priority/severity: Low. Findings/evidence: UX-001, E-001. Affected surface: signup. User problem and requested change: the lower paragraph repeats the Organization choice. Exact copy: REMOVE “Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.” Dependencies/decisions: product copy owner should confirm the publishing-control sentence is not required guidance; otherwise rewrite it without repeating the Organization choice.
+Priority/severity: Low. Findings/evidence: UX-001, E-001. Affected surface: signup. User problem and requested change: the lower paragraph repeats the Organization choice. Exact copy: replace the text below the button with “Publishing and sharing stay under your control.” Remove the repeated Organization-choice sentence. Dependencies/decisions: the user approved retaining this publishing and sharing sentence during the audit review.
 Acceptance criteria:
 - [ ] Anonymous user sees a concise signup form and can identify the invitation path on desktop and both tablet widths.
 - [ ] Signup validation and keyboard focus remain usable; verify the default entry theme. Other themes are irrelevant if entry is not theme-swappable.
@@ -21,7 +21,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-002 — Make selected collection values legible
 Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, Shared Links Content type and Media Library Sort, plus equivalent collection toolbars (B-TMM-E001–E030). User problem and requested change: closed controls truncate selected values; allocate sufficient width and wrap toolbars when needed so the current value remains legible.
-Dependencies/decisions: review sibling toolbar layouts before choosing a shared change.
+Dependencies/decisions: the user approved giving selected values enough space and wrapping toolbars as needed; review sibling toolbar layouts for a consistent shared change.
 Acceptance criteria:
 - [ ] Admin sees complete selected “Recently updated”, “Name”, “Active Projects” and “Shared with me” values in empty and populated overview and Projects library, “Documents & Demos”, “All statuses” and “Newest first” in populated and no-match Shared Links (B-TSL-E003–E031; populated captures E001/E002/E005/E006/E009/E010/E013/E014/E017/E018/E021/E022 restricted after slug detection), and “Recently added” in populated and no-match Media Library states across all six Internal themes, at desktop and both tablet widths, without blocking search or horizontal overflow.
 - [ ] Keyboard operation and focus remain usable; relevant themes and error/loading states retain legible controls. Permission behavior is unchanged.
@@ -35,7 +35,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-003 — Align profile action order with the shared form convention
 Priority/severity: Low. Findings/evidence: UX-003, E-008, E-009. Affected surfaces: profile account details and comparable side-by-side forms. User problem and requested change: profile places Save before Cancel while Create Project uses the reverse. Place Cancel before the primary action, preserving keyboard order and responsive behavior.
-Dependencies/decisions: inventory other comparable forms to avoid conflicting conventions; no colored footer band.
+Dependencies/decisions: the user approved Cancel before Save changes, with keyboard order matching; inventory other comparable forms to avoid conflicting conventions; no colored footer band.
 Acceptance criteria:
 - [ ] In profile, Cancel precedes Save changes side by side at desktop and both tablet widths; narrow wrapping remains clear.
 - [ ] Editing then Cancel restores the saved value; Save persists after reload; focus and keyboard order follow the visual order.
@@ -50,7 +50,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-004 — Describe the first Step position once
 Priority/severity: Low. Findings/evidence: UX-004, E-019, B-EV-417/B-EV-418 and B-DKA-E001–E024. Affected surfaces: Document Add Step proposal, Demo Capture handoff and first Finish-card review for an empty Chapter. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
-For the Demo handoff use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve the explicit preparation/recording distinction. For first Finish-card review replace both boundary labels with “First Screen in this Chapter”. Dependencies/decisions: retain accurate descriptions for nonempty positions.
+For the Demo handoff use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve the explicit preparation/recording distinction. For first Finish-card review replace both boundary labels with “First Screen in this Chapter”. Dependencies/decisions: the user approved describing the first item once as the first Step or first Screen; retain accurate descriptions for nonempty positions.
 Acceptance criteria:
 - [ ] An empty Demo Chapter Capture handoff describes the first Screen once and retains the preparation-only message; first Finish-card review shows one first-position label; start, middle and end positions remain accurate for populated Chapters.
 - [ ] An author sees “as the first Step” for an empty Section and accurate start, middle and end descriptions when Steps exist, on desktop and both tablet layouts.
@@ -65,7 +65,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-005 — Make screenshot attachment confirmation describe success
 Priority/severity: Low. Findings/evidence: UX-005, E-020. Affected surface: Document Step screenshot attachment confirmation. User problem and requested change: success retains instructions for a screenshot-less Step. Replace them with “Screenshot attached to [Step title].”
-Dependencies/decisions: preserve guidance appropriate to choose, review, cancel and replace states.
+Dependencies/decisions: the user approved the screenshot-attached confirmation using the actual Step title; preserve guidance appropriate to choose, review, cancel and replace states.
 Acceptance criteria:
 - [ ] After attaching an image, an author sees the Step title and success text with no instruction to attach an image to an empty Step, at desktop and both tablet widths.
 - [ ] Cancel, replacement, return to editor, focus and persisted image work in relevant themes and error/loading states; permission checks remain intact.
@@ -79,7 +79,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-006 — Use count-aware publication summaries
 Priority/severity: Low. Findings/evidence: UX-006, E-021, E-022. Affected surfaces: Document publish review and confirmation, and Project recent work. User problem and requested change: singular counts use plural nouns. For one, show “1 Step in Document order. Prose and supporting blocks are included.” and “1 Section · 1 block · 1 Step · 1 image”; use plurals for other counts.
-Dependencies/decisions: check sibling publication summaries for shared formatter opportunities.
+Dependencies/decisions: the user approved singular wording for one item and plural wording for other counts; check sibling publication summaries for shared formatter opportunities.
 Acceptance criteria:
 - [ ] One-item and multiple-item counts display grammatically correct nouns in review, confirmation and Project recent work on desktop and both tablet layouts; check zero where valid.
 - [ ] Published content, theme and permissions are unchanged; loading/error and keyboard behavior remain usable.
@@ -93,7 +93,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-007 — Retain main collection pagination at zero results
 Priority/severity: Low. Findings/evidence: UX-007, E-018, E-023, E-024. Affected surfaces: Projects and Organization Invitations collections; inspect other sibling main collections before choosing shared implementation. User problem and requested change: pagination and page size vanish in true-empty and filtered-zero states. Keep them visible within the collection card with truthful zero status and disabled unavailable navigation; preserve the chosen size. Zero-result popup lists retain their separate hide-pagination convention.
-Dependencies/decisions: inspect each consumer; avoid duplicate shared-component fixes.
+Dependencies/decisions: the user approved retaining main-list controls at zero results, preserving page size and keeping the separate popup convention; inspect each consumer and avoid duplicate shared-component fixes.
 Acceptance criteria:
 - [ ] The Deleted Projects recovery collection retains its main pagination and page-size control in its zero-result state at desktop and tablet widths.
 - [ ] An Admin can inspect/change page size in zero, one and populated authorized Projects and Invitations states; an ordinary Member can do so in authorized Projects states. At desktop and both tablet layouts, disabled page controls accurately reflect availability, and the Member remains denied access to the Invitations management collection.
@@ -109,7 +109,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-008 — Simplify ordinary public Demo guidance
 Priority/severity: Low. Findings/evidence: UX-008, E-028. Affected surface: public Demo reader final Screen. User problem and requested change: normal crop-fit status adds implementation detail and two statements repeat the completion rule. Remove “Screenshot fits the stage without cropping.” in the normal fit state; replace overlapping completion text with “Choose Finish Demo to complete this Demo.” Preserve meaningful image errors and navigation semantics.
-Dependencies/decisions: inspect multi-Screen navigation and error states before finalizing copy; do not remove necessary guidance.
+Dependencies/decisions: the user approved one Finish instruction and removal of the normal screenshot-fit message, while retaining useful image errors. Inspect multi-Screen navigation and error states before finalizing copy; do not remove necessary guidance.
 Acceptance criteria:
 - [ ] Anonymous viewer can understand and complete one- and multi-Screen Demos on desktop and both tablet layouts without redundant completion text.
 - [ ] Skip, Chapter navigation, Finish, restart and failure states remain understandable and usable with keyboard and relevant publication themes; completion analytics and permission boundaries remain correct.
@@ -123,7 +123,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-009 — Restore shell actions on clean Project settings
 Priority/severity: Medium. Findings/evidence: B-CSS-E001–E011;  UX-009, E-027, E-030 and C-SDS-E001–E016. Affected surfaces: Project Settings, Organization switcher and account menu. User problem and requested change: switching Organization and signing out are disabled even after saved settings reload. Enable both when clean; for dirty state use a clear unsaved-change guard with Stay/Discard and focus return. Preserve pending-save behavior.
-Dependencies/decisions: independently replay original behavior and audit existing settings navigation guards before implementation; don't relax authorization.
+Dependencies/decisions: the user approved enabling both actions when clean and offering Stay/Discard for unsaved changes. Independently replay original behavior and audit existing settings navigation guards before implementation; do not relax authorization.
 Acceptance criteria:
 - [ ] Owner and Organization Admin can switch Organization and sign out from clean Project Settings on desktop and both tablet layouts; selected context updates and session is revoked as appropriate.
 - [ ] With an unsaved edit, each action offers a clear Stay/Discard choice; Stay retains the edit and focus, Discard continues without committing; pending or failed save is handled explicitly.
@@ -158,7 +158,7 @@ A later instrumented repeat confirmed that the CLI wheel events in that run reac
 
 ### TASK-010 — Align history and image chooser search icons
 Priority/severity: Low. Findings/evidence: UX-010, B-EV-088, B-EV-089, B-EV-076. Affected surfaces: Document and Demo history and Project image chooser; Media Library supplies the contained-icon convention. User problem and requested change: magnifier floats above history search field; use one shared contained alignment.
-Dependencies/decisions: inspect shared input styles and both consumers.
+Dependencies/decisions: the user approved aligning the icons inside their fields to match Media Library; inspect shared input styles and the affected consumers.
 Acceptance criteria:
 - [ ] In both histories and the Project image chooser, the icon is contained and aligned with the text field at desktop and both tablet sizes, including focus and long query.
 - [ ] Search, empty/error/loading states, accessible label and keyboard interaction work across relevant themes; authorization remains unchanged.
@@ -172,7 +172,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-011 — Suppress duplicate history row descriptions
 Priority/severity: Low. Findings/evidence: UX-011, B-EV-088, B-EV-089. Affected surfaces: Document and Demo history. User problem and requested change: event summaries exactly repeat headings. Omit summaries only when equivalent apart from punctuation; retain informative change details and actor/time.
-Dependencies/decisions: check other event types before sharing formatting.
+Dependencies/decisions: the user approved hiding summaries that only repeat their heading while retaining useful details; check other event types before sharing formatting.
 Acceptance criteria:
 - [ ] Duplicate events show one useful description; move events retain meaningful positions and all events retain actor/time, on desktop and both tablet widths.
 - [ ] Search, accessible reading order and permission boundaries remain correct in relevant themes and loading/empty/error states.
@@ -186,7 +186,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-012 — Omit optional screenshot absence from public Document reading
 Priority/severity: Low. Findings/evidence: UX-012, E-059–E-064. Affected surfaces: Document reader and embed. User problem and requested change: intentionally absent optional image displays “This Step has no screenshot.” to readers. Remove this notice for intentional absence; retain useful failure/retry for an expected image that cannot load.
-Dependencies/decisions: distinguish absent media from load failure.
+Dependencies/decisions: the user approved hiding the intentional-absence notice while retaining useful image failure guidance; distinguish absent media from load failure.
 Acceptance criteria:
 - [ ] Anonymous reader sees text-only Steps without the absence notice in readers and embeds on desktop and both tablet layouts.
 - [ ] Expected-image failure remains distinguishable and recoverable; accessibility, publication themes and public/private permission boundaries remain correct.
@@ -200,7 +200,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-013 — Theme the public Document progress indicator
 Priority/severity: Low. Findings/evidence: UX-013, E-059–E-064. Affected surfaces: Document public reader and embed. User problem and requested change: progress fill stays green across unrelated palettes. Use semantic theme-aware fill and retain value text and accessible progress semantics.
-Dependencies/decisions: inspect shared progress control and contrast for each theme.
+Dependencies/decisions: the user approved a theme-matching progress color with the written count retained; inspect the shared progress control and contrast for each theme.
 Acceptance criteria:
 - [ ] Progress fill follows all six publication themes in one- and multi-Step readers and embeds on desktop and both tablet sizes, with sufficient contrast and visible numeric progress.
 - [ ] Keyboard, screen-reader semantics, reduced-motion and permission behavior are preserved; actual progress continues to update correctly.
@@ -214,7 +214,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-014 — Describe active search and filter states accurately
 Priority/severity: Low. Findings/evidence: UX-014, B-EV-096. Affected surfaces: Media Library filtered empty state and Organization Members search-only no-match guidance (B-OTM-E001–E030). A blank-query Screenshots filter is labeled as a search; show “Filter: Screenshots” and “No matching media”. When Members has a query and Any role, replace “Try another name or email, or clear the role filter.” with “Try another name or email, or clear your filters.”; retain the clear action.
-Dependencies/decisions: preserve distinct true-empty state.
+Dependencies/decisions: the user approved guidance that reflects active search and filter states; preserve the distinct true-empty state.
 Acceptance criteria:
 - [ ] With blank query and Screenshots filter, an Owner sees the filter named and “No matching media”; query-only and combined cases are accurate on desktop and both tablet sizes.
 - [ ] Members search-only guidance does not imply an active role filter; verify role-only and combined states, correct clear behavior, true-empty/loading/error states, keyboard and relevant themes. Member access is unchanged.
@@ -228,7 +228,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-015 — Show extension code guidance only when applicable
 Priority/severity: Low. Findings/evidence: UX-015, E-074, E-075. Affected surface: portal `/extension/connect` invalid request. User problem and requested change: error state refers to approval and a code that are absent. Hide the approval/copy instruction and code-specific footer for incomplete or invalid requests; retain invalid-request recovery and show code security/expiry guidance when an actual code is issued.
-Dependencies/decisions: preserve valid approval and token security behavior; installed-extension testing remains separate.
+Dependencies/decisions: the user approved showing recovery guidance for invalid requests without instructions for an absent code. Preserve valid approval and token security behavior; installed-extension testing remains separate.
 Acceptance criteria:
 - [ ] Signed-in user with invalid or incomplete request sees correct recovery without references to a nonexistent code on desktop and both tablet layouts; Back returns to workspace.
 - [ ] Valid approval and issued-code states retain applicable security/expiry text; keyboard, focus, error/retry and permission behavior remain correct in relevant themes. Native extension is explicitly out of this re-audit scope.
@@ -242,7 +242,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-016 — Remove duplicate reset action in empty Members results
 Priority/severity: Low. Findings/evidence: UX-016, E-083 and B-OTM-E001–E030. Affected surface: Organization Members filtered zero. User problem and requested change: two identical Clear filters buttons appear in the same card. Retain the toolbar Clear filters and remove the redundant centered action when both have the same effect.
-Dependencies/decisions: both actions cleared a search-only query; verify role-only and combined criteria. Projects toolbar Clear may mean search-only and must not be conflated without checking.
+Dependencies/decisions: the user approved retaining the toolbar button and removing the duplicate when both have the same effect. Both actions cleared a search-only query; verify role-only and combined criteria. Projects toolbar Clear may mean search-only and must not be conflated without checking.
 Acceptance criteria:
 - [ ] Admin sees one clearly reachable reset for search-only, role-only and combined zero states on desktop and both tablet sizes; selecting it clears the intended criteria and restores results.
 - [ ] Keyboard focus, true-empty and error/loading states, relevant themes and membership permissions remain correct; Projects and popup reset semantics remain intact.
@@ -255,7 +255,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-017 — Replace stale deletion status after successful Undo
-Priority/severity: Medium. Findings/evidence: UX-017, E-084, E-085, B-EV-121. Affected surfaces: Document Step delete/Undo; inspect other block types and Demo sibling operations. User problem and requested change: restored Step coexists with “Step deleted. Your Undo can restore it.” Replace with “Step restored.” or clear the prior status only after confirmed Undo; preserve truthful pending, failed and unknown feedback.
+Priority/severity: Medium. Findings/evidence: UX-017, E-084, E-085, B-EV-121. Affected surfaces: Document Step delete/Undo; inspect other block types and Demo sibling operations. User problem and requested change: restored Step coexists with “Step deleted. Your Undo can restore it.” Replace with “Step restored.” only after confirmed Undo (approved by the user); preserve truthful pending, failed and unknown feedback.
 Dependencies/decisions: check operation lifecycle and actor-scoped Undo semantics before changing shared feedback.
 Acceptance criteria:
 - [ ] Member and Owner delete a disposable Step then Undo and see restored content plus accurate non-stale status after saving/reload on desktop and both tablet sizes.
@@ -271,7 +271,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-018 — Clarify over-limit Media size validation
 Priority/severity: Low. Findings/evidence: UX-018, E-086. Affected surface: Media upload queue. User problem and requested change: rounded actual size equals the displayed limit in an exceeds message. Use “This file exceeds the 25.0 MiB limit. Resize and choose it again.” with the actual configured limit.
-Dependencies/decisions: retain server-side enforcement and truthful configured limits.
+Dependencies/decisions: the user approved this wording with the actual configured limit; retain server-side enforcement and truthful limits.
 Acceptance criteria:
 - [ ] For one byte over a configured limit, the Owner and Member see a non-contradictory message on desktop and both tablet sizes; at-limit and much-larger files have correct outcomes.
 - [ ] Valid retry, invalid types, queue feedback, accessible errors, relevant themes and permission boundaries remain correct; server enforcement is separately verified.
@@ -285,7 +285,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-019 — Show each callout label once
 Priority/severity: Low. Findings/evidence: UX-019, E-094. Affected surfaces: Document Tip and Alert private preview; investigate published reader. User problem and requested change: repeated outer and inner labels compete. Remove duplicate outer “Tip” and “Alert” headings while preserving inner labels, icons, content and semantic navigation.
-Dependencies/decisions: confirm public reader and accessible heading/outline behavior before changing a shared rendering pattern.
+Dependencies/decisions: the user approved showing each label once while keeping its icon and content; confirm public reader and accessible heading/outline behavior before changing a shared rendering pattern.
 Acceptance criteria:
 - [ ] A Document with Tip and Alert shows each label once per callout in private preview and published reader, without losing content or meaning.
 - [ ] Outline navigation and assistive-technology labels remain understandable; verify desktop, both tablet widths and relevant themes.
@@ -299,7 +299,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-020 — Make Document metadata fields readable in the inspector
 Priority/severity: Medium. Findings/evidence: UX-020, E-095–E-097. Affected surface: Document Draft details metadata inspector. User problem and requested change: side-by-side columns squeeze the Language input, label and error. Stack Language and Tags at full available width, keeping each field's help and error adjacent.
-Dependencies/decisions: preserve validation, unapplied status, current-value conflict handling, Apply and Discard.
+Dependencies/decisions: the user approved stacking Language and Tags; preserve validation, unapplied status, current-value conflict handling, Apply and Discard.
 Acceptance criteria:
 - [ ] At 1440×1000, 1280×800 and both tablet widths, language/tag labels, input values, help and errors are legible without mid-word fragmentation caused by the layout; inspector remains scrollable.
 - [ ] Invalid entries show associated errors and remain unapplied; valid language and multiline tags persist after Apply and reload; Discard restores current values.
@@ -314,7 +314,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-021 — Identify the account accepting an invitation
 Priority/severity: Medium. Findings/evidence: UX-021, E-124. Affected surface: signed-in invitation review. User problem and requested change: users cannot see which account will accept. Display “Signed in as [email]” near Accept and retain Sign out.
-Dependencies/decisions: use the authenticated user's own account identity; preserve existing-member role and invitation semantics.
+Dependencies/decisions: the user approved showing the signed-in email and retaining Sign out; use only the authenticated user’s own identity and preserve invitation semantics.
 Acceptance criteria:
 - [ ] Existing-account invitation review displays the signed-in email before Accept and accurately updates after sign-out/sign-in as another synthetic account.
 - [ ] Existing-member role remains unchanged, consequences remain visible, and keyboard/focus and both tablet layouts work.
@@ -328,7 +328,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-022 — Simplify read-only Link sharing
 Priority/severity: Low. Findings/evidence: UX-022, E-125. Affected surface: published Document Share for a direct Project Member without management permission. User problem and requested change: unavailable Link creation fields consume space; hide the creation form and retain the role explanation and permitted existing-Link actions.
-Dependencies/decisions: preserve existing role policy and Owner/Admin form.
+Dependencies/decisions: the user approved hiding the unusable form while retaining the explanation and allowed actions; preserve existing role policy and Owner/Admin form.
 Acceptance criteria:
 - [ ] Member sees the read-only explanation and permitted existing-Link actions without an unusable creation form; test both existing and zero Links.
 - [ ] Owner/Admin can still create and manage Links; access enforcement, keyboard behavior and desktop/tablet layouts remain correct.
@@ -342,7 +342,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-023 — Associate duplicate Link slug errors with the field
 Priority/severity: Medium. Findings/evidence: UX-023, E-129, E-112, B-EV-189/B-EV-190. Affected surface: Document Share Link creation (check Demo sibling). User problem and requested change: duplicate response is at the top of a long dialog and slug remains programmatically valid. Show “This public Link slug or URL has already been used.” beside the slug, mark it invalid, associate the message and focus the field; preserve useful alert and values.
-Dependencies/decisions: apply to confirmed duplicate responses only; retain distinct network/uncertain outcomes.
+Dependencies/decisions: the user approved an adjacent error and focus on the address field while preserving entered values; apply to confirmed duplicate responses only and retain distinct network/uncertain outcomes.
 Acceptance criteria:
 - [ ] Creating with an already-used synthetic slug leaves existing Links unchanged, shows the duplicate error adjacent to the field, sets accessible invalid/error association, and focuses the field.
 - [ ] Correcting the slug allows creation; syntax errors, failure/retry, keyboard and screen-reader use work at desktop and both tablet widths, including Demo Share if shared.
@@ -356,7 +356,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-024 — Make overlapping Demo CTAs safe to navigate by keyboard
 Priority/severity: Medium. Findings/evidence: UX-024, E-133–E-135, B-EV-200/B-EV-203. Affected surfaces: Demo authoring and private/public playback. User problem and requested change: two default-position CTAs overlap; focus appears on one label while Enter activates another. Prevent silent overlap on creation or provide a clear authoring resolution, and ensure focused action remains visibly distinguishable even for saved overlapping layouts.
-Dependencies/decisions: preserve intentional positioning and accessible names; test existing saved Demos rather than assuming all overlaps can be removed.
+Dependencies/decisions: the user approved warning authors and helping resolve overlap, and making keyboard focus unambiguous even when buttons overlap. Preserve intentional positioning and accessible names; test existing saved Demos.
 Acceptance criteria:
 - [ ] Two synthetic CTAs with identical and partially overlapping rectangles and distinct destinations have unambiguous visible keyboard focus; Enter activates the action identified by that focus.
 - [ ] New CTA creation avoids or clearly identifies overlapping defaults; author can resolve positioning without losing content.
@@ -371,7 +371,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-025 — Keep saved Document actions in view for long text
 Priority/severity: Medium. Findings/evidence: UX-025, E-136–E-138, B-EV-206/B-EV-208. Affected surface: saved Document Draft detail; inspect Demo sibling. User problem and requested change: long unbroken title/summary expand the document and push actions offscreen. Constrain the content column and wrap long text; keep actions reachable inside viewport.
-Dependencies/decisions: preserve full user content and accessible names; isolate title and summary contributions.
+Dependencies/decisions: the user approved wrapping long text and keeping actions reachable; preserve full user content and accessible names; isolate title and summary contributions.
 Acceptance criteria:
 - [ ] Maximum-length unbroken title and summary, individually and together, do not cause page-level horizontal overflow at 1440×1000, 1280×800 or both tablet widths; Edit, History, Analytics and Duplicate remain visible/reachable.
 - [ ] Short, Unicode and multiline text remain readable; keyboard focus, 200% zoom and relevant themes work. Check saved Demo and other equivalent detail layouts for regressions.
@@ -385,7 +385,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-026 — Make Link analytics Back match its destination
 Priority/severity: Low. Findings/evidence: UX-026, E-145/E-146, B-EV-233/B-EV-234. Affected surface: Link analytics reached from Document Share; inspect Demo Share sibling. User problem and requested change: “Back to Links” opens saved Document instead. Restore the originating Share Link list; if it cannot be restored, label the actual destination accurately and offer a clear route to Links.
-Dependencies/decisions: preserve the correctly working Project Shared Links origin; handle unavailable content safely.
+Dependencies/decisions: the user approved returning to the originating Share Link list, with an accurately labeled alternative if unavailable; preserve the Project Shared Links origin and handle unavailable content safely.
 Acceptance criteria:
 - [ ] From a synthetic Document Share Link, View analytics → Back returns to a Links surface consistent with its label and preserves context; keyboard focus is clear.
 - [ ] From Project Shared Links, Back still returns to that list; test Demo Share and deleted/unavailable contexts at desktop and both tablet widths.
@@ -399,7 +399,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-027 — Name applicable actions in Demo navigation guidance
 Priority/severity: Low. Findings/evidence: UX-027, B-EV-243–246. Affected surfaces: Demo publication review missing CTA Screen destination, and the Finish-path repair panel (A-DFR-E001–E014). For the missing CTA use “This CTA’s destination Screen no longer exists.” and “Fix CTA destination”; retain Guide wording for actual Guides. For the sampled CTA-only unreachable-Finish panel use “No Finish can be reached from the Demo start. Add or change a Guide or CTA to reach Finish.” and “The Draft is retained. Add or move Screens, or change a Guide or CTA destination, to repair its navigation.”
-Dependencies/decisions: preserve publication guard, locator and repair destination.
+Dependencies/decisions: the user approved naming CTA and Guide accurately, mentioning both when either applies; preserve publication guard, locator and repair destination.
 Acceptance criteria:
 - [ ] A CTA pointing to a removed Screen shows CTA-specific text and repair opens the correct CTA; publishing remains blocked until repaired.
 - [ ] Equivalent Guide errors retain accurate Guide wording; CTA-only, Guide-only and mixed unreachable-Finish graphs receive applicable recovery guidance, while all validation and stale-review guards remain intact. Verify Screen/Chapter targets, keyboard and desktop/tablet layouts.
@@ -413,7 +413,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-028 — Make copied invitations distinguishable for management
 Priority/severity: Medium. Findings/evidence: UX-028, E-167–E-169. Affected surfaces: invitation creation confirmation, Organization Invitations list and revoke review. User problem and requested change: same-minute invitations look identical. Show a stable non-secret reference consistently at creation, in the list, accessible action name and confirmation; never expose an invitation bearer token.
-Dependencies/decisions: establish a non-secret identifier safe for display; optional free-text labels require a separate storage/privacy decision and are not required by this task. Preserve invitation acceptance and authorization semantics.
+Dependencies/decisions: the user approved a stable non-secret reference shown at creation, in the list and in revoke confirmation; establish an identifier safe for display; optional free-text labels require a separate storage/privacy decision and are not required by this task. Preserve invitation acceptance and authorization semantics.
 Acceptance criteria:
 - [ ] An Admin can create two same-role invitations within a minute and associate each copied Link with a distinct visible reference in the creation and list/revoke contexts; same-second records are distinguishable too.
 - [ ] Keyboard and screen-reader action names identify the intended invitation; revoking one synthetic Link leaves the other usable. No bearer token appears in the list or report.
@@ -429,7 +429,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-029 — Display Guide coordinates without floating-point noise
 Priority/severity: Low. Findings/evidence: UX-029, B-EV-267/B-EV-268/B-EV-270. Affected surface: Demo Guide position inspector; inspect sibling coordinate controls. User problem and requested change: a saved 55% value displays `55.00000000000001`. Format equivalent values concisely without silently changing stored coordinates or valid input precision.
-Dependencies/decisions: preserve at least the advertised 0.1% Shift+Arrow increments; don't infer actual geometry drift.
+Dependencies/decisions: the user approved concise display without changing the actual position or losing precise adjustments; preserve at least the advertised 0.1% Shift+Arrow increments; don't infer actual geometry drift.
 Acceptance criteria:
 - [ ] Enter 55%, apply and reload: the field presents a concise equivalent and the rendered position remains unchanged.
 - [ ] Fractional and boundary values, keyboard increments and precise valid input survive editing/reload; inspect sibling position controls and both tablet widths.
@@ -444,7 +444,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-030 — Avoid duplicate Tab stops in roving lists
 Priority/severity: Low. Findings/evidence: UX-030, E-373–E-376, E-409–E-413, B-TE-064–073, B-TE-996, B-DME-005/B-DME-006 and A-TSK-E001–E013. Affected surfaces: inline Document Contents, Draft Contents dialog, Demo outline, Project image chooser, Project search results and equivalent roving lists with nested actions. User problem and requested change: reverse Tab focuses both a row's child button and same-label parent list item; coordinate sequential and roving focus so each action has one predictable stop in each direction.
-Dependencies/decisions: preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
+Dependencies/decisions: the user approved one predictable Tab stop per action while retaining keyboard navigation. Preserve row arrow-key navigation and Enter activation, accessible names, visible focus, dialog containment and return; review equivalent shared list consumers before changing a shared primitive.
 Acceptance criteria:
 - [ ] On a one-Step and a multi-Section/Step Document, forward and reverse Tab each reach each intended Contents action once per cycle, on both desktop widths and both tablet widths.
 - [ ] On Demo outline, Project image chooser and Project search results, forward and reverse Tab each reach intended actions once; image selection, cancellation and search-result navigation remain correct at both tablet widths and desktop.
@@ -460,7 +460,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-031 — Clarify recovered invitation and resolved revocation copy
 Priority/severity: Low. Findings/evidence: UX-031, E-424, E-426, E-427. Affected surfaces: recovered invitation creation and resolved invitation revocation status. User problem and requested change: the recovered result repeats the unavailable-link/revoke instruction; the revoked-state dialog keeps a pending-action question heading. Use “This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement.” once, and use “Invitation status” for the resolved status while retaining “Current status: revoked” and Close.
-Dependencies/decisions: preserve non-secret reference, role, expiry, invitation secrecy and all permission and state-check behavior; do not imply who revoked the invitation.
+Dependencies/decisions: the user approved one recovery instruction and a status heading after revocation. Preserve non-secret reference, role, expiry, invitation secrecy and all permission and state-check behavior; do not imply who revoked the invitation.
 Acceptance criteria:
 - [ ] Recovered Ready creation presents the reference, role, expiry and replacement instruction once, with no retrievable URL; pending and error states remain accurate.
 - [ ] A resolved revocation check has a status-oriented heading and accurate current status; Ready, revoked, expired and used outcomes remain distinguishable and correctly targeted.
@@ -475,7 +475,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-032 — Explain pending Draft control readiness
 Priority/severity: Low. Findings/evidence: UX-032, LOAD-C-008, E-479–E-483 and DESK-E226–DESK-E230. Affected surfaces: Document and Demo Draft cover and equivalent icon/metadata controls where the same readiness logic applies. User problem and requested change: during a held receipt check the Draft says All changes saved while the disabled cover action lists several possible prerequisites without identifying the active pending state. When the pending check is reliably distinguishable, use “Checking whether cover changes are available.”; preserve accurate separate feedback for connection, unsaved, conflict, failed or denied states.
-Dependencies/decisions: do not weaken permission checks, infer an unconfirmed reason, expose sensitive details, or promise eventual availability. Preserve disabled control behavior and other actions.
+Dependencies/decisions: the user approved a specific message when a pending check is reliably known. Do not weaken permission checks, infer an unconfirmed reason, expose sensitive details, or promise eventual availability. Preserve disabled control behavior and other actions.
 Acceptance criteria:
 - [ ] A known pending readiness check has a truthful, concise explanation; a completed check enables appropriate controls only when all actual prerequisites are satisfied.
 - [ ] Disconnected, unsaved, pending other action, failed and denied cases have accurate distinct feedback, including combined blockers, without implying authorization success.
@@ -490,7 +490,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-033 — Keep primary dialog content and actions visible
 Priority/severity: Low. Findings/evidence: UX-033, E-491 and B-XSV-E001–E022 (original E-485/E-489/E-490 captures restricted because a filename matched a synthetic Link path component). Affected surfaces: Document HTML/PDF Export ready panels, Demo publication review and Create Project and Document metadata validation at short effective heights/200% zoom (A-ZA-E007, A-ZA-E009, A-ZA-E016–E021; A-ZPV-E001–E027; A-ZMD-E001–E028; A-ZKM-E001–E022; A-THR-E001–E020; B-TPP-E001–E025; B-STE-E001–E018). A ready heading appears while Download starts below the visible dialog body; keep the ready status and next action visible together. In the sampled zoomed review and tablet History restore review, action context or controls start below the visible body; reflow or compact the footer so issue context and a corrective action are visible where space permits, retaining access to every action. After invalid Create Project or Document metadata submission, keep the focused field label and its error visible together where space permits, preserving correct focus and associations.
-Dependencies/decisions: preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
+Dependencies/decisions: the user approved showing the ready message and Download together while retaining settings and avoiding unexpected focus movement. Preserve access to settings, avoid unexpected focus movement and preserve truthful preparation and authorization behavior. Do not claim a broken export or infer a universal scroll failure.
 Acceptance criteria:
 - [ ] Ready status and Download are visible together at desktop and both tablet widths, without unexpected focus changes; full settings remain reachable.
 - [ ] At 200% browser zoom and short effective heights, the Demo review and History restore review show actionable context and reachable controls without hiding footer actions, and the focused invalid Create Project and Document metadata fields retain their visible labels and errors where space permits; keyboard focus and scrolling still reach every action. Keep a stale export source explanation and recovery discoverable near disabled preparation; check pending status and Cancel, HTML/PDF/Markdown, short and long content, pointer/keyboard scrolling and screen-reader behavior.
@@ -504,7 +504,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-034 — Name the collection in initial read errors
 Priority/severity: Low. Findings/evidence: UX-034, DESK-E231–DESK-E233, B-PKE-001–B-PKE-004, B-DHR-E001–B-DHR-E004 and B-MLH-E006–E007. Affected surfaces: Organization Invitations, Project image chooser, Media Library and Demo History initial reads. User problem and requested change: generic “confirm the result” language leaves an initial read unclear. Use “Couldn't load invitations. Try again.”, “Couldn't load Project media. Try again.” and “Couldn't load Demo history. Try again.” respectively; retain the contextual Retry controls. In Media Library, REMOVE the generic uncertain-result sentence because the existing “We couldn't show your media” heading and Retry already identify the failed read and recovery.
-Dependencies/decisions: distinguish read failures from uncertain mutations; do not weaken access or misrepresent an authorization denial as a retryable network error.
+Dependencies/decisions: the user approved specific loading-error messages while retaining Retry and distinct uncertain-change wording. Distinguish read failures from uncertain mutations; do not weaken access or misrepresent an authorization denial as a retryable network error.
 Acceptance criteria:
 - [ ] Each sampled initial read error names the collection and its Retry restores the correct authorized results.
 - [ ] Verify stale-list refresh, HTTP/network errors and denied access separately; preserve mutation-specific uncertainty copy, focus and accessible announcements at desktop and tablet widths.
@@ -518,7 +518,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-035 — Orient saved and reviewed views during loading
 Priority/severity: Low. Findings/evidence: UX-035, LOAD-C-010, E-497–E-501. Affected surfaces: private reviewed Document Draft preview waiting on current publication appearance and the separate saved Demo inspection view (B-DCE-001–B-DCE-003). User problem and requested change: the reader is otherwise blank beneath a truthful loading line. Preserve the status and Back control; show neutral decorative placeholders for title/summary, mode controls, Contents rail and main reader card, with a stacked narrow layout. Starting dimensions: reader title and summary bars up to 300×32 and 360×16 CSS px, two 80×44 mode placeholders, a 256×180 Contents rail and a flexible card at least 180 px high; stack the rail above the card on narrow layouts. For saved Demo, reserve two title bars up to 280×30, an action area up to 320×160 and a flexible content area at least 240 px high; stack title/actions when they cannot fit. Cap blocks at available width and validate against actual responsive geometry; these are proposed starting targets, not a prediction of content.
-Dependencies/decisions: never show invented or unauthorized content, interactive fake controls, forced focus, misleading success or a fixed minimum delay. Use neutral semantic tokens in all six themes and static placeholders, including under reduced motion.
+Dependencies/decisions: the user approved responsive, non-interactive loading placeholders with reduced-motion support. Never show invented or unauthorized content, interactive fake controls, forced focus, misleading success or a fixed minimum delay. Use neutral semantic tokens in all six themes and static placeholders, including under reduced motion.
 Acceptance criteria:
 - [ ] Both controlled pending states have truthful named status and appropriate neutral placeholders at desktop and both tablet widths; retain `aria-busy` and Back where already present, and hide decorative placeholders from assistive technology.
 - [ ] Ready, empty, denied and failure/Retry transitions preserve correct access and focus; check layout shift and fast responses, all six themes, reduced motion and actual screen-reader announcement.
@@ -532,7 +532,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-036 — Provide recovery for an unavailable thumbnail
 Priority/severity: Low. Findings/evidence: UX-036, LOAD-C-014, DESK-E237–DESK-E242. Affected surface: Media Library asset thumbnail; inspect picker/detail siblings. User problem and requested change: “Preview unavailable” gives no visible way to recover; provide an accessible “Retry preview” action when safe, or explicit reload guidance if in-place retry is unavailable.
-Dependencies/decisions: preserve asset metadata, media permissions and the distinction between preview failure and lost original; avoid nested controls and unbounded automatic retry.
+Dependencies/decisions: the user approved an accessible Retry preview action where supported, or reload guidance otherwise. Preserve asset metadata, media permissions and the distinction between preview failure and lost original; avoid nested controls and unbounded automatic retry.
 Acceptance criteria:
 - [ ] A transient failed thumbnail exposes a clear keyboard-accessible recovery path and restores the preview after the response succeeds; repeated failure remains understandable.
 - [ ] Verify denied access, multiple assets, focus and screen-reader announcement, picker/detail siblings, desktop and both tablet widths; do not imply asset deletion.
@@ -546,7 +546,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-037 — Tailor empty saved Draft guidance to the content type
 Priority/severity: Low. Findings/evidence: UX-037, B-DCE-002, B-ECE-001–B-ECE-003. Affected surfaces: saved empty Demo and Document inspection views. User problem and requested change: the Demo receives Document Text block advice and both kinds mention Section and Chapter. For one empty Chapter use “1 empty Chapter saved. Open Edit Demo to add a Screen.” For one empty Section use “1 empty Section saved. Open Edit Document to add a Step or Text block.”
-Dependencies/decisions: preserve the correct saved-state meaning, authorization, Edit action and existing content; use correct dynamic singular/plural counts.
+Dependencies/decisions: the user approved content-specific empty-Demo and empty-Document guidance. Preserve the correct saved-state meaning, authorization, Edit action and existing content; use correct dynamic singular/plural counts.
 Acceptance criteria:
 - [ ] Empty saved Demo uses Chapter/Screen guidance and empty saved Document uses Section/Step or Text guidance; neither shows the other content kind's terms.
 - [ ] Verify zero, one and multiple empty containers, permitted actions, desktop and both tablet widths, and screen-reader reading order.
@@ -560,7 +560,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-038 — Keep saved and editor views consistent across refresh
 Priority/severity: Low. Findings/evidence: UX-038, E-518–E-526, DESK-E245–DESK-E251 and B-VRE-001–B-VRE-006. Affected surfaces: saved Demo and Document editor route transitions. User problem and requested change: after changing modes, the address may still encode the prior mode, and reload reopens that prior view. Synchronize route state with the actual saved or editor view after successful transitions.
-Dependencies/decisions: preserve capture return and existing deep links, authorization, current Draft and unsaved-work guards; choose browser history behavior deliberately and do not silently reset editor state.
+Dependencies/decisions: the user approved synchronizing the selected view with its address so refresh returns to it. Preserve capture return and existing deep links, authorization, current Draft and unsaved-work guards; choose browser history behavior deliberately and do not silently reset editor state.
 Acceptance criteria:
 - [ ] For saved→editor and editor→saved, creation and collection entry, a refresh and copied address restore the selected view in both Document and Demo.
 - [ ] Verify browser Back/Forward, direct and capture return links, focus, dirty/saving/disconnected states and desktop/tablet widths without losing content or bypassing access checks.
@@ -574,7 +574,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-039 — Return keyboard focus to the Document Preview trigger
 Priority/severity: Low. Findings/evidence: UX-039, DESK-E254–DESK-E260, B-DKE-002–B-DKE-004/B-DKE-008–B-DKE-010, E-529–E-532 and reviewed-preview baseline E-533–E-536. Affected surface: private Document Draft preview opened from the editor. User problem and requested change: Back to editor and Escape focus Review & publish instead of the invoking Preview Document button. Restore focus to Preview when present and enabled, with a meaningful visible fallback otherwise.
-Dependencies/decisions: preserve review/publish and Share return focus, current content and authorization; do not activate controls or infer that the separate Demo heading focus is defective.
+Dependencies/decisions: the user approved returning focus to Preview when available, with a sensible fallback. Preserve review/publish and Share return focus, current content and authorization; do not activate controls or infer that the separate Demo heading focus is defective.
 Acceptance criteria:
 - [ ] Keyboard Preview → Back and Preview → Escape return visible focus to the initiating Preview control at desktop and both tablet widths; repeat without modifying Draft content.
 - [ ] Verify missing/disabled trigger fallback, reviewed Publication preview, Share/review dialogs, focus visibility and actual screen-reader announcement.
@@ -589,7 +589,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect
 Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008 and controlled proxy recovery A-PRX-E001–E011 and A-GPX-E001–E013. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
-Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
+Dependencies/decisions: the user approved investigating before choosing a fix, protecting edits and retaining truthful status and recovery. Preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
 Acceptance criteria:
 - [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.
 - [ ] Test multiple offline durations, pending and unsaved edits, failed/repeated reconnect, reconnect while access is revoked, and safe fallback without data loss or bypassing authority.
@@ -605,7 +605,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-041 — Improve search placeholder contrast
 Priority/severity: Low. Findings/evidence: UX-041, E-572–E-583, B-PC-E001–B-PC-E004 and B-MPC-E001–B-MPC-E005. Affected surfaces: empty Project and Media Library search and potentially other shared Input consumers. User problem and requested change: visible placeholder guidance measures below 4.5:1 against its input background in five sampled themes. Adjust the shared theme-aware placeholder foreground and preserve the visible, programmatically associated field label.
-Dependencies/decisions: evaluate the actual composited foreground on each input surface; avoid changing entered text, disabled treatment or focus indicators without separate review.
+Dependencies/decisions: the user approved higher-contrast theme-aware hint text while retaining labels. Evaluate the actual composited foreground on each input surface; avoid changing entered text, disabled treatment or focus indicators without separate review.
 Acceptance criteria:
 - [ ] Project and Media search placeholders measure at least 4.5:1 as normal text against their actual backgrounds in all six Internal presets at desktop and both tablet widths.
 - [ ] Check shared Input consumers and light/dark surfaces, alpha compositing, focus/error states, entered values, explicit labels and keyboard/screen-reader behavior; record fresh evidence and retain visual hierarchy.
@@ -619,7 +619,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-042 — Defer the dependent Finish issue until a starting Screen exists
 Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014, A-DNF-E001–E014 and A-DFR-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
-Dependencies/decisions: this is an editorial judgment. Never weaken the Publish guard or suppress a genuine unreachable-Finish or other independent destination issue once a start Screen exists. Do not infer server-side authorization from the sampled UI.
+Dependencies/decisions: the user approved showing the first-Screen issue before its dependent Finish-path issue while keeping publication blocked. This is an editorial judgment. Never weaken the Publish guard or suppress a genuine unreachable-Finish or other independent destination issue once a start Screen exists. Do not infer server-side authorization from the sampled UI.
 Acceptance criteria:
 - [ ] With a single empty Chapter and zero Screens, the review shows the first-Chapter issue and Review first Chapter, omits the dependent Finish-path issue, and does not offer publication.
 - [ ] With a real starting Screen, a missing or unreachable Finish remains a blocking issue with a working Review Finish navigation action; a reachable Finish clears only the corresponding issue. Independently broken destinations remain visible and blocking as appropriate.
@@ -634,7 +634,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-043 — Make private preview ready focus consistent after Retry
 Priority/severity: Low. Findings/evidence: UX-043, A-PFC-E001–E047 and B-UIR-E001–E037. Affected surface: private reviewed Document preview after appearance-read recovery and direct successful load. User problem and requested change: matched ready paths place the next Tab at different locations. Choose a consistent meaningful reader heading or landmark as the reader-ready focus target when the user has not already moved focus; do not override deliberate user focus.
-Dependencies/decisions: retain named error and Retry, authorization and stale-review guards, accessible reader controls and Escape return to the review context. This is a focus-consistency judgment, not a confirmed trap or screen-reader failure.
+Dependencies/decisions: the user approved a consistent meaningful focus target without overriding focus the user has moved. Retain named error and Retry, authorization and stale-review guards, accessible reader controls and Escape return to the review context. This is a focus-consistency judgment, not a confirmed trap or screen-reader failure.
 Acceptance criteria:
 - [ ] From both the text-only and screenshot-bearing reviewed Document fixtures, direct load and simulated appearance failure/Retry present a consistent, visible reader-ready focus target; Tab and Shift+Tab follow a predictable sequence.
 - [ ] If a user moves focus while the response is pending, completion does not steal it; Escape returns to an appropriate review context and all reader actions remain keyboard reachable.
@@ -649,7 +649,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-044 — Keep Analytics date-picker affordances visible in each theme
 Priority/severity: Low. Findings/evidence: UX-044, B-TAE-E001–E030. Affected surface: Project Analytics From and To date inputs. User problem and requested change: screenshots show clipped picker glyphs in three presets at 1024×768 and low visual prominence in Midnight Signal at both sampled widths. Give the shared date control enough inline space and theme-appropriate appearance.
-Dependencies/decisions: preserve accessible names, editable dates, picker and keyboard behavior, and UTC cohort semantics; no measured contrast or functional failure has been established.
+Dependencies/decisions: the user approved sufficient space and theme-appropriate visibility for calendar icons. Preserve accessible names, editable dates, picker and keyboard behavior, and UTC cohort semantics; no measured contrast or functional failure has been established.
 Acceptance criteria:
 - [ ] Both date-picker glyphs are visible without clipping and distinguishable in all six Internal themes at 1024×768 and 768×1024 and relevant desktop and zoom sizes.
 - [ ] Confirm date typing, picker, keyboard and screen-reader behavior and UTC filter semantics; check supported browsers and measured contrast against applicable requirements.
@@ -664,7 +664,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-045 — Describe initial collaboration connection accurately
 Priority/severity: Low. Findings/evidence: UX-045, B-THC-E001–E013 and E-547–E549; LOAD-C-009. Affected surface: Demo editor initial collaboration waiting and failure feedback. User problem and requested change: a first pending connection is described as lost, with unsaved-change wording despite no edit. While initially pending use “Connecting to the shared Draft…”; for a failed initial attempt use “Couldn't connect to the shared Draft. Check your connection and try again.” with a named Retry.
-Dependencies/decisions: retain the existing guarded Preview/Publish behavior and loading affordance until authorization and synchronization are confirmed; preserve truthful connection-loss and unconfirmed-local-change messages for applicable later states. Do not invent a fixed minimum loading delay or change access policy.
+Dependencies/decisions: the user approved distinguishing initial connection, initial failure and later connection loss. Retain the existing guarded Preview/Publish behavior and loading affordance until authorization and synchronization are confirmed; preserve truthful connection-loss and unconfirmed-local-change messages for applicable later states. Do not invent a fixed minimum loading delay or change access policy.
 Acceptance criteria:
 - [ ] With the first collaboration handshake held, the editor describes connecting and does not claim a prior loss or changes; guarded actions remain unavailable until ready.
 - [ ] On initial failure, a named error and Retry are available; recovery reaches a confirmed editor without discarding local work. For a loss after an established connection, preserve accurate loss and unconfirmed-change feedback where applicable.
@@ -679,7 +679,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-046 — Clear an obsolete ownership proposal after refresh
 Priority/severity: Low. Findings/evidence: UX-046, A-SOR-E001–E015. Affected surface: Project ownership transfer after a stale current-Owner conflict. User problem and requested change: after Review current Owner, the newly current Owner remains selected as Proposed Owner even though that person is absent from the eligible list. Clear or explicitly revalidate an ineligible selection against the refreshed state, and disable Continue until an eligible replacement is selected.
-Dependencies/decisions: preserve server-side Owner/revision/eligibility validation and the conflict recovery; the original test did not submit the obsolete proposal, so do not treat it as an established authorization failure.
+Dependencies/decisions: the user approved clearing an outdated selection and requiring an eligible choice. Preserve server-side Owner/revision/eligibility validation and the conflict recovery; the original test did not submit the obsolete proposal, so do not treat it as an established authorization failure.
 Acceptance criteria:
 - [ ] With A→D reviewed in one session and D made Owner in another, stale confirmation reports the conflict; after Review current Owner, D is not retained as a proposed Owner and Continue is disabled until an eligible candidate is chosen.
 - [ ] Selecting an eligible candidate updates the review and can complete a valid transfer; a candidate who becomes ineligible is revalidated, and concurrent or stale requests remain rejected server-side.
@@ -694,7 +694,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-047 — Remove the duplicate ownership-conflict warning
 Priority/severity: Low. Findings/evidence: UX-047, A-SOR-E005 and A-SOR-E010–E015. Affected surface: stale Project ownership transfer confirmation. User problem and requested change: two adjacent alerts repeat the changed-Owner review instruction. REMOVE “The Project Owner changed. Review the current Owner before transferring.” on this conflict path; keep the detailed previous/current Owner message, review instruction and Review current Owner action.
-Dependencies/decisions: coordinate with TASK-046 on the same flow. Preserve server conflict validation, meaningful error announcement and recovery; this is a copy judgment, not a failed authorization check.
+Dependencies/decisions: the user approved retaining the detailed conflict warning and recovery action while removing the duplicate. Coordinate with TASK-046 on the same flow. Preserve server conflict validation, meaningful error announcement and recovery; this is a copy judgment, not a failed authorization check.
 Acceptance criteria:
 - [ ] A stale ownership confirmation shows one clear detailed previous/current Owner warning and Review current Owner without the generic duplicate; a new eligible selection can still be reviewed.
 - [ ] Verify screen-reader conflict announcement and keyboard focus, plus ordinary/conflict/error states on desktop and both tablet widths.
@@ -708,7 +708,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-048 — Explain stale actions rejected after authority changes
 Priority/severity: Low. Findings/evidence: UX-048, A-SMA-E001–E011 and A-SSA-E001–E011. Affected surfaces: Project Members Add confirmation and Project Settings save after an authority change. User problem and requested change: the sampled one-second result after a 403 showed only the read-only roster, with no visible explanation. Keep or present a persistent contextual error, for example “Couldn't add this member. Check your Project permissions and try again.”, without suggesting the member was added. For the Settings save, use a contextual result such as “Couldn't save Project settings. Check your Project permissions and try again.” without implying the unsaved proposal was saved.
-Dependencies/decisions: preserve current authorization and deny the stale Add; do not assume all 403s share one cause. A transient earlier message or announcement was not ruled out by the original sample.
+Dependencies/decisions: the user approved a clear contextual message for rejected actions while preserving permission checks. Preserve current authorization and deny the stale Add; do not assume all 403s share one cause. A transient earlier message or announcement was not ruled out by the original sample.
 Acceptance criteria:
 - [ ] D reviews Add C while Owner, loses ownership, then submits: the request remains denied, C remains absent and an understandable result persists until it can be perceived or dismissed.
 - [ ] D prepares a Settings proposal while Owner, loses ownership and submits: the request remains denied, original fields remain saved and an understandable result explains the proposal was not saved. Valid Owner addition and Settings save remain successful; other denial and network-error causes remain truthful and distinguishable as appropriate.
@@ -723,7 +723,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-049 — Explain public Demo screenshot loading
 Priority/severity: Low. Findings/evidence: UX-049, B-LOAD-002, B-DSL-E001–E012. Affected surface: public Demo reader Screen screenshot and Follow Guide action. User problem and requested change: during a successful metadata hold, unlabeled neutral bars accompany a disabled Guide. Display “Loading screenshot…” while the screenshot is pending and preserve the named status and guarded action; replace the placeholder when the actual image is ready without an artificial delay.
-Dependencies/decisions: do not weaken authorization or promise success; distinguish image metadata and byte loading from an actual failure. Keep Skip/navigation available where otherwise valid. Use a neutral theme-token placeholder within the available screenshot region, static under reduced motion; do not guess the eventual aspect ratio or prepopulate image content. Investigate and minimize disruptive layout movement, without assuming still-image differences measure a live shift.
+Dependencies/decisions: the user approved visible screenshot-loading guidance and keeping the Guide disabled until ready. Do not weaken authorization or promise success; distinguish image metadata and byte loading from an actual failure. Keep Skip/navigation available where otherwise valid. Use a neutral theme-token placeholder within the available screenshot region, static under reduced motion; do not guess the eventual aspect ratio or prepopulate image content. Investigate and minimize disruptive layout movement, without assuming still-image differences measure a live shift.
 Acceptance criteria:
 - [ ] At desktop and both tablet widths, an anonymous reader sees concise screenshot-loading guidance during controlled slow metadata and image-byte responses; Follow Guide remains unavailable until its actual prerequisites are satisfied and becomes usable when ready.
 - [ ] Fast loads do not incur a mandatory delay; failed or unavailable images show accurate, actionable feedback and any retry does not create duplicate actions. Skip and Chapter navigation retain their correct behavior.
@@ -738,7 +738,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-050 — Make entry mode-switch keyboard focus visible
 Priority/severity: Medium. Findings/evidence: UX-050, A-ZEF-E001–E009, A-ZEN-E001–E036, A-NZF-E001–E009 and A-NSF-E001–E009. Affected surface: anonymous signup Sign in and sign-in Create account header controls and any shared focus treatment placed on the same purple background. User problem and requested change: the focused and unfocused control was pixel-identical in the 200% tablet-sized samples and in the 100% portrait sample, while a 100% landscape control had visible focus; the sibling Create account switch showed the same 100% portrait treatment. Supply a distinct, contrasting focus-visible indicator that remains visible against the header while preserving labels and activation.
-Dependencies/decisions: inspect the shared focus convention and affected backgrounds; do not assume every control is broken or remove keyboard outlines globally. Preserve existing navigation and focus order.
+Dependencies/decisions: the user approved a contrasting focus indicator on the header. Inspect the shared focus convention and affected backgrounds; do not assume every control is broken or remove keyboard outlines globally. Preserve existing navigation and focus order.
 Acceptance criteria:
 - [ ] In fresh anonymous sessions, Tab and Shift+Tab visibly identify Sign in on signup and Create account after switching to sign-in, against the header at 100% and 200% browser zoom on desktop and both tablet-sized outputs; the focused treatment is distinguishable from the unfocused state and is not clipped.
 - [ ] Enter activates each mode switch, and return/navigation and subsequent form focus remain usable; pointer operation and non-focused styling remain correct.
@@ -753,7 +753,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-051 — Display nonzero small export sizes accurately
 Priority/severity: Low. Findings/evidence: UX-051, B-MDO-E001–E015. Affected surface: Document export ready file-size display. User problem and requested change: nonempty ZIPs of approximately 4.3 KiB are labeled `0.00 MB`. Use an appropriate unit and precision so a nonzero file is distinguishable from an empty file; retain clear, consistent unit labels.
-Dependencies/decisions: inspect existing shared size formatting and coordinate with TASK-018 without changing export contents, access checks or download behavior. Do not infer data loss or impose a minimum file size.
+Dependencies/decisions: the user approved an appropriate nonzero unit and accurate zero-byte display. Inspect existing shared size formatting and coordinate with TASK-018 without changing export contents, access checks or download behavior. Do not infer data loss or impose a minimum file size.
 Acceptance criteria:
 - [ ] A nonempty small Markdown ZIP displays a nonzero, understandable size at desktop and both tablet widths; a true zero-byte file remains accurately represented.
 - [ ] Verify byte values around display and unit boundaries, larger sizes, and other affected export formats; rounding and unit labels remain consistent and do not imply a nonzero file is empty.
@@ -768,7 +768,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 ### TASK-052 — Allow valid card-only Demo duplication reviews
 Priority/severity: Medium. Findings/evidence: UX-052, C-DDR-E001–E017, C-WDR-E001–E012 and A-WRR-E001–E005. Affected surface: saved Demo duplication review and shared validation. User problem and requested change: a saved Demo containing a Finish Screen but no media receives a valid review response, yet the UI rejects it and disables duplication. Allow valid card-only zero-media reviews without weakening validation of source identity, authority or actual media references.
-Dependencies/decisions: inspect the shared review and server copy contract for Screen types, media counts and missing originals; preserve stale-source, permission, idempotency and uncertain-result recovery safeguards. Other card combinations and server duplication were not established by this audit.
+Dependencies/decisions: the user approved valid card-only Demo duplication while retaining referenced-image, source and permission checks. Inspect the shared review and server copy contract for Screen types, media counts and missing originals; preserve stale-source, permission, idempotency and uncertain-result recovery safeguards. Other card combinations and server duplication were not established by this audit.
 Acceptance criteria:
 - [ ] An Owner reviews and duplicates a saved Demo with a Finish card and no media through the UI; the separate Draft preserves the card and source remains unchanged in scoped reads.
 - [ ] Empty, Welcome-only and mixed card/image Demos review and copy when valid; an actually unavailable referenced original produces truthful, actionable failure rather than silently copying incomplete content.
