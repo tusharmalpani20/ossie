@@ -419,12 +419,12 @@ Acceptance criteria:
 - [ ] Keyboard and screen-reader action names identify the intended invitation; revoking one synthetic Link leaves the other usable. No bearer token appears in the list or report.
 - [ ] Verify desktop and both tablet widths, expiry/revoked states, and existing invitation flows.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: the full durable non-secret invitation ID is shown as Reference in creation/recovery, list and revoke review, and included in Copy/Revoke accessible names; invitation bearer credentials remain separate. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); isolated invitation suite passed (8 tests, 189 assertions), including same-second identifiers, expiry and isolated revocation. Task-owned browser replay passed 29 assertions at 1440×1000, 1024×768, 768×1024 and 390×844, including clipboard association and revoking one without affecting the other. Six task-created invitations across attempts were revoked; clipboard cleared, browser signed out and server stopped. Temporary evidence: `/tmp/task028-evidence/`; any restricted invitation material must not be published. No expired fixture was available for the browser sample; an existing creation-dialog edge clipping issue was observed. Live Doop, physical touch and actual screen-reader testing remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 
 ### TASK-029 — Display Guide coordinates without floating-point noise

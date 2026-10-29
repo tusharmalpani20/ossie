@@ -706,7 +706,7 @@ export function InvitationAdmin({
                 </span>
               </p>
               </div>
-              {!created.url && <p className="invitation-identity">{created.invitation.id}</p>}
+              <p>Reference: <span className="invitation-identity">{created.invitation.id}</span></p>
               {created.url ? (
                 <>
                   <Field id="created-invitation-url" label="Invitation link">
@@ -719,7 +719,7 @@ export function InvitationAdmin({
                     />
                   </Field>
                   <div className="invitation-actions">
-                    <Button disabled={busy} onClick={() => void copy()}>
+                    <Button disabled={busy} onClick={() => void copy()} aria-label={`Copy invitation link reference ${created.invitation.id}`}>
                       Copy invitation link
                     </Button>
                   </div>

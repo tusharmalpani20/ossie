@@ -162,6 +162,7 @@ export function InvitationRevoke({
           Revoke {invitationRole(invitation.role)} invitation?
         </DialogTitle>
         <DialogDescription>
+          Reference: <span className="invitation-identity">{invitation.id}</span>.{" "}
           Created by {invitation.creator.name} (
           {invitation.creator.email}) on {invitationDate(invitation.createdAt)}.
           Revocation stops future acceptance of copied URLs. Existing

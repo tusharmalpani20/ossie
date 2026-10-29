@@ -101,7 +101,7 @@ export function InvitationCollection({
             <Input
               id="invitation-search"
               type="search"
-              placeholder="Creator name or email"
+              placeholder="Reference, creator name or email"
               value={draft}
               disabled={busy || unknown}
               onChange={(event) => onDraft(event.target.value)}
@@ -246,6 +246,7 @@ export function InvitationCollection({
                 <div>
                   <strong>{invitationRole(row.role)} invitation</strong>
                   <dl className="invitation-row-details">
+                    <div className="invitation-row-reference"><dt>Reference</dt><dd className="invitation-identity">{row.id}</dd></div>
                     <div><dt>Created by</dt><dd>{row.creator.name}</dd></div>
                     <div><dt>Created</dt><dd><time dateTime={row.createdAt}>{listDate(row.createdAt)}</time></dd></div>
                     <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{listDate(row.expiresAt)}</time></dd></div>
@@ -259,7 +260,7 @@ export function InvitationCollection({
                     variant="neutral"
                     disabled={busy || unknown || loading}
                     onClick={(event) => openRevoke(row, event.currentTarget)}
-                    aria-label={`Revoke ${invitationRole(row.role)} invitation created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
+                    aria-label={`Revoke ${invitationRole(row.role)} invitation reference ${row.id} created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
                   >
                     Revoke invitation
                   </Button>

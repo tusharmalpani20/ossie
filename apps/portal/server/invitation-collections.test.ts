@@ -8,6 +8,32 @@ let db: SQL;
 beforeAll(async () => { await fixture.setup(); db = fixture.db; });
 afterAll(fixture.teardown);
 
+test("same-second invitation references identify independent credentials through revoke and expiry", async () => {
+  const actor = await signup("invitation-reference-admin");
+  const org = await organization(actor.client, "invitation-reference-team");
+  const first = await invite(actor.client, org);
+  const second = await invite(actor.client, org);
+  const base = `/api/organizations/${org}/invitations`;
+  await db`UPDATE invitations SET created_at=date_trunc('second',now()) WHERE id IN (${first.id},${second.id})`;
+  const list = (await request(base, actor.client)).data;
+  expect(list.invitations).toHaveLength(2);
+  expect(new Set(list.invitations.map((row: { id: string }) => row.id)).size).toBe(2);
+  expect(list.invitations[0].createdAt).toBe(list.invitations[1].createdAt);
+  for (const issued of [first, second]) {
+    expect(issued.id).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
+    expect(issued.id).not.toBe(issued.token);
+    expect(JSON.stringify(list)).not.toContain(issued.token);
+    expect((await request(`/api/invitations/${issued.id}`)).status).toBe(404);
+  }
+  expect((await request(`${base}/${first.id}/revoke`, actor.client, {})).status).toBe(200);
+  expect((await request(`${base}/${first.id}`, actor.client)).data.invitation).toMatchObject({ id: first.id, status: "revoked" });
+  expect((await request(`/api/invitations/${first.token}`)).status).toBe(404);
+  expect((await request(`/api/invitations/${second.token}`)).status).toBe(200);
+  await db`UPDATE invitations SET expires_at=now()-interval '1 second' WHERE id=${second.id}`;
+  expect((await request(`${base}?status=expired`, actor.client)).data.invitations[0]).toMatchObject({ id: second.id, status: "expired" });
+  expect((await request(`/api/invitations/${second.token}`)).status).toBe(404);
+});
+
 test("invitation collections search full pages, filter roles/status and sort ties deterministically", async () => {
   const actor = await signup("invitation-page-admin");
   const second = await signup("invitation-page-second");
