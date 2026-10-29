@@ -551,12 +551,12 @@ Acceptance criteria:
 - [ ] Empty saved Demo uses Chapter/Screen guidance and empty saved Document uses Section/Step or Text guidance; neither shows the other content kind's terms.
 - [ ] Verify zero, one and multiple empty containers, permitted actions, desktop and both tablet widths, and screen-reader reading order.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Saved empty Demo and Document views now use the approved content-specific guidance with singular/plural counts. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings). Browser checks covered one and three empty containers for both kinds at 1280, 768 and 1024 widths, DOM reading order, enabled Edit, Owner/Member editor entry and unchanged saved content. Canonical validation rejects zero containers for both kinds before persistence. Temporary local evidence: `/tmp/task037-evidence/`, `/tmp/task037-check.log`. Actual screen-reader speech and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-038 — Keep saved and editor views consistent across refresh
 Priority/severity: Low. Findings/evidence: UX-038, E-518–E-526, DESK-E245–DESK-E251 and B-VRE-001–B-VRE-006. Affected surfaces: saved Demo and Document editor route transitions. User problem and requested change: after changing modes, the address may still encode the prior mode, and reload reopens that prior view. Synchronize route state with the actual saved or editor view after successful transitions.

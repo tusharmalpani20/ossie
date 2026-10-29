@@ -298,11 +298,8 @@ export function ContentDraft({
           </h2>
           <p>
             {draft.kind === "document"
-              ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved.`
-              : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved.`}{" "}
-            This blank Draft is saved. You can edit its title, summary and
-            existing Section or Chapter labels. Documents can begin with a Text
-            block.
+              ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved. Open Edit Document to add a Step or Text block.`
+              : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved. Open Edit Demo to add a Screen.`}
           </p>
         </div>
       ) : (
