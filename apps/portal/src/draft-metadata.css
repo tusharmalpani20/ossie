@@ -1,14 +1,14 @@
 .draft-metadata-editor { display: grid; gap: 16px; margin-block: 16px; min-width: 0; }
 .draft-metadata-editor h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; }
 .draft-metadata-editor p, .draft-metadata-editor dd, .draft-metadata-editor li { overflow-wrap: anywhere; }
-.draft-metadata-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; }
+.draft-metadata-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .draft-metadata-current { display: grid; gap: 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); padding: 16px; }
 .draft-metadata-current dl { display: grid; gap: 8px; }
 .draft-metadata-current dt { font-weight: 700; }
 .draft-metadata-current ul { list-style: disc; padding-inline-start: 24px; }
 .draft-metadata-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .draft-metadata-editor button { min-height: 44px; height: auto; white-space: normal; }
-@media (max-width: 700px) { .draft-metadata-fields { grid-template-columns: minmax(0, 1fr); } .draft-metadata-actions button { flex: 1 1 180px; } }
+@media (max-width: 700px) { .draft-metadata-actions button { flex: 1 1 180px; } }
 
 .draft-metadata-errors ul { list-style: disc; padding-inline-start: 24px; }
 .draft-metadata-errors a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; overflow-wrap: anywhere; }

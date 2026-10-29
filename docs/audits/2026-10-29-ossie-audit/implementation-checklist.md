@@ -305,12 +305,12 @@ Acceptance criteria:
 - [ ] Invalid entries show associated errors and remain unapplied; valid language and multiline tags persist after Apply and reload; Discard restores current values.
 - [ ] Keyboard focus and accessible error associations work; check themes and 200% native zoom when available.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Language and Tags stack in one shrinkable full-width column at every width. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); five metadata test files passed (29 tests, 185 assertions). Task-owned browser replay passed 36 assertions at 1440×1000, 1280×800, 1024×768 and 768×1024, covering invalid help/error associations, Discard/focus, multiline Apply/reload, six temporary themes and two-session conflict review. Local temporary evidence: `/tmp/task020-evidence/`. Native 200% zoom checks are partial after screenshot timeout; live Doop and actual screen-reader testing remain unverified. Synthetic Document `01M647THYEDT2WCBBKM3Y8QZ6H` remains in the isolated audit database; browser and server stopped. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-021 — Identify the account accepting an invitation
 Priority/severity: Medium. Findings/evidence: UX-021, E-124. Affected surface: signed-in invitation review. User problem and requested change: users cannot see which account will accept. Display “Signed in as [email]” near Accept and retain Sign out.
