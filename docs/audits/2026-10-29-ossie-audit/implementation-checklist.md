@@ -767,7 +767,7 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-052 — Allow valid card-only Demo duplication reviews
-Priority/severity: Medium. Findings/evidence: UX-052, C-DDR-E001–E017. Affected surface: saved Demo duplication review and shared validation. User problem and requested change: a saved Demo containing a Finish Screen but no media receives a valid review response, yet the UI rejects it and disables duplication. Allow valid card-only zero-media reviews without weakening validation of source identity, authority or actual media references.
+Priority/severity: Medium. Findings/evidence: UX-052, C-DDR-E001–E017, C-WDR-E001–E012 and A-WRR-E001–E005. Affected surface: saved Demo duplication review and shared validation. User problem and requested change: a saved Demo containing a Finish Screen but no media receives a valid review response, yet the UI rejects it and disables duplication. Allow valid card-only zero-media reviews without weakening validation of source identity, authority or actual media references.
 Dependencies/decisions: inspect the shared review and server copy contract for Screen types, media counts and missing originals; preserve stale-source, permission, idempotency and uncertain-result recovery safeguards. Other card combinations and server duplication were not established by this audit.
 Acceptance criteria:
 - [ ] An Owner reviews and duplicates a saved Demo with a Finish card and no media through the UI; the separate Draft preserves the card and source remains unchanged in scoped reads.
