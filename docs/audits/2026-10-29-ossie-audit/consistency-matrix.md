@@ -70,3 +70,5 @@
 - **UX-043:** Matched reviewed Document preview trials sampled different next-Tab starting points after direct success versus failure/Retry (A-PFC-E001–E047). Choose a consistent reader-ready focus target without stealing user-moved focus, while preserving Escape return and access guards; actual screen-reader speech remains unverified.
 
 - **UX-002 Shared Links sibling:** All six sampled Internal themes truncated “Documents & Demos” at landscape tablet width in populated and no-match states; Quiet Current also truncated status and sort values. The sampled portrait controls showed them in full (B-TSL-E001–E031). Preserve full selected values without relying on the results summary or open menus.
+
+- **UX-044:** The Analytics date inputs show clipped or low-prominence picker glyphs in the scoped theme captures (B-TAE-E001–E030). Address spacing and theme-aware styling in the shared control while preserving date and picker behavior; contrast and interaction remain unmeasured.

@@ -577,7 +577,7 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 
 ### TASK-040 — Restore and confirm Demo collaboration after reconnect
-Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008 and controlled proxy recovery A-PRX-E001–E011. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
+Priority/severity: Medium. Findings/evidence: UX-040, E-553–E-559 and contrasting A-OFF-E001–A-OFF-E008/A-OFR-E001–A-OFR-E008/A-GMR-E001–A-GMR-E008/A-GMC-E001–A-GMC-E008 and controlled proxy recovery A-PRX-E001–E011 and A-GPX-E001–E013. Affected surface: Demo editor after an offline edit and restored connectivity. User problem and requested change: one editor remained sync-unconfirmed after two reconnect attempts even though a saved read contained the synthetic edit; investigate and reliably reconcile connection and saved state without losing local work.
 Dependencies/decisions: preserve current authorization checks, uncertainty messaging, unsaved edits and undo boundaries; do not infer that the sampled marker was lost or assume the cause of A’s successful recovery.
 Acceptance criteria:
 - [ ] Reproduce C’s offline-edit sequence and A’s successful variant with instrumented connection and saved-state observations; reconnect confirms a persisted Draft without requiring an unsafe reload.
@@ -628,6 +628,21 @@ Acceptance criteria:
 - [ ] From both the text-only and screenshot-bearing reviewed Document fixtures, direct load and simulated appearance failure/Retry present a consistent, visible reader-ready focus target; Tab and Shift+Tab follow a predictable sequence.
 - [ ] If a user moves focus while the response is pending, completion does not steal it; Escape returns to an appropriate review context and all reader actions remain keyboard reachable.
 - [ ] Verify slow/fast success, repeated failure/Retry, denied access, desktop and both tablet widths, relevant themes and actual screen-reader announcements with fresh evidence.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-044 — Keep Analytics date-picker affordances visible in each theme
+Priority/severity: Low. Findings/evidence: UX-044, B-TAE-E001–E030. Affected surface: Project Analytics From and To date inputs. User problem and requested change: screenshots show clipped picker glyphs in three presets at 1024×768 and low visual prominence in Midnight Signal at both sampled widths. Give the shared date control enough inline space and theme-appropriate appearance.
+Dependencies/decisions: preserve accessible names, editable dates, picker and keyboard behavior, and UTC cohort semantics; no measured contrast or functional failure has been established.
+Acceptance criteria:
+- [ ] Both date-picker glyphs are visible without clipping and distinguishable in all six Internal themes at 1024×768 and 768×1024 and relevant desktop and zoom sizes.
+- [ ] Confirm date typing, picker, keyboard and screen-reader behavior and UTC filter semantics; check supported browsers and measured contrast against applicable requirements.
+- [ ] Verify populated, zero-view, loading and failure states with fresh evidence.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
