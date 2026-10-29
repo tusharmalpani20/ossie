@@ -49,10 +49,10 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-004 — Describe the first Step position once
-Priority/severity: Low. Findings/evidence: UX-004, E-019, B-EV-417/B-EV-418. Affected surfaces: Document Add Step proposal and Demo Capture handoff for an empty Chapter. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
-For the Demo handoff use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve the explicit preparation/recording distinction. Dependencies/decisions: retain accurate descriptions for nonempty positions.
+Priority/severity: Low. Findings/evidence: UX-004, E-019, B-EV-417/B-EV-418 and B-DKA-E001–E024. Affected surfaces: Document Add Step proposal, Demo Capture handoff and first Finish-card review for an empty Chapter. User problem and requested change: an empty Section says both “at the start” and “at the end”; use “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” with actual names.
+For the Demo handoff use “Workflow · as the first Screen. Preparation only. Recording has not started.” with the actual Chapter name; preserve the explicit preparation/recording distinction. For first Finish-card review replace both boundary labels with “First Screen in this Chapter”. Dependencies/decisions: retain accurate descriptions for nonempty positions.
 Acceptance criteria:
-- [ ] An empty Demo Chapter Capture handoff describes the first Screen once and retains the preparation-only message; start, middle and end positions remain accurate.
+- [ ] An empty Demo Chapter Capture handoff describes the first Screen once and retains the preparation-only message; first Finish-card review shows one first-position label; start, middle and end positions remain accurate for populated Chapters.
 - [ ] An author sees “as the first Step” for an empty Section and accurate start, middle and end descriptions when Steps exist, on desktop and both tablet layouts.
 - [ ] Adding/cancelling remains correct and keyboard accessible across relevant themes; no permission or loading behavior changes.
 Implementation:

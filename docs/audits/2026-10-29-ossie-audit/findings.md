@@ -51,6 +51,8 @@ Historical observations; severity reflects user impact, not implementation effor
 - Evidence: E-019 (local-only), directly observed in reproduced state and inspected by coordinator; confidence high. No functional insertion failure claimed.
 - Proposal: “Proposed Step ‘New Step’ in ‘Workflow’, as the first Step.” Substitute actual Step/Section names. Related: UX-005–006 share the Document authoring copy review. Future verification: first, middle and last positions with multiple Steps at desktop and tablet widths.
 
+A later keyboard-driven first Finish-card review at both tablet widths showed “At the start of the Chapter” and “At the end of the Chapter” alongside first-Screen guidance (B-DKA-E001–E024). A separately read saved `cardKind=finish` and Finish CTA after reload; the initial generic schema projection was incorrect and is not evidence. This is the same copy judgment, not a card-creation failure. For an empty Chapter, replace the two boundary labels with “First Screen in this Chapter”; retain accurate start, middle and end distinctions for nonempty Chapters.
+
 ### UX-005 — Attachment success retains instructions for an empty Step
 
 - Category: copy / usability. Severity: Low; success text and preview still indicate completion. Effort: small.
