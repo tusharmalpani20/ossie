@@ -64,11 +64,13 @@ export function validateContentDuplicateReview(value: unknown): ContentDuplicate
   if (!counts) return null;
   const ctas = Object.hasOwn(counts,'ctas') ? counts.ctas : 0;
   const highlights = Object.hasOwn(counts,'highlights') ? counts.highlights : 0;
+  // Welcome and Finish cards (including their actions) need no original.
+  // The server verifies actual referenced originals when copying.
   if (!count(ctas) || !count(highlights) || Object.hasOwn(counts,'ctas') && !ctas || Object.hasOwn(counts,'highlights') && !highlights ||
       !count(counts.chapters) || counts.chapters < 1 || !count(counts.screens) || !count(counts.guides) ||
       counts.guides + ctas + highlights > 200 ||
       counts.screens === 0 && (counts.guides + ctas + highlights !== 0) ||
-      counts.screens > 0 && review.mediaCount === 0 || review.mediaCount > counts.screens + 1) return null;
+      review.mediaCount > counts.screens + 1) return null;
   return { ...common, kind:'demo', counts:{chapters:counts.chapters,screens:counts.screens,guides:counts.guides,
     ...(ctas ? {ctas} : {}), ...(highlights ? {highlights} : {})} };
 }
