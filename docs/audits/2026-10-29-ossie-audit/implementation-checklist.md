@@ -290,12 +290,12 @@ Acceptance criteria:
 - [ ] A Document with Tip and Alert shows each label once per callout in private preview and published reader, without losing content or meaning.
 - [ ] Outline navigation and assistive-technology labels remain understandable; verify desktop, both tablet widths and relevant themes.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: the visible Tip/Alert label is now the reader’s single native navigable heading; icon, content and other callout callers remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (38 tests, 308 assertions). Task-owned browser checks covered populated/empty callouts in private/public readers and same-origin iframe at 1280×800, 1024×768 and 768×1024, including Contents/Slides/Previous keyboard focus and temporary theme previews. The Document was seeded in an isolated test schema; publication and Link APIs and readers were real. Link revoked, session signed out, browser/server stopped and test schema/media removed. Temporary evidence: `/tmp/task019-evidence/`. Cross-origin embedding, live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-020 — Make Document metadata fields readable in the inspector
 Priority/severity: Medium. Findings/evidence: UX-020, E-095–E-097. Affected surface: Document Draft details metadata inspector. User problem and requested change: side-by-side columns squeeze the Language input, label and error. Stack Language and Tags at full available width, keeping each field's help and error adjacent.

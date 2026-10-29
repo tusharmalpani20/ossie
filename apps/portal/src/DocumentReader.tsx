@@ -153,12 +153,12 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     function itemContent(item:DocumentReaderItem) {
         const block=item.block,name=itemName(item);
         return <article key={item.id} id={`${prefix}-block-${item.id}`} data-reader-item={item.id} ref={element=>{if(element)articles.current.set(item.id,element);else articles.current.delete(item.id);}} className="document-reader-block">
-            <h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>
+            {block.type!=='tip'&&block.type!=='alert'&&<h3 ref={headingRef(item.id)} tabIndex={-1} className="document-reader-block-heading">{name}</h3>}
             {block.type==='step'&&<><DocumentBodyRenderer body={block.body} lang={draft.locale} />{block.assetId?<DocumentReaderScreenshot key={`${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />:context!=='public-link'&&<p className="document-reader-note">This Step has no screenshot.</p>}
                 {block.sourceUrl&&safeSourceLink(block.sourceUrl)&&<p className="document-reader-source"><a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: {block.sourceUrl} <span>(opens in a new tab)</span></a></p>}</>}
                         {block.type==='divider'&&<DocumentDivider />}
             {block.type==='gif'&&<DocumentReaderGif key={`${block.id}:${block.assetId}`} gif={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
-            {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type}><DocumentBodyRenderer body={block.body} lang={draft.locale} /></DocumentCallout>}
+            {(block.type==='text'||block.type==='tip'||block.type==='alert')&&<DocumentCallout type={block.type==='text'?undefined:block.type} labelHeadingRef={block.type==='text'?undefined:headingRef(item.id)}><DocumentBodyRenderer body={block.body} lang={draft.locale} /></DocumentCallout>}
         </article>;
     }
     const outline=<nav aria-label="Document Contents" className="document-reader-contents-list">{draft.sections.map(section=><div key={section.id}>
