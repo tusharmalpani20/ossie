@@ -404,12 +404,12 @@ Acceptance criteria:
 - [ ] A CTA pointing to a removed Screen shows CTA-specific text and repair opens the correct CTA; publishing remains blocked until repaired.
 - [ ] Equivalent Guide errors retain accurate Guide wording; CTA-only, Guide-only and mixed unreachable-Finish graphs receive applicable recovery guidance, while all validation and stale-review guards remain intact. Verify Screen/Chapter targets, keyboard and desktop/tablet layouts.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: reviewed CTA/Guide destination issues now use their matching object type; unreachable-Finish and retained-Draft guidance names Guide or CTA. Publication blockers, issue locations and repair navigation remain unchanged. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused suites passed (52 tests, 468 assertions), and isolated publication HTTP suite passed (14 tests, 179 assertions). Five synthetic blocked fixtures each returned 422 on Publish. Task-owned browser verified a CTA missing-Screen review and keyboard repair at 1280×800; portrait copy passed and a later settled observation showed the correct CTA selected after an interrupted transition assertion. Remaining Guide/Chapter/mixed, 1024-width, Member and stale browser cases are unverified. Temporary evidence: `/tmp/task027-evidence/`; sessions signed out, browser/server stopped and isolated schema/media removed, with no Links or Publications created. Live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-028 — Make copied invitations distinguishable for management
 Priority/severity: Medium. Findings/evidence: UX-028, E-167–E-169. Affected surfaces: invitation creation confirmation, Organization Invitations list and revoke review. User problem and requested change: same-minute invitations look identical. Show a stable non-secret reference consistently at creation, in the list, accessible action name and confirmation; never expose an invitation bearer token.

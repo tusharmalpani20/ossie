@@ -4,31 +4,9 @@ import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DemoPublicationView } from "./demo-publication-controller";
 import { formatCount } from "./format-count";
+import { demoPublicationIssueCopy } from "./demo-publication-issue-copy";
 import "./document-publication.css";
 
-
-function issueCopy(issue: DemoPublicationReviewIssue) {
-  switch (issue.code) {
-    case "title-required": return { text: "Add a Demo title.", action: "Edit Demo title" };
-    case "screen-alt-required": return { text: "Add alternative text for this Screen’s image.", action: "Edit image alternative" };
-    case "cta-title-required": return { text: "Add this CTA’s button label.", action: "Review CTA label" };
-    case "cta-accessible-text-required": return { text: "Add this CTA’s accessible label.", action: "Review CTA label" };
-    case "highlight-title-required": return { text: "Add this Highlight’s accessible name.", action: "Review Highlight name" };
-    case "text-title-required": return { text: "Add this Text note’s name.", action: "Review Text note name" };
-    case "guide-outside-crop": return { text: "This Guide’s target is outside the Screen crop. Move the target inside the crop before publishing.", action: "Fix Guide position" };
-    case "guide-title-required": return { text: "Add this Guide’s title.", action: "Edit Guide title" };
-    case "guide-accessible-text-required": return { text: "Add this Guide’s accessible label.", action: "Edit Guide label" };
-    case "missing-start": return { text: "The first Chapter needs a Screen to start the Demo.", action: "Review first Chapter" };
-    case "terminal-next": return { text: "This Guide’s Next destination has no following Screen. Choose another destination or Finish.", action: "Fix Guide destination" };
-    case "missing-screen": return { text: "This Guide’s destination Screen no longer exists.", action: "Fix Guide destination" };
-    case "missing-chapter": return { text: "This Guide’s destination Chapter no longer exists.", action: "Fix Guide destination" };
-    case "empty-chapter": return { text: "This Guide’s destination Chapter has no Screen.", action: "Fix Guide destination" };
-    case "no-reachable-finish": return { text: "The Demo’s starting Screen needs a path to a Guide with a Finish destination.", action: "Review Finish navigation" };
-    case "media-unavailable": return issue.location.field === "cover" ? { text: "The Demo cover image is unavailable. Repair the image, then review again.", action: "Fix Demo cover" } : { text: "This Screen’s original image is unavailable. Repair the image, then review again.", action: "Fix Screen image" };
-    case "image-dimensions-mismatch": return { text: "This Screen’s dimensions do not match its original image.", action: "Review Screen image" };
-    case "presentation-unavailable": return { text: "This Screen’s crop cannot be displayed safely. Review its crop bounds before Publish.", action: "Review Screen crop" };
-  }
-}
 
 function issueTarget(review: DemoPublicationReview, issue: DemoPublicationReviewIssue): string {
   if (issue.location.field === "cover") return "Demo · cover";
@@ -135,7 +113,7 @@ export function DemoPublicationDialog({
                 <section className="document-publication-issues" aria-label="Publication issues">
                   <h3>{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>
                   <ul>{issues.map((issue, index) => {
-                    const copy = issueCopy(issue), target = issueTarget(review, issue);
+                    const copy = demoPublicationIssueCopy(review.draft, issue), target = issueTarget(review, issue);
                     return <li key={index}>
                       <div><strong>{target}</strong><p>{copy.text}</p></div>
                       <Button variant="neutral" disabled={locked} aria-label={`${copy.action}: ${target}`} onClick={() => onFix(issue)}>{copy.action}</Button>
