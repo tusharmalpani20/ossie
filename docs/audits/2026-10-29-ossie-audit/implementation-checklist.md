@@ -622,10 +622,10 @@ Independent re-audit:
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
 
 ### TASK-043 — Make private preview ready focus consistent after Retry
-Priority/severity: Low. Findings/evidence: UX-043, A-PFC-E001–E047. Affected surface: private reviewed Document preview after appearance-read recovery and direct successful load. User problem and requested change: matched ready paths place the next Tab at different locations. Choose a consistent meaningful reader heading or landmark as the reader-ready focus target when the user has not already moved focus; do not override deliberate user focus.
+Priority/severity: Low. Findings/evidence: UX-043, A-PFC-E001–E047 and B-UIR-E001–E037. Affected surface: private reviewed Document preview after appearance-read recovery and direct successful load. User problem and requested change: matched ready paths place the next Tab at different locations. Choose a consistent meaningful reader heading or landmark as the reader-ready focus target when the user has not already moved focus; do not override deliberate user focus.
 Dependencies/decisions: retain named error and Retry, authorization and stale-review guards, accessible reader controls and Escape return to the review context. This is a focus-consistency judgment, not a confirmed trap or screen-reader failure.
 Acceptance criteria:
-- [ ] From the same reviewed Document, direct load and simulated appearance failure/Retry present a consistent, visible reader-ready focus target; Tab and Shift+Tab follow a predictable sequence.
+- [ ] From both the text-only and screenshot-bearing reviewed Document fixtures, direct load and simulated appearance failure/Retry present a consistent, visible reader-ready focus target; Tab and Shift+Tab follow a predictable sequence.
 - [ ] If a user moves focus while the response is pending, completion does not steal it; Escape returns to an appropriate review context and all reader actions remain keyboard reachable.
 - [ ] Verify slow/fast success, repeated failure/Retry, denied access, desktop and both tablet widths, relevant themes and actual screen-reader announcements with fresh evidence.
 Implementation:
