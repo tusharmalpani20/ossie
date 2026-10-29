@@ -371,7 +371,7 @@ B captured populated and no-match Media Library states at 1024×768 and 768×102
 
 ### Subsequent tablet Shared Links theme observation — UX-002
 
-B captured populated and no-match Shared Links at both tablet widths in all six Internal presets (B-TSL-E001–E031). At 1024×768 the selected “Documents & Demos” Content type was visibly ellipsized in every theme and both states; Quiet Current also truncated “All statuses” and “Newest first”. At 768×1024 the three values were fully visible in the captured states. A independently reviewed all 24 contexts and restoration records, not the theme-save sequence. This is a static visual sibling, not a selection, touch, speech or contrast result. Include the three Shared Links values and both states in TASK-002.
+B captured populated and no-match Shared Links at both tablet widths in all six Internal presets (B-TSL-E003–E031; populated captures E001/E002/E005/E006/E009/E010/E013/E014/E017/E018/E021/E022 restricted after slug detection). At 1024×768 the selected “Documents & Demos” Content type was visibly ellipsized in every theme and both states; Quiet Current also truncated “All statuses” and “Newest first”. At 768×1024 the three values were fully visible in the captured states. A independently reviewed all 24 contexts and restoration records, not the theme-save sequence. This is a static visual sibling, not a selection, touch, speech or contrast result. Include the three Shared Links values and both states in TASK-002.
 
 ## Document Contents keyboard navigation
 
