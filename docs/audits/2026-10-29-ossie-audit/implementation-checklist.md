@@ -2,7 +2,9 @@
 
 All tasks begin OPEN. No product changes were made during this audit. Findings are historical observations.
 
-Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025, TASK-028 and TASK-040 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
+Priority: medium-friction TASK-009, TASK-017, TASK-020, TASK-021, TASK-023, TASK-024, TASK-025, TASK-028, TASK-040 and TASK-050 first; then the remaining Low tasks. Within those groups, select small coherent chunks by shared surface and dependency. Severity describes observed user impact, not implementation effort.
+
+## Implementation tasks
 
 ### TASK-001 — Remove repeated signup explanation
 Priority/severity: Low. Findings/evidence: UX-001, E-001. Affected surface: signup. User problem and requested change: the lower paragraph repeats the Organization choice. Exact copy: REMOVE “Creating an account lets you join an Organization or create one. Publishing and sharing stay under your control.” Dependencies/decisions: product copy owner should confirm the publishing-control sentence is not required guidance; otherwise rewrite it without repeating the Organization choice.
@@ -94,7 +96,7 @@ Priority/severity: Low. Findings/evidence: UX-007, E-018, E-023, E-024. Affected
 Dependencies/decisions: inspect each consumer; avoid duplicate shared-component fixes.
 Acceptance criteria:
 - [ ] The Deleted Projects recovery collection retains its main pagination and page-size control in its zero-result state at desktop and tablet widths.
-- [ ] An Admin and an ordinary Member can inspect/change page size in zero, one and populated Projects and Invitations states at desktop and both tablet layouts; disabled page controls accurately reflect availability.
+- [ ] An Admin can inspect/change page size in zero, one and populated authorized Projects and Invitations states; an ordinary Member can do so in authorized Projects states. At desktop and both tablet layouts, disabled page controls accurately reflect availability, and the Member remains denied access to the Invitations management collection.
 - [ ] Filtering to zero and clearing retains the chosen page size and correct results; first/next/last pages and reload/back behavior work with a dataset over one page.
 - [ ] Relevant themes, loading/error/empty states and permission boundaries remain correct; popup no-match lists continue hiding pagination.
 Implementation:
@@ -138,6 +140,8 @@ Implementation notes/commit(s): pending. Verifier, build, date and evidence: not
 
 - Project search destination focus: four tablet keyboard runs reached a saved Document, but at the 700 ms sample focus was back on Search this project rather than the destination heading (A-TSK-E001–E013). An earlier exploratory sample briefly observed the heading. Compare normal navigation and dialog-close focus timing, keyboard and actual screen-reader announcements before deciding whether destination focus needs a change; do not infer a focus trap or force focus solely from this sample.
 - Projects pagination loading: the earlier E-039 mismatch interpretation was incorrect; the screenshot shows ready page 1 and 1–100. Two controlled page-2 → page-1 response holds at 100/page retained a coherent last-confirmed page-2 row/range and explicit updating status before showing page 1 (E-439–E-443). This does not cover other timings, filters, errors or screen-reader announcements. See LOAD-002; no defect or implementation task is established by this sample.
+
+## Implementation tasks (continued)
 
 ### TASK-010 — Align history and image chooser search icons
 Priority/severity: Low. Findings/evidence: UX-010, B-EV-088, B-EV-089, B-EV-076. Affected surfaces: Document and Demo history and Project image chooser; Media Library supplies the contained-icon convention. User problem and requested change: magnifier floats above history search field; use one shared contained alignment.
@@ -702,6 +706,36 @@ Acceptance criteria:
 - [ ] D reviews Add C while Owner, loses ownership, then submits: the request remains denied, C remains absent and an understandable result persists until it can be perceived or dismissed.
 - [ ] D prepares a Settings proposal while Owner, loses ownership and submits: the request remains denied, original fields remain saved and an understandable result explains the proposal was not saved. Valid Owner addition and Settings save remain successful; other denial and network-error causes remain truthful and distinguishable as appropriate.
 - [ ] Verify focus return, keyboard and actual screen-reader announcements at desktop and both tablet widths, including fast and delayed responses.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-049 — Explain public Demo screenshot loading
+Priority/severity: Low. Findings/evidence: UX-049, B-LOAD-002, B-DSL-E001–E012. Affected surface: public Demo reader Screen screenshot and Follow Guide action. User problem and requested change: during a successful metadata hold, unlabeled neutral bars accompany a disabled Guide. Display “Loading screenshot…” while the screenshot is pending and preserve the named status and guarded action; replace the placeholder when the actual image is ready without an artificial delay.
+Dependencies/decisions: do not weaken authorization or promise success; distinguish image metadata and byte loading from an actual failure. Keep Skip/navigation available where otherwise valid. Use a neutral theme-token placeholder within the available screenshot region, static under reduced motion; do not guess the eventual aspect ratio or prepopulate image content. Investigate and minimize disruptive layout movement, without assuming still-image differences measure a live shift.
+Acceptance criteria:
+- [ ] At desktop and both tablet widths, an anonymous reader sees concise screenshot-loading guidance during controlled slow metadata and image-byte responses; Follow Guide remains unavailable until its actual prerequisites are satisfied and becomes usable when ready.
+- [ ] Fast loads do not incur a mandatory delay; failed or unavailable images show accurate, actionable feedback and any retry does not create duplicate actions. Skip and Chapter navigation retain their correct behavior.
+- [ ] Verify keyboard focus, one meaningful status announcement using actual assistive technology, relevant themes, and a static reduced-motion alternative; compare pending/ready placement with dynamic evidence and no forced focus movement.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-050 — Make entry mode-switch keyboard focus visible
+Priority/severity: Medium. Findings/evidence: UX-050, A-ZEF-E001–E009, A-ZEN-E001–E036, A-NZF-E001–E009 and A-NSF-E001–E009. Affected surface: anonymous signup Sign in and sign-in Create account header controls and any shared focus treatment placed on the same purple background. User problem and requested change: the focused and unfocused control was pixel-identical in the 200% tablet-sized samples and in the 100% portrait sample, while a 100% landscape control had visible focus; the sibling Create account switch showed the same 100% portrait treatment. Supply a distinct, contrasting focus-visible indicator that remains visible against the header while preserving labels and activation.
+Dependencies/decisions: inspect the shared focus convention and affected backgrounds; do not assume every control is broken or remove keyboard outlines globally. Preserve existing navigation and focus order.
+Acceptance criteria:
+- [ ] In fresh anonymous sessions, Tab and Shift+Tab visibly identify Sign in on signup and Create account after switching to sign-in, against the header at 100% and 200% browser zoom on desktop and both tablet-sized outputs; the focused treatment is distinguishable from the unfocused state and is not clipped.
+- [ ] Enter activates each mode switch, and return/navigation and subsequent form focus remain usable; pointer operation and non-focused styling remain correct.
+- [ ] Check relevant entry backgrounds, supported themes where applicable, keyboard and actual screen-reader behavior; verify sibling header controls using the same focus style without altering permission behavior.
 Implementation:
 - [ ] Change implemented; commit(s) and implementing agent recorded.
 - [ ] Relevant tests/checks completed; commands and results recorded.
