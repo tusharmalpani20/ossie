@@ -83,6 +83,8 @@ Historical observations; severity reflects user impact, not implementation effor
 - Evidence: E-018 (local-only), E-023 (local-only), E-024 (local-only), all inspected. Observed in Projects at that checkpoint; high confidence for tested desktop states. Subsequent sibling observation below.
 - Proposal: retain the main collection pagination area and current page size in true and filtered empty states, with unavailable navigation disabled and truthful zero-result status. Popup zero-result lists follow the separate convention to hide pagination. Related: inspect shared collection consumers before combining tasks. Future verification: zero, one, multi-page and filtered-zero results, size changes, reload and both tablet layouts.
 
+A later populated Gamma Project collection again omitted pagination for a confirmed no-match query; Clear filters restored its 101-result list (E-540–E-542/E-545–E-546). B independently inspected the no-match screenshots. A simulated read-failure retry reached the same zero state; the response hold and retry sequencing are driver observations. This extends UX-007 to that larger synthetic collection, without establishing other collections or widths.
+
 ## Demo playback
 
 ### UX-008 — Public Demo repeats completion guidance and exposes crop-fit detail
