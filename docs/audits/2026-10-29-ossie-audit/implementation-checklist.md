@@ -694,3 +694,18 @@ Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-048 — Explain a member addition rejected after authority changes
+Priority/severity: Low. Findings/evidence: UX-048, A-SMA-E001–E011. Affected surface: Project Members Add confirmation after an authority change. User problem and requested change: the sampled one-second result after a 403 showed only the read-only roster, with no visible explanation. Keep or present a persistent contextual error, for example “Couldn't add this member. Check your Project permissions and try again.”, without suggesting the member was added.
+Dependencies/decisions: preserve current authorization and deny the stale Add; do not assume all 403s share one cause. A transient earlier message or announcement was not ruled out by the original sample.
+Acceptance criteria:
+- [ ] D reviews Add C while Owner, loses ownership, then submits: the request remains denied, C remains absent and an understandable result persists until it can be perceived or dismissed.
+- [ ] Valid Owner addition remains successful; other denial and network-error causes remain truthful and distinguishable as appropriate.
+- [ ] Verify focus return, keyboard and actual screen-reader announcements at desktop and both tablet widths, including fast and delayed responses.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
