@@ -295,6 +295,9 @@ export function DocumentScreenshotAttachmentDialog({
   const currentStep = view?.outcome?.draft.sections
     .flatMap((section) => section.blocks)
     .find((block) => block.id === stepId);
+  const attachedStepTitle = view?.currentMatches && currentStep?.type === "step"
+    ? currentStep.title
+    : frozen.current?.step.title ?? stepTitle;
   return (
     <Dialog
       open
@@ -319,7 +322,8 @@ export function DocumentScreenshotAttachmentDialog({
               : "Choose or upload a Project screenshot"}
         </DialogTitle>
         <DialogDescription>
-          {stepTitle} · {initialCapture ? "Review the captured screenshot for this original Step, then explicitly attach it." : "Choose or upload a Project image, then review it for this screenshot-less Step."}
+          {saved ? `Screenshot attached to ${attachedStepTitle}.`
+            : <>{stepTitle} · {initialCapture ? "Review the captured screenshot for this original Step, then explicitly attach it." : "Choose or upload a Project image, then review it for this screenshot-less Step."}</>}
         </DialogDescription>
         {authorityError && (
           <div role="alert">

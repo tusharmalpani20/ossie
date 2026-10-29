@@ -70,12 +70,12 @@ Acceptance criteria:
 - [ ] After attaching an image, an author sees the Step title and success text with no instruction to attach an image to an empty Step, at desktop and both tablet widths.
 - [ ] Cancel, replacement, return to editor, focus and persisted image work in relevant themes and error/loading states; permission checks remain intact.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: confirmed attachment description now names the actual Step; choose/review guidance and historical receipt warning remain. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); focused controller/history suites passed (22 tests, 186 assertions). Task-owned browser checks confirmed Unicode Step title at 1440×1000, 1024×768 and 768×1024 across six theme previews, choice Cancel, saved-asset read, return focus and replacement review/Cancel preserving the original asset. The subsequent post-reload UI check timed out with the Step inspector closed; error/loading and capture-handoff browser cases were not exercised. Temporary evidence: `/tmp/task005-resume.log`, `/tmp/task005-sibling-resume.log` and `/tmp/task005-saved-*.png`. Synthetic Document `01M64FW4N2ACXPM2S5B6BS6MS3` and two images remain; browser and server stopped. Live Doop and actual screen-reader testing remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-006 — Use count-aware publication summaries
 Priority/severity: Low. Findings/evidence: UX-006, E-021, E-022. Affected surfaces: Document publish review and confirmation, and Project recent work. User problem and requested change: singular counts use plural nouns. For one, show “1 Step in Document order. Prose and supporting blocks are included.” and “1 Section · 1 block · 1 Step · 1 image”; use plurals for other counts.
