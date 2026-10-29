@@ -35,3 +35,7 @@ After a separate identified D Member session prepared one HTML export while dire
 
 
 A temporary synthetic account joined Gamma, was promoted to Admin and returned to Member, was added to and removed from empty Page 101, and then removed from Gamma. C's owner/admin reads and the account's separate session confirmed C remains sole Gamma Admin and Page 101 Owner while the account retains Admin membership in its two own Organizations (E-438). The simulated response-loss operations check UI reconciliation for those two successful changes only; no transfer, lost removal response, race or broader authorization guarantee follows.
+
+A second prepared-export revocation follow-up again removed the Download UI before a click. Separately, D's direct export-review GET returned 404 while excluded and 200 after A restored D's membership (DESK-E224–DESK-E225). Because the GET was not a Download action, delivery after revocation remains NOT TESTED.
+
+In two controlled switches from populated Gamma to empty Switch 1, the captured destination loading state showed no Gamma Project rows; the destination empty state appeared after the held Project response was released (E-492–E-496). This checks one UI transition with an actor authorized in both Organizations; it is not proof of a complete tenant-isolation or rapid-switch race boundary.

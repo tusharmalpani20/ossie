@@ -489,3 +489,31 @@ Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
 Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-034 — Name the collection in initial read errors
+Priority/severity: Low. Findings/evidence: UX-034, DESK-E231–DESK-E233, B-PKE-001–B-PKE-004. Affected surfaces: Organization Invitations and Project image chooser initial reads. User problem and requested change: generic “confirm the result” language leaves an initial read unclear. Use “Couldn't load invitations. Try again.” and “Couldn't load Project media. Try again.” respectively; retain the contextual Retry controls.
+Dependencies/decisions: distinguish read failures from uncertain mutations; do not weaken access or misrepresent an authorization denial as a retryable network error.
+Acceptance criteria:
+- [ ] Each sampled initial read error names the collection and its Retry restores the correct authorized results.
+- [ ] Verify stale-list refresh, HTTP/network errors and denied access separately; preserve mutation-specific uncertainty copy, focus and accessible announcements at desktop and tablet widths.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+
+### TASK-035 — Orient the reviewed Document preview while appearance loads
+Priority/severity: Low. Findings/evidence: UX-035, LOAD-C-010, E-497–E-501. Affected surface: private reviewed Document Draft preview waiting on current publication appearance. User problem and requested change: the reader is otherwise blank beneath a truthful loading line. Preserve the status and Back control; show neutral decorative placeholders for title/summary, mode controls, Contents rail and main reader card, with a stacked narrow layout.
+Dependencies/decisions: never show invented or unauthorized content, interactive fake controls, forced focus, misleading success or a fixed minimum delay; use existing semantic tokens and reduced-motion behavior.
+Acceptance criteria:
+- [ ] Controlled pending state has the named status, `aria-busy`, available Back and appropriate neutral placeholders at desktop and both tablet widths; placeholders are hidden from assistive technology.
+- [ ] Ready, empty, denied and failure/Retry transitions preserve correct access and focus; test fast responses, themes, reduced motion and actual screen-reader announcement.
+Implementation:
+- [ ] Change implemented; commit(s) and implementing agent recorded.
+- [ ] Relevant tests/checks completed; commands and results recorded.
+Independent re-audit:
+- [ ] Original reproduction repeated against the implemented build.
+- [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
+Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
