@@ -32,9 +32,6 @@ export function App() {
   const route = useBrowserLocation();
   const extensionConnect = route.split("?")[0] === "/extension/connect";
   const projectId = route.split("?")[0].match(/^\/projects\/([^/]+)$/)?.[1];
-  const inProjectSettings =
-    !!projectId &&
-    new URLSearchParams(route.split("?")[1]).get("view") === "settings";
   const requestedReturn = new URLSearchParams(route.split("?")[1]).get("from");
   const returnPath = requestedReturn?.startsWith("/?")
     ? requestedReturn
@@ -300,7 +297,6 @@ export function App() {
       project={projectRestricted || projectNavigation?.actorId !== session.user.id || projectNavigation?.project.id !== projectId || projectNavigation?.project.organizationId !== organization?.id ? null : projectNavigation.project}
       projectView={new URLSearchParams(route.split("?")[1]).get("view") ?? "overview"}
       pending={pending}
-      inProjectSettings={inProjectSettings}
       query={query}
       onQueryChange={setQuery}
       onSelectOrganization={selectOrganization}

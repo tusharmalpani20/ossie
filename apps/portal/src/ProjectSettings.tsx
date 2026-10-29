@@ -67,6 +67,7 @@ export function ProjectSettings({
   const readGeneration = useRef(0);
   const permissionRefresh = useRef<() => void>(() => {});
   const requestedNavigation = useRef<(() => void) | null>(null);
+  const navigationFocus = useRef<HTMLElement | null>(null);
   const allowNavigation = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const slugRef = useRef<HTMLButtonElement | null>(null);
@@ -270,6 +271,8 @@ export function ProjectSettings({
         typeof navigation.detail?.proceed === "function"
       ) {
         event.preventDefault();
+        navigationFocus.current = document.activeElement instanceof HTMLElement
+          ? document.activeElement : null;
         requestedNavigation.current = navigation.detail.proceed;
         setDiscardOpen(true);
       }
@@ -284,7 +287,8 @@ export function ProjectSettings({
   function confirmLeave() {
     const proceed = requestedNavigation.current || onBack;
     requestedNavigation.current = null;
-    allowNavigation.current = true;
+    // proceed is already accepted. A failed shell request may leave this form
+    // mounted, so subsequent navigation must still protect its local proposal.
     setDiscardOpen(false);
     proceed();
   }
@@ -824,7 +828,9 @@ export function ProjectSettings({
           if (!open) dismissDiscard();
         }}
       >
-        <DialogContent className="project-settings-dialog" finalFocus={headingRef}>
+        <DialogContent className="project-settings-dialog" finalFocus={() =>
+          navigationFocus.current?.isConnected ? navigationFocus.current : headingRef.current
+        }>
           <DialogTitle>Leave these settings?</DialogTitle>
           <DialogDescription>
             {attempt
@@ -833,9 +839,9 @@ export function ProjectSettings({
           </DialogDescription>
           <div className="project-settings-actions">
             <Button variant="neutral" onClick={dismissDiscard}>
-              Keep editing
+              Stay
             </Button>
-            <Button onClick={confirmLeave}>Leave settings</Button>
+            <Button onClick={confirmLeave}>Discard</Button>
           </div>
         </DialogContent>
       </Dialog>

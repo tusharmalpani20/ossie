@@ -129,12 +129,12 @@ Acceptance criteria:
 - [ ] With an unsaved edit, each action offers a clear Stay/Discard choice; Stay retains the edit and focus, Discard continues without committing; pending or failed save is handled explicitly.
 - [ ] Keyboard, focus, relevant themes, permission boundaries and settings validation/error states remain correct; sibling navigation and browser back are checked for lost work.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; commands and scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: clean shell actions now use the existing guard; dirty navigation offers Stay/Discard and restores focus. A failed sign-out does not permanently bypass the guard. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); navigation tests passed (2 tests, 8 assertions). Task-owned browser checks reported 51 assertions across 1440×1000, 1024×768 and 768×1024, Owner/Admin, clean/dirty actions, save and sign-out failure, pending state, keyboard/focus, six temporary theme previews and old-session rejection. Scoped Project state was unchanged. Local temporary evidence: `/tmp/task009-evidence/`; browser and server stopped. Doop server unavailable; original failure was reviewed in source/audit, not replayed before editing. Actual screen-reader verification and independent re-audit remain outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ## Investigation queue (not implementation instructions)
 

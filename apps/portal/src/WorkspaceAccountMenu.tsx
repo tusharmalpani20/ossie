@@ -5,10 +5,10 @@ import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuT
 import type { Session } from './api';
 import { navigate } from './navigation';
 
-export function WorkspaceAccountMenu({ user, organization, pending, inProjectSettings, onSignout, mobile = false }: {
+export function WorkspaceAccountMenu({ user, organization, pending, onSignout, mobile = false }: {
   user: NonNullable<Session['user']>;
   organization: Session['organizations'][number] | undefined;
-  pending: boolean; inProjectSettings: boolean; onSignout: () => void; mobile?: boolean;
+  pending: boolean; onSignout: () => void; mobile?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -21,6 +21,8 @@ export function WorkspaceAccountMenu({ user, organization, pending, inProjectSet
   function choose(action: () => void) {
     // Existing navigation guards own rejected transitions and their dialogs.
     handingOff.current = true;
+    // Menu items unmount on selection; guards need a persistent focus target.
+    trigger.current?.focus();
     action();
   }
   const initials = user.name.trim().split(/\s+/).map(part => [...part][0]).slice(0, 2).join('').toUpperCase() || '?';
@@ -43,8 +45,7 @@ export function WorkspaceAccountMenu({ user, organization, pending, inProjectSet
         <MenuItem disabled={pending} onClick={() => choose(() => navigate('/?tab=profile'))}><UserRound aria-hidden="true" />My profile</MenuItem>
         {organization && <MenuItem disabled={pending} onClick={() => choose(() => navigate('/?tab=appearance'))}><Settings aria-hidden="true" /><span>Settings<small className="workspace-dropdown-setting-help">Organization appearance</small></span></MenuItem>}
         <MenuSeparator />
-        {inProjectSettings && <p className="workspace-dropdown-empty">Return from Project settings to sign out.</p>}
-        <MenuItem variant="danger" disabled={pending || inProjectSettings} onClick={() => choose(onSignout)}><LogOut aria-hidden="true" />{pending ? 'Please wait…' : 'Sign out'}</MenuItem>
+        <MenuItem variant="danger" disabled={pending} onClick={() => choose(onSignout)}><LogOut aria-hidden="true" />{pending ? 'Please wait…' : 'Sign out'}</MenuItem>
       </MenuGroup>
     </MenuContent>
   </Menu>;

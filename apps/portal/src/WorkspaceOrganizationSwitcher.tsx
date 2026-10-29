@@ -5,11 +5,11 @@ import { Input } from '@ossie/ui/components/input';
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@ossie/ui/components/menu';
 import type { Session } from './api';
 
-export function WorkspaceOrganizationSwitcher({ organization, organizations, pending, inProjectSettings, query,
+export function WorkspaceOrganizationSwitcher({ organization, organizations, pending, query,
   onQueryChange, onSelectOrganization, onCreateOrganization }: {
   organization: Session['organizations'][number] | undefined;
   organizations: Session['organizations'];
-  pending: boolean; inProjectSettings: boolean; query: string;
+  pending: boolean; query: string;
   onQueryChange: (query: string) => void;
   onSelectOrganization: (id: string) => void;
   onCreateOrganization: () => void;
@@ -17,7 +17,7 @@ export function WorkspaceOrganizationSwitcher({ organization, organizations, pen
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const handingOff = useRef(false);
-  const disabled = pending || inProjectSettings;
+  const disabled = pending;
   const options = organizations.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(() => {
     const close = () => setOpen(false);
@@ -28,6 +28,8 @@ export function WorkspaceOrganizationSwitcher({ organization, organizations, pen
     // Guarded actions may open an editor confirmation; do not steal its focus
     // when this dropdown closes. The callbacks still own all session writes.
     handingOff.current = true;
+    // Menu items unmount on selection; guards need a persistent focus target.
+    trigger.current?.focus();
     action();
   }
   return <Menu modal={false} open={open} onOpenChange={value => {

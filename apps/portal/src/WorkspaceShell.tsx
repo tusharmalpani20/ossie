@@ -20,7 +20,6 @@ type ShellProps = {
   project?: ProjectNavigationContext | null;
   projectView: string;
   pending: boolean;
-  inProjectSettings: boolean;
   query: string;
   onQueryChange: (query: string) => void;
   onSelectOrganization: (id: string) => void;
@@ -116,12 +115,12 @@ export function WorkspaceShell(props: ShellProps) {
 }
 
 function WorkspaceMenu(props: ShellProps & {navigationOpen: boolean; onOpenNavigation: (trigger: HTMLButtonElement) => void}) {
-  const { user, organization, organizations, pending, inProjectSettings, query,
+  const { user, organization, organizations, pending, query,
     onQueryChange, onSelectOrganization, onCreateOrganization, onSignout } = props;
   const bottom = [...primary, ...(organization?.role === 'admin' ? [members] : [])];
-  const accountProps = { user, organization, pending, inProjectSettings, onSignout };
+  const accountProps = { user, organization, pending, onSignout };
   return <>
-    <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending} inProjectSettings={inProjectSettings}
+    <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending}
       query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} />
     {organization && <WorkspaceSearch key={JSON.stringify([user.id, organization.id, organization.role, props.projectId ?? null, props.project?.role, organizations.map(item => [item.id, item.role])])}
       scope={props.projectId ? 'project' : 'organization'} scopeId={props.projectId ?? organization.id}
