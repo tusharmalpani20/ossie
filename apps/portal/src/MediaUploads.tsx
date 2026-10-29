@@ -135,7 +135,7 @@ export function MediaUploads({
         error: !supported
           ? "Choose PNG, JPEG, WebP or GIF."
           : file.size > maxFileBytes
-            ? `${mediaBytes(file.size)} exceeds this instance's ${mediaBytes(maxFileBytes)} limit. Resize and choose it again.`
+            ? `This file exceeds the ${mediaBytes(maxFileBytes)} limit. Resize and choose it again.`
             : undefined,
       } as Upload;
     });

@@ -276,12 +276,12 @@ Acceptance criteria:
 - [ ] For one byte over a configured limit, the Owner and Member see a non-contradictory message on desktop and both tablet sizes; at-limit and much-larger files have correct outcomes.
 - [ ] Valid retry, invalid types, queue feedback, accessible errors, relevant themes and permission boundaries remain correct; server enforcement is separately verified.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; included in the same commit as this checklist update.
+- [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: the over-limit message states the configured limit without displaying a rounded actual size. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); Media HTTP suite passed (16 tests, 248 assertions), including Owner/Member exact-limit and over-limit declared/streamed cases. Task-owned browser checks covered both roles at 1280×800, 1024×768 and 768×1024, 25 MiB and over-limit files, invalid types and interrupted-upload recovery. Two synthetic uploaded assets were deleted and Media total returned to zero; audit history remains. Temporary evidence: `/tmp/task018-evidence/`; sessions signed out and browser/server stopped. A long three-error dialog clipped its title at 1024×768; the changed message remained readable and baseline reproduction was not performed. Live Doop and actual assistive technology remain unverified; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-019 — Show each callout label once
 Priority/severity: Low. Findings/evidence: UX-019, E-094. Affected surfaces: Document Tip and Alert private preview; investigate published reader. User problem and requested change: repeated outer and inner labels compete. Remove duplicate outer “Tip” and “Alert” headings while preserving inner labels, icons, content and semantic navigation.

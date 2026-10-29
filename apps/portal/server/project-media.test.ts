@@ -35,6 +35,41 @@ test("byte validation rejects unsupported, mismatched, truncated and oversized u
   expect(await db`SELECT id FROM media_upload_operations WHERE project_id=${id}`).toHaveLength(0);
 });
 
+test("configured upload limit accepts its exact boundary and rejects oversized declared and streamed bodies", async () => {
+  const { actor, org, id } = await project("media-size-boundary");
+  const member = await fixture.signup("media-size-boundary-member");
+  await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${org},${member.userId},'member')`;
+  expect((await fixture.request(`/api/projects/${id}/members`, actor.client, { userId: member.userId })).status).toBe(200);
+  // A complete PNG with trailing padding exercises byte size without changing decoding.
+  const png = await image();
+  const limit = 2048;
+  const atLimit = Buffer.concat([png, Buffer.alloc(limit - png.byteLength)]);
+  for (const client of [actor.client, member.client]) {
+    expect((await fixture.request(`/api/projects/${id}/media`, client)).data.maxFileBytes).toBe(limit);
+    const accepted = await upload(id, client, atLimit);
+    expect([200, 201]).toContain(accepted.status);
+    expect(accepted.data.asset.byteSize).toBe(limit);
+    for (const size of [limit + 1, limit * 4]) {
+      const bytes = Buffer.concat([atLimit, Buffer.alloc(size - limit)]);
+      expect((await upload(id, client, bytes)).status).toBe(413);
+      const streamed = await fetch(`${fixture.origin}/api/projects/${id}/media/uploads/${crypto.randomUUID()}?filename=stream.png`, {
+        method: "POST",
+        headers: { cookie: client.cookie, origin: fixture.origin, "Content-Type": "image/png" },
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(bytes.subarray(0, limit));
+            controller.enqueue(bytes.subarray(limit));
+            controller.close();
+          },
+        }),
+      });
+      expect(streamed.status).toBe(413);
+    }
+  }
+  expect((await fixture.request(`/api/projects/${id}/media`, actor.client)).data.totalAll).toBe(1);
+  expect(await db`SELECT id FROM media_upload_operations WHERE project_id=${id}`).toHaveLength(2);
+});
+
 test("JPEG orientation, WebP and all GIF frames decode while originals remain unchanged", async () => {
   const { actor, id } = await project("media-formats");
   const base = sharp({ create: { width: 20, height: 12, channels: 4, background: "pink" } });
