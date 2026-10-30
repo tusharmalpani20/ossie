@@ -9,7 +9,8 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "flex h-11 w-full rounded-base border-[length:var(--border-width)] border-border bg-[var(--surface)] selection:bg-main selection:text-main-foreground px-3 py-2 text-sm font-normal text-foreground file:border-0 file:bg-transparent file:text-sm file:font-heading placeholder:text-foreground/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 aria-invalid:border-error aria-invalid:ring-error",
+        // Strengthen enabled hints while retaining the disabled treatment.
+        "flex h-11 w-full rounded-base border-[length:var(--border-width)] border-border bg-[var(--surface)] selection:bg-main selection:text-main-foreground px-3 py-2 text-sm font-normal text-foreground file:border-0 file:bg-transparent file:text-sm file:font-heading placeholder:text-foreground/50 enabled:placeholder:text-foreground/75 enabled:placeholder:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70 aria-invalid:border-error aria-invalid:ring-error",
         className,
       )}
       {...props}

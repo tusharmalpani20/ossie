@@ -610,12 +610,12 @@ Acceptance criteria:
 - [ ] Project and Media search placeholders measure at least 4.5:1 as normal text against their actual backgrounds in all six Internal presets at desktop and both tablet widths.
 - [ ] Check shared Input consumers and light/dark surfaces, alpha compositing, focus/error states, entered values, explicit labels and keyboard/screen-reader behavior; record fresh evidence and retain visual hierarchy.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Shared enabled Input and Textarea placeholders use 75% theme foreground; disabled treatment remains unchanged. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); browser tests passed 2 tests/672 assertions. All 36 Project/Media measurements across six themes and 1280/768/1024 widths exceeded 4.5:1, ranging from 5.56:1 to 8.77:1 after compositing. Shared light/dark, error, readonly, disabled, entered-text and keyboard states passed; representative screenshots reviewed. Temporary local evidence: `/tmp/ossie-placeholder-evidence-sd6knJ/measurements.json`, `/tmp/task041-browser-final.log`. Actual screen-reader speech, other browser engines and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-042 — Defer the dependent Finish issue until a starting Screen exists
 Priority/severity: Low. Findings/evidence: UX-042, A-EDR-E001–E014, A-DNF-E001–E014 and A-DFR-E001–E014. Affected surface: empty Demo Review & publish issue list. User problem and requested change: zero Screens produce two review issues that lead to the same empty Chapter. For that state, retain “The first Chapter needs a Screen to start the Demo.” and Review first Chapter, and defer “The Demo’s starting Screen needs a path to a Guide with a Finish destination.” until a start Screen exists.
