@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -65,11 +65,20 @@ export function ProjectSettings({
   const [permissionError, setPermissionError] = useState(false);
   const mounted = useRef(false);
   const readGeneration = useRef(0);
+  const rejectedAccessRead = useRef<AbortController | null>(null);
   const permissionRefresh = useRef<() => void>(() => {});
   const requestedNavigation = useRef<(() => void) | null>(null);
   const navigationFocus = useRef<HTMLElement | null>(null);
   const allowNavigation = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const focusRejectedResult = useRef(false);
+  useLayoutEffect(() => {
+    if (focusRejectedResult.current && error && !pending && !slugOpen) {
+      focusRejectedResult.current = false;
+      resultRef.current?.focus();
+    }
+  }, [error, pending, slugOpen]);
   const slugRef = useRef<HTMLButtonElement | null>(null);
   const callbacks = useRef({ onProject, onAccessLost });
   callbacks.current = { onProject, onAccessLost };
@@ -89,6 +98,7 @@ export function ProjectSettings({
     return () => {
       mounted.current = false;
       readGeneration.current += 1;
+      rejectedAccessRead.current?.abort();
     };
   }, []);
 
@@ -308,7 +318,35 @@ export function ProjectSettings({
       setLoading(false);
     }
   }
-  function failureState(failure: unknown, submitted: Attempt) {
+  async function failureState(failure: unknown, submitted: Attempt) {
+    if (submitted.kind === "details" && failure instanceof ApiError && failure.status === 403) {
+      // A denied management write does not prove loss of Project read access.
+      // Keep the save pending until this read confirms the surviving surface.
+      const abort = new AbortController();
+      rejectedAccessRead.current = abort;
+      const timeout = setTimeout(() => abort.abort(), 30_000);
+      try {
+        const { project: latest } = await api<{ project: Project }>(path, undefined, abort.signal);
+        if (!mounted.current) return;
+        confirmProject(latest);
+        setPermissionError(false);
+        setConflict(latest.role !== "member" && current && latest.revision !== current.revision
+          ? {kind: "details", current: latest} : null);
+        setError(latest.role === "member"
+          ? "Couldn't save Project settings. Check your Project permissions and try again."
+          : `Couldn't save Project settings. ${errorMessage(failure)}`);
+      } catch (readFailure) {
+        if (!mounted.current || accessLost(readFailure)) return;
+        setPermissionError(true);
+        setError("Couldn't save Project settings. The save was rejected, and current access couldn't be checked. Check the latest settings before trying again.");
+      }
+      finally {
+        clearTimeout(timeout);
+        if (rejectedAccessRead.current === abort) rejectedAccessRead.current = null;
+      }
+      focusRejectedResult.current = true;
+      return;
+    }
     if (accessLost(failure)) return;
     focusFields(failure instanceof ApiError ? failure.fields : {});
     const newer =
@@ -361,7 +399,7 @@ export function ProjectSettings({
       setSlug(result.project.slug);
       setNotice("Project details saved.");
     } catch (failure) {
-      if (mounted.current) failureState(failure, submitted);
+      if (mounted.current) await failureState(failure, submitted);
     } finally {
       if (mounted.current) setPending(false);
     }
@@ -400,7 +438,7 @@ export function ProjectSettings({
       setSlugOpen(false);
       setNotice("Project URL slug saved.");
     } catch (failure) {
-      if (mounted.current) failureState(failure, submitted);
+      if (mounted.current) await failureState(failure, submitted);
     } finally {
       if (mounted.current) setPending(false);
     }
@@ -466,7 +504,7 @@ export function ProjectSettings({
   const recovery = (
     <>
       {error && (
-        <div className="ossie-alert" role="alert">
+        <div className="ossie-alert" role="alert" tabIndex={-1} ref={resultRef} id="project-settings-result">
           {error}
         </div>
       )}

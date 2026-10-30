@@ -714,12 +714,12 @@ Acceptance criteria:
 - [ ] D prepares a Settings proposal while Owner, loses ownership and submits: the request remains denied, original fields remain saved and an understandable result explains the proposal was not saved. Valid Owner addition and Settings save remain successful; other denial and network-error causes remain truthful and distinguishable as appropriate.
 - [ ] Verify focus return, keyboard and actual screen-reader announcements at desktop and both tablet widths, including fast and delayed responses.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Confirmed read-only Members receive a persistent contextual Add rejection and focus handoff; Settings reconciles read access, preserves the proposal and shows saved values with a contextual rejection. Other denial and uncertain-write paths remain distinct; the new read has cancellation and a deadline. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused tests passed 12 tests/75 assertions. Add passed all three widths; after correcting a browser-session fixture issue, targeted Settings/control tests passed 2 tests/57 assertions covering all three widths, delayed responses, valid actions, distinct 403 and 503 recovery. Temporary local evidence: `/tmp/task048-browser.log`, `/tmp/task048-browser-targeted.log`, `/tmp/task048-check-final.log`. Actual screen-reader speech, live Doop, deadline/unmount and restored-role UI sequences, full access-loss/lifecycle variants, touch/zoom/themes remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-049 — Explain public Demo screenshot loading
 Priority/severity: Low. Findings/evidence: UX-049, B-LOAD-002, B-DSL-E001–E012. Affected surface: public Demo reader Screen screenshot and Follow Guide action. User problem and requested change: during a successful metadata hold, unlabeled neutral bars accompany a disabled Guide. Display “Loading screenshot…” while the screenshot is pending and preserve the named status and guarded action; replace the placeholder when the actual image is ready without an artificial delay.

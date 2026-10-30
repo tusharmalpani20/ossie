@@ -27,6 +27,7 @@ export function ProjectMemberAction({
   onProject,
   onDenied,
   onComplete,
+  onRejected,
 }: {
   action: MemberAction;
   project: Project;
@@ -35,6 +36,7 @@ export function ProjectMemberAction({
   onProject: (project: Project) => void;
   onDenied: () => void;
   onComplete: (message: string) => void;
+  onRejected: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<Candidate | null>(
     action.kind === "remove"
@@ -55,6 +57,7 @@ export function ProjectMemberAction({
   const [error, setError] = useState("");
   const [expectedOwner, setExpectedOwner] = useState(project.owner);
   const mounted = useRef(false);
+  const rejectedToParent = useRef(false);
   const reading = useRef(0);
   const inFlight = useRef(false);
   const focusAfterPage = useRef(false);
@@ -232,7 +235,13 @@ export function ProjectMemberAction({
         [401, 403, 404].includes(failure.status)
       ) {
         try {
-          await reconcileAccess();
+          const next = await reconcileAccess();
+          if (next?.role === "member" && action.kind === "add" && failure.status === 403) {
+            // The dialog is retired with management access; its parent owns
+            // the rejected result so the readable roster cannot erase it.
+            rejectedToParent.current = true;
+            onRejected("Couldn't add this member. Check your Project permissions and try again.");
+          }
         } catch {
           /* Preserve the definite rejection and selected person. */
         }
@@ -309,7 +318,8 @@ export function ProjectMemberAction({
         if (!open && !blocked) onClose();
       }}
     >
-      <DialogContent className="member-dialog" showCloseButton={!blocked}>
+      <DialogContent className="member-dialog" showCloseButton={!blocked}
+        finalFocus={() => rejectedToParent.current ? false : null}>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
           {action.kind === "remove"

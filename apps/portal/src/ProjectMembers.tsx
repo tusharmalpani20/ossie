@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -54,6 +54,16 @@ export function ProjectMembers({
   const [action, setAction] = useState<MemberAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
+  const resultFocus = useRef(false);
+  const actionResult = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (resultFocus.current && actionError && !action) {
+      resultFocus.current = false;
+      actionResult.current?.focus();
+    }
+  }, [actionError, action]);
   const mounted = useRef(false);
   const generation = useRef(0);
   const blocked = useRef(false);
@@ -67,6 +77,7 @@ export function ProjectMembers({
   const path = `/api/projects/${project.id}`;
   const canManage = !!current && current.role !== "member" && !error;
   function openAction(next: MemberAction) {
+    setActionError("");
     dialogTrigger.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -97,6 +108,7 @@ export function ProjectMembers({
     setSearch("");
     setError("");
     setNotice("");
+    setActionError("");
     callbacks.current.onAccessLost();
   }
   function acceptProject(next: Project) {
@@ -228,7 +240,7 @@ export function ProjectMembers({
     <section className="project-members">
       <div className="collection-heading">
         <div>
-          <h1 className="workspace-page-title">Project Members</h1>
+          <h1 className="workspace-page-title" ref={heading} tabIndex={-1}>Project Members</h1>
           <p className="workspace-page-subtitle">Choose who can work on {project.name} and who owns it.</p>
         </div>
         {canManage && (
@@ -240,6 +252,13 @@ export function ProjectMembers({
           </Button>
         )}
       </div>
+      {actionError && <div className="ossie-alert" role="alert" tabIndex={-1}
+        id="member-action-result" ref={actionResult}>
+        <p>{actionError}</p>
+        <Button variant="neutral" onClick={() => { setActionError(""); heading.current?.focus(); }}>
+          Dismiss member action error
+        </Button>
+      </div>}
       {notice && (
         <div className="member-notice" role="status">
           {notice}
@@ -435,7 +454,17 @@ export function ProjectMembers({
             if (mounted.current) acceptProject(next);
           }}
           onDenied={loseAccess}
+          onRejected={(message) => {
+            blocked.current = false;
+            setBusy(false);
+            setNotice("");
+            resultFocus.current = true;
+            setActionError(message);
+            setAction(null);
+            setRetry(value => value + 1);
+          }}
           onComplete={(message) => {
+            setActionError("");
             blocked.current = false;
             setBusy(false);
             setAction(null);
