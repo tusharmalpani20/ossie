@@ -58,12 +58,31 @@ export function ProjectMemberAction({
   const reading = useRef(0);
   const inFlight = useRef(false);
   const focusAfterPage = useRef(false);
+  const focusCandidateSearch = useRef(false);
+  const candidateSearch = useRef<HTMLInputElement>(null);
   const callbacks = useRef({ onProject, onDenied, onBusy, onComplete });
   callbacks.current = { onProject, onDenied, onBusy, onComplete };
   const path = `/api/projects/${project.id}`;
   const ownerChanged =
     action.kind === "transfer" && expectedOwner.id !== project.owner.id;
   const blocked = pending || unknown;
+  useEffect(() => {
+    if (focusCandidateSearch.current && !review && !unknown) {
+      focusCandidateSearch.current = false;
+      candidateSearch.current?.focus();
+    }
+  }, [review, unknown, retry]);
+  function reviewCandidates() {
+    // Ownership is a reviewed pair. A fresh Owner review requires a fresh
+    // eligible choice; never expose the previous candidate page as current.
+    setSelected(null);
+    setResult(null);
+    setLoading(true);
+    setLoadError("");
+    setReview(false);
+    focusCandidateSearch.current = true;
+    setRetry(value => value + 1);
+  }
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -255,9 +274,13 @@ export function ProjectMemberAction({
             ? `Current ownership checked: ${next.project.owner.name} owns this Project. Review the current Owner before another transfer.`
             : "Current membership checked: the requested state is not present. Review the person before retrying.",
         );
-        if (action.kind === "transfer") setExpectedOwner(next.project.owner);
-        setReview(action.kind === "remove");
-        setRetry((value) => value + 1);
+        if (action.kind === "transfer") {
+          setExpectedOwner(next.project.owner);
+          reviewCandidates();
+        } else {
+          setReview(action.kind === "remove");
+          setRetry((value) => value + 1);
+        }
       }
     } catch (failure) {
       if (!mounted.current) return;
@@ -325,9 +348,8 @@ export function ProjectMemberAction({
               variant="neutral"
               onClick={() => {
                 setExpectedOwner(project.owner);
-                setReview(false);
                 setError("");
-                setRetry((value) => value + 1);
+                reviewCandidates();
               }}
             >
               Review current Owner
@@ -362,6 +384,7 @@ export function ProjectMemberAction({
               </label>
               <div>
                 <Input
+                  ref={candidateSearch}
                   id="candidate-search"
                   type="search"
                   placeholder="Name or email"
@@ -536,7 +559,7 @@ export function ProjectMemberAction({
                 <Button
                   variant="neutral"
                   disabled={pending}
-                  onClick={() => setReview(false)}
+                  onClick={() => action.kind === "transfer" ? reviewCandidates() : setReview(false)}
                 >
                   Change selection
                 </Button>

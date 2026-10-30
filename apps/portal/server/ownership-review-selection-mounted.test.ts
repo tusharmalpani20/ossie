@@ -1,0 +1,210 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { createHttpFixture } from './http-test-fixture';
+import { createApi } from './api';
+import { portalShellHeaders } from './portal-shell-headers';
+import { runFreshSourceProcess } from './fresh-source-process';
+const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip;
+const session = `ossie-ownership-review-${crypto.randomUUID().slice(0, 8)}`;
+let root: string, evidence: string, fixture: ReturnType<typeof createHttpFixture>, server: ReturnType<typeof Bun.serve>, owner: any, org: string, project: any, started = false;
+let responseMode: 'ready' | 'held' | 'failed' = 'ready';
+const held: Array<() => void> = [];
+function release() { for (const resolve of held.splice(0))
+    resolve(); }
+let peer: any, recipient: any, replacement: any;
+let failWrite = false;
+const writes: Array<{
+    status: number;
+    body: any;
+}> = [];
+const requests: string[] = [];
+async function browser(...args: string[]) {
+    started = true;
+    const r = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'), env: { PATH: Bun.env.PATH ?? '' }, deadlineMs: 30000, maxBytes: 1024 * 1024 });
+    if (r.exit)
+        throw Error(args.join(' ') + ' ' + (r.stderr || r.stdout));
+    return r.stdout.trim();
+}
+async function ev(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
+beforeAll(async () => {
+    if (!enabled)
+        return;
+    root = await mkdtemp('/tmp/ossie-ownership-review-');
+    evidence = await mkdtemp('/tmp/ossie-ownership-review-evidence-');
+    await mkdir(root + '/media', { mode: 0o700 });
+    fixture = createHttpFixture({ storageRoot: root + '/media' }, { schemaPrefix: 'ossie_ownership_review' });
+    await fixture.setup();
+    owner = await fixture.signup('ownership-admin');
+    org = await fixture.organization(owner.client, 'ownership-org');
+    peer = await fixture.signup('ownership-peer-admin');
+    recipient = await fixture.signup('ownership-destination');
+    replacement = await fixture.signup('ownership-replacement');
+    for (const [actor, role] of [[peer, 'admin'], [recipient, 'member'], [replacement, 'member']] as const)
+        await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role)VALUES(${org},${actor.userId},${role})`;
+    project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: 'Ownership Project', slug: 'ownership-project' })).data.project;
+    const dist = resolve('apps/portal/dist');
+    server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(req) {
+            const u = new URL(req.url);
+            if (u.pathname === '/__auth')
+                return new Response('Synthetic session installed.', { headers: { 'Set-Cookie': `${owner.client.cookie}; Path=/; HttpOnly; SameSite=Lax` } });
+            if (u.pathname.endsWith('/member-candidates')) {
+                requests.push(u.search);
+                if (responseMode === 'held')
+                    await new Promise<void>(resolve => { held.push(resolve); });
+                if (responseMode === 'failed')
+                    return Response.json({ error: 'Synthetic candidate read failure' }, { status: 503 });
+            }
+            if (req.method === 'POST' && u.pathname.endsWith('/ownership')) {
+                const body = await req.clone().json();
+                if (failWrite) {
+                    writes.push({ status: 503, body });
+                    return Response.json({ error: 'Synthetic write unavailable' }, { status: 503 });
+                }
+                const response = await api(req);
+                writes.push({ status: response.status, body });
+                return response;
+            }
+            if (u.pathname.startsWith('/api/'))
+                return api(req);
+            if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/brand/'))
+                return new Response(Bun.file(dist + u.pathname));
+            return new Response(Bun.file(dist + '/index.html'), { headers: portalShellHeaders(u.pathname) });
+        } });
+    const api = createApi(fixture.db, server.url.origin, { storageRoot: root + '/media' });
+    await browser('open', server.url.origin + '/__auth');
+}, 60000);
+afterAll(async () => {
+    if (!enabled)
+        return;
+    release();
+    try {
+        if (started) {
+            try {
+                await Bun.write(evidence + '/last-ui.txt', await browser('snapshot', '-i'));
+            } finally {
+                await browser('close');
+            }
+        }
+    }
+    finally {
+        server?.stop(true);
+        await fixture?.teardown();
+        if (root)
+            await rm(root, { recursive: true, force: true });
+    }
+    await Bun.write(evidence + '/writes.json', JSON.stringify(writes, null, 2));
+    await Bun.write(evidence+'/candidate-queries.json',JSON.stringify(requests,null,2));
+    console.log('Ownership review evidence:', evidence);
+}, 30000);
+async function activate(name: string) { await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(b=>b.textContent.trim().startsWith(${JSON.stringify(name)})&&!b.disabled)`); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes(`button "${name}`) && !line.includes('[disabled'))?.match(/ref=(\w+)/)?.[1]; if (!ref)
+    console.log('Missing named action:', name, snapshot); expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
+async function openTransfer() { await browser('open', server.url.origin + `/projects/${project.id}?view=settings`); await browser('wait', '--text', 'Transfer ownership'); await activate('Transfer ownership'); await browser('wait', '--fn', "document.querySelector('[role=dialog]')&&[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)"); }
+async function choose(actor: any, name = actor.userId === recipient.userId ? 'ownership-destination' : 'ownership-replacement') {
+    await browser('find', 'label', 'Search eligible Organization members', 'fill', name);
+    await browser('wait', '--fn', `[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes(${JSON.stringify(name)})&&!b.disabled)`);
+    const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes('- button "' + name))?.match(/ref=(\w+)/)?.[1];
+    expect(ref).toBeDefined();
+    await browser('focus', '@' + ref);
+    await browser('press', 'Enter');
+}
+async function proposal() { return ev(`(()=>{const d=document.querySelector('[role=dialog]');return{selected:d?.querySelector('.member-selected')?.textContent??'',continue:[...d.querySelectorAll('button')].find(b=>b.textContent==='Continue to review')?.disabled,focus:document.activeElement?.id,inside:d.contains(document.activeElement),overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}})()`); }
+async function peerTransfer(actor: any, userId: string, expectedOwnerId: string) { const response = await fetch(server.url.origin + `/api/projects/${project.id}/ownership`, { method: 'POST', headers: { cookie: actor.client.cookie, origin: server.url.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, expectedOwnerId }) }); expect(response.status).toBe(200); }
+async function fresh(label: string) { project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: label, slug: label })).data.project; }
+// The second actor uses actual authenticated HTTP; one owned browser drives the UI.
+native('stale ownership review clears the obsolete proposed Owner and requires a fresh choice across desktop/tablets', async () => {
+    for (const [w, h, different] of [[1280, 800, false], [768, 1024, true], [1024, 768, false]] as const) {
+        await fresh('ownership-' + w);
+        await browser('set', 'viewport', String(w), String(h));
+        await openTransfer();
+        await choose(recipient);
+        await activate('Continue to review');
+        responseMode = 'held';
+        await peerTransfer(different ? peer : owner, recipient.userId, owner.userId);
+        await activate('Transfer to ownership-destination');
+        await browser('wait', '--text', 'Review current Owner');
+        expect(writes.at(-1)?.status).toBe(409);
+        responseMode = 'held';
+        await activate('Review current Owner');
+        await browser('wait', '--fn', "!!document.getElementById('candidate-search')");
+        const refreshing = await proposal();
+        expect(refreshing.selected).toBe('');
+        expect(refreshing.continue).toBe(true);
+        expect(refreshing.focus).toBe('candidate-search');
+        expect(refreshing.inside).toBe(true);
+        responseMode = 'ready';
+        release();
+        await browser('wait', '--fn', "document.getElementById('member-candidate-results')&&!document.getElementById('member-candidate-results').textContent.includes('Updating')");
+        const current = await proposal();
+        expect(current.continue).toBe(true);
+        expect(current.selected).toBe('');
+        expect(await ev(`[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes('ownership-destination'))`)).toBe(false);
+        expect(current.overflow).toBe(false);
+        await browser('screenshot', evidence + '/refreshed-' + w + '.png');
+        await browser('find', 'label', 'Search eligible Organization members', 'fill', '');
+        await choose(replacement);
+        await activate('Continue to review');
+        expect(await ev(`document.querySelector('.member-consequence').textContent`)).toContain('ownership-replacement');
+        await activate('Transfer to ownership-replacement');
+        await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+        const result = await fixture.request(`/api/projects/${project.id}`, owner.client);
+        expect(result.data.project.owner.id).toBe(replacement.userId);
+        expect(writes.at(-1)?.body).toEqual({ userId: replacement.userId, expectedOwnerId: recipient.userId });
+        expect(writes.at(-1)?.status).toBe(200);
+    }
+}, 90000);
+native('unknown transfer retains its original proposal until an authoritative mismatch resets the reviewed pair', async () => {
+    await fresh('ownership-unknown');
+    await openTransfer();
+    await choose(recipient);
+    await activate('Continue to review');
+    failWrite = true;
+    await activate('Transfer to ownership-destination');
+    await browser('wait', '--text', 'Check current Owner');
+    expect((await proposal()).selected).toContain('ownership-destination');
+    expect((await proposal()).buttons).not.toContain('Transfer to ownership-destination');
+    failWrite = false;
+    await peerTransfer(peer, replacement.userId, owner.userId);
+    const before = writes.length;
+    await activate('Check current Owner');
+    await browser('wait', '--fn', "document.getElementById('candidate-search')&&document.activeElement.id==='candidate-search'");
+    expect(writes.length).toBe(before);
+    const checked = await proposal();
+    expect(checked.selected).toBe('');
+    expect(checked.continue).toBe(true);
+    await choose(recipient);
+    await activate('Continue to review');
+    await activate('Transfer to ownership-destination');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+    expect(writes.at(-1)?.body).toEqual({ userId: recipient.userId, expectedOwnerId: replacement.userId });
+    expect(writes.at(-1)?.status).toBe(200);
+}, 45000);
+native('server rejects a removed candidate and explicit selection review requires a newly eligible person', async () => {
+    const unavailable = await fixture.signup('ownership-ineligible');
+    await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role)VALUES(${org},${unavailable.userId},'member')`;
+    await fresh('ownership-ineligible');
+    await openTransfer();
+    await choose(unavailable, 'ownership-ineligible');
+    await activate('Continue to review');
+    await fixture.db `DELETE FROM organization_memberships WHERE organization_id=${org} AND user_id=${unavailable.userId}`;
+    await activate('Transfer to ownership-ineligible');
+    await browser('wait', '--text', 'This member is unavailable.');
+    expect(writes.at(-1)?.status).toBe(404);
+    expect((await fixture.request(`/api/projects/${project.id}`, owner.client)).data.project.owner.id).toBe(owner.userId);
+    await activate('Change selection');
+    await browser('wait', '--fn', "document.activeElement?.id==='candidate-search'");
+    expect((await proposal()).selected).toBe('');
+    expect((await proposal()).continue).toBe(true);
+    await browser('wait', '--text', 'No matches. Try another name or email.');
+    responseMode = 'failed';
+    await browser('find', 'label', 'Search eligible Organization members', 'fill', 'ownership-replacement');
+    await browser('wait', '--text', 'Retry candidates');
+    expect((await proposal()).continue).toBe(true);
+    responseMode = 'ready';
+    await activate('Retry candidates');
+    await choose(replacement);
+    await activate('Continue to review');
+    await activate('Transfer to ownership-replacement');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+    expect(writes.at(-1)?.status).toBe(200);
+}, 45000);

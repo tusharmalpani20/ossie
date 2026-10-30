@@ -685,12 +685,12 @@ Acceptance criteria:
 - [ ] Selecting an eligible candidate updates the review and can complete a valid transfer; a candidate who becomes ineligible is revalidated, and concurrent or stale requests remain rejected server-side.
 - [ ] Verify same/different accounts, desktop and both tablet widths, keyboard/focus, screen-reader announcements and error/retry states.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Reviewing a changed Owner clears the old proposal and stale candidate page, focuses search and requires a fresh eligible choice; an unknown operation retains its original proposal until resolved. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); native browser tests passed 3 tests/98 assertions at desktop/tablet widths with actual 409 conflicts, same-account/different-Admin HTTP peers, held refresh, GET-only unknown recovery, ineligible candidate and Retry; server authority/concurrency tests passed 3 tests/79 assertions. Temporary local evidence: `/tmp/task046-browser-refined.log`, `/tmp/task046-check-final.log`, `/tmp/ossie-ownership-review-evidence-8Ab0CG/`. Peers used authenticated HTTP alongside one UI browser; actual screen-reader speech, live Doop, touch/zoom and theme sweep remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-047 — Remove the duplicate ownership-conflict warning
 Priority/severity: Low. Findings/evidence: UX-047, A-SOR-E005 and A-SOR-E010–E015. Affected surface: stale Project ownership transfer confirmation. User problem and requested change: two adjacent alerts repeat the changed-Owner review instruction. REMOVE “The Project Owner changed. Review the current Owner before transferring.” on this conflict path; keep the detailed previous/current Owner message, review instruction and Review current Owner action.
