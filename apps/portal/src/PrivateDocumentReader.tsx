@@ -8,6 +8,7 @@ import { Brand } from './Entry';
 import { PublicationAppearanceScope, usePublicationAppearanceScope } from './PublicationAppearanceScope';
 import { usePublicationAppearance, type PublicationAppearanceState } from './usePublicationAppearance';
 import { DocumentReaderLoadingPlaceholder } from './ReadingLoadingPlaceholder';
+import { useDocumentReaderReadyFocus } from './useDocumentReaderReadyFocus';
 
 type Props = DocumentReaderMediaProps & {
   contentId: string; projectId: string; draft: DocumentDraft;
@@ -26,21 +27,29 @@ export function PrivateDocumentReader(props: Props) {
 }
 
 function ReaderDialog(props: Props & { appearance: PublicationAppearanceState }) {
-  const popup = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null), status = useRef<HTMLParagraphElement>(null);
   const scope = usePublicationAppearanceScope();
   const ready = !props.publicationAppearance || props.appearance.choice !== null;
+  const focus = useDocumentReaderReadyFocus({
+    scope: `${props.projectId}:${props.contentId}:${props.context}:${props.publication?.id ?? 'draft'}`,
+    enabled: props.publicationAppearance, ready, denied: props.appearance.phase === 'denied', popup, status,
+  });
   return <Dialog open onOpenChange={open => { if (!open) props.onClose(); }}>
     <DialogContent {...scope} ref={popup} className="document-reader-frame" showCloseButton={false}
-      initialFocus={() => popup.current?.querySelector<HTMLElement>('.document-reader-header h2') ?? null} finalFocus={props.finalFocus}>
+      initialFocus={focus.initialFocus} finalFocus={props.finalFocus}>
       <DialogTitle className="sr-only">{props.context === 'draft-preview' ? 'Private Draft preview' : 'Private published copy'}</DialogTitle>
       <DialogDescription className="sr-only">Read with Scroll, Slides, Contents and screenshot zoom. Return to the editor without changing the Document.</DialogDescription>
       <div className="document-reader-frame-header"><Brand /><Button variant="neutral" onClick={props.onClose}>Back to editor</Button></div>
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
       {!ready ? <div className="document-reader" aria-busy={props.appearance.phase === 'loading'}>
-        {props.appearance.phase === 'failed' ? <><p className="form-error" role="alert">{props.appearance.error}</p>
-          <Button variant="neutral" onClick={props.appearance.retry}>Retry publication appearance</Button></>
-          : props.appearance.phase === 'denied' ? <p role="status">This Document is unavailable.</p>
-          : <p role="status">Loading current publication appearance…</p>}
+        <p ref={status} data-reader-pending-focus tabIndex={-1}
+          className={props.appearance.phase === 'failed' ? 'form-error' : undefined}
+          role={props.appearance.phase === 'failed' ? 'alert' : 'status'}>
+          {props.appearance.phase === 'failed' ? props.appearance.error
+            : props.appearance.phase === 'denied' ? 'This Document is unavailable.' : 'Loading current publication appearance…'}
+        </p>
+        {props.appearance.phase === 'failed' && <Button variant="neutral"
+          onClick={event => focus.retry(props.appearance.retry, event.currentTarget)}>Retry publication appearance</Button>}
         {props.appearance.phase === 'loading' && <DocumentReaderLoadingPlaceholder />}
       </div> : <>
         {props.publicationAppearance && props.appearance.fontPhase === 'loading' && <p role="status">Loading publication fonts…</p>}

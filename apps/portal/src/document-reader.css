@@ -107,3 +107,6 @@
  .document-reader-contents-dialog .document-reader-contents-list { max-height: 65dvh; }
 }
 @media (prefers-reduced-motion: reduce) { .document-reader *, .document-reader-zoom * { scroll-behavior: auto; } }
+
+.document-reader-frame [data-reader-pending-focus]:focus,
+.document-reader-frame .document-reader-header h2:focus { outline: 2px solid var(--focus-ring); outline-offset: 4px; }

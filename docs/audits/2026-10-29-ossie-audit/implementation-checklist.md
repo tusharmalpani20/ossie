@@ -640,12 +640,12 @@ Acceptance criteria:
 - [ ] If a user moves focus while the response is pending, completion does not steal it; Escape returns to an appropriate review context and all reader actions remain keyboard reachable.
 - [ ] Verify slow/fast success, repeated failure/Retry, denied access, desktop and both tablet widths, relevant themes and actual screen-reader announcements with fresh evidence.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Private reviewed readers hand off focus to the visible Document title after initial load or explicit Retry, unless the user moved focus; later automatic refreshes do not recenter. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); native browser tests passed 3 tests/242 assertions across text/screenshot fixtures, desktop/tablets and Pop/Midnight, loading regressions passed 3 tests/362 assertions, and appearance tests passed 9 tests/51 assertions. Browser cases covered repeated failures, keyboard order, deliberate focus moves, Escape, pending close and Member denial. Temporary local logs: `/tmp/task043-check-final.log`, `/tmp/task043-browser-final.log`. Actual screen-reader speech and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-044 — Keep Analytics date-picker affordances visible in each theme
 Priority/severity: Low. Findings/evidence: UX-044, B-TAE-E001–E030. Affected surface: Project Analytics From and To date inputs. User problem and requested change: screenshots show clipped picker glyphs in three presets at 1024×768 and low visual prominence in Midnight Signal at both sampled widths. Give the shared date control enough inline space and theme-appropriate appearance.

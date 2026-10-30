@@ -1,0 +1,54 @@
+import {useLayoutEffect,useRef,type RefObject} from 'react';
+
+/** Own only initial presentation and explicit Retry; preserve deliberate moves. */
+export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,status}: {
+  scope:string;enabled:boolean;ready:boolean;denied:boolean;
+  popup:RefObject<HTMLDivElement|null>;status:RefObject<HTMLParagraphElement|null>;
+}) {
+  const latest=useRef({scope,enabled,ready,denied});latest.current={scope,enabled,ready,denied};
+  const live=useRef(false),epoch=useRef(0),frames=useRef<number[]>([]);
+  const intent=useRef({scope,eligible:true,origin:null as HTMLElement|null});
+  function cancelFrames(){for(const frame of frames.current)cancelAnimationFrame(frame);frames.current=[];}
+  useLayoutEffect(()=>{
+    live.current=true;
+    if(intent.current.scope!==scope)intent.current={scope,eligible:true,origin:null};
+    function moved(event:FocusEvent){
+      const target=event.target;
+      // Modal setup/repair may focus its container. Outside focus belongs to
+      // the enclosing Dialog handoff; user-reachable reader controls are inside.
+      if(!intent.current.eligible||!(target instanceof HTMLElement)||!popup.current?.contains(target)
+        ||target===popup.current||target===status.current||target===intent.current.origin)return;
+      intent.current.eligible=false;epoch.current++;cancelFrames();
+    }
+    if(enabled)document.addEventListener('focusin',moved);
+    return()=>{live.current=false;epoch.current++;cancelFrames();document.removeEventListener('focusin',moved);};
+  },[scope,enabled,popup,status]);
+  useLayoutEffect(()=>{
+    if(denied){intent.current.eligible=false;epoch.current++;cancelFrames();return;}
+    if(!enabled||!ready||!intent.current.eligible)return;
+    const owner=epoch.current;
+    const current=()=>live.current&&owner===epoch.current&&intent.current.scope===scope&&latest.current.scope===scope
+      &&latest.current.enabled&&latest.current.ready&&!latest.current.denied&&intent.current.eligible;
+    // Retry's removed button can make the Dialog queue a container-focus repair.
+    // Wait past that repair, then recheck user focus ownership before this one handoff.
+    frames.current.push(requestAnimationFrame(()=>{
+      if(!current())return;
+      frames.current.push(requestAnimationFrame(()=>{
+        if(!current())return;
+        intent.current.eligible=false;frames.current=[];
+        const target=popup.current?.querySelector<HTMLElement>('.document-reader-header h2');
+        if(!target?.isConnected||!target.getClientRects().length)return;
+        target.scrollIntoView({block:'nearest'});
+        const options={preventScroll:true,focusVisible:true};target.focus(options);
+      }));
+    }));
+    return cancelFrames;
+  },[scope,enabled,ready,denied,popup]);
+  return {
+    initialFocus:()=>ready?popup.current?.querySelector<HTMLElement>('.document-reader-header h2')??null:status.current,
+    retry(action:()=>void,origin:HTMLElement){
+      if(!live.current||latest.current.scope!==scope||latest.current.denied)return;
+      epoch.current++;cancelFrames();intent.current={scope,eligible:true,origin};action();
+    },
+  };
+}
