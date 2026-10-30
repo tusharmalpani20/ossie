@@ -9,7 +9,7 @@ Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain op
 | Task | Original finding IDs | Implementation commits | Tested build | Criterion-level results | New evidence IDs | Verifier/date | Outcome | Remaining action |
 |---|---|---|---|---|---|---|---|---|
 | TASK-001 | UX-001 | 45871c8b | HEAD 446ff4f9; served asset hashes in report | Copy/invitation PASS; validation/keyboard PARTIAL; sign-in sibling precondition blocked | RA001-E/V/SIBLING; [report](../../../storage/audits/2026-10-30-ossie-re-audit/task-001-20261030T0205Z/report.md) | task016 / 2026-10-30 | PARTIAL | Repeat tablet validation and blank sign-in sibling with reliable inputs and per-scenario request counts |
-| TASK-002 | UX-002 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-002 | UX-002 | 019cebea | HEAD 537aedec; served asset hashes in report | Original Overview PASS; layout PARTIAL; keyboard/loading/errors/permissions unverified | RA002; [report](../../../storage/audits/2026-10-30-ossie-re-audit/task-002-20261030T0340Z/report.md) | task016 / 2026-10-30 | PARTIAL | Reproduce populated Shared Links and complete keyboard/loading/error/permission checks |
 | TASK-003 | UX-003 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-004 | UX-004 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-005 | UX-005 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
