@@ -625,12 +625,12 @@ Acceptance criteria:
 - [ ] With a real starting Screen, a missing or unreachable Finish remains a blocking issue with a working Review Finish navigation action; a reachable Finish clears only the corresponding issue. Independently broken destinations remain visible and blocking as appropriate.
 - [ ] Verify issue navigation, saved Draft state, desktop and both tablet widths, keyboard focus, screen-reader announcements, permission boundaries and failed/stale review states.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Publication readiness defers the dependent unreachable-Finish issue only when no starting Screen exists; missing-start and independent issues still block publication. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused suites passed 44 tests/398 assertions, native HTTP 14 tests/182 assertions including empty-Demo Publish 422 and unchanged Draft, and browser tests 3 tests/144 assertions across desktop/tablet widths, issue navigation, Finish states, retry, stale review and Member Publish 403. Temporary local logs: `/tmp/task042-check-final.log`, `/tmp/task042-browser.log`. Actual screen-reader speech and live Doop comparison remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-043 — Make private preview ready focus consistent after Retry
 Priority/severity: Low. Findings/evidence: UX-043, A-PFC-E001–E047 and B-UIR-E001–E037. Affected surface: private reviewed Document preview after appearance-read recovery and direct successful load. User problem and requested change: matched ready paths place the next Tab at different locations. Choose a consistent meaningful reader heading or landmark as the reader-ready focus target when the user has not already moved focus; do not override deliberate user focus.

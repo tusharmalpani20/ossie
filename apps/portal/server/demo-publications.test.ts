@@ -71,9 +71,13 @@ test('an authorized saved empty Demo has a repairable publication review without
   expect(review.data.draft).toEqual(seed.canonical);
   expect(review.data.canPublish).toBe(true);
   expect(review.data.readiness.ready).toBe(false);
-  expect(review.data.readiness.issues).toEqual(expect.arrayContaining([
-    expect.objectContaining({ code: 'missing-start' }), expect.objectContaining({ code: 'no-reachable-finish' }),
-  ]));
+  expect(review.data.readiness.issues).toEqual([
+    { code: 'missing-start', location: { field: 'chapters', chapterId: seed.canonical.kind === 'demo' ? seed.canonical.chapters[0]!.id : '', screenId: null, overlayId: null } },
+  ]);
+  const refused = await fixture.request(`/api/contents/${id}/publication-operations/${crypto.randomUUID()}`, actor.client, review.data.source);
+  expect(refused.status).toBe(422);
+  expect(refused.data.issues).toEqual(review.data.readiness.issues);
+  expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publications WHERE content_id=${id}`)[0].n).toBe(0);
   expect(review.data.latestPublication).toBeNull();
   expect(review.data.changedSincePublication).toBeNull();
   expect(await fixture.db`SELECT encoded_state,projection,generation,revision FROM content_drafts WHERE content_id=${id}`).toEqual(before);

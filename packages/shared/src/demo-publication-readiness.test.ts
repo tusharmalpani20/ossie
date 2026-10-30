@@ -1,7 +1,7 @@
 import { requireGuide } from './test-demo-guide';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
-import { buildCaptureDraft, decodeDraft } from './draft';
+import { buildBlankDraft, buildCaptureDraft, decodeDraft } from './draft';
 import { createId } from './index';
 import type { DemoCta, DemoDraft, DemoGuide, DemoScreenshotScreen } from './draft-types';
 import { demoPublicationReadiness } from './demo-publication-readiness';
@@ -75,7 +75,6 @@ test('empty unreferenced middle Chapter is allowed; leading empty Chapter blocks
   source.chapters.unshift({ id: createId(), title: 'Empty start', screens: [] });
   expect(demoPublicationReadiness(source).issues).toEqual([
     { code: 'missing-start', location: { field: 'chapters', chapterId: source.chapters[0]!.id, screenId: null, overlayId: null } },
-    { code: 'no-reachable-finish', location: { field: 'destination', chapterId: source.chapters[0]!.id, screenId: null, overlayId: null } },
   ]);
 });
 
@@ -201,5 +200,31 @@ for(const [destination,code] of [
   screen.overlays.push({...cta,id:createId(),destination:{type:'finish'},rect:{x:.3,y:.4,width:.1,height:.1}});
   const before=JSON.stringify(source);
   expect(demoPublicationReadiness(source).issues).toEqual([{code,location:{field:'destination',chapterId:source.chapters[0]!.id,screenId:screen.id,overlayId:cta.id}}]);
+  expect(JSON.stringify(source)).toBe(before);
+});
+
+
+test('publication defers dependent Finish guidance for one or many empty Chapters while retaining the exact start blocker', () => {
+  for (const count of [1, 3]) {
+    const source = buildBlankDraft('demo', 'Empty tour', '').canonical as DemoDraft;
+    for (let i = 1; i < count; i++) source.chapters.push({ id: createId(), title: `Empty ${i}`, screens: [] });
+    const before = JSON.stringify(source), result = demoPublicationReadiness(source);
+    expect(result.issues).toEqual([{ code: 'missing-start', location: { field: 'chapters', chapterId: source.chapters[0]!.id, screenId: null, overlayId: null } }]);
+    expect(result.ready).toBe(false);
+    expect(result.counts.screenCount).toBe(0);
+    expect(JSON.stringify(source)).toBe(before);
+  }
+});
+
+test('a missing start defers only Finish guidance and retains independently broken destinations on later Screens', () => {
+  const source = demo(), missing = createId(), later = source.chapters[0]!.screens[1]!;
+  requireGuide(later.overlays[0]!).destination = { type: 'screen', screenId: missing };
+  source.chapters.unshift({ id: createId(), title: 'Empty start', screens: [] });
+  const before = JSON.stringify(source), result = demoPublicationReadiness(source);
+  expect(result.issues).toEqual([
+    { code: 'missing-start', location: { field: 'chapters', chapterId: source.chapters[0]!.id, screenId: null, overlayId: null } },
+    { code: 'missing-screen', location: { field: 'destination', chapterId: source.chapters[1]!.id, screenId: later.id, overlayId: later.overlays[0]!.id } },
+  ]);
+  expect(result.ready).toBe(false);
   expect(JSON.stringify(source)).toBe(before);
 });

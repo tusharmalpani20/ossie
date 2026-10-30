@@ -60,7 +60,11 @@ export function demoPublicationReadiness(draft: DemoDraft): DemoPublicationReadi
       }
     }
   }
-  for (const { type, chapterId, screenId, overlayId } of demoNavigation(draft).issues) {
+  const navigation = demoNavigation(draft);
+  for (const { type, chapterId, screenId, overlayId } of navigation.issues) {
+    // A Finish path can be reviewed once a start exists. The missing-start
+    // blocker and every independent destination issue still prevent Publish.
+    if (type === 'no-reachable-finish' && navigation.startScreenId === null) continue;
     issues.push({ code: type, location: { field: type === 'missing-start' ? 'chapters' : 'destination', chapterId, screenId, overlayId } });
   }
   const assetIds = [...assets].sort(); counts.mediaCount = assetIds.length;
