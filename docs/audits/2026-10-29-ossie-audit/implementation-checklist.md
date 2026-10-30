@@ -699,12 +699,12 @@ Acceptance criteria:
 - [ ] A stale ownership confirmation shows one clear detailed previous/current Owner warning and Review current Owner without the generic duplicate; a new eligible selection can still be reviewed.
 - [ ] Verify screen-reader conflict announcement and keyboard focus, plus ordinary/conflict/error states on desktop and both tablet widths.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Recognized changed-Owner conflicts retain the detailed previous/current Owner alert and recovery action without the generic duplicate; other errors and server checks remain. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); native browser tests passed 3 tests/119 assertions at desktop/tablet widths, including one detailed alert, Tab/Enter recovery, visible focus and other error/recovery flows. Temporary local evidence: `/tmp/task047-browser.log`, `/tmp/task047-check-final.log`, `/tmp/ossie-ownership-review-evidence-6PSFiJ/`. Actual screen-reader speech, live Doop, touch/zoom and theme sweep remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-048 — Explain stale actions rejected after authority changes
 Priority/severity: Low. Findings/evidence: UX-048, A-SMA-E001–E011 and A-SSA-E001–E011. Affected surfaces: Project Members Add confirmation and Project Settings save after an authority change. User problem and requested change: the sampled one-second result after a 403 showed only the read-only roster, with no visible explanation. Keep or present a persistent contextual error, for example “Couldn't add this member. Check your Project permissions and try again.”, without suggesting the member was added. For the Settings save, use a contextual result such as “Couldn't save Project settings. Check your Project permissions and try again.” without implying the unsaved proposal was saved.

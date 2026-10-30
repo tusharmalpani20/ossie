@@ -118,14 +118,32 @@ native('stale ownership review clears the obsolete proposed Owner and requires a
         await browser('set', 'viewport', String(w), String(h));
         await openTransfer();
         await choose(recipient);
+        expect(await ev(`document.querySelector('[role=dialog]').querySelectorAll('[role=alert]').length`)).toBe(0);
         await activate('Continue to review');
         responseMode = 'held';
         await peerTransfer(different ? peer : owner, recipient.userId, owner.userId);
         await activate('Transfer to ownership-destination');
         await browser('wait', '--text', 'Review current Owner');
         expect(writes.at(-1)?.status).toBe(409);
+        const alerts=await ev(`[...document.querySelector('[role=dialog]').querySelectorAll('[role=alert]')].map(e=>e.textContent.replace(/\\s+/g,' ').trim())`);
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0]).toContain('The Owner changed from ownership-admin to ownership-destination.');
+        expect(alerts[0]).toContain('Review this current Owner before transferring.');
+        expect(alerts[0]).not.toContain('The Project Owner changed.');
+        await browser('screenshot',evidence+'/conflict-'+w+'.png');
+        // Use real sequential keyboard navigation after the submitted action
+        // becomes disabled; the detailed alert keeps one recovery action.
+        let conflictFocus:any;
+        for(let tab=0;tab<6;tab++){
+          conflictFocus=await ev(`(()=>{const d=document.querySelector('[role=dialog]'),e=document.activeElement,r=e.getBoundingClientRect();return{name:e.textContent.trim(),inside:d.contains(e),focusVisible:e.matches(':focus-visible'),rect:r.toJSON(),disabled:e.disabled}})()`);
+          if(conflictFocus.name==='Review current Owner'&&!conflictFocus.disabled)break;
+          await browser('press','Tab');
+        }
+        expect(conflictFocus.name).toBe('Review current Owner');expect(conflictFocus.inside).toBe(true);expect(conflictFocus.focusVisible).toBe(true);
+        await Bun.write(evidence+'/conflict-focus-'+w+'.json',JSON.stringify(conflictFocus,null,2));
+        await browser('screenshot',evidence+'/conflict-focus-'+w+'.png');
         responseMode = 'held';
-        await activate('Review current Owner');
+        await browser('press','Enter');
         await browser('wait', '--fn', "!!document.getElementById('candidate-search')");
         const refreshing = await proposal();
         expect(refreshing.selected).toBe('');

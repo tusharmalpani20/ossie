@@ -214,17 +214,19 @@ export function ProjectMemberAction({
         !(failure instanceof ApiError) ||
         failure.status === 0 ||
         failure.status >= 500;
+      const conflictProject =
+        failure instanceof ApiError && failure.status === 409 && failure.data.project
+          ? failure.data.project as Project : null;
+      // The detailed previous/current Owner alert owns this conflict and its
+      // recovery action. Keep every other rejection or uncertain error visible.
+      const ownerConflict = action.kind === "transfer" && conflictProject &&
+        conflictProject.owner.id !== expectedOwner.id;
       setError(
-        uncertain
+        ownerConflict ? "" : uncertain
           ? "The connection ended before we could confirm the change. Check the current server state before retrying."
           : failureMessage(failure),
       );
-      if (
-        failure instanceof ApiError &&
-        failure.status === 409 &&
-        failure.data.project
-      )
-        callbacks.current.onProject(failure.data.project as Project);
+      if (conflictProject) callbacks.current.onProject(conflictProject);
       if (
         failure instanceof ApiError &&
         [401, 403, 404].includes(failure.status)
