@@ -1,3 +1,7 @@
+/* Native date controls follow the actual control surface, not the OS preference. */
+:root, [data-ossie-theme] { --native-control-color-scheme: light; }
+[data-ossie-theme="midnight-signal"] { --native-control-color-scheme: dark; }
+
 /* A theme changes semantic tokens; shared components never carry a hard-coded palette. */
 :root,
 [data-ossie-theme="ossie-pop"] {

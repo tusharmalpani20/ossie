@@ -1,6 +1,7 @@
 .project-document-analytics .project-analytics-filters {
   display: grid;
-  grid-template-columns: minmax(0, 12rem) minmax(0, 12rem) minmax(0, 15rem) auto;
+  /* Wrap before native date text and its calendar compete for inline space. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   align-items: start;
   gap: 1rem;
 }
@@ -45,9 +46,6 @@
 .project-analytics-status { display: inline-block !important; padding: .2rem .35rem; border: 1px solid var(--border); border-radius: .2rem; background: var(--secondary-background); }
 .project-analytics-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding-top: 1rem; }
 .project-analytics-pagination > div { display: flex; gap: .75rem; }
-@media (max-width: 900px) {
-  .project-document-analytics .project-analytics-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 760px) {
   .project-analytics-state { align-items: flex-start; flex-direction: column; gap: 1rem; }
   .project-analytics-table table, .project-analytics-table tbody, .project-analytics-table tr { display: block; }
@@ -60,12 +58,4 @@
 }
 @media (max-width: 420px) {
   .project-analytics-filters > button { margin-top: 1.75rem; }
-}
-
-/* The neutral Project adds one kind selector without changing summary forms. */
-.project-document-analytics .project-analytics-filters-kind {
-  grid-template-columns: repeat(4, minmax(0, 12rem)) auto;
-}
-@media (max-width: 900px) {
-  .project-document-analytics .project-analytics-filters-kind { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

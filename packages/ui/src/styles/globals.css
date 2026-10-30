@@ -29,8 +29,8 @@
   --embed-dark-surface: var(--surface);
   --embed-dark-ink: var(--foreground);
 }
-.viewer-chrome[data-embed-chrome="light"] { --surface:var(--embed-light-surface); --background:var(--embed-light-surface); --secondary-background:var(--embed-light-surface); --foreground:var(--embed-light-ink); --border:var(--embed-light-ink); }
-.viewer-chrome[data-embed-chrome="dark"] { --surface:var(--embed-dark-surface); --background:var(--embed-dark-surface); --secondary-background:var(--embed-dark-surface); --foreground:var(--embed-dark-ink); --border:var(--embed-dark-ink); }
+.viewer-chrome[data-embed-chrome="light"] { --native-control-color-scheme:light; --surface:var(--embed-light-surface); --background:var(--embed-light-surface); --secondary-background:var(--embed-light-surface); --foreground:var(--embed-light-ink); --border:var(--embed-light-ink); }
+.viewer-chrome[data-embed-chrome="dark"] { --native-control-color-scheme:dark; --surface:var(--embed-dark-surface); --background:var(--embed-dark-surface); --secondary-background:var(--embed-dark-surface); --foreground:var(--embed-dark-ink); --border:var(--embed-dark-ink); }
 .viewer-chrome { color:var(--foreground); }
 
 @theme inline {
