@@ -15,9 +15,9 @@ Implementation:
 - [x] Change implemented; included in the same commit as this checklist update.
 - [x] Relevant checks completed; scoped results recorded below.
 Independent re-audit:
-- [ ] Original reproduction repeated against the implemented build.
+- [x] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes: signup retains “Publishing and sharing stay under your control.” and removes the repeated Organization-choice sentence. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); 37 anonymous browser assertions passed at 1440×1000, 1024×768 and 768×1024 covering copy, invitation path, keyboard and local validation; no auth POST or fixture mutation. Temporary evidence: `/tmp/task001-evidence/`; browser and server stopped. Live Doop, actual screen-reader speech and full successful signup were not rerun; independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
+Implementation notes: signup retains “Publishing and sharing stay under your control.” and removes the repeated Organization-choice sentence. GPT-6.1 Sol implementation reviewed by coordinator. `bun run check` passed (Vite size warnings); 37 anonymous browser assertions passed at 1440×1000, 1024×768 and 768×1024 covering copy, invitation path, keyboard and local validation; no auth POST or fixture mutation. Temporary evidence: `/tmp/task001-evidence/`; browser and server stopped. Live Doop, actual screen-reader speech and full successful signup were not rerun; independent re-audit remains outstanding. Independent re-audit: PARTIAL on HEAD 446ff4f9; original copy reproduced and passes, but tablet validation evidence and blank sign-in sibling need repeat. See re-audit.md and separate fresh evidence. Status: OPEN (PARTIAL).
 
 ### TASK-002 — Make selected collection values legible
 Priority/severity: Low. Findings/evidence: UX-002, E-006, E-007, E-010. Affected surfaces: Organization overview Project toolbar, Projects library, Shared Links Content type and Media Library Sort, plus equivalent collection toolbars (B-TMM-E001–E030). User problem and requested change: closed controls truncate selected values; allocate sufficient width and wrap toolbars when needed so the current value remains legible.

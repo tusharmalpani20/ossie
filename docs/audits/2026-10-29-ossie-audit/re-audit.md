@@ -1,6 +1,6 @@
 # Later independent re-audit
 
-This is a future instruction; it has not been executed. Preserve baseline observations and put fresh captures in a separate re-audit directory.
+Independent re-audit began on 30 October 2026. Preserve baseline observations and put fresh captures in a separate re-audit directory. Results below are updated as each task is examined.
 
 > Re-audit the implementation-checklist.md from this audit run. Read the original findings and baseline evidence, verify the actual served build and implementation commits, and rerun each original reproduction and task-specific acceptance criterion. Use the same role/fixture relationships, desktop/tablet viewports, themes and controlled loading conditions. Repeat relevant motion, interruption and reduced-motion scenarios, with fresh dynamic evidence where supported. Recreate missing disposable fixtures through supported flows. Audit only; do not fix defects or trust checked boxes. Capture new evidence and inspect affected sibling surfaces for regressions. Mark each task VERIFIED, PARTIAL, FAILED, BLOCKED or NOT RETESTED, with criterion results, build/date, evidence and residual issues. Check independent-verification boxes only after observed success. Reopen failed tasks, link regressions to new finding IDs, and update the summary and outstanding checklist without overwriting the original audit. Keep installed-extension testing excluded.
 
@@ -8,7 +8,7 @@ Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain op
 
 | Task | Original finding IDs | Implementation commits | Tested build | Criterion-level results | New evidence IDs | Verifier/date | Outcome | Remaining action |
 |---|---|---|---|---|---|---|---|---|
-| TASK-001 | UX-001 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
+| TASK-001 | UX-001 | 45871c8b | HEAD 446ff4f9; served asset hashes in report | Copy/invitation PASS; validation/keyboard PARTIAL; sign-in sibling precondition blocked | RA001-E/V/SIBLING; [report](../../../storage/audits/2026-10-30-ossie-re-audit/task-001-20261030T0205Z/report.md) | task016 / 2026-10-30 | PARTIAL | Repeat tablet validation and blank sign-in sibling with reliable inputs and per-scenario request counts |
 | TASK-002 | UX-002 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-003 | UX-003 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
 | TASK-004 | UX-004 | pending | not yet tested | not yet tested | — | — | NOT RETESTED | Implement, then independently verify |
