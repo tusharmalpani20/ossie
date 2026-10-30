@@ -1,3 +1,4 @@
+import { formatFileSize } from "@ossie/ui/lib/file-size";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from 'react';
 import { documentExportFilename, type DocumentExportFormat, type DocumentExportOptions, type DocumentExportSource, type DocumentPublication } from '@ossie/shared';
@@ -138,7 +139,7 @@ export function DocumentExportPanel(props: Props) {
     <p className="document-share-notice">Crop and Blur retain original image pixels. A downloaded copy remains available independently of later access changes.</p>
     {view.reviewLoading && <p role="status">Reviewing the saved source and current permission…</p>}
     {view.phase === 'preparing' && <p>Gathering the selected content and verified media. Download becomes available after the whole file is confirmed.</p>}
-    {view.artifact && <div className="document-export-result"><h3>Prepared file details</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{(view.artifact.bytes.byteLength / 1024 / 1024).toFixed(2)} MB · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {appearancePresets[view.artifact.proposal.publicationTheme].label}</p>{view.artifact.proposal.format !== 'markdown' && <p>Packaged font pair: {appearanceFontPairs[view.artifact.proposal.publicationFontPair].label}.</p>}{view.artifact.proposal.format === 'pdf' && <p>{view.artifact.proposal.pdf.pageSize.toUpperCase()} · {view.artifact.proposal.pdf.orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {view.artifact.proposal.pdf.imageQuality === 'original' ? 'Original resolution' : 'Compact'}</p>}</div>}
+    {view.artifact && <div className="document-export-result"><h3>Prepared file details</h3><p className="document-export-filename">{view.artifact.filename}</p><p>{formatFileSize(view.artifact.bytes.byteLength)} · {view.artifact.proposal.source.kind === 'draft' ? 'Unpublished saved Draft' : 'Immutable Publication'} · {appearancePresets[view.artifact.proposal.publicationTheme].label}</p>{view.artifact.proposal.format !== 'markdown' && <p>Packaged font pair: {appearanceFontPairs[view.artifact.proposal.publicationFontPair].label}.</p>}{view.artifact.proposal.format === 'pdf' && <p>{view.artifact.proposal.pdf.pageSize.toUpperCase()} · {view.artifact.proposal.pdf.orientation === 'portrait' ? 'Portrait' : 'Landscape'} · {view.artifact.proposal.pdf.imageQuality === 'original' ? 'Original resolution' : 'Compact'}</p>}</div>}
     {props.active && (props.actionContainer ? createPortal(actions, props.actionContainer) : actions)}
   </section>;
 }

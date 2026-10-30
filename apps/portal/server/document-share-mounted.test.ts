@@ -93,8 +93,9 @@ async function pin() {
 }
 beforeAll(async()=>{
   if(!enabled)return;
+  // Dedicated E2E databases and the legacy rebuild DB both use this suite's UUID schema.
   const target=new URL(Bun.env.DATABASE_URL??'http://missing');
-  if(!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search)throw Error('Use approved exact local database');
+  if(!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'||target.port!=='5432'||!(target.pathname==='/ossie_rebuild'||/^\/ossie_e2e_[a-z0-9_]+$/.test(target.pathname))||target.search)throw Error('Use an approved loopback test database.');
   storage.storageRoot=await mkdtemp('/tmp/ossie-share-media-121-');
   evidence=await mkdtemp('/tmp/ossie-share-evidence-121-');downloads=await mkdtemp('/tmp/ossie-share-downloads-121-');await fixture.setup();
   owner = await fixture.signup('export-current-owner');
@@ -171,7 +172,7 @@ async function format(name: 'PDF'|'HTML'|'Markdown') {
   const line=snapshot.split('\n').find(line=>line.includes(`radio "${name}`));
   const target=line?.match(/ref=(\w+)/)?.[1];if(!target)throw Error(`Format missing: ${snapshot}`);
   await browser('click',`@${target}`);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-export-panel button')).some(b=>b.textContent==='Prepare ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Prepare ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
 async function sourceDraft() {
   await click('combobox','Export source');await browser('wait','--text','Unpublished saved Draft');await click('option','Unpublished saved Draft');
@@ -180,7 +181,7 @@ async function sourceDraft() {
 async function prepare(name: 'PDF'|'HTML'|'Markdown') {
   await click('button',`Prepare ${name==='PDF'?'PDF':name+' ZIP'}`);
   await browser('wait','--text',`Your ${name} file is ready`,'--timeout','60000');
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-export-panel button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
 async function artifact(path: string, retained: boolean, kind: 'pdf'|'html'|'markdown') {
   const bytes=await Bun.file(path).bytes(),title=retained?'Published procedure':'Current unpublished procedure';
@@ -245,3 +246,58 @@ native('actual prepared Member output rechecks removed membership at native Down
   expect((await fixture.request(`/api/contents/${contentId}/exports/review`,member.client)).status).toBe(404);
   await capture('member-access-removed');
 },120000);
+
+native('small export size stays nonzero with exact binary labels across ready formats and desktop/tablets', async () => {
+    await browser('set', 'viewport', '1280', '800');
+    await share(member.client);
+    await format('Markdown');
+    await prepare('Markdown');
+    expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).not.toContain('0.00 MB');
+    const path = join(evidence, 'small-size-markdown.zip');
+    await browser('download', await ref('button', 'Download Markdown ZIP'), path);
+    const bytes = await Bun.file(path).bytes();
+    expect(bytes.byteLength).toBeGreaterThan(0);
+    expect(bytes.byteLength).toBeLessThan(1048576);
+    const expected = bytes.byteLength < 1024 ? `${bytes.byteLength} B` : `${(bytes.byteLength / 1024).toFixed(1)} KiB`;
+    expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).toContain(expected);
+    expect(Object.keys(unzipSync(bytes))).toContain('guide.md');
+    for (const [width, height] of [[1280, 800], [768, 1024], [1024, 768]]) {
+        await browser('set', 'viewport', String(width), String(height));
+        await settled();
+        expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).toContain(expected);
+        expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+        await browser('scrollintoview', '.document-export-result');
+        const visible = await evaluate(`(()=>{const p=document.querySelector('.document-export-result p:not(.document-export-filename)'),r=p.getBoundingClientRect(),b=document.querySelector('.document-share-body').getBoundingClientRect();return{visible:r.top>=b.top&&r.bottom<=b.bottom&&r.left>=0&&r.right<=innerWidth,text:p.textContent}})()`);
+        expect(visible.visible).toBe(true);
+        expect(visible.text).toContain(expected);
+        const snapshot = await browser('snapshot');
+        expect(snapshot).toContain(expected);
+        expect(snapshot).toContain('Download Markdown ZIP');
+        await Bun.write(join(evidence, `small-export-${width}-tree.txt`), snapshot);
+        await browser('focus', await ref('button', 'Download Markdown ZIP'));
+        await browser('press', 'Tab');
+        expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Done');
+        await browser('press', 'Shift+Tab');
+        expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Download Markdown ZIP');
+        await browser('screenshot', join(evidence, `small-export-${width}.png`));
+    }
+    const sizes: any[] = [{ format: 'markdown', bytes: bytes.byteLength, label: expected }];
+    for (const [kind, name] of [['html', 'HTML'], ['pdf', 'PDF']] as const) {
+        await format(name);
+        await prepare(name);
+        const file = join(evidence, `small-size-${kind}.${kind === 'pdf' ? 'pdf' : 'zip'}`);
+        await browser('download', await ref('button', `Download ${name === 'PDF' ? 'PDF' : name + ' ZIP'}`), file);
+        const output = await Bun.file(file).bytes(), text = await evaluate(`document.querySelector('.document-export-result p:not(.document-export-filename)').textContent`), match = text.match(/^([\d.]+) (B|KiB|MiB|GiB|TiB|PiB) ·/);
+        expect(match).not.toBeNull();
+        const units: Record<string, number> = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824, TiB: 1099511627776, PiB: 1125899906842624 }, value = Number(match![1]), unit = units[match![2]]!;
+        expect(value).toBeGreaterThan(0);
+        expect(Math.abs(value * unit - output.byteLength)).toBeLessThanOrEqual(match![2] === 'B' ? 0 : unit * .05 + 1);
+        expect(output.byteLength).toBeGreaterThan(0);
+        if (kind === 'pdf')
+            expect(Buffer.from(output).toString('latin1')).toStartWith('%PDF-');
+        else
+            expect(Object.keys(unzipSync(output))).toContain('index.html');
+        sizes.push({ format: kind, bytes: output.byteLength, label: match![0].slice(0, -2) });
+    }
+    await Bun.write(join(evidence, 'small-export-size.json'), JSON.stringify(sizes, null, 2));
+}, 90000);

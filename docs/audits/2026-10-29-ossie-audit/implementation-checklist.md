@@ -759,12 +759,12 @@ Acceptance criteria:
 - [ ] Verify byte values around display and unit boundaries, larger sizes, and other affected export formats; rounding and unit labels remain consistent and do not imply a nonzero file is empty.
 - [ ] Download, format options and accessible ready-state information remain usable; compare keyboard and actual screen-reader output where the size is announced.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Export file sizes use exact bytes below 1 KiB and rounded binary units above, including accurate 0 B; Media configured-limit formatting is unchanged. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused tests passed 37 tests/167 assertions and native browser test passed 1 test/39 assertions, including actual Markdown (1878 B → 1.8 KiB), HTML and PDF downloads, desktop/tablet visibility, accessibility-tree text and keyboard order. Temporary local evidence: `/tmp/task051-check-final.log`, `/tmp/task051-browser.log`, `/tmp/ossie-share-evidence-121-rOCJfo/`. Actual screen-reader speech and live Doop remain unverified. Manual scrolling to details partly clipped the dialog title; baseline was not compared. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-052 — Allow valid card-only Demo duplication reviews
 Priority/severity: Medium. Findings/evidence: UX-052, C-DDR-E001–E017, C-WDR-E001–E012 and A-WRR-E001–E005. Affected surface: saved Demo duplication review and shared validation. User problem and requested change: a saved Demo containing a Finish Screen but no media receives a valid review response, yet the UI rejects it and disables duplication. Allow valid card-only zero-media reviews without weakening validation of source identity, authority or actual media references.
