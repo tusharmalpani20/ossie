@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ScreenshotLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDemoCropFocusVisibility } from "./useDemoCropFocusVisibility";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoTextNoteCaption } from "./DemoTextNoteCaption";
@@ -59,6 +60,7 @@ export function DemoScreenStage(props: Props) {
 
 function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
+  const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
   const [geometryEpoch, setGeometryEpoch] = useState(0);
@@ -149,7 +151,14 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     });
     return () => { active = false; abort.abort(); position?.cancel(); ready.current?.(screen.id, false); };
   }, [base, attempt, imageRetryKey, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
-  return <figure className="demo-screen-stage">
+  // These are the authorized saved Screen/crop dimensions, never guessed image
+  // metadata. The actual image still needs matching metadata and a load event.
+  const imageStyle = { aspectRatio: `${visibleWidth} / ${visibleHeight}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px`}) };
+  const publicPending = publicMediaBase !== undefined && !loaded && !error && !cropUnavailable;
+  return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`}>
+    {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
+      <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
+    </div>}
     {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">
     {editorActions}
     {editorZoom && <div className="demo-stage-zoom-controls">
@@ -166,9 +175,11 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       <p>{error} Screen labels and captured Guide positions are retained.{textNotePlacement && " Your Text note rectangle proposal is retained."}</p>
       <Button variant="neutral" disabled={placing && !placingOnlyNote} onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
       {onReplace && <Button variant="neutral" disabled={replaceDisabled || placing} onClick={onReplace}>Replace screenshot</Button>}
-    </div> : !asset ? <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
+    </div> : !asset ? publicMediaBase !== undefined ? <>
+      <div className="demo-screen-image" style={imageStyle} aria-hidden="true" /><figcaption />
+    </> : <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : screen.crop ? -1 : undefined} role={editorZoom || screen.crop ? "region" : undefined} aria-label={editorZoom || screen.crop ? "Screen stage viewport" : undefined}>
-      <div ref={cropBoundary} className={`demo-screen-image${screen.crop ? " demo-screen-cropped" : ""}${placement ? " demo-guide-placement-stage" : ""}`} style={{ aspectRatio: `${visibleWidth} / ${visibleHeight}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px`}) }}
+      <div ref={cropBoundary} className={`demo-screen-image${screen.crop ? " demo-screen-cropped" : ""}${placement ? " demo-guide-placement-stage" : ""}`} style={imageStyle}
         onPointerDown={event => {
           if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
           // Keep keyboard placement active after the image would otherwise take focus.
@@ -181,6 +192,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         <img ref={image} src={publicMediaBase !== undefined ? publicDemoImageUrl(publicMediaBase, screen.assetId, asset.mimeType, attempt)
           : privatePreviewMediaBase !== undefined ? privateDemoPreviewImageUrl(privatePreviewMediaBase, screen.assetId, asset.mimeType, attempt)
           : `${base}/${asset.mimeType === "image/gif" ? "thumbnail" : "original"}?v=${attempt}`} alt={screen.altText}
+          style={publicPending ? { visibility: "hidden" } : undefined}
           referrerPolicy={publicMediaBase !== undefined || privatePreviewMediaBase !== undefined ? "no-referrer" : undefined}
           onLoad={() => { setLoaded(true); ready.current?.(screen.id, !cropUnavailable); }} onError={() => {
             position?.cancel();
@@ -281,8 +293,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           }}><span style={{ left: `${projected(placement.point).x * 100}%`, top: `${projected(placement.point).y * 100}%` }}>+</span></Button>}
       </div>
       </div>
-      <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : "Loading screenshot…"}
-        {asset.mimeType === "image/gif" && " GIF shown as a still."}
+      <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : publicMediaBase !== undefined ? null : "Loading screenshot…"}
+        {asset.mimeType === "image/gif" && (loaded || publicMediaBase === undefined) && " GIF shown as a still."}
         {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
         {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. {playback ? "Full notes are below the screenshot." : "Scroll each caption to read its full body."}</span>}
         {loaded && selectedGuideId && !placing && <>

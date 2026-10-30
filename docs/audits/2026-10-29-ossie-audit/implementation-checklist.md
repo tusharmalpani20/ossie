@@ -729,12 +729,12 @@ Acceptance criteria:
 - [ ] Fast loads do not incur a mandatory delay; failed or unavailable images show accurate, actionable feedback and any retry does not create duplicate actions. Skip and Chapter navigation retain their correct behavior.
 - [ ] Verify keyboard focus, one meaningful status announcement using actual assistive technology, relevant themes, and a static reduced-motion alternative; compare pending/ready placement with dynamic evidence and no forced focus movement.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: A single visible status spans public screenshot metadata and byte loading; static neutral placeholders reserve the saved frame, and instruction space remains reserved to reduce navigation movement. Readiness, failure and navigation guards remain. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused tests passed 27 tests/269 assertions. Four anonymous phase cases across bounded runs covered desktop/tablets, Pop/Midnight and reduced motion; frame/navigation positions remained fixed, Skip focus remained and recorded image-phase shifts were zero. Failure/Retry/revocation passed. Temporary local evidence: `/tmp/task049-check-final.log`, `/tmp/ossie-public-image-evidence-H2d3Hg/`, `/tmp/ossie-public-image-evidence-mZntc1/`. Actual Chapter option selection, screen-reader speech, crop/GIF/extreme ratios and broader themes/browsers remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-050 — Make entry mode-switch keyboard focus visible
 Priority/severity: Medium. Findings/evidence: UX-050, A-ZEF-E001–E009, A-ZEN-E001–E036, A-NZF-E001–E009 and A-NSF-E001–E009. Affected surface: anonymous signup Sign in and sign-in Create account header controls and any shared focus treatment placed on the same purple background. User problem and requested change: the focused and unfocused control was pixel-identical in the 200% tablet-sized samples and in the 100% portrait sample, while a 100% landscape control had visible focus; the sibling Create account switch showed the same 100% portrait treatment. Supply a distinct, contrasting focus-visible indicator that remains visible against the header while preserving labels and activation.

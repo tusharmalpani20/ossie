@@ -16,3 +16,6 @@
   .reading-loading-layout,.reading-loading-demo-header { grid-template-columns: minmax(0,1fr); }
   .reading-loading-demo-actions { width: min(320px,100%); }
 }
+
+.reading-loading-screenshot { display: grid; gap: 12px; width: min(20rem, 100%); }
+.reading-loading-screenshot > div { height: 16px; }

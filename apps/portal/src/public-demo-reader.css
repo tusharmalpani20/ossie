@@ -6,3 +6,13 @@
 .public-demo-page .demo-preview-navigation { padding: 1rem; background: var(--surface); }
 @media (max-width: 700px) { .public-demo-playback { padding: 1rem; } }
 .document-embed-viewer .public-demo-playback { padding: .75rem 1rem; }
+
+.demo-screen-public { position: relative; }
+.demo-screenshot-status { position: absolute; z-index: 1; top: 0; left: 50%; transform: translateX(-50%); width: 100%; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); color: var(--foreground); pointer-events: none; }
+.demo-screenshot-status > p { margin: 0; }
+/* The image bubble replaces this desktop copy. Preserve its real text height
+   so ready pixels do not pull the navigation out from under a focused action. */
+@media (min-width: 641px) {
+  .public-demo-playback .demo-preview-instruction-copy { display: block; visibility: hidden; }
+  .public-demo-playback .demo-preview-media-unready .demo-preview-instruction-copy { visibility: visible; }
+}

@@ -22,3 +22,10 @@ export function SavedDemoLoadingPlaceholder() {
     <div className="reading-loading-block reading-loading-demo-content" />
   </div>;
 }
+
+/** Neutral structure within the known screenshot frame; never substitute pixels. */
+export function ScreenshotLoadingPlaceholder() {
+  return <div className="reading-loading-screenshot" aria-hidden="true">
+    <div className="reading-loading-block" /><div className="reading-loading-block" /><div className="reading-loading-block" />
+  </div>;
+}
