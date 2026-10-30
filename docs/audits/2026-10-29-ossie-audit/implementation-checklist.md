@@ -670,12 +670,12 @@ Acceptance criteria:
 - [ ] On initial failure, a named error and Retry are available; recovery reaches a confirmed editor without discarding local work. For a loss after an established connection, preserve accurate loss and unconfirmed-change feedback where applicable.
 - [ ] Verify fast and held startup, repeated failure/Retry, established-connection loss with and without edits, desktop and both tablet widths, keyboard, screen-reader announcements and relevant themes.
 Implementation:
-- [ ] Change implemented; commit(s) and implementing agent recorded.
-- [ ] Relevant tests/checks completed; commands and results recorded.
+- [x] Change implemented; implementing agent: task016; included in the same commit as this record.
+- [x] Relevant tests/checks completed; results recorded below.
 Independent re-audit:
 - [ ] Original reproduction repeated against the implemented build.
 - [ ] Acceptance criteria and affected regression cases verified with fresh evidence.
-Implementation notes/commit(s): pending. Verifier, build, date and evidence: not yet verified. Initial task status: OPEN.
+Implementation notes: Initial pending and failed collaboration use the approved connecting/error copy and named Retry; later connection loss distinguishes actual unconfirmed changes. Existing synchronization and access guards remain. Coordinator reviewed task016 implementation. `bun run check` passed (chunk-size warnings); focused tests passed 19 tests/60 assertions and native browser tests passed 3 tests/66 assertions, covering held startup at desktop/tablets, Pop/Midnight, repeated keyboard Retry, focus restoration, and later loss with and without real unconfirmed edits that subsequently saved. Temporary local evidence: `/tmp/task045-browser-final.log`, `/tmp/task045-check-final.log`, `/tmp/ossie-demo-connect-evidence-ZuXlA4/`. Actual screen-reader speech, live Doop, touch/zoom, fresh denial injection and full six-theme sweep remain unverified. Independent re-audit remains outstanding. Status: OPEN (implemented; NOT RETESTED).
 
 ### TASK-046 — Clear an obsolete ownership proposal after refresh
 Priority/severity: Low. Findings/evidence: UX-046, A-SOR-E001–E015. Affected surface: Project ownership transfer after a stale current-Owner conflict. User problem and requested change: after Review current Owner, the newly current Owner remains selected as Proposed Owner even though that person is absent from the eligible list. Clear or explicitly revalidate an ineligible selection against the refreshed state, and disable Continue until an eligible replacement is selected.

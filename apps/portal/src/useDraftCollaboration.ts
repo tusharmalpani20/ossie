@@ -1,3 +1,4 @@
+import { draftConnectionFeedback, initialDraftConnectionFailure } from "./draft-connection-feedback";
 import { confirmedDeletionFeedback } from "./draft-history-feedback";
 import { StepScreenshotCaptureIdentities } from './step-screenshot-capture-identity';
 import { runDraftSemanticHistory } from "./draft-semantic-history-dispatch";
@@ -462,7 +463,7 @@ export function useDraftCollaboration(
           deny();
         else {
           error =
-            "We couldn't confirm Draft access. Your local changes remain here. Retry connecting.";
+            initialized ? "We couldn't confirm Draft access. Your local changes remain here. Retry connecting." : "We couldn't confirm Draft access. Retry connecting.";
           publish();
         }
       } finally {
@@ -488,8 +489,7 @@ export function useDraftCollaboration(
         if (!connected) {
           provider?.awareness?.setLocalStateField("cursor", null);
           synced = false;
-          error =
-            "Connection lost. Changes in this page need server confirmation.";
+          error = draftConnectionFeedback(status, initialized, !!provider?.hasUnsyncedChanges, error);
         }
         publish();
         if (connected && active && runtime.current?.doc === doc) void check();
@@ -989,7 +989,7 @@ export function useDraftCollaboration(
             setView((previous) => ({
               ...previous,
               error:
-                "Connection failed. Your local changes remain here. Retry connecting.",
+                previous.draft ? "Connection failed. Your local changes remain here. Retry connecting." : initialDraftConnectionFailure,
             }));
           });
     },

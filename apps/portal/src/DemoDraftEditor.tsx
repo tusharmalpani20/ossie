@@ -677,7 +677,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         dismissInverse={collaboration.dismissCaptureBatchError} unavailable={collaboration.historyUnavailable}
         direction={historyDirection} busy={moving} skip={() => collaboration.skipHistory(historyDirection)} />
     {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
-    {!draft ? <div className="workspace-card" aria-busy="true"><p>Waiting for the authorized shared Draft…</p><div className="content-skeleton"><div /><div /><div /></div></div>
+    {!draft ? <div className="workspace-card" aria-busy="true"><p>{collaboration.error ? "The shared Draft is not available yet." : "Connecting to the shared Draft…"}</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
           <Button disabled={insertionDisabled} onClick={openFinalInsertion}>Add Screen at Demo end</Button>

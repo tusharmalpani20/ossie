@@ -34,3 +34,16 @@ test('local Crop proposal status stays distinct from semantic Save pending',()=>
   expect(demoEditorStatus(view,{...context,cropReview:true})).toBe('Crop review · Not applied');
   expect(demoEditorStatus(view,{...context,cropProposal:true,moving:true})).toBe('Draft action awaiting confirmation · Editing paused');
 });
+
+test('initial connection has truthful pending status and named failure Retry without claiming changes',()=>{
+  const pending={...initialDraftCollaborationView};
+  expect(demoEditorStatus(pending,{...context,hasDraft:false})).toBe('Connecting to the shared Draft…');
+  const failed={...pending,error:"Couldn't connect to the shared Draft. Check your connection and try again."};
+  const summary=demoEditorStatus(failed,{...context,hasDraft:false});
+  expect(summary).toBe('Connection not confirmed');
+  const collaboration={...failed,retry:()=>{}} as Parameters<typeof DemoEditorOperationStatus>[0]['collaboration'];
+  const html=renderToStaticMarkup(<DemoEditorOperationStatus collaboration={collaboration} summary={summary} panels={panels}/>);
+  expect(html).toContain('Retry connection');expect(html).not.toContain('Reconnect &amp; check');expect(html).not.toContain('Changes still');
+  const pendingHtml=renderToStaticMarkup(<DemoEditorOperationStatus collaboration={{...collaboration,error:''}} summary={demoEditorStatus(pending,{...context,hasDraft:false})} panels={panels}/>);
+  expect(pendingHtml).not.toContain('<button');expect(pendingHtml).not.toContain('unconfirmed');
+});

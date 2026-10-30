@@ -60,6 +60,7 @@ export function demoEditorStatus(collaboration:DraftCollaborationView, context:D
     : guidePlacement ? "Guide placement · Not added"
     : positionDirty ? "Position proposal · Not applied"
     : appearanceDirty ? "Appearance proposal · Not applied"
+    : !hasDraft ? collaboration.error ? "Connection not confirmed" : "Connecting to the shared Draft…"
     : collaboration.error ? "Sync unconfirmed · Check connection"
     : !collaboration.connected ? hasDraft ? "Disconnected · Sync unconfirmed" : "Connecting…"
     : !collaboration.synced ? "Syncing Draft…" : collaboration.pending ? "Saving…" : "All changes saved";
@@ -83,14 +84,15 @@ type Panels = {
 };
 /** A retired panel still leaves its original controller's GET-only Check reachable here. */
 export function DemoEditorOperationStatus({collaboration,summary,panels}: {collaboration:Collaboration;summary:string;panels:Panels}) {
-  const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale;
+  const initialConnection = !collaboration.draft;
+  const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale && (!initialConnection || !!collaboration.error);
   const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale);
   return <div className="draft-editor-status" role="status"><strong>{summary}</strong>
       {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
       {reconnectVisible && <Button variant="neutral" onClick={event => {
         rememberRetryFocus(event.currentTarget);
         collaboration.retry();
-      }}>Reconnect &amp; check</Button>}
+      }}>{initialConnection ? "Retry connection" : "Reconnect & check"}</Button>}
       {collaboration.demoGuideDestination.unknown && !panels.guide && <Button variant="neutral" disabled={collaboration.demoGuideDestination.pending} onClick={() => void collaboration.checkDemoGuideDestination()}>Check destination outcome</Button>}
       {collaboration.demoGuide.unknown && !panels.guideReview && !panels.deletingGuide && <Button variant="neutral" disabled={collaboration.demoGuide.pending} onClick={() => void collaboration.checkDemoGuide()}>Check Guide outcome</Button>}
       {collaboration.demoTextNoteSave.unknown && !panels.noteSettingsReview && <Button variant="neutral" disabled={collaboration.demoTextNoteSave.pending} onClick={()=>void collaboration.checkDemoTextNoteSave()}>Check Text note position outcome</Button>}
