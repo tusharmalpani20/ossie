@@ -6,6 +6,12 @@ Independent re-audit began on 30 October 2026. Preserve baseline observations an
 
 Only VERIFIED closes a task. PARTIAL, FAILED, BLOCKED and NOT RETESTED remain open. Even if the same audit agent performs this later pass, it must reproduce behavior afresh and record independent observations. This requires an explicit later launch after fixes; no automatic follow-up is scheduled.
 
+## Current summary — 2026-11-01
+
+All 52 tasks have an initial independent re-audit and a focused follow-up recorded below. **3 VERIFIED, 46 PARTIAL and 3 FAILED**; only VERIFIED tasks are closed. Partial means evidence remains missing, not that the task failed. The failed tasks are TASK-013 (reduced-motion reader progress), TASK-035 (Demo ready focus) and TASK-047 (ownership dialog focus continuity). Their linked findings describe the observed behavior and limits; they remain open for fixes and retesting.
+
+Outstanding work includes actual screen-reader checks, complete keyboard and interruption/permission coverage where specified, and the individual remaining actions in each row. Some fixture or automation stops leave particular cases unverified; those are not product failures without supporting evidence. Installed-extension testing remains excluded. Evidence under `storage/audits/` is local and ignored by Git, so the links below require this workspace's retained artifacts. Served assets were compared with disk and prior reports as described in each report; no embedded build-time commit provenance is asserted.
+
 | Task | Original finding IDs | Implementation commits | Tested build | Criterion-level results | New evidence IDs | Verifier/date | Outcome | Remaining action |
 |---|---|---|---|---|---|---|---|---|
 | TASK-001 | UX-001 | 45871c8b | HEAD aad1b86e; served hashes match prior report | Signup copy/invitation and validation/keyboard criteria PASS at three widths; sign-in sibling PASS | RA001; [follow-up](../../../storage/audits/2026-10-31-ossie-re-audit/task-001-followup-20261031T1310Z/report.md), [initial report](../../../storage/audits/2026-10-30-ossie-re-audit/task-001-20261030T0205Z/report.md) | reaudit019 / 2026-10-31 | VERIFIED | Named criteria verified; actual AT, zoom and broader auth lifecycle not claimed |
