@@ -164,6 +164,14 @@ These do not change their parent PARTIAL task into FAILED. Their policy and scop
 - **Retest:** Fresh route before capture-induced scrolling: record exact occluding element/rect/paint; recover via native pointer and keyboard, change both dates and Apply, verify actual UTC query/data and unchanged filters. Include640×400 plus native200% equivalents; preserve picker-driver uncertainty separately.
 - **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-044-focused-20261101T1230Z/report.md); raw traces/findings and manifests are beside it.
 
+### TASK-052 / RA052J-O1 — missing-original wording assessment; PARTIAL
+
+- **Observed:** A real missing-original rejection returned a specific server error while the saved Draft revision and digest remained unchanged. The UI also said the saved source changed; a genuinely changed Draft produced the same UI guidance.
+- **Scope:** The acceptance requires a truthful, actionable failure. It does not explicitly require cause-specific copy. Because “source” might include original-media availability, the wording is recorded as ambiguous rather than a confirmed failure; the generic guidance does direct the user to review the original media.
+- **Direction:** Consider neutral wording for an unclassified conflict and reserve “saved source changed” for a verified Draft conflict. The client currently maps write-time 409 responses to stale without retaining their body; this is an implementation observation, not a proven fix.
+- **Retest:** Compare a real missing original with a separately changed Draft, verify rejected copies leave the saved source unchanged, and confirm the displayed guidance remains truthful and actionable for each case.
+- **Evidence:** [local paired report](../../../storage/audits/2026-11-01-ossie-re-audit/task-052-session-journal-20261101T2330Z/report.md).
+
 ## Gaps and observations that are not promoted to defects
 
 RA047F-SIB-01 authority retirement, TASK-016/014/015/021/026 nonmodal BODY/reset/reconciliation observations, and other PARTIAL rows need policy-specific assessment rather than an invented required focus target. In particular, TASK-016 now demonstrates visible native first-key continuation after sustained BODY and a supported sole-Admin model boundary; it does not prove universal empty-roster impossibility. Read the latest linked report before choosing a follow-up.
