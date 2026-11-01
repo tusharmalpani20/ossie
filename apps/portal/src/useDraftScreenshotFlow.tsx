@@ -7,6 +7,7 @@ import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
 import { DocumentScreenshotAttachmentDialog } from "./DocumentScreenshotAttachmentDialog";
+import { keepScreenshotReturnVisible } from "./screenshot-return-focus";
 
 /** Screenshot workflows retain their own selected Step and focus handoff. */
 export function useDraftScreenshotFlow({
@@ -62,7 +63,9 @@ export function useDraftScreenshotFlow({
     if (replacement) wasReplacing.current = true;
     else if (wasReplacing.current) {
       wasReplacing.current = false;
-      replacementTrigger.current?.focus();
+      const target = replacementTrigger.current;
+      target?.focus();
+      if (target) return keepScreenshotReturnVisible(target);
     }
   }, [replacement]);
   const [attachment, setAttachment] = useState<{
