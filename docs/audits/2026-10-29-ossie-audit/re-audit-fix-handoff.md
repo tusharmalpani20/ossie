@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **11 FAILED, 38 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **10 FAILED, 39 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Eleven FAILED tasks
-
-### TASK-013 / RA013F-O1 — FAILED
-
-- **Observed:** Anonymous two-Step Scroll reader, Pop,1024×768,reduced motion: long first prose Step/short second Step. Native Next focuses Step2, but progress/current/status revert to Step1, Previous stays disabled and Next still targets Step2. A fresh diagnostic reproduces it; 119/120 frames report value1 after a transient2.
-- **Expected/scope:** C2 actual progress continues updating correctly, with keyboard and reduced-motion behavior preserved.
-- **Direction:** Reconcile explicit navigation destination with selected-step/progress calculation for unequal-height Scroll Steps; investigate rather than assume geometry is the cause.
-- **Retest:** Use the exact retained long-first/short-second fixture and native Next/Contents Step2; assert focused Step, current marker, native progress2/max2, status and Previous agree after settling. Extend normal/reduced, themes, widths and reader/embed; do not replace with equal-height Steps.
-- **Evidence:** [local report](../../../storage/audits/2026-10-31-ossie-re-audit/task-013-followup-20261031T1500Z/report.md); raw traces/findings and manifests are beside it.
+## Ten FAILED tasks
 
 ### TASK-023 / RA023S-O2 — FAILED
 
@@ -101,6 +93,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-013 / RA013F-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `fcb0c440` retains the chosen reader Step until manual scrolling moves the viewport. The original public reduced-motion Next and Contents sequence and native Home passed an independent fixed-build replay. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-013-fixed-retest-20261102T2130Z/report.md).
 
 ### TASK-011 / RA011N-O1 — scoped fix retest passed; task remains PARTIAL
 
