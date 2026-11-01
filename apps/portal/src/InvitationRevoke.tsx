@@ -49,15 +49,18 @@ export function InvitationRevoke({
   }, []);
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  async function check() {
-    if (submitting.current) return;
-    // Check disables the recovery action and every other control. Keep focus
-    // inside on a stable title before that focused button becomes disabled.
+  function focusPendingTitle() {
+    // Pending operations disable every action. Hand off the focused invoker
+    // before it becomes disabled; keep this node through unknown/result states.
     const title = heading.current;
     if (document.hasFocus() && title?.closest('[role="dialog"]')?.contains(document.activeElement)) {
       title.focus({ preventScroll: true });
       title.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
+  }
+  async function check() {
+    if (submitting.current) return;
+    focusPendingTitle();
     submitting.current = true;
     let unresolved = unknown;
     setChecking(true);
@@ -108,6 +111,7 @@ export function InvitationRevoke({
       current.status !== "ready"
     )
       return;
+    focusPendingTitle();
     submitting.current = true;
     setPending(true);
     onBusy(true);
