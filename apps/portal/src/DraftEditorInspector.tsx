@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject, type KeyboardEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import "./document-editor-inspector.css";
@@ -34,12 +34,28 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
     // until its interaction finishes. Actual scope disposal still unmounts us.
     if (!interactionActive) setNarrow(desiredNarrow);
   }, [desiredNarrow, interactionActive]);
+  function containTab(event: KeyboardEvent<HTMLDivElement>) {
+    const popup = event.currentTarget;
+    // Portalled Select/menu controls own their keyboard handling. At the sheet
+    // edge, wrap synchronously rather than moving to an offscreen focus guard.
+    if (event.key !== "Tab" || event.defaultPrevented || !popup.contains(event.target as Node)) return;
+    const controls = [...popup.querySelectorAll<HTMLElement>('button,input:not([type="hidden"]),textarea,select,a[href],[tabindex]')]
+      .filter(element => element.tabIndex >= 0 && !element.matches(':disabled,[aria-disabled="true"]')
+        && !element.closest('[hidden],[inert]') && element.getClientRects().length && getComputedStyle(element).visibility === "visible");
+    const first = controls[0], last = controls.at(-1), active = document.activeElement;
+    if (!first || !last) { event.preventDefault(); popup.focus(); return; }
+    if (event.shiftKey ? active === first || active === popup || active === heading.current : active === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
   if (!narrow) return <aside className={`document-editor-inspector workspace-card${kind === "demo" ? " demo-inspector" : ""}`} aria-label={kind === "demo" ? "Selected Demo details" : "Selected block details"}>
     <h2>{title}</h2>{children}
   </aside>;
   return <Dialog open={open && !suspended} onOpenChange={onOpenChange}>
     <DialogContent className="document-editor-inspector document-editor-inspector-sheet" keepMounted={keepMounted}
       role={open && !suspended ? "dialog" : undefined}
+      onKeyDown={containTab}
       initialFocus={() => {
         const requested = initialFocus?.();
         if (requested?.isConnected) return requested;
