@@ -1,12 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **14 FAILED, 35 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **13 FAILED, 36 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Fourteen FAILED tasks
+## Thirteen FAILED tasks
 
 ### TASK-005 / RA005N-O1 — FAILED
 
@@ -15,14 +15,6 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 - **Direction:** Review return focus together with post-attachment layout settlement; keep the returned control visible without changing saved-image semantics.
 - **Retest:** Repeat the exact recovery/replacement/Done sequence, focused window, no input through 0/300ms/1s/3s; record target identity, geometry and paint, then independent native first keys. Include ordinary replacement, both tablets, themes and exact original/replacement integrity.
 - **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-focused-20261101T0210Z/report.md); raw traces/findings and manifests are beside it.
-
-### TASK-007 / RA007N-O1 — FAILED
-
-- **Observed:** Document and Demo History actor-filter popups show Showing 0–0 of 0, Page 1 of 1 and page-size/navigation controls for no matches, at 1440,1024,768 widths.
-- **Expected/scope:** C4 explicitly preserves the popup hide-pagination convention while main collections retain zero-result controls.
-- **Direction:** Apply the established popup zero-total rendering convention to the actor picker; avoid altering main-collection pagination.
-- **Retest:** Native no-match/clear in both History actor popups at three widths; verify pager absent only at zero and populated pagination/search/actor filtering still work. Recheck main Projects/Invitations zero controls and chosen size.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-007-focused-20261101T0230Z/report.md); raw traces/findings and manifests are beside it.
 
 ### TASK-011 / RA011N-O1 — FAILED
 
@@ -119,6 +111,12 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 - **Direction:** Preserve or deliberately restore an in-dialog visible keyboard position across download-access check and native download dispatch.
 - **Retest:** Independent native completion subscription (no serialized queued wait), focused Download→Enter, event/RAF/timed focus and first keys at both zooms/three widths. Verify bytes/CRC/payload and Draft/source pins, option states, permission recheck, other formats and actual AT. Do not fabricate a zero-byte ready artifact.
 - **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-051-settled-20261101T1710Z/report.md); raw traces/findings and manifests are beside it.
+
+## Retested remediation
+
+### TASK-007 / RA007N-O1 — fixed; task remains PARTIAL
+
+Commit `4d3284a6` hides the History actor popup pager for zero results. An independent fixed-build real-app replay passed Document and Demo at three widths, including restored page size, and nine main zero-collection checks. Remaining keyboard, assistive-technology, role, theme and multi-page coverage is tracked in the re-audit. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-007-fixed-retest-20261102T1830Z/report.md).
 
 ## Confirmed sibling findings and observations
 
