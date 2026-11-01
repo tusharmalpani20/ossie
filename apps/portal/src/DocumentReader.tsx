@@ -38,6 +38,8 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);
     const zoomChanged=useCallback((id:string,open:boolean)=>setZoomedItem(previous=>open?id:previous===id?null:previous),[]);
     const root=useRef<HTMLElement>(null),scroll=useRef<HTMLDivElement>(null),headings=useRef(new Map<string,HTMLElement>()),articles=useRef(new Map<string,HTMLElement>()),drawerHeading=useRef<HTMLHeadingElement>(null),contentsTrigger=useRef<HTMLElement|null>(null),pendingFocus=useRef<string|null>(null);
+    const navigation=useRef<{id:string;scrollTop:number}|null>(null);
+    useEffect(()=>{navigation.current=null;},[items]);
     const qualification=useRef(new DocumentStepQualification()),reachedCallback=useRef(onStepReached);
     reachedCallback.current=onStepReached;
     const resetExposure=useRef<()=>void>(()=>{});
@@ -59,11 +61,18 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     const active=items.find(item=>item.id===selected)??items[0],progress=documentReaderStepProgress(items,active?.id??null);
     const before=documentReaderNeighbor(items,active?.id??null,-1),after=documentReaderNeighbor(items,active?.id??null,1);
     function focus(id:string) {
-        requestAnimationFrame(()=>{const element=headings.current.get(id);element?.scrollIntoView({block:'start',behavior:'instant'});element?.focus({preventScroll:true});});
+        requestAnimationFrame(()=>{
+            const element=headings.current.get(id);
+            element?.scrollIntoView({block:'start',behavior:'instant'});element?.focus({preventScroll:true});
+            if(navigation.current&&scroll.current)navigation.current.scrollTop=scroll.current.scrollTop;
+        });
     }
     function choose(id:string) {
         const item=items.find(item=>item.id===id)??items.find(item=>item.sectionId===id);
-        if(item)setSelected(item.id);
+        if(item){
+            navigation.current={id:item.id,scrollTop:scroll.current?.scrollTop??0};
+            setSelected(item.id);
+        }
         else if(draft.sections.some(section=>section.id===id))setMode('scroll');
         setCompleted(false);
         pendingFocus.current=mode==='slides'&&item?item.id:id;
@@ -72,6 +81,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     function openContents() { contentsTrigger.current=document.activeElement as HTMLElement|null;pendingFocus.current=null;setContentsOpen(true); }
     function switchMode(next:'scroll'|'slides') {
         if(next===mode)return;
+        navigation.current=next==='scroll'&&active?{id:active.id,scrollTop:0}:null;
         setMode(next);setCompleted(false);
         if(active)focus(active.id);
     }
@@ -81,7 +91,7 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
     },[mode,readerVisibility,presentationAvailable,contentsOpen,zoomedItem,completed,active?.id,active?.block.type]);
     useEffect(()=>{
         if(mode!=='scroll'||!readerVisible||contentsOpen||zoomedItem!==null||!scroll.current)return;
-        const viewport=scroll.current,timers=new Map<string,ReturnType<typeof setTimeout>>(),visible=new Set<string>();
+        const viewport=scroll.current,timers=new Map<string,ReturnType<typeof setTimeout>>();
         const exposures=new Map<string,DocumentStepQualification>();
         const reset=()=>{
             for(const timer of timers.values())clearTimeout(timer);
@@ -118,11 +128,27 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
                 schedule(item);
             },delay));
         };
+        function updateSelected() {
+            // Native navigation may stop at the scroll limit with an earlier,
+            // taller article nearer the top. Keep the chosen item until the
+            // viewport actually moves, including scrollbar and AT scrolling.
+            if(navigation.current&&items.some(item=>item.id===navigation.current?.id))return;
+            const bounds=viewport.getBoundingClientRect();
+            const candidates=items.filter(item=>{
+                const rect=articles.current.get(item.id)?.getBoundingClientRect();
+                return rect&&rect.bottom>bounds.top&&rect.top<bounds.bottom;
+            }).sort((a,b)=>Math.abs((articles.current.get(a.id)?.getBoundingClientRect().top??Infinity)-bounds.top)-Math.abs((articles.current.get(b.id)?.getBoundingClientRect().top??Infinity)-bounds.top));
+            if(candidates[0])setSelected(candidates[0].id);
+        }
+        function scrolled() {
+            if(navigation.current&&viewport.scrollTop!==navigation.current.scrollTop)navigation.current=null;
+            updateSelected();
+        }
+        viewport.addEventListener('scroll',scrolled);
         const observer=new IntersectionObserver(entries=>{
             for(const entry of entries) {
                 const id=(entry.target as HTMLElement).dataset.readerItem;
                 if(!id)continue;
-                if(entry.isIntersecting)visible.add(id);else visible.delete(id);
                 const item=items.find(item=>item.id===id);
                 const enough=entry.isIntersecting&&documentStepHalfVisible(entry.boundingClientRect,entry.intersectionRect);
                 if(item?.block.type==='step') {
@@ -131,13 +157,12 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
                     if(!enough&&timers.has(id)){clearTimeout(timers.get(id)!);timers.delete(id);}
                 }
             }
-            const top=viewport.getBoundingClientRect().top;
-            const candidates=items.filter(item=>visible.has(item.id)).sort((a,b)=>Math.abs((articles.current.get(a.id)?.getBoundingClientRect().top??Infinity)-top)-Math.abs((articles.current.get(b.id)?.getBoundingClientRect().top??Infinity)-top));
-            if(candidates[0])setSelected(candidates[0].id);
+            updateSelected();
         },{root:viewport,threshold:Array.from({length:21},(_,i)=>i/20)});
         for(const item of items){const element=articles.current.get(item.id);if(element)observer.observe(element);}
         return()=>{
             observer.disconnect();
+            viewport.removeEventListener('scroll',scrolled);
             reset();
             if(resetExposure.current===reset)resetExposure.current=()=>{};
         };
@@ -180,7 +205,11 @@ export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailur
         </div>
         {!items.length?<div className="document-reader-empty"><EmptyStateIllustration kind="documents" /><h3>No visible content</h3><p>This snapshot has no blocks to read.</p></div>:<div className="document-reader-layout">
             <aside className="document-reader-contents"><h3>Contents</h3>{outline}</aside>
-            <div className="document-reader-main">{mode==='scroll'?<div ref={scroll} className="document-reader-scroll" tabIndex={0} role="region" aria-label="Document reading area">{draft.sections.map(section=><section key={section.id} className="document-reader-section"><h2 ref={headingRef(section.id)} id={`${prefix}-section-${section.id}`} tabIndex={-1} lang={draft.locale}>{section.title}</h2>{items.filter(item=>item.sectionId===section.id).map(itemContent)}</section>)}</div>
+            <div className="document-reader-main">{mode==='scroll'?<div ref={scroll} className="document-reader-scroll" tabIndex={0} role="region" aria-label="Document reading area" onFocusCapture={event=>{
+                    // Contents drawer restores heading focus itself rather than
+                    // using focus(); record that native jump before scroll fires.
+                    if(navigation.current&&event.target===headings.current.get(navigation.current.id))navigation.current.scrollTop=event.currentTarget.scrollTop;
+                }}>{draft.sections.map(section=><section key={section.id} className="document-reader-section"><h2 ref={headingRef(section.id)} id={`${prefix}-section-${section.id}`} tabIndex={-1} lang={draft.locale}>{section.title}</h2>{items.filter(item=>item.sectionId===section.id).map(itemContent)}</section>)}</div>
                 :<div className="document-reader-slide" tabIndex={0} role="region" aria-label="Document slide" onKeyDown={event=>{
                     const target=event.target as HTMLElement, popup=target.closest('[data-slot="dialog-content"]');
                     // The reader may itself be hosted in a full-screen dialog;
