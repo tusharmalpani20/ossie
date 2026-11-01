@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **4 FAILED, 45 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **3 FAILED, 46 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Four FAILED tasks
-
-### TASK-047 / RA047F-O1 — FAILED
-
-- **Observed:** Nine open ownership-modal traces at three widths: real stale409, controlled noncommitting422, actual removed-candidate404. Native Transfer starts focused; pending and alert-bearing states leave BODY outside dialog through ~0.9s after first alert. Later key cycles recover inside; one detailed conflict alert and server guards pass.
-- **Expected/scope:** C2 keyboard focus/error behavior and Dialog trap/return across pending/conflict/error.
-- **Direction:** Maintain a meaningful in-dialog focus position as the submitting control changes availability and error content mounts.
-- **Retest:** Repeat all three response classes with exact delivered status/source, passive pending→alert trace through3s, then independent first keys/full modal inventory. Recheck one alert, eligible recovery, real authority-loss403 and unchanged ownership on rejection; do not equate controlled422 with a server rule.
-- **Evidence:** [local report](../../../storage/audits/2026-10-31-ossie-re-audit/task-047-followup-20261031T2050Z/report.md); raw traces/findings and manifests are beside it.
+## Three FAILED tasks
 
 ### TASK-048 / RA048N-O1 — FAILED
 
@@ -45,6 +37,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-047 / RA047F-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `552605bf` moves focus to the ownership dialog title before transfer controls are disabled. Nine targeted real/controlled rejection cases passed focus containment and preserved ownership on rejection. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-047-fixed-settled-retest-20261103T0500Z/report.md).
 
 ### TASK-035 / RA035F-O1 — scoped fix retest passed; task remains PARTIAL
 
