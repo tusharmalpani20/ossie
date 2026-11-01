@@ -63,6 +63,7 @@ export function ProjectMemberAction({
   const focusAfterPage = useRef(false);
   const focusCandidateSearch = useRef(false);
   const candidateSearch = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const callbacks = useRef({ onProject, onDenied, onBusy, onComplete });
   callbacks.current = { onProject, onDenied, onBusy, onComplete };
   const path = `/api/projects/${project.id}`;
@@ -164,6 +165,13 @@ export function ProjectMemberAction({
   }, [action.kind, path, query, page, pageSize, retry, blocked]);
   function begin() {
     if (inFlight.current) return false;
+    // Transfer disables every action while pending. Keep its focus on a stable
+    // dialog title now, rather than taking focus back after a response arrives.
+    const title = heading.current;
+    if (action.kind === "transfer" && document.hasFocus() && title?.closest('[role="dialog"]')?.contains(document.activeElement)) {
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
     inFlight.current = true;
     reading.current++;
     setPending(true);
@@ -320,7 +328,7 @@ export function ProjectMemberAction({
     >
       <DialogContent className="member-dialog" showCloseButton={!blocked}
         finalFocus={() => rejectedToParent.current ? false : null}>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
         <DialogDescription>
           {action.kind === "remove"
             ? "Remove their direct membership. Organization Admins keep their inherited access."

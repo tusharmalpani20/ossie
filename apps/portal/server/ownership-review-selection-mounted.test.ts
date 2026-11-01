@@ -10,10 +10,11 @@ const session = `ossie-ownership-review-${crypto.randomUUID().slice(0, 8)}`;
 let root: string, evidence: string, fixture: ReturnType<typeof createHttpFixture>, server: ReturnType<typeof Bun.serve>, owner: any, org: string, project: any, started = false;
 let responseMode: 'ready' | 'held' | 'failed' = 'ready';
 const held: Array<() => void> = [];
-function release() { for (const resolve of held.splice(0))
+function release() { for (const resolve of [...held.splice(0), ...heldTransfers.splice(0)])
     resolve(); }
 let peer: any, recipient: any, replacement: any;
-let failWrite = false;
+let failWrite = false, rejectWrite = false, holdTransfer = false;
+const heldTransfers: Array<() => void> = [];
 const writes: Array<{
     status: number;
     body: any;
@@ -61,8 +62,13 @@ beforeAll(async () => {
                     writes.push({ status: 503, body });
                     return Response.json({ error: 'Synthetic write unavailable' }, { status: 503 });
                 }
-                const response = await api(req);
+                // A controlled definite rejection is separate from real 409/404
+                // responses. Hold delivery only after the response is generated.
+                const response = rejectWrite
+                    ? Response.json({ error: 'Synthetic transfer rejected.' }, { status: 422 })
+                    : await api(req);
                 writes.push({ status: response.status, body });
+                if (holdTransfer) await new Promise<void>(resolve => heldTransfers.push(resolve));
                 return response;
             }
             if (u.pathname.startsWith('/api/'))
@@ -226,3 +232,53 @@ native('server rejects a removed candidate and explicit selection review require
     await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
     expect(writes.at(-1)?.status).toBe(200);
 }, 45000);
+
+// Native focus is sampled before any recovery key: Tab alone can repair BODY
+// and hide the original focus loss after a submitted button is disabled.
+native('transfer keeps meaningful dialog focus through held rejection and subsequent error', async () => {
+    for (const [status,width,height] of [[409,1280,800],[422,1024,768],[404,768,1024]]) {
+        await fresh('ownership-focus-' + status);
+        await browser('set','viewport',String(width),String(height));
+        let candidate=recipient;
+        if(status===404){
+            candidate=await fixture.signup('ownership-focus-unavailable');
+            await fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role)VALUES(${org},${candidate.userId},'member')`;
+        }
+        await openTransfer();
+        await choose(candidate,status===404?'ownership-focus-unavailable':'ownership-destination');
+        await activate('Continue to review');
+        if(status===409)await peerTransfer(peer,recipient.userId,owner.userId);
+        if(status===404)await fixture.db`DELETE FROM organization_memberships WHERE organization_id=${org} AND user_id=${candidate.userId}`;
+        await ev(`(()=>{window.__transferTitle=document.querySelector('[role=dialog] h2');return true})()`);
+        rejectWrite=status===422;holdTransfer=true;
+        const before=writes.length;
+        await activate('Transfer to '+(status===404?'ownership-focus-unavailable':'ownership-destination'));
+        const until=Date.now()+4000;while(!heldTransfers.length&&Date.now()<until)await Bun.sleep(10);
+        expect(heldTransfers.length).toBe(1);
+        expect(writes.length).toBe(before+1);expect(writes.at(-1)?.status).toBe(status);
+        async function trace(ms:number){return ev(`new Promise(resolve=>{const samples=[],start=performance.now();requestAnimationFrame(function tick(){const e=document.activeElement,d=document.querySelector('[role=dialog]'),r=e.getBoundingClientRect();samples.push({name:e.textContent.trim(),tag:e.tagName,sameTitle:e===window.__transferTitle,inside:!!d?.contains(e),windowFocused:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth});if(performance.now()-start<${ms})requestAnimationFrame(tick);else resolve(samples)});})`);}
+        const pending=await trace(600);
+        await Bun.write(evidence+'/pending-focus-'+status+'.json',JSON.stringify(pending,null,2));
+        expect([...new Set(pending.map((s:any)=>s.tag))]).toEqual(['H2']);
+        expect(pending.every((s:any)=>s.sameTitle&&s.inside&&s.windowFocused&&s.visible&&s.within)).toBe(true);
+        await browser('press','Tab');await browser('press','Shift+Tab');
+        expect(await ev(`document.activeElement===window.__transferTitle`)).toBe(true);
+        holdTransfer=false;rejectWrite=false;release();
+        await browser('wait','--fn',"document.querySelector('[role=dialog] [role=alert]')&&!document.querySelector('[role=dialog] [role=status]')");
+        const settled=await trace(1200);
+        await Bun.write(evidence+'/error-focus-'+status+'.json',JSON.stringify(settled,null,2));
+        expect(settled.every((s:any)=>s.sameTitle&&s.inside&&s.windowFocused&&s.visible&&s.within)).toBe(true);
+        expect(await ev("document.querySelector('[role=dialog]').querySelectorAll('[role=alert]').length")).toBe(1);
+        const actual=(await fixture.request(`/api/projects/${project.id}`,owner.client)).data.project;
+        expect(actual.owner.id).toBe(status===409?recipient.userId:owner.userId);
+        expect(writes.length).toBe(before+1);
+        // Once the user moves to a recovery control, no late completion focus
+        // should take the dialog back to its title.
+        await browser('press','Tab');
+        expect(await ev(`(()=>{window.__chosenRecovery=document.activeElement;return document.querySelector('[role=dialog]').contains(document.activeElement)&&document.activeElement.tagName==='BUTTON'})()`)).toBe(true);
+        await browser('wait','350');
+        expect(await ev('document.activeElement===window.__chosenRecovery')).toBe(true);
+        await browser('press','Escape');
+        await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+    }
+},60000);
