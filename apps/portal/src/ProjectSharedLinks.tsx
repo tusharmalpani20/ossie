@@ -66,12 +66,21 @@ export function ProjectSharedLinks(props: Props) {
     setEntry({ contentId: target.descriptor.content.id, kind: target.kind, target });
     setShareOpen(true);
   }
+  function returnFocus() {
+    const target = invoker.current;
+    // Closing Share refreshes authority immediately: the original Create
+    // button can remain mounted but disabled, and a row may have disappeared.
+    const destination = target?.isConnected && !target.matches(':disabled,[aria-disabled="true"]') && target.getClientRects().length
+      ? target : document.getElementById('project-shared-links-heading');
+    destination?.scrollIntoView({ block: 'nearest' });
+    return destination;
+  }
   const shared = entry && {
     projectId: props.project.id, contentId: entry.contentId, open: shareOpen,
     initialLinkId: 'linkId' in entry ? entry.linkId : undefined,
     onClose: closeShare, onAccessLost: () => { setShareOpen(false); setEntry(null); refresh(); if (props.initialShare) props.onShareReturnClose?.(true); },
     onBusyChange: (value: boolean) => { busyRef.current = value; setBusy(value); },
-    finalFocus: () => invoker.current?.isConnected ? invoker.current : document.getElementById('project-shared-links-heading'),
+    finalFocus: returnFocus,
     onAnalytics: (linkId?: string) => props.onAnalytics(entry.contentId, entry.kind, linkId),
   };
   return <>
@@ -83,7 +92,7 @@ export function ProjectSharedLinks(props: Props) {
       onDetails={details} onAnalytics={item => { if (!busyRef.current) props.onAnalytics(item.link.contentId, item.link.kind, item.link.id); }} />
     <ProjectLinkCreatePicker projectId={props.project.id} open={pickerOpen} online={online} canManage={!!currentView.data?.canManage}
       onClose={() => setPickerOpen(false)} onRefresh={refresh} onPublication={selected}
-      finalFocus={() => invoker.current?.isConnected ? invoker.current : document.getElementById('project-shared-links-heading')} />
+      finalFocus={returnFocus} />
     {entry && shared && (entry.kind === 'document'
       ? <DocumentShareDialog key={`document:${entry.contentId}:${'linkId' in entry ? entry.linkId : entry.target.publication.id}`} {...shared}
           publication={'target' in entry && entry.target.kind === 'document' ? entry.target.publication : undefined} />
