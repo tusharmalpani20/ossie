@@ -48,6 +48,7 @@ beforeAll(async () => {
   await symlink(resolve("apps/portal/node_modules"), `${root}/node_modules`);
   await Bun.write(`${root}/fixture.tsx`, `
 import React,{useState,useEffect} from 'react';import {createRoot} from 'react-dom/client';
+import {buildBlankDraft} from '@ossie/shared';import{DemoOutline}from'${resolve("apps/portal/src/DemoOutline.tsx")}';import{groups}from'${resolve("apps/portal/src/draft-editor-fields.ts")}';import'${resolve("apps/portal/src/workspace.css")}';import'${resolve("apps/portal/src/demo-draft-editor.css")}';
 import {VirtualList} from '@ossie/ui/components/virtual-list';import {Button} from '@ossie/ui/components/button';
 import {Dialog,DialogTrigger,DialogContent,DialogTitle,DialogDescription} from '@ossie/ui/components/dialog';
 import '${resolve("packages/ui/src/styles/globals.css")}';
@@ -62,7 +63,9 @@ renderItem={(_,i)=>i===0?<><Button id="first" onClick={()=>window.fixtureClicks.
 :i===1?<div role="button" tabIndex={0} id="role">Role action</div>:i===2?<Button tabIndex={-1} id="programmatic" onClick={()=>window.fixtureClicks.push('programmatic')}>Programmatic action</Button>
 :i===3?<span>Noninteractive row</span>:i===4?<Dynamic/>:i===5?<div tabIndex={-1} id="non-action"><Button id="nested">Nested real action</Button></div>
 :<Button id={'action-'+i}>Action {i}</Button>}/><Button id="after">After list</Button><Button id="empty" onClick={()=>setItems([])}>Empty list</Button></>}
-function App(){window.fixtureClicks=[];return <main><h1>Shared list keyboard fixture</h1><Rows/><Dialog><DialogTrigger id="open">Open Contents</DialogTrigger>
+function DemoRows(){const draft=buildBlankDraft('demo','Outline focus','').canonical;draft.chapters[0].title='Workflow';draft.chapters[0].screens=[{id:'screen-a',title:'First Screen',assetId:'asset-a',altText:'Synthetic screenshot',width:400,height:300,fit:'contain',overlays:[{id:'guide',type:'guide',title:'First Guide',body:'Instruction',accessibleText:'First Guide',point:{x:.2,y:.3},trigger:'click',enabled:true,destination:{type:'next'}}]},{id:'screen-b',title:'Second Screen',assetId:'asset-b',altText:'Synthetic screenshot',width:400,height:300,fit:'contain',overlays:[]}];window.fixtureDraft=draft;window.fixtureOriginal=JSON.stringify(draft);
+return <main style={{paddingTop:400,paddingBottom:500}}><h1>Demo outline outer scroll fixture</h1><aside className="demo-outline workspace-card" style={{width:220}}><h2>Chapters & Screens</h2><DemoOutline draft={draft} groups={groups(draft)} editorScope="fixture" projectId="project" selectionDisabled={false} insertionDisabled={false} onMediaFailure={async()=>false} onSelect={id=>window.fixtureClicks.push(id)} onInsert={placement=>window.fixtureClicks.push(placement)}/></aside><Button id="after-demo">After Demo outline</Button></main>}
+function App(){window.fixtureClicks=[];if(location.search.includes('demo-below'))return <DemoRows/>;return <main><h1>Shared list keyboard fixture</h1><Rows/><Dialog><DialogTrigger id="open">Open Contents</DialogTrigger>
 <DialogContent><DialogTitle>Contents fixture</DialogTitle><DialogDescription>Keyboard containment</DialogDescription><Rows/></DialogContent></Dialog></main>}
 createRoot(document.getElementById('root')).render(<App/>);
 `);
@@ -71,7 +74,9 @@ createRoot(document.getElementById('root')).render(<App/>);
     react: resolve("apps/portal/node_modules/react"), "react-dom": resolve("apps/portal/node_modules/react-dom"), tailwindcss: resolve("apps/portal/node_modules/tailwindcss"),
   } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
-    const path = new URL(req.url).pathname, file = Bun.file(`${root}/dist${path === "/" ? "/index.html" : path}`);
+    const path = new URL(req.url).pathname;
+    if (path.endsWith('/thumbnail')) return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jWV8AAAAASUVORK5CYII=', 'base64'), {headers:{'content-type':'image/png'}});
+    const file = Bun.file(`${root}/dist${path === "/" ? "/index.html" : path}`);
     return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
   } });
 }, 60000);
@@ -139,3 +144,26 @@ native("shared Dialog retains containment, visible action focus and Escape retur
     await browser("press", "Escape"); await focused("open");
   }
 }, 60000);
+
+// End must reveal the action through the page as well as the list's own viewport.
+// The actual six-action Demo outline reproduces the externally clipped parent.
+native("Demo outline End reveals the focused action through outer scrolling without changing source", async () => {
+  for (const [width,height] of [[1280,800],[1024,768]]) {
+    await browser("set","viewport",String(width),String(height));
+    await browser("open",server.url.origin+"/?demo-below=1");
+    await browser("wait","--fn","document.querySelectorAll('[data-virtual-row]').length===6&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)");
+    expect(await evaluate("document.hasFocus()")).toBe(true);
+    await browser("focus","[data-virtual-row=draft] button");await browser("press","End");
+    await browser("wait","--fn","document.activeElement.textContent==='Add Screen at end of Workflow'");
+    // Ancestor scroll offsets round to CSS pixels (observed residual0.046875px).
+    for (const delay of [0,300,700,2000]) {
+      if(delay)await browser("wait",String(delay));
+      expect(await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),v=e.closest('[role=list]').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{name:e.textContent,tag:e.tagName,visible:e.matches(':focus-visible'),rect:r.toJSON(),list:v.toJSON(),viewport:[innerWidth,innerHeight],scrollY,withinViewport:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,insideList:r.top>=v.top&&r.bottom<=v.bottom,hit:hit===e||e.contains(hit)}})()`)).toMatchObject({name:"Add Screen at end of Workflow",tag:"BUTTON",visible:true,withinViewport:true,insideList:true,hit:true});
+    }
+    await browser("press","Tab");await focused("after-demo");await browser("wait","300");await focused("after-demo");
+    await browser("focus","[data-virtual-row=\"chapter-end:"+await evaluate("fixtureDraft.chapters[0].id")+"\"] button");
+    await browser("press","Home");await browser("wait","--fn","document.activeElement.textContent==='Draft details'");
+    expect(await evaluate("(()=>{const r=document.activeElement.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")).toBe(true);
+    expect(await evaluate("JSON.stringify(fixtureDraft)===fixtureOriginal&&fixtureClicks.length===0")).toBe(true);
+  }
+},60_000);

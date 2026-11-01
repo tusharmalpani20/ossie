@@ -86,6 +86,9 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     if (!row) return;
     const target = rowAction(row) ?? row;
     target.focus({ preventScroll: true });
+    // The virtualizer reveals the row inside this list. Reveal the action
+    // through outer page/dialog clips too, including an already focused row.
+    target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     setFocusTarget(null);
   }, [focusTarget, virtualizer.getVirtualItems()]);
   function keyDown(event: KeyboardEvent<HTMLDivElement>) {
