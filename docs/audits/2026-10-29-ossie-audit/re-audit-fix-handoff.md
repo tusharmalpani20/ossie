@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **8 FAILED, 41 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **7 FAILED, 42 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Eight FAILED tasks
-
-### TASK-030 / RA030S-O2 — FAILED
-
-- **Observed:** Owner two-Screen/one-Guide Demo: native End focuses correct final outline action, entirely below viewport through3s at1280×800 and1024×768. One native PageDown exposes it. 1440 passes; portrait obstruction remains observation. Search Escape return passes eight focused-window cycles.
-- **Expected/scope:** C3 Home/End navigation must leave focus visible. A focus-visible CSS match alone does not expose an offscreen target.
-- **Direction:** Coordinate roving End navigation with the actual scroll/clip container and final layout.
-- **Retest:** Exact six-action outline, focused window, native Home/End; passive geometry/paint through3s at four widths, then native recovery/Enter where safe. Recheck once-per-action forward/reverse stops and Contents/picker/Search consumers; retain portrait hit-element evidence before classifying obstruction.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-030-search-settled-20261101T2030Z/report.md); raw traces/findings and manifests are beside it.
+## Seven FAILED tasks
 
 ### TASK-031 / RA031N-O1 — FAILED
 
@@ -77,6 +69,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-030 / RA030S-O2 — scoped fix retest passed; task remains PARTIAL
+
+Commit `d7d7dc8d` reveals keyboard-focused outline actions through outer scroll containers. The original offscreen End case passed at both widths in the real app; a 0.22–0.25px lower-edge remainder leaves full ring containment unverified. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-030-fixed-retest-20261103T0030Z/report.md).
 
 ### TASK-027 / RA027M-O1 — scoped fix retest passed; task remains PARTIAL
 
