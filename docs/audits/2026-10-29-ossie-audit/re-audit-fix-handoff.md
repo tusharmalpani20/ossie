@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **10 FAILED, 39 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **9 FAILED, 40 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Ten FAILED tasks
-
-### TASK-023 / RA023S-O2 — FAILED
-
-- **Observed:** Document/Demo Link creation form, three widths: trusted Escape from native expiry-date focus closes form; focused document remains BODY through3s. First Tab starts at shell home/navigation. Duplicate-field behavior and forward date focus paint pass.
-- **Expected/scope:** C2 keyboard behavior plus component-atlas Dialog focus return. Original publication row has unmounted, so no specific replacement invoker is asserted.
-- **Direction:** Provide an intentional connected, visible return destination for this chooser→form dismissal path.
-- **Retest:** Repeat actual duplicate409→native date traversal→Escape, no input 0/300ms/1s/3s, exact returned identity/paint then independent first keys, both kinds/widths. Verify correction/create/error association and existing Links unchanged; mask/revoke all bearer data.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-023-native-focus-20261101T1730Z/report.md); raw traces/findings and manifests are beside it.
+## Nine FAILED tasks
 
 ### TASK-027 / RA027M-O1 — FAILED
 
@@ -93,6 +85,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-023 / RA023S-O2 — scoped fix retest passed; task remains PARTIAL
+
+Commit `4c09d362` uses the Shared links heading when the original dialog invoker is unavailable. A real duplicate-error/date/Escape replay passed for Document and Demo at three widths; source and existing Links were preserved. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-023-fixed-retest-20261102T2230Z/report.md).
 
 ### TASK-013 / RA013F-O1 — scoped fix retest passed; task remains PARTIAL
 
