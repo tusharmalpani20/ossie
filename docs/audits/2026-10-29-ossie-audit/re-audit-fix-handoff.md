@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **13 FAILED, 36 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **12 FAILED, 37 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Thirteen FAILED tasks
-
-### TASK-005 / RA005N-O1 — FAILED
-
-- **Observed:** Owner, 1440×1000: after real A→B screenshot replacement (following controlled chosen-image503/Retry) and native Done, focused Replace screenshot moves below the viewport and stays there for roughly one second. Native Tab/reverse Tab exposes it; replacement itself persists correctly.
-- **Expected/scope:** TASK-005 C2: replacement, return to editor and focus remain usable.
-- **Direction:** Review return focus together with post-attachment layout settlement; keep the returned control visible without changing saved-image semantics.
-- **Retest:** Repeat the exact recovery/replacement/Done sequence, focused window, no input through 0/300ms/1s/3s; record target identity, geometry and paint, then independent native first keys. Include ordinary replacement, both tablets, themes and exact original/replacement integrity.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-focused-20261101T0210Z/report.md); raw traces/findings and manifests are beside it.
+## Twelve FAILED tasks
 
 ### TASK-011 / RA011N-O1 — FAILED
 
@@ -113,6 +105,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 - **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-051-settled-20261101T1710Z/report.md); raw traces/findings and manifests are beside it.
 
 ## Retested remediation
+
+### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
 
 ### TASK-007 / RA007N-O1 — fixed; task remains PARTIAL
 
