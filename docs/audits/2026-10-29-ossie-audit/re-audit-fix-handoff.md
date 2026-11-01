@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **2 FAILED, 47 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **1 FAILED, 48 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Two FAILED tasks
-
-### TASK-049 / RA049P-O1 — FAILED
-
-- **Observed:** For a wide screenshot with a Guide, real image-byte completion inserts fit guidance and shifts Skip by 28–57 px. At three widths under normal and reduced motion, a trusted click at the stationary pointer position originally over Skip hits a non-action container in all six cases; re-aiming succeeds in all six. No wrong action or data loss occurred.
-- **Expected/scope:** Investigate and minimize disruptive loading movement while keeping Skip available. The finding is the demonstrated missed activation, not a zero-shift requirement.
-- **Direction:** Evaluate reserving or reflowing the caption and action region while retaining truthful fit guidance, immediate image readiness and the actual screenshot dimensions.
-- **Retest:** Repeat the held-byte stationary-pointer and re-aim paths at all three widths and both motion settings. Recheck metadata holds, varied images, keyboard focus, navigation, source integrity and actual screen-reader announcements.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-049-pointer-20261102T1450Z/report.md); raw traces and finding are beside it.
+## One FAILED task
 
 ### TASK-051 / RA051S-O1 — FAILED
 
@@ -29,6 +21,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-049 / RA049P-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `12c71b7d` reserves space for real image-fit guidance during loading. All six original stationary-pointer Skip paths passed in the public reader with source/media unchanged. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-049-fixed-retest-20261103T0700Z/report.md).
 
 ### TASK-048 / RA048N-O1 — scoped fix retest passed; task remains PARTIAL
 
