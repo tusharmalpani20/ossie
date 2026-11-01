@@ -30,7 +30,7 @@ import React,{useState} from 'react';import {createRoot} from 'react-dom/client'
 import {PrivateDocumentReader} from '${resolve("apps/portal/src/PrivateDocumentReader.tsx")}';import {ContentDraft} from '${resolve("apps/portal/src/ContentDraft.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/entry.css")}';import '${resolve("apps/portal/src/content.css")}';import '${resolve("apps/portal/src/document-reader.css")}';
 const draft=buildBlankDraft('document','Authorized private title','').canonical,noop=()=>{},mode=new URL(location.href).searchParams.get('mode');
-function App(){const [lost,setLost]=useState(false);return <main style={{padding:24}}><button id="outside">Outside action</button>{lost?<h1>Access retired</h1>:mode==='document'?<PrivateDocumentReader contentId="${contentId}" projectId="${projectId}" draft={draft} context="draft-preview" publicationAppearance error="" mediaUrl={()=>''} onMediaFailure={noop} onClose={()=>setLost(true)} onAccessLost={()=>setLost(true)} finalFocus={()=>document.getElementById('outside')}/>:<ContentDraft id="${contentId}" projectId="${projectId}" actorUserId="actor" kind="demo" onBack={noop} onHistory={noop} checkAuthority={async()=>true} onAccessLost={()=>setLost(true)}/>}</main>};createRoot(document.getElementById('root')).render(<App/>);
+function App(){const [lost,setLost]=useState(false);return <main style={{padding:24}}><button id="outside">Search this project</button>{lost?<h1>Access retired</h1>:mode==='document'?<PrivateDocumentReader contentId="${contentId}" projectId="${projectId}" draft={draft} context="draft-preview" publicationAppearance error="" mediaUrl={()=>''} onMediaFailure={noop} onClose={()=>setLost(true)} onAccessLost={()=>setLost(true)} finalFocus={()=>document.getElementById('outside')}/>:<ContentDraft id="${contentId}" projectId="${projectId}" actorUserId="actor" kind="demo" onBack={noop} onHistory={noop} checkAuthority={async()=>true} onAccessLost={()=>setLost(true)}/>}</main>};createRoot(document.getElementById('root')).render(<App/>);
 `);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: "warn", plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve("apps/portal/node_modules/react"), "react-dom": resolve("apps/portal/node_modules/react-dom"), tailwindcss: resolve("apps/portal/node_modules/tailwindcss") } }, build: { outDir: `${root}/dist` } });
@@ -80,3 +80,26 @@ browserTest('failed reads remove decoration, Retry restores it, success preserve
 browserTest('confirmed denial retires private view and decoration instead of offering read retry', async () => {
   for(const mode of ['document','demo']){outcome='hold';await fresh(mode);release('denied');await browser('wait','--text','Access retired');expect(await evaluate("document.querySelectorAll('[data-loading-placeholder], [role=dialog]').length")).toBe(0);expect(await evaluate("document.body.innerText.includes('Authorized private title')")).toBe(false);}
 },45000);
+
+// Readiness may orient a route whose entry control was removed, but must not
+// take focus back from a persistent shell action chosen during the read.
+browserTest('saved Demo readiness preserves native shell focus and still orients an untouched entry', async () => {
+  for (const [width,height] of [[1280,800],[1024,768],[768,1024],[390,844]]) {
+    await browser('set','viewport',String(width),String(height));
+    for (const reduced of [false,true]) {
+      await browser('set','media','light',reduced?'reduced-motion':'no-preference');
+      outcome='hold'; await fresh('demo');
+      expect(await evaluate("document.hasFocus() && document.activeElement===document.body")).toBe(true);
+      await browser('press','Tab');
+      expect(await evaluate("document.activeElement===document.getElementById('outside')")).toBe(true);
+      release('ready'); await browser('wait','--text','Authorized saved Demo');
+      const state=await evaluate(`new Promise(resolve=>{const chosen=document.getElementById('outside'),samples=[];const start=performance.now();function sample(){const target=document.activeElement,r=target.getBoundingClientRect();samples.push({name:target.textContent,tag:target.tagName,same:target===chosen,connected:chosen.isConnected,focused:document.hasFocus(),visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth});if(performance.now()-start<600)requestAnimationFrame(sample);else resolve(samples);}requestAnimationFrame(sample);})`);
+      expect(state.length).toBeGreaterThan(1);
+      expect([...new Set(state.map((s:{name:string})=>s.name))]).toEqual(['Search this project']);
+      expect(state.every((s:{same:boolean;connected:boolean;focused:boolean;visible:boolean})=>s.same&&s.connected&&s.focused&&s.visible)).toBe(true);
+    }
+  }
+  outcome='hold'; await fresh('demo'); release('ready');
+  await browser('wait','--fn',"document.activeElement===document.querySelector('h1')");
+  expect(await evaluate("document.activeElement.textContent")).toBe('Authorized saved Demo');
+},60000);

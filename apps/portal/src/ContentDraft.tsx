@@ -144,7 +144,12 @@ export function ContentDraft({
       setMissing(false);
       if (first.current) {
         first.current = false;
-        window.requestAnimationFrame(() => heading.current?.focus());
+        window.requestAnimationFrame(() => {
+          // Orient an untouched entry, but preserve a persistent shell control
+          // the user chose while this saved read was pending.
+          if (alive.current && sequence === reads.current && document.activeElement === document.body)
+            heading.current?.focus();
+        });
       }
     } catch (failure) {
       if (!alive.current || sequence !== reads.current) return;
