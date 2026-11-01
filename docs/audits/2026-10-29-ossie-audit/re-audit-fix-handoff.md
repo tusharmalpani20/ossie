@@ -1,12 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **12 FAILED, 37 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **13 FAILED, 36 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Twelve FAILED tasks
+## Thirteen FAILED tasks
 
 ### TASK-005 / RA005N-O1 — FAILED
 
@@ -71,6 +71,14 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 - **Direction:** Keep a valid in-dialog focus position through disabling/re-enabling actions and preserve containment across Check.
 - **Retest:** Hold real status GET, native Check, passive timed focus, Tab while held, release then full forward/reverse inventory with trusted events. Cover Ready/revoked/used at desktop/tablets; actual expiry only via supported bounded flow. No invitation secret retention or Copy activation.
 - **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-031-focused-20261101T1010Z/report.md); raw traces/findings and manifests are beside it.
+
+### TASK-034 / RA034R-O1 — FAILED
+
+- **Observed:** After a real invitation revocation with a controlled lost acknowledgment, focus stays on BODY outside the open revocation dialog for three seconds in both uncertain and resolved states at desktop and both tablet widths. Tab or Shift+Tab returns to a visible dialog control; the revocation and status check remain correct.
+- **Expected/scope:** C2 requires focus to remain usable during mutation recovery, and the shared Dialog requires focus containment.
+- **Direction:** Maintain a visible in-dialog focus position when the submitted action is disabled or replaced, while respecting a user-chosen focus destination.
+- **Retest:** Repeat six width/direction cases with timed focus and independent first keys; verify one revocation, read-only status recovery and no resubmission. Recheck actual announcements separately.
+- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-034-revoke-focus-20261102T0510Z/report.md); raw traces and findings are beside it.
 
 ### TASK-035 / RA035F-O1 — FAILED
 
