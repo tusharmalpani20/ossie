@@ -155,6 +155,20 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   // metadata. The actual image still needs matching metadata and a load event.
   const imageStyle = { aspectRatio: `${visibleWidth} / ${visibleHeight}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px`}) };
   const publicPending = publicMediaBase !== undefined && !loaded && !error && !cropUnavailable;
+  const fitCopy = {
+    adjusted: "Bubble adjusted to fit this Screen.",
+    clipped: "Scroll the instruction bubble to read the full text.",
+    overlapsTarget: `Bubble covers the target at this size. ${playback ? "Use the instruction action below the screenshot." : "The selected point remains available for editing."}`,
+  };
+  const reserveGuideFit = publicMediaBase !== undefined && !!playback && !placing
+    && screen.overlays.some(overlay => overlay.type === "guide" && overlay.id === selectedGuideId);
+  // Size the public caption from its real wrapping copy before pixels arrive.
+  // Only measured warnings are visible/accessibly exposed; navigation below
+  // must not move away from a pointer already resting on Skip.
+  const publicGuideFitCaption = reserveGuideFit ? <span className="demo-public-guide-fit">
+    <span aria-hidden="true" className="demo-public-guide-fit-space">{Object.values(fitCopy).join(" ")}</span>
+    <span>{loaded ? Object.entries(fitCopy).filter(([key]) => bubbleFit[key as keyof typeof bubbleFit]).map(([, text]) => text).join(" ") : null}</span>
+  </span> : null;
   return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`}>
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
@@ -176,7 +190,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       <Button variant="neutral" disabled={placing && !placingOnlyNote} onClick={() => setAttempt(value => value + 1)}>Retry screenshot</Button>
       {onReplace && <Button variant="neutral" disabled={replaceDisabled || placing} onClick={onReplace}>Replace screenshot</Button>}
     </div> : !asset ? publicMediaBase !== undefined ? <>
-      <div className="demo-screen-image" style={imageStyle} aria-hidden="true" /><figcaption />
+      <div className="demo-screen-image" style={imageStyle} aria-hidden="true" /><figcaption>{publicGuideFitCaption}</figcaption>
     </> : <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : screen.crop ? -1 : undefined} role={editorZoom || screen.crop ? "region" : undefined} aria-label={editorZoom || screen.crop ? "Screen stage viewport" : undefined}>
       <div ref={cropBoundary} className={`demo-screen-image${screen.crop ? " demo-screen-cropped" : ""}${placement ? " demo-guide-placement-stage" : ""}`} style={imageStyle}
@@ -299,10 +313,11 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. {playback ? "Full notes are below the screenshot." : "Scroll each caption to read its full body."}</span>}
         {loaded && selectedGuideId && !placing && <>
           {appearance?.proposed && <span role="status">Unsaved local appearance.</span>}
-          {bubbleFit.adjusted && <span>Bubble adjusted to fit this Screen.</span>}
-          {bubbleFit.clipped && <span>Scroll the instruction bubble to read the full text.</span>}
-          {bubbleFit.overlapsTarget && <span>Bubble covers the target at this size. {playback ? "Use the instruction action below the screenshot." : "The selected point remains available for editing."}</span>}
+          {!reserveGuideFit && bubbleFit.adjusted && <span>{fitCopy.adjusted}</span>}
+          {!reserveGuideFit && bubbleFit.clipped && <span>{fitCopy.clipped}</span>}
+          {!reserveGuideFit && bubbleFit.overlapsTarget && <span>{fitCopy.overlapsTarget}</span>}
         </>}
+        {publicGuideFitCaption}
         {placement && !ctaPlacement && !highlightPlacement && !textNotePlacement ? <span id="demo-guide-placement-help">Choose a point on the screenshot. Arrow keys move 1%; Shift + Arrow moves 0.1%. Enter reviews. Escape cancels placement.</span>
           : position && !placing && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
       </figcaption>

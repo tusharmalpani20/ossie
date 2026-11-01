@@ -10,6 +10,11 @@
 .demo-screen-public { position: relative; }
 .demo-screenshot-status { position: absolute; z-index: 1; top: 0; left: 50%; transform: translateX(-50%); width: 100%; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface); color: var(--foreground); pointer-events: none; }
 .demo-screenshot-status > p { margin: 0; }
+/* The hidden, inaccessible copy reserves its natural wrapped height; measured
+   fit guidance shares that cell without shifting the actions below it. */
+.public-demo-playback .demo-public-guide-fit { display: grid; }
+.demo-public-guide-fit > span { grid-area: 1 / 1; }
+.demo-public-guide-fit-space { visibility: hidden; }
 /* The image bubble replaces this desktop copy. Preserve its real text height
    so ready pixels do not pull the navigation out from under a focused action. */
 @media (min-width: 641px) {

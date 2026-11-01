@@ -13,6 +13,8 @@ import { runFreshSourceProcess } from './fresh-source-process';
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip, session = `ossie-public-image-${crypto.randomUUID().slice(0, 8)}`;
 let root: string, evidence: string, fixture: ReturnType<typeof createHttpFixture>, server: ReturnType<typeof Bun.serve>, owner: any, org: string, project: any, contentId: string, linkId: string, path: string, apiPath: string, assetId: string, started = false, revoked = false;
 let mode: 'ready' | 'metadata-held' | 'bytes-held' | 'metadata-failed' | 'bytes-failed' = 'ready';
+const wide = Bun.env.OSSIE_SCREENSHOT_WIDE === '1', imageWidth = wide ? 2400 : 960, imageHeight = wide ? 180 : 600;
+const wideNative = enabled && wide ? test : test.skip;
 const held: Array<() => void> = [], reads: any[] = [];
 const release = () => { for (const resolve of held.splice(0))
     resolve(); };
@@ -22,7 +24,7 @@ async function ev(code: string) { return JSON.parse(await browser('eval', '-b', 
 async function activate(name: string) { const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(row => row.includes(`- button "${name}"`) && !row.includes('[disabled'))?.match(/ref=(e\d+)/)?.[1]; expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
 async function focusButton(name: string) { const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(row => row.includes(`- button "${name}"`) && !row.includes('[disabled'))?.match(/ref=(e\d+)/)?.[1]; expect(ref).toBeDefined(); await browser('focus', '@' + ref); }
 async function visiblePending() { await browser('wait', '--fn', "document.querySelector('.demo-screenshot-status')?.getBoundingClientRect().height>0&&document.fonts.status==='loaded'&&!document.querySelector('.public-demo-playback').hidden"); }
-async function imageReady() { await browser('wait', '--fn', "document.querySelector('.demo-screen-stage img')?.naturalWidth===960&&!document.querySelector('.demo-screenshot-status')&&[...document.querySelectorAll('button')].some(b=>b.textContent.startsWith('Follow Guide:')&&!b.disabled)"); }
+async function imageReady() { await browser('wait', '--fn', "document.querySelector('.demo-screen-stage img')?.naturalWidth==="+imageWidth+"&&!document.querySelector('.demo-screenshot-status')&&[...document.querySelectorAll('button')].some(b=>b.textContent.startsWith('Follow Guide:')&&!b.disabled)"); }
 async function state() { return ev(`(()=>{const f=document.querySelector('.demo-screen-image').getBoundingClientRect(),n=document.querySelector('.demo-preview-navigation').getBoundingClientRect(),s=document.querySelector('.demo-screenshot-status');return{frame:{top:f.top+scrollY,left:f.left,width:f.width,height:f.height},navigationTop:n.top+scrollY,statusCount:document.querySelectorAll('.demo-screen-stage [role=status]').length,status:s?.textContent,guide:[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Follow Guide:'))?.disabled,skip:[...document.querySelectorAll('button')].find(b=>b.textContent==='Skip Screen')?.disabled,chapter:document.getElementById('demo-preview-chapter')?.getAttribute('aria-disabled'),focus:document.activeElement?.textContent.trim(),overflow:document.documentElement.scrollWidth>innerWidth}})()`); }
 beforeAll(async () => {
     if (!enabled)
@@ -35,10 +37,10 @@ beforeAll(async () => {
     owner = await fixture.signup('screenshot-owner');
     org = await fixture.organization(owner.client, 'screenshot-org');
     project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: 'Screenshot loading fixture', slug: 'screenshot-project' })).data.project;
-    const bytes = await sharp({ create: { width: 960, height: 600, channels: 3, background: '#7865bc' } }).png().toBuffer(), upload = await fetch(fixture.origin + `/api/projects/${project.id}/media/uploads/${crypto.randomUUID()}?filename=synthetic.png`, { method: 'POST', headers: { cookie: owner.client.cookie, origin: fixture.origin, 'Content-Type': 'image/png' }, body: bytes });
+    const bytes = await sharp({ create: { width: imageWidth, height: imageHeight, channels: 3, background: '#7865bc' } }).png().toBuffer(), upload = await fetch(fixture.origin + `/api/projects/${project.id}/media/uploads/${crypto.randomUUID()}?filename=synthetic.png`, { method: 'POST', headers: { cookie: owner.client.cookie, origin: fixture.origin, 'Content-Type': 'image/png' }, body: bytes });
     expect(upload.status).toBe(201);
     assetId = (await upload.json()).asset.id;
-    const seed = buildCaptureDraft('demo', 'Synthetic loading Demo', 'Anonymous loading verification', [{ assetId, width: 960, height: 600, instruction: 'Continue through screenshot', altText: 'Synthetic purple screenshot', sourceUrl: null, click: { x: .25, y: .3 } }]);
+    const seed = buildCaptureDraft('demo', 'Synthetic loading Demo', 'Anonymous loading verification', [{ assetId, width: imageWidth, height: imageHeight, instruction: 'Continue through screenshot', altText: 'Synthetic purple screenshot', sourceUrl: null, click: { x: .25, y: .3 } }]);
     const doc = new Y.Doc();
     Y.applyUpdate(doc, seed.state);
     const first = (seed.canonical as DemoDraft).chapters[0]!, chapterId = createId();
@@ -65,11 +67,14 @@ beforeAll(async () => {
     server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(req) { const u = new URL(req.url); if (u.pathname.startsWith('/api/')) {
             const kind = u.pathname === apiPath + '/media/' + assetId ? 'metadata' : u.pathname === apiPath + '/media/' + assetId + '/original' ? 'bytes' : null;
             if (kind) {
-                reads.push({ kind, cookie: !!req.headers.get('cookie'), authorization: !!req.headers.get('authorization'), mode });
-                if (mode === kind + '-held')
-                    await new Promise<void>(resolve => held.push(resolve));
+                const entry:any={ kind, cookie: !!req.headers.get('cookie'), authorization: !!req.headers.get('authorization'), mode };
+                reads.push(entry);
                 if (mode === kind + '-failed')
                     return Response.json({ error: 'Synthetic screenshot unavailable.' }, { status: 503 });
+                const response=await api(req);entry.status=response.status;
+                if (mode === kind + '-held')
+                    await new Promise<void>(resolve => held.push(resolve));
+                return response;
             }
             return api(req);
         } if (u.pathname.startsWith('/assets/') || u.pathname.startsWith('/brand/'))
@@ -148,3 +153,26 @@ native('anonymous metadata and byte holds share one truthful static status witho
     await browser('screenshot', evidence + '/' + theme + '-' + w + '-ready.png');
 } expect(reads.every(r => !r.cookie && !r.authorization)).toBe(true); }, 120000);
 native('failures retry explicitly, fast images need no artificial delay, and revoked Links do not expose screenshot content', async () => { mode = 'metadata-failed'; await browser('open', server.url.origin + path); await browser('wait', '--text', 'Screenshot unavailable'); expect(await ev(`!document.querySelector('.demo-screenshot-status')`)).toBe(true); const count = reads.filter(r => r.kind === 'metadata').length; mode = 'ready'; await activate('Retry screenshot'); await imageReady(); expect(reads.filter(r => r.kind === 'metadata').length).toBe(count + 1); mode = 'bytes-failed'; await browser('open', server.url.origin + path); await browser('wait', '--text', 'Screenshot unavailable'); mode = 'ready'; await activate('Retry screenshot'); await imageReady(); expect((await fixture.db `SELECT count(*)::int AS n FROM demo_link_events WHERE link_id=${linkId} AND kind='finish'`)[0].n).toBe(0); await activate('Follow Guide: Continue through screenshot'); await browser('wait', '--text', 'Synthetic Finish'); expect(await ev(`!document.body.innerText.includes('You reached Finish')`)).toBe(true); const result = await fixture.request(`/api/contents/${contentId}/link-revoke-operations/${crypto.randomUUID()}`, owner.client, { linkId, revision: 1 }); expect(result.status).toBe(200); revoked = true; await browser('open', server.url.origin + path); await browser('wait', '--text', 'This shared page isn’t available'); expect(await ev(`!document.querySelector('.demo-screen-stage img')&&!document.querySelector('.demo-screenshot-status')`)).toBe(true); expect((await fetch(server.url.origin + apiPath + '/media/' + assetId)).status).toBe(404); }, 60000);
+
+// The oracle is actual retained-position activation, not zero layout movement.
+wideNative('wide screenshot readiness preserves Skip under a stationary native pointer', async () => {
+    const cases:any[]=[];
+    for(const reduced of [false,true])for(const [width,height] of [[1440,1000],[1024,768],[768,1024]]){
+        await browser('set','viewport',String(width),String(height));
+        await browser('set','media','light',reduced?'reduced-motion':'no-preference');
+        mode='bytes-held';await browser('open',server.url.origin+path);await visiblePending();
+        expect(await ev("matchMedia('(prefers-reduced-motion: reduce)').matches")).toBe(reduced);
+        const pending=await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Skip Screen'),r=b.getBoundingClientRect();window.__clicks=[];document.addEventListener('click',e=>window.__clicks.push({trusted:e.isTrusted,tag:e.target.tagName,button:e.target.closest('button')?.textContent.trim()||'',x:e.clientX,y:e.clientY}),true);return {rect:r.toJSON(),x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),enabled:!b.disabled,caption:document.querySelector('.demo-screen-stage figcaption').innerText};})()`);
+        expect(pending.enabled).toBe(true);expect(pending.caption).not.toContain('Bubble adjusted');expect(pending.caption).not.toContain('Scroll the instruction');
+        await browser('mouse','move',String(pending.x),String(pending.y));await browser('wait','300');
+        expect(await ev(`document.elementFromPoint(${pending.x},${pending.y}).closest('button')?.textContent.trim()`)).toBe('Skip Screen');
+        mode='ready';release();await imageReady();
+        await browser('wait','--fn',"document.querySelector('.demo-screen-stage figcaption')?.innerText.includes('Bubble adjusted to fit this Screen.')");
+        const ready=await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent==='Skip Screen');return {rect:b.getBoundingClientRect().toJSON(),caption:document.querySelector('.demo-screen-stage figcaption').innerText};})()`);
+        await browser('mouse','down','left');await browser('mouse','up','left');await browser('wait','300');
+        const result=await ev(`({clicks:window.__clicks,screen:document.querySelector('.demo-preview-screen-title')?.textContent,complete:document.body.innerText.includes('You reached Finish')})`);
+        cases.push({width,height,reduced,pending,ready,result});await Bun.write(evidence+'/stationary-pointer.json',JSON.stringify(cases,null,2));
+        expect(result.clicks.at(-1)?.trusted).toBe(true);expect(result.clicks.at(-1)?.button).toBe('Skip Screen');
+        expect(result.screen).toBe('Synthetic Finish');expect(result.complete).toBe(false);
+    }
+},90000);
