@@ -148,6 +148,14 @@ These do not change their parent PARTIAL task into FAILED. Their policy and scop
 - **Retest:** Supported empty Chapter→review→repair at three widths; compare exact editor/review text. Add real start, then unreachable/reachable Finish and independent broken CTA; verify only appropriate issue changes, blocked publication and exact Draft revisions. Unexpected historical save503 lacks body/post-DB oracle and needs independent reproduction before defect classification.
 - **Evidence:** [local report](../../../storage/audits/2026-10-31-ossie-re-audit/task-042-followup-20261031T2000Z/report.md); raw traces/findings and manifests are beside it.
 
+### TASK-043 / RA043A-O1 — confirmed sibling visibility issue; PARTIAL
+
+- **Observed:** In sampled private Scroll previews at desktop and landscape widths, native Tab focused Next while all but about 6 px of the 44 px button, including its label, remained below the viewport for three seconds. Page Down exposed it and activation reached the named Step.
+- **Expected/scope:** Keep keyboard focus and the action it identifies visible; reader-ready focus and destination activation passed separately.
+- **Direction:** Inspect reader-frame scrolling when focus reaches navigation and ensure the focused label remains visible without overriding user focus.
+- **Retest:** Recreate the text/three-Step fixture and native route; measure focused-node geometry and paint at 0/300 ms/1 s/3 s, then test Page Down, Tab/Shift+Tab and activation at desktop/tablet widths.
+- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-043-next-visibility-20261102T0950Z/report.md); raw traces and finding are beside it.
+
 ### TASK-044 / RA044-SIB-01 — confirmed initial overlap, recoverable observation; PARTIAL
 
 - **Observed:** Fresh640×400 entry in all six themes: Apply lies geometrically inside viewport but fixed Documents navigation covers its center before screenshot/focus scrolling. Native pointer wheel exposes it; pointer Apply then successfully changes exact Oct29–30 cohort in all themes.
