@@ -109,7 +109,10 @@ export function DocumentExportPanel(props: Props) {
     {view.error && <div className="document-export-error" role="alert"><h3>Export could not be confirmed</h3><p>{view.error}</p><Button variant="neutral" disabled={disabled || view.reviewLoading} onClick={() => void controller.current?.loadReview()}>Refresh source review</Button></div>}
     {staleDraft && <div className="document-export-stale" role="status"><p>The saved Draft changed. Choose its current saved copy before preparing another export.</p><Button variant="neutral" disabled={disabled} onClick={() => changeSource('draft')}>Use current saved Draft</Button></div>}
     {view.phase === 'preparing' && <div className="document-export-action-summary"><h3 role="status" aria-busy="true">Preparing {format === 'pdf' ? 'your PDF' : `packaged ${formatLabel}`}…</h3><Button variant="neutral" onClick={() => controller.current?.cancel()}>Cancel export</Button></div>}
-    {view.artifact && <div className="document-export-action-summary"><h3 role="status">Your {formatLabel} file is ready</h3><Button disabled={disabled || view.reviewLoading} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`}</Button></div>}
+    {view.artifact && <div className="document-export-action-summary"><h3 role="status">Your {formatLabel} file is ready</h3>
+      {/* Keep native focus while reauthorizing existing bytes. Completion must
+          not take focus back if the user moves to another dialog control. */}
+      <Button disabled={disabled || view.reviewLoading} focusableWhenDisabled={view.phase === 'checking-download'} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`}</Button></div>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
     {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Prepare {downloadLabel}</Button>}
   </div>;

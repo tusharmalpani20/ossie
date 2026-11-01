@@ -26,6 +26,7 @@ let evidence: string, downloads: string, auth: Client, server: ReturnType<typeof
 let owner: Awaited<ReturnType<typeof fixture.signup>>, member: typeof owner;
 let projectId: string, contentId: string, publicationId: string;
 let cover: { id: string; key: string; bytes: Uint8Array };
+let holdDownloadCheck=false, downloadChecks=0;const heldDownloadChecks:Array<()=>void>=[];
 async function browser(...args: string[]) {
   const child=Bun.spawn(['agent-browser','--session',session,'--download-path',downloads,...args],{stdout:'pipe',stderr:'pipe'});
   const [out,err,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
@@ -41,7 +42,7 @@ async function click(role: string,name: string) { await browser('click',await re
 async function share(actor=owner.client) {
   auth=actor;await browser('open',`${server.url.origin}/__auth`);
   await browser('open',`${server.url.origin}/projects/${projectId}?view=links`);
-  await browser('wait','--text','Private reporting label');await click('button','Details');
+  await browser('wait','--text','Private reporting label');await click('button',actor===owner.client?'Manage link':'Details');
   await browser('wait','--text','Share document');
   // Opening the shared dialog animates its controls; wait for the observed
   // tab to be enabled and settled before resolving its native click target.
@@ -158,15 +159,15 @@ beforeAll(async()=>{
   expect((await fixture.request('/api/organizations/select',member.client,{organizationId})).status).toBe(200);
   const dist=resolve('apps/portal/dist');if(!await Bun.file(`${dist}/index.html`).exists())throw Error('Build portal first');
   let api:ReturnType<typeof createApi>;
-  server=Bun.serve({hostname:'127.0.0.1',port:0,fetch(req){const path=new URL(req.url).pathname;
+  server=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(req){const path=new URL(req.url).pathname;
     if(path==='/__auth')return new Response('Synthetic session installed.',{headers:{'Set-Cookie':`${auth.cookie}; Path=/; HttpOnly; SameSite=Lax`}});
-    if(path.startsWith('/api/'))return api(req);
+    if(path.startsWith('/api/')){const response=await api(req);if(holdDownloadCheck&&req.method==='GET'&&path===`/api/contents/${contentId}/exports/review`){downloadChecks++;await new Promise<void>(resolve=>heldDownloadChecks.push(resolve));}return response;}
     if(/^\/(assets|brand)\/[a-zA-Z0-9_.-]+$/.test(path))return new Response(Bun.file(`${dist}${path}`));
     return new Response(Bun.file(`${dist}/index.html`),{headers:{'Content-Type':'text/html'}});
   }});api=createApi(fixture.db,server.url.origin,storage);
   console.info('Document Share mounted started',JSON.stringify({schema:fixture.schema,media:storage.storageRoot,evidence,downloads,session}));
 },60000);
-afterAll(async()=>{if(!enabled)return;try{await browser('close');}finally{server?.stop(true);try{await fixture.teardown();}finally{if(storage.storageRoot)await rm(storage.storageRoot,{recursive:true,force:true});if(downloads)await rm(downloads,{recursive:true,force:true});}}console.info('Document Share mounted closed',JSON.stringify({schema:fixture.schema,media:storage.storageRoot,evidence,downloads,session}));});
+afterAll(async()=>{if(!enabled)return;holdDownloadCheck=false;for(const release of heldDownloadChecks.splice(0))release();try{await browser('close');}finally{server?.stop(true);try{await fixture.teardown();}finally{if(storage.storageRoot)await rm(storage.storageRoot,{recursive:true,force:true});if(downloads)await rm(downloads,{recursive:true,force:true});}}console.info('Document Share mounted closed',JSON.stringify({schema:fixture.schema,media:storage.storageRoot,evidence,downloads,session}));});
 async function format(name: 'PDF'|'HTML'|'Markdown') {
   const snapshot=await browser('snapshot','-i');
   const line=snapshot.split('\n').find(line=>line.includes(`radio "${name}`));
@@ -301,3 +302,31 @@ native('small export size stays nonzero with exact binary labels across ready fo
     }
     await Bun.write(join(evidence, 'small-export-size.json'), JSON.stringify(sizes, null, 2));
 }, 90000);
+
+// Native Enter dispatches the browser download without a queued browser wait.
+// File completion is observed independently so the focus sample is passive.
+native('native Markdown download keeps dialog focus and preserves a deliberate pending move',async()=>{
+  const baseline=await pin(),traces:any[]=[];
+  async function completed(before:Set<string>){const until=Date.now()+10000;while(Date.now()<until){for(const name of await readdir(downloads)){if(before.has(name)||name.endsWith('.crdownload'))continue;const file=Bun.file(join(downloads,name));if(await file.exists()&&file.size>0)return{file:join(downloads,name),bytes:await file.bytes()};}await Bun.sleep(20);}throw Error('Native download did not complete within10s');}
+  async function focusTrace(){return evaluate(`new Promise(resolve=>{const frames=[],start=performance.now();function sample(){const e=document.activeElement,d=document.querySelector('[role=dialog]'),r=e.getBoundingClientRect();frames.push({tag:e.tagName,name:e.tagName==='BODY'?'':e.textContent.trim(),inside:!!d?.contains(e),open:!!d,windowFocused:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,sameChosen:e===window.__downloadChosen});if(performance.now()-start<3100)requestAnimationFrame(sample);else resolve(frames);}sample();})`);}
+  async function readyDownload(width:number,height:number){await browser('set','viewport',String(width),String(height));await share();await format('Markdown');await prepare('Markdown');await browser('focus',await ref('button','Download Markdown ZIP'));expect(await evaluate("document.hasFocus()&&document.activeElement.textContent.trim()==='Download Markdown ZIP'")).toBe(true);}
+  for(const[width,height]of[[1440,1000],[1024,768],[768,1024]]){
+    await readyDownload(width,height);const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});
+    await browser('press','Enter');const output=await completion;
+    const files=unzipSync(output.bytes);expect(output.bytes.length).toBeGreaterThan(0);expect(strFromU8(files['guide.md']!)).toContain('Published procedure');expect(strFromU8(files['guide.md']!)).toContain('Inspect the blue control');
+    await Bun.write(join(evidence,'native-focus-'+width+'.zip'),output.bytes);
+    await browser('wait','--text','Download requested. Check your browser’s downloads.');const frames=await focusTrace();traces.push({width,height,bytes:output.bytes.length,sha256:sha(output.bytes),frames});await Bun.write(join(evidence,'native-download-focus.json'),JSON.stringify(traces,null,2));
+    expect([...new Set(frames.map((s:any)=>s.tag))]).toEqual(['BUTTON']);expect(frames.every((s:any)=>s.open&&s.inside&&s.windowFocused&&s.visible&&s.within&&s.name==='Download Markdown ZIP')).toBe(true);
+    expect(await pin()).toEqual(baseline);
+    // A repeated export may reuse its filename. Retain the completed bytes in
+    // evidence, then clear this owned staging file before observing the next.
+    await rm(output.file);
+  }
+  await readyDownload(1024,768);holdDownloadCheck=true;const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});const checks=downloadChecks;
+  await browser('press','Enter');const until=Date.now()+4000;while(!heldDownloadChecks.length&&Date.now()<until)await Bun.sleep(10);expect(heldDownloadChecks.length).toBe(1);
+  expect(await evaluate("document.activeElement.getAttribute('aria-disabled')")).toBe('true');await browser('press','Enter');expect(downloadChecks).toBe(checks+1);expect(new Set(await readdir(downloads))).toEqual(before);
+  for(let n=0;n<5&&!(await evaluate("document.activeElement.textContent.trim()==='Done'"));n++)await browser('press','Tab');
+  expect(await evaluate(`(()=>{window.__downloadChosen=document.activeElement;return document.activeElement.textContent.trim()==='Done'&&!!document.activeElement.closest('[role=dialog]')})()`)).toBe(true);
+  holdDownloadCheck=false;for(const release of heldDownloadChecks.splice(0))release();const output=await completion;expect(Object.keys(unzipSync(output.bytes))).toContain('guide.md');await Bun.write(join(evidence,'native-focus-deliberate.zip'),output.bytes);
+  const frames=await focusTrace();traces.push({case:'deliberate-pending-move',bytes:output.bytes.length,frames});await Bun.write(join(evidence,'native-download-focus.json'),JSON.stringify(traces,null,2));expect(frames.every((s:any)=>s.sameChosen&&s.inside&&s.windowFocused&&s.visible&&s.within)).toBe(true);expect(downloadChecks).toBe(checks+1);expect(await pin()).toEqual(baseline);
+},90000);
