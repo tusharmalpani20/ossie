@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **3 FAILED, 46 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **2 FAILED, 47 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Three FAILED tasks
-
-### TASK-048 / RA048N-O1 — FAILED
-
-- **Observed:** Original actor relationships recreated. Five of six Add-review entries (Enter/pointer×1440/1024/768) permit focus on real background roster inputs/actions while dialog stays open:46/60 key samples. Portrait pointer comparison passes. Historical entry timeout does not reproduce.
-- **Expected/scope:** C3 keyboard/focus and Dialog containment; rejection explanations and authorization must remain truthful.
-- **Direction:** Inspect containment from initial Add review through candidate readiness, preserving working recovery and access checks.
-- **Retest:** Real eligible candidate; native Enter and pointer entries, fresh inventory/full forward/reverse traversal with window focus and timed event ancestry at all widths. Recheck actual ownership-loss403/C absent, complete read-loss404 retirement and unknown-result GET-only recovery. Preserve historical Settings page-error uncertainty: later narrow reconciliation replay passed; no universal persistence defect inferred.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-048-focused-20261101T1250Z/report.md); raw traces/findings and manifests are beside it.
+## Two FAILED tasks
 
 ### TASK-049 / RA049P-O1 — FAILED
 
@@ -37,6 +29,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-048 / RA048N-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `b4584136` establishes focus inside the Add member dialog on entry. All six original keyboard/pointer entry cases passed without background focus in the real-app replay. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-048-fixed-retest-20261103T0600Z/report.md).
 
 ### TASK-047 / RA047F-O1 — scoped fix retest passed; task remains PARTIAL
 
