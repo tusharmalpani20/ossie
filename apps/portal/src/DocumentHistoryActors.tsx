@@ -161,7 +161,7 @@ export function DocumentHistoryActors({
         ) : (
           !loading && !error && <p>No actors match this search.</p>
         )}
-        {result && (
+        {result && result.total > 0 && (
           <CollectionPagination
             total={result.total}
             page={result.page}
