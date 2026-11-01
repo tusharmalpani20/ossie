@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **9 FAILED, 40 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **8 FAILED, 41 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Nine FAILED tasks
-
-### TASK-027 / RA027M-O1 — FAILED
-
-- **Observed:** Owner390×844 actual Guide inspector sheet: reverse Tab reaches three real background stage targets while Dialog stays open, 77–82ms after trusted keys and ~2.9–3.1s after opening. Two guard-SPAN samples are excluded. Member640×800 comparison stays contained.
-- **Expected/scope:** C2 keyboard behavior and actual small-sheet Dialog focus containment. Wider nonmodal ASIDE inspector rules are distinct.
-- **Direction:** Inspect small-sheet focus management and nested stage/list interaction without assuming role or width explains the difference.
-- **Retest:** Fresh enabled-control inventory, full forward/reverse cycles at390/640 and adjacent breakpoint, both roles; retain trusted events/RAF and exact ancestry. Verify Escape/backdrop/Cancel and pending Apply: closing details must not be assumed to cancel a dispatched write; assert exact destination-only eventual commit and no duplicate/reopen.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-027-small-modal-20261101T2310Z/report.md); raw traces/findings and manifests are beside it.
+## Eight FAILED tasks
 
 ### TASK-030 / RA030S-O2 — FAILED
 
@@ -85,6 +77,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-027 / RA027M-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `5a2b525d` keeps keyboard traversal within the narrow inspector. The original real Guide repair sheet passed both Tab directions and an intended save at 390px. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-027-fixed-retest-20261102T2330Z/report.md).
 
 ### TASK-023 / RA023S-O2 — scoped fix retest passed; task remains PARTIAL
 
