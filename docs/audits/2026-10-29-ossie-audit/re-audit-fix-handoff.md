@@ -1,26 +1,20 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **1 FAILED, 48 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **0 FAILED, 49 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below retain the retested fixes and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
-
-## One FAILED task
-
-### TASK-051 / RA051S-O1 — FAILED
-
-- **Observed:** Native Enter on Download Markdown ZIP completes valid2019-byte files, but Share stays open with BODY/no visible focus at300ms/1s/3s in all six100%/genuine200% desktop/tablet cells. Tab recovers Done. Download remains present/enabled; no file loss.
-- **Expected/scope:** C3 usable download/options and accessible ready-state keyboard continuity.
-- **Direction:** Preserve or deliberately restore an in-dialog visible keyboard position across download-access check and native download dispatch.
-- **Retest:** Independent native completion subscription (no serialized queued wait), focused Download→Enter, event/RAF/timed focus and first keys at both zooms/three widths. Verify bytes/CRC/payload and Draft/source pins, option states, permission recheck, other formats and actual AT. Do not fabricate a zero-byte ready artifact.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-051-settled-20261101T1710Z/report.md); raw traces/findings and manifests are beside it.
 
 ## Retested remediation
 
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-051 / RA051S-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `4eb640b0` retains Download focus while checking access. Six real Markdown ZIP downloads passed at three widths and 100%/native 200% zoom, including focus and ZIP integrity. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-051-fixed-retest-20261103T0800Z/report.md).
 
 ### TASK-049 / RA049P-O1 — scoped fix retest passed; task remains PARTIAL
 
