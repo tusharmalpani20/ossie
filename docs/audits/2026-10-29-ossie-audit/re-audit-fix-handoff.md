@@ -1,20 +1,12 @@
 # Ossie re-audit: findings and retest handoff
 
-This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **6 FAILED, 43 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
+This is a documentation synthesis of retained evidence, not a new browser run or a product diagnosis. Status reflects the re-audit as of 1 November 2026; consult the current re-audit for later changes. The current re-audit summary records **5 FAILED, 44 PARTIAL, 3 VERIFIED**. Only VERIFIED closes a task. Entries below cover every FAILED task and confirmed sibling observations separately. Suggested directions are investigation/fix guidance, not asserted root causes, regressions or universal failures. Existing positive criterion evidence is retained.
 
 **Local-only evidence limitation:** every linked report/artifact is in ignored `storage/audits/` on this workspace. These relative links will not work in another repository checkout or external tracker without separately retaining and safely sharing sanitized artifacts. Review each report's manifest, exact fixture/role, injected-vs-real response, served hashes and cleanup receipts. Do not publish bearer slugs, invitation codes, credentials or unredacted browser captures. This handoff contains no such values.
 
 Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-checklist.md). Reports distinguish checkout HEAD from served-byte identity; no embedded build-time commit provenance is established. Installed-extension testing is excluded. Actual screen-reader speech and other-engine coverage must not be inferred from DOM/keyboard checks.
 
-## Six FAILED tasks
-
-### TASK-034 / RA034R-O1 — FAILED
-
-- **Observed:** After a real invitation revocation with a controlled lost acknowledgment, focus stays on BODY outside the open revocation dialog for three seconds in both uncertain and resolved states at desktop and both tablet widths. Tab or Shift+Tab returns to a visible dialog control; the revocation and status check remain correct.
-- **Expected/scope:** C2 requires focus to remain usable during mutation recovery, and the shared Dialog requires focus containment.
-- **Direction:** Maintain a visible in-dialog focus position when the submitted action is disabled or replaced, while respecting a user-chosen focus destination.
-- **Retest:** Repeat six width/direction cases with timed focus and independent first keys; verify one revocation, read-only status recovery and no resubmission. Recheck actual announcements separately.
-- **Evidence:** [local report](../../../storage/audits/2026-11-01-ossie-re-audit/task-034-revoke-focus-20261102T0510Z/report.md); raw traces and findings are beside it.
+## Five FAILED tasks
 
 ### TASK-035 / RA035F-O1 — FAILED
 
@@ -61,6 +53,10 @@ Sources: [current re-audit](re-audit.md), [acceptance checklist](implementation-
 ### TASK-005 / RA005N-O1 — scoped fix retest passed; task remains PARTIAL
 
 Commit `3195f463` keeps returned screenshot-replacement focus visible during late layout changes while stopping on user interaction. The real-app desktop Retry/replacement path and both tablet returns passed the scoped retest; the desktop had two early offscreen frames and a 0.34375px edge overshoot, so full ring visibility remains unverified. [Local retest report](../../../storage/audits/2026-11-01-ossie-re-audit/task-005-fixed-retest-20261102T1930Z/report.md).
+
+### TASK-034 / RA034R-O1 — scoped fix retest passed; task remains PARTIAL
+
+Commit `afcf5cea` retains focus on the dialog title during revocation. Six real revocations with controlled lost acknowledgments and read-only recovery passed the targeted focus replay, without duplicate mutations. [Local retest report](../../../storage/audits/2026-11-02-ossie-re-audit/task-034-fixed-retest-20261103T0230Z/report.md).
 
 ### TASK-031 / RA031N-O1 — scoped fix retest passed; task remains PARTIAL
 
