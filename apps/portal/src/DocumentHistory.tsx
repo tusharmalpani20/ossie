@@ -87,7 +87,8 @@ export function DocumentHistory({
     foreground = useRef(false),
     focusPage = useRef(false),
     heading = useRef<HTMLHeadingElement>(null),
-    first = useRef(true);
+    first = useRef(true),
+    previousEvent = useRef(eventId);
   const callbacks = useRef({ onAccessLost, checkAuthority });
   callbacks.current = { onAccessLost, checkAuthority };
   const loader = useRef<(background?: boolean) => Promise<void>>(
@@ -264,6 +265,16 @@ export function DocumentHistory({
   useEffect(() => {
     void loader.current();
   }, [query, contentId]);
+  useEffect(() => {
+    const returned = previousEvent.current && !eventId;
+    previousEvent.current = eventId;
+    // Removing the detail does not change the list query or rerun its load-time
+    // focus handoff. Restore local context only if no other control owns focus.
+    if (!returned || !authorized.current || restoreOpen.current ||
+      document.activeElement !== document.body || !document.hasFocus()) return;
+    heading.current?.focus();
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, [eventId]);
   useEffect(() => {
     setSearch(q);
   }, [q]);
