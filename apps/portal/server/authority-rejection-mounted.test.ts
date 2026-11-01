@@ -178,3 +178,29 @@ native('valid Owner operations and independent403/unknown failures keep distinct
     await browser('wait', '--text', 'Project details saved.');
     expect(writes.at(-1)?.status).toBe(200);
 }, 60000);
+
+// Do not seed focus inside the popup: the actual Add opener owns the handoff.
+// Capture real background controls separately from transient BaseUI guards.
+native('Add candidate readiness contains native forward and reverse entry keys', async () => {
+    const traces:any[]=[];
+    for(const [width,height] of [[1440,1000],[1024,768],[768,1024]])for(const entry of ['keyboard','pointer']){
+        await fresh('add-keys-'+width+'-'+entry);
+        await browser('close');
+        await browser('set','viewport',String(width),String(height));
+        await browser('open',server.url.origin+'/__auth');await open('members');
+        if(entry==='keyboard')await activate('Add Organization member');
+        else await browser('find','role','button','click','--name','Add Organization member','--exact');
+        await browser('wait','--fn',"[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)");
+        const trace:any[]=[];
+        for(const key of ['Tab','Shift+Tab'])for(let i=0;i<5;i++){
+            await browser('press',key);
+            trace.push({key,...await ev(`(()=>{const e=document.activeElement,d=document.querySelector('[role=dialog]'),r=e.getBoundingClientRect();return{tag:e.tagName,id:e.id,name:(e.getAttribute('aria-label')||e.textContent).trim().slice(0,120),dialogOpen:!!d,inside:!!d?.contains(e),guard:e.hasAttribute('data-base-ui-focus-guard'),windowFocused:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}})()`)});
+        }
+        traces.push({width,height,entry,trace});await Bun.write(evidence+'/add-entry-keys.json',JSON.stringify(traces,null,2));
+        expect(trace.filter(s=>!s.guard&&!s.inside)).toEqual([]);
+        expect(trace.every(s=>s.dialogOpen&&s.windowFocused)).toBe(true);
+        expect((await fixture.request(`/api/projects/${project.id}`,admin.client)).data.project.owner.id).toBe(actor.userId);
+        expect((await fixture.db`SELECT count(*)::int n FROM project_memberships WHERE project_id=${project.id} AND user_id=${candidate.userId}`)[0].n).toBe(0);
+        await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+    }
+},90000);

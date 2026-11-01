@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import {
@@ -64,6 +64,13 @@ export function ProjectMemberAction({
   const focusCandidateSearch = useRef(false);
   const candidateSearch = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const focusAddEntry = useCallback((popup: HTMLDivElement | null) => {
+    // Establish focus before the first native Tab, even while the library's
+    // initial-focus frame is queued. Candidate readiness must not refocus it.
+    if (action.kind !== "add" || !popup || !document.hasFocus() || popup.contains(document.activeElement)) return;
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [action.kind]);
   const callbacks = useRef({ onProject, onDenied, onBusy, onComplete });
   callbacks.current = { onProject, onDenied, onBusy, onComplete };
   const path = `/api/projects/${project.id}`;
@@ -326,7 +333,7 @@ export function ProjectMemberAction({
         if (!open && !blocked) onClose();
       }}
     >
-      <DialogContent className="member-dialog" showCloseButton={!blocked}
+      <DialogContent ref={focusAddEntry} className="member-dialog" showCloseButton={!blocked}
         finalFocus={() => rejectedToParent.current ? false : null}>
         <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
         <DialogDescription>
