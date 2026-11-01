@@ -48,8 +48,16 @@ export function InvitationRevoke({
     };
   }, []);
   const submitting = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   async function check() {
     if (submitting.current) return;
+    // Check disables the recovery action and every other control. Keep focus
+    // inside on a stable title before that focused button becomes disabled.
+    const title = heading.current;
+    if (document.hasFocus() && title?.closest('[role="dialog"]')?.contains(document.activeElement)) {
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
     submitting.current = true;
     let unresolved = unknown;
     setChecking(true);
@@ -161,7 +169,7 @@ export function InvitationRevoke({
         }}
         showCloseButton={!pending && !unknown}
       >
-        <DialogTitle>
+        <DialogTitle ref={heading} tabIndex={-1}>
           {statusConfirmed ? "Invitation status" : `Revoke ${invitationRole(invitation.role)} invitation?`}
         </DialogTitle>
         <DialogDescription>

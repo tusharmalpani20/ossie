@@ -107,3 +107,26 @@ native("pending and failed status checks retain unknown recovery without a resol
   failCheck = false;
   await click("Check invitation status"); await browser("wait", "--text", "Invitation status");
 }, 30000);
+
+function releaseCheck() { hold=false;release?.();release=null; }
+
+native("status Check keeps meaningful focus contained while held and after Ready/revoked/used results", async () => {
+  for (const [status,width,height] of [["ready",1024,768],["revoked",1280,800],["used",768,1024]] as const) {
+    outcome=status;failCheck=false;releaseCheck();
+    await browser("set","viewport",String(width),String(height));await fresh("revoke");
+    await click("Revoke invitation");await browser("wait","--text","The response was lost.");
+    const beforeCheck=requests.length;hold=true;
+    const snapshot=await browser("snapshot","-i"),ref=snapshot.split("\n").find(line=>line.includes('button "Check invitation status"')&&!line.includes('[disabled]'))?.match(/ref=(\w+)/)?.[1];
+    expect(ref).toBeDefined();await browser("focus","@"+ref);await browser("press","Enter");await browser("wait","--text","Checking invitation status…");
+    const focus="(()=>{const e=document.activeElement,d=document.querySelector('.invitation-dialog'),r=e.getBoundingClientRect();return{tag:e.tagName,text:e.tagName==='BODY'?'[BODY]':e.textContent,inside:!!d?.contains(e),open:!!d,guard:e.hasAttribute('data-base-ui-focus-guard'),window:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1}})()";
+    for(const delay of [0,300,700]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Revoke Member invitation?",inside:true,open:true,window:true,visible:true,within:true});}
+    for(const key of ["Tab","Shift+Tab","Tab","Escape"]){await browser("press",key);expect(await evaluate(focus)).toMatchObject({tag:"H2",inside:true,open:true,window:true});}
+    releaseCheck();await browser("wait","--text","Invitation status");
+    expect(await text()).toContain(`Current status: ${status}`);expect(await evaluate("resolved.id")).toBe(reference);
+    for(const delay of [0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Invitation status",inside:true,open:true,window:true,visible:true,within:true});}
+    const controls: string[]=await evaluate("(()=>{const a=[...document.querySelectorAll('.invitation-dialog button')].filter(e=>!e.disabled&&e.getClientRects().length);a.forEach((e,i)=>e.dataset.statusKey=String(i));return a.map(e=>e.dataset.statusKey)})()");
+    for(const key of ["Tab","Shift+Tab"]){await browser("focus",'.invitation-dialog h2');const seen=new Set();const trace=[];for(let n=0;n<controls.length+2;n++){await browser("press",key);await browser("wait","80");const state={...await evaluate(focus),key:await evaluate("document.activeElement.dataset.statusKey")};trace.push(state);if(state.key)seen.add(state.key);}expect(trace.filter(s=>!s.inside&&!s.guard)).toEqual([]);expect(controls.every(key=>seen.has(key))).toBe(true);}
+    expect(requests.slice(beforeCheck)).toEqual([`GET /api/organizations/org/invitations/${reference}`]);
+    await browser("press","Escape");await browser("wait","--fn","document.activeElement.id==='trigger'");
+  }
+},90_000);
