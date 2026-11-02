@@ -333,7 +333,7 @@ export function DemoHistory({
           <h1 ref={heading} tabIndex={-1}>
             Demo history
           </h1>
-          <p>{result?.content.title ?? "Saved Demo changes"}</p>
+          <p className="history-content-title">{result?.content.title ?? "Saved Demo changes"}</p>
         </div>
         <IconButton variant="neutral" label="Open current editor" onClick={onEditor}><EditActionIcon /></IconButton>
       </div>}

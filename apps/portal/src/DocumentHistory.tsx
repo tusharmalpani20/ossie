@@ -345,7 +345,7 @@ export function DocumentHistory({
           <h1 ref={heading} tabIndex={-1}>
             {preview ? "Historical Draft" : "Document history"}
           </h1>
-          <p>{result?.content.title ?? "Saved Document changes"}</p>
+          <p className="history-content-title">{result?.content.title ?? "Saved Document changes"}</p>
         </div>
         {preview && <span className="content-note">Historical Draft · Read-only</span>}
       </div>

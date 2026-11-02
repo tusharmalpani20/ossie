@@ -177,6 +177,13 @@
 }
 .history-heading > div > span { grid-row: 1 / 3; }
 .history-heading > div > p { grid-column: 2; }
+.history-heading .history-content-title {
+  color: var(--foreground);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .document-history-list { display: flex; flex-direction: column; gap: 16px; container-type: inline-size; }
 @container (max-width: 700px) {
   .document-history-filters,
