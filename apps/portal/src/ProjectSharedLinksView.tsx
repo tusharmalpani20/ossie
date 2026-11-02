@@ -130,8 +130,8 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
      {canReset && <ClearFiltersButton variant="neutral" disabled={locked} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',kind:'all',status:'all',sort:'newest',page:1});}} />}</div>
    </form>
    {searchPending && <p className="shared-links-notice" role="status">Edited search has not been applied yet. Row and page actions are paused until the matching results are confirmed.</p>}
-   {!emptyProject && <><h2 className="shared-links-results-heading" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
-   <p className="shared-links-result-summary" role="status">{data ? `${number(data.total)} matching ${data.total===1?'Link':'Links'}` : view.loading ? 'Loading Links and counts…' : 'Links and counts are unavailable.'}
+   {!emptyProject && <><h2 className="shared-links-results-heading sr-only" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
+   <p className="shared-links-result-summary sr-only" role="status">{data ? `${number(data.total)} matching ${data.total===1?'Link':'Links'}` : view.loading ? 'Loading Links and counts…' : 'Links and counts are unavailable.'}
     {query.q && ` · Search: “${query.q}”`} · {kinds.find(k=>k.value===query.kind)?.label} · {statuses.find(s=>s.value===query.status)?.label}</p></>}
    {view.error ? <div className="shared-links-state shared-links-failed" role="alert"><EmptyStateIllustration kind="offline" /><div>
     <h2>We couldn’t get the latest Links</h2><p>{view.error}</p><p>Unavailable counts do not mean zero. Your Links and Publications were not changed by this failed read.</p>
@@ -169,7 +169,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
    {pagination && !paginationBeyond && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={actionLocked}
      onPage={page=>issue({...query,page},true)} onPageSize={pageSize=>{if(pageSize===25||pageSize===50||pageSize===100)issue({...query,pageSize,page:1},true);}} />}
    {pagination && !data && view.loading && <p className="shared-links-muted" role="status">Refreshing Links; pagination shows last confirmed range for these filters.</p>}
-   {filtersActive && data && <p className="shared-links-muted">Filters affect matching results; the counts above describe the whole available Project collection.</p>}
+   {filtersActive && data && <p className="shared-links-muted sr-only">Filters affect matching results; the counts above describe the whole available Project collection.</p>}
   </div>
  </section>;
 }

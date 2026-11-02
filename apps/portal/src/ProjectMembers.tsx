@@ -338,7 +338,7 @@ export function ProjectMembers({
             >
               {result.totalAll} direct member{result.totalAll === 1 ? "" : "s"}
             </h2>
-            <p className={busy || loading ? "collection-result-status" : "sr-only"} role="status">
+            <p className={busy || (loading && result.items.length > 0) ? "collection-result-status" : "sr-only"} role="status">
               {busy
                 ? "Membership change awaiting confirmation. This roster may be out of date."
                 : loading

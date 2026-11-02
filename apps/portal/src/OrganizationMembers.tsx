@@ -410,7 +410,7 @@ export function OrganizationMembers({
             >
               Organization member results
             </h2>
-            <p className={busy || loading ? "collection-result-status" : "sr-only"} role="status">
+            <p className={busy || (loading && result.items.length > 0) ? "collection-result-status" : "sr-only"} role="status">
               {busy
                 ? "Member change awaiting confirmation. This roster may be out of date."
                 : loading

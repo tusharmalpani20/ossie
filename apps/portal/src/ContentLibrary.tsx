@@ -430,7 +430,7 @@ export function ContentLibrary({
         </IconButton>
       </div>
       {result && !underlyingEmpty && (
-        <p className="content-badge">
+        <p data-slot="saved-draft-count" className="sr-only">
           {result.totalAll} saved Draft{result.totalAll === 1 ? "" : "s"}
         </p>
       )}
@@ -545,7 +545,7 @@ export function ContentLibrary({
             </>
           ) : (
             <>
-              <p role="status" className="content-meta">
+              <p role="status" className={(loading || confirmedQuery !== query || error) && !!result?.items.length ? "content-meta" : "sr-only"}>
                 {loading ? "Updating… " : ""}
                 {confirmedQuery !== query || error
                   ? "Last confirmed results: "

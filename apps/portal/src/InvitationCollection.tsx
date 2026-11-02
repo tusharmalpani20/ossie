@@ -177,7 +177,7 @@ export function InvitationCollection({
         </div>
       </form>
       {filtered && (
-        <div className="invitation-applied">
+        <div className="invitation-applied sr-only">
           <p>
             Applied filters: {q && <>search “{q}” · </>}
             {filterRole === "all"
@@ -199,7 +199,7 @@ export function InvitationCollection({
         </div>
       )}
       {result && (loading || stale || busy || unknown) && (
-        <p role="status">
+        <p role="status" className={busy || unknown || result.invitations.length > 0 ? undefined : "sr-only"}>
           {busy || unknown
             ? "Invitation change awaiting confirmation."
             : "Updating invitations…"}{" "}
@@ -233,7 +233,7 @@ export function InvitationCollection({
       )}
       {result && result.invitations.length > 0 && (
         <>
-          <p role="status">
+          <p role="status" className="sr-only">
             {loading || stale ? "Last confirmed: " : ""}
             {result.total} matching invitation{result.total === 1 ? "" : "s"}
           </p>
