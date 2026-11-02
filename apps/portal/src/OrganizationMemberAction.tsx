@@ -291,13 +291,13 @@ export function OrganizationMemberAction({
       <DialogContent className="org-member-dialog" showCloseButton={!blocked}>
         <DialogTitle>
           {kind === "remove"
-            ? `Remove ${member.name} from ${organization.name}?`
-            : `Change ${member.name}'s Organization role`}
+            ? `Remove ${member.name}?`
+            : `Change ${member.name}'s role`}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className={kind === "role" ? "sr-only" : undefined}>
           {kind === "remove"
-            ? "Removal ends Organization and direct Project access. Owned Projects need a new Owner first."
-            : `Review the current and proposed Organization roles for ${member.name} in ${organization.name}.`}
+            ? `They’ll lose access to ${organization.name} and its Projects.`
+            : `Choose their role in ${organization.name}.`}
         </DialogDescription>
         <div className="org-member-selected">
           <strong>
@@ -306,7 +306,7 @@ export function OrganizationMemberAction({
           </strong>
           <span>{member.email}</span>
           <span>
-            Last confirmed role:{" "}
+            Role:{" "}
             {detail?.member?.role === "admin"
               ? "Admin"
               : detail?.member
@@ -355,13 +355,13 @@ export function OrganizationMemberAction({
         )}
         {soleAdmin && (
           <div className="org-members-guard" role="status">
-            <strong>{member.name} is the last Admin.</strong> Appoint another
-            Organization Admin before demoting or removing {member.name}.
+            <strong>Last Admin.</strong> Make someone else an Admin before changing
+            this role or removing this member.
           </div>
         )}
-        {kind === "role" && (
+        {kind === "role" && !soleAdmin && (
           <div className="org-member-role-field">
-            <label id="org-proposed-role-label">New Organization role</label>
+            <label id="org-proposed-role-label">New role</label>
             <Select
               value={role}
               items={[
@@ -409,8 +409,8 @@ export function OrganizationMemberAction({
           <div className="org-member-owner-blocker">
             <h3>Transfer the owned Projects first</h3>
             <p>
-              {member.name} still owns these Projects. No replacement Owner is
-              chosen automatically.
+              Transfer these Projects to another Owner first. No new Owner is
+              assigned automatically.
             </p>
             <OrganizationOwnedProjects
               path={`${path}/owned-projects`}
@@ -427,8 +427,7 @@ export function OrganizationMemberAction({
               }}
             />
             <p>
-              Return here after transferring every Project and refresh the
-              member details.
+              Refresh after transferring all Projects.
             </p>
             <Button
               variant="neutral"
@@ -439,28 +438,29 @@ export function OrganizationMemberAction({
             </Button>
           </div>
         )}
-        <div
+        {!soleAdmin && <div
           className={`org-member-consequence ${kind === "remove" ? "remove" : ""}`}
         >
           <strong>
             {kind === "remove"
-              ? "When confirmed"
-              : `Proposed change: ${expectedRole === "admin" ? "Admin" : "Member"} → ${proposedRole}`}
+              ? "What stays"
+              : `${expectedRole === "admin" ? "Admin" : "Member"} → ${proposedRole}`}
           </strong>
           <p>
             {kind === "remove"
-              ? "Organization membership and direct Project memberships end. Existing Documents, Demos, media, Publications, and links remain Project-owned. The account and access to other Organizations remain."
+              ? "Their account and other Organizations stay accessible. Documents, Demos, media, Publications and links stay in this Organization’s Projects."
               : role === "admin"
-                ? "Admin grants administrative access across this Organization and every Project. Existing direct Project memberships and ownership remain as assigned."
-                : "Member ends inherited administrative access across this Organization's Projects. Existing direct Project memberships and ownership remain as assigned."}
+                ? "Can manage this Organization and all its Projects. Direct Project memberships and ownership stay unchanged."
+                : "Loses Organization-wide Admin access. Direct Project memberships and ownership stay unchanged."}
           </p>
           {member.userId === actorUserId && (
             <p>
-              You are changing your own access. This screen will refresh your
-              session and hide the administrative roster when access ends.
+              {kind === "remove"
+                ? "You’ll also lose access to this Organization."
+                : "You’ll lose access to member administration if you’re no longer an Admin."}
             </p>
           )}
-        </div>
+        </div>}
         <div className="org-member-dialog-actions">
           <Button variant="neutral" disabled={blocked} onClick={onClose}>
             Cancel
@@ -469,7 +469,7 @@ export function OrganizationMemberAction({
             <Button disabled={pending} onClick={check}>
               {pending ? "Checking…" : "Check membership status"}
             </Button>
-          ) : (
+          ) : soleAdmin ? null : (
             <Button
               variant={kind === "remove" ? "danger" : "default"}
               disabled={cannotSubmit}
@@ -479,7 +479,7 @@ export function OrganizationMemberAction({
                 ? "Saving…"
                 : kind === "remove"
                   ? `Remove ${member.name}`
-                  : `Make ${member.name} a${role === "admin" ? "n" : ""} ${proposedRole}`}
+                  : "Save role"}
             </Button>
           )}
         </div>

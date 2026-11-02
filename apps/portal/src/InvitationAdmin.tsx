@@ -621,7 +621,7 @@ export function InvitationAdmin({
           <DialogTitle>{created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
           <DialogDescription>{created?.url
             ? "Copy and share this link privately before closing. It won't be shown again."
-            : "Create a single-use link valid for seven days, then share it privately."}</DialogDescription>
+            : "Single-use link · expires in 7 days. Share it privately."}</DialogDescription>
           <div className="invitation-create-grid">
 
         {!created && <section className="invitation-card">
@@ -650,8 +650,7 @@ export function InvitationAdmin({
               </Select>
             </Field>
             <p>
-              The recipient becomes an Organization {invitationRole(role)}.
-              Accepting a link does not grant direct Project membership.
+              Direct Project memberships are assigned separately.
             </p>
             <Button type="submit" disabled={busy || unknown || recoveredReady}>
               {pending && !unknown
