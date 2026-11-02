@@ -289,7 +289,7 @@ export function ProjectsLibrary({
             </div>
           ) : (
             <>
-              <p className={`collection-result-status${!loading && result.totalAll === 0 ? " sr-only" : ""}`} role="status">
+              <p className={loading ? "collection-result-status" : "collection-result-status sr-only"} role="status">
                 {loading
                   ? "Updating results… The rows and counts below are the last confirmed results."
                   : `${result.total} matching ${status === "deleted" ? "deleted " : ""}Project${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""} · ${result.items.length} on this page`}
@@ -328,7 +328,7 @@ export function ProjectsLibrary({
               ) : (
                 <div
                   aria-busy={loading}
-                  className={loading ? "collection-updating" : ""}
+                  className={`project-results-roster${loading ? " collection-updating" : ""}`}
                 >
                   <div className="project-row-labels" aria-hidden="true">
                     <span>Project</span>
@@ -342,6 +342,7 @@ export function ProjectsLibrary({
                     items={result.items}
                     getKey={(p) => p.id}
                     label="Project results"
+                    hideKeyboardHelp
                     total={result.total}
                     offset={(result.page - 1) * result.pageSize}
                     resetKey={`${scopeKey}:${query}:${role}:${sort}:${status}:${result.page}:${result.pageSize}`}

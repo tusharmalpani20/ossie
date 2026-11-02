@@ -8,6 +8,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
+- Projects visually hides settled result counts and list keyboard instructions while retaining their screen-reader status/description semantics. Refresh/loading and errors remain visible, and a gap separates filters from the column headings.
+
 - Organization Members omits the visible active-member/Admin summary. Its settled result-count announcement and list keyboard instructions remain screen-reader accessible; the results focus heading remains available for recovery. Pending member changes and refresh messages remain visible. The list and footer pagination carry the visible counts and roles.
 
 - Invitations search uses the shared Search icon button with matching hover/focus label and native form submission on Enter. Search and Clear sit together in the toolbar; the controls wrap to two columns before selected values become cramped. Clicking Search or pressing Enter applies the draft query and returns to page one while retaining the other filters. Equivalent collection search/filter resets use the shared custom eraser icon button, retain their specific accessible labels, and preserve their existing reset behavior.
