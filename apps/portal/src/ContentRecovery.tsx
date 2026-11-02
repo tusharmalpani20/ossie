@@ -4,6 +4,8 @@ import { Search } from 'lucide-react';
 import type { ContentRecoveryPage, ContentRecoveryQuery } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { SearchActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
 import { VirtualList } from '@ossie/ui/components/virtual-list';
 import { CollectionPagination } from '@ossie/ui/components/collection-pagination';
@@ -15,7 +17,7 @@ import { readContentRecovery } from './content-recovery-api';
 
 type Props = {
   project: Project; actorId: string; query: ContentRecoveryQuery;
-  onQuery(query: ContentRecoveryQuery): void; onActive(): void;
+  onQuery(query: ContentRecoveryQuery): void; onActive(): void; onClearFilters?(): void;
   checkAuthority(): Promise<boolean>; onBusy(value: boolean): void;
 };
 const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }) + ' UTC';
@@ -34,7 +36,7 @@ export function ContentRecovery(props: Props) {
   const [draft, setDraft] = useState(query.q), [target, setTarget] = useState<string | null>(null);
   const composing = useRef(false), [isComposing, setComposing] = useState(false);
   const [busy, setBusy] = useState(false), [online, setOnline] = useState(navigator.onLine);
-  const searchId = useId(), sortId = useId(), queryKey = JSON.stringify(query);
+  const searchId = useId(), statusId = useId(), sortId = useId(), queryKey = JSON.stringify(query);
   const paginationKey = JSON.stringify([actorId, project.organizationId, project.id, query]);
   const lastPagination = useRef<{ key: string; total: number; page: number; pageSize: number } | null>(null);
   const plural = query.kind === 'document' ? 'Documents' : 'Demos', singular = query.kind === 'document' ? 'Document' : 'Demo';
@@ -124,31 +126,42 @@ export function ContentRecovery(props: Props) {
     <div className="collection-heading"><div>
       <h1 className="workspace-page-title" tabIndex={-1} ref={heading}>{plural}</h1>
     </div></div>
-    <div className="content-recovery-tabs"><Button variant="neutral" disabled={busy} onClick={props.onActive}>Active</Button>
-      <Button aria-pressed disabled={busy}>Deleted{visible ? ` (${visible.totalAll})` : ''}</Button></div>
     {!canManage || denied ? <div className="collection-state" role="status">
       <EmptyStateIllustration kind="permission" /><h2>Content recovery is unavailable</h2>
       <p>A Project Owner or Organization Admin can manage deleted Content.</p>
       <Button variant="neutral" disabled={busy} onClick={props.onActive}>Back to active</Button>
     </div> : <>
       {!online && <p role="status">You’re offline. Reconnect to review current recovery deadlines.</p>}
-      <div className="workspace-card content-collection"><div className="content-filters">
+      <div className="workspace-card content-collection"><form className="content-filters collection-toolbar" onSubmit={event => {
+        event.preventDefault();
+        if (!disabled && canManage && !denied && !isComposing && !composing.current) props.onQuery({ ...query, q: draft, page: 1 });
+      }}>
         <div><label htmlFor={searchId}>Search deleted {plural.toLowerCase()}</label><div className="content-search">
-          <Search aria-hidden="true" /><Input id={searchId} value={draft} maxLength={2000}
+          <Search aria-hidden="true" /><Input id={searchId} type="search" value={draft} maxLength={2000}
           disabled={busy || !!target} placeholder="Search by title" onChange={event => setDraft(event.target.value)}
           onCompositionStart={() => { composing.current = true; setComposing(true); }}
           onCompositionEnd={event => { composing.current = false; setDraft(event.currentTarget.value); setComposing(false); }}
           onKeyDown={event => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && !composing.current && !busy && !target) {
-              event.preventDefault(); props.onQuery({ ...query, q: draft, page: 1 });
-            }
+            if (event.key === 'Enter' && (event.nativeEvent.isComposing || composing.current)) event.preventDefault();
           }} /></div></div>
+        <div><label htmlFor={statusId}>Status</label><Select value="deleted" disabled={busy}
+          onValueChange={value => { if (value === 'active' && !busy) props.onActive(); }}>
+          <SelectTrigger id={statusId}><SelectValue>Deleted</SelectValue></SelectTrigger>
+          <SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="deleted">Deleted</SelectItem></SelectContent>
+        </Select></div>
         <div><label htmlFor={sortId}>Sort</label><Select value={query.sort} disabled={disabled}
           onValueChange={value => { if (value === 'newest' || value === 'name') change({ sort: value, page: 1 }); }}>
           <SelectTrigger id={sortId}><SelectValue>{query.sort === 'newest' ? 'Recently deleted' : 'Name'}</SelectValue></SelectTrigger>
           <SelectContent><SelectItem value="newest">Recently deleted</SelectItem><SelectItem value="name">Name</SelectItem></SelectContent>
         </Select></div>
-      </div>
+        <div className="collection-search-actions">
+          <IconButton type="submit" label="Search" variant="neutral" disabled={disabled || isComposing}><SearchActionIcon /></IconButton>
+          {/* Deleted differs from the default Active filter, so reset is always available here. */}
+          <ClearFiltersButton disabled={disabled || isComposing} onClick={() => {
+            if (!disabled && !isComposing && !composing.current) (props.onClearFilters ?? props.onActive)();
+          }} />
+        </div>
+      </form>
       {loading && <p role="status">Loading deleted {plural}…</p>}
       {error && <div role="alert" className="form-error">{error} <Button variant="neutral" disabled={busy || !online} onClick={() => setRetry(value => value + 1)}>Retry</Button></div>}
       {visible?.items.length ? <VirtualList items={visible.items} getKey={item => item.content.id} label={`Deleted ${plural}`}
@@ -167,7 +180,7 @@ export function ContentRecovery(props: Props) {
           <div>
           <h2>{visible.totalAll ? `No matching deleted ${plural.toLowerCase()}` : `No deleted ${plural.toLowerCase()} yet`}</h2>
           <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `Deleted ${plural.toLowerCase()} will appear here.`}</p>
-          {visible.totalAll ? <ClearFiltersButton label="Clear search" onClick={() => props.onQuery({ ...query, q: '', page: 1 })} /> : <Button onClick={props.onActive}>Back to active</Button>}
+          {!visible.totalAll && <Button onClick={props.onActive}>Back to active</Button>}
           </div>
         </div> : null}
       {pagination && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={paginationDisabled}

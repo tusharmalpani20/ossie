@@ -144,7 +144,7 @@
   padding: 24px 16px;
 }
 .collection-state.content-empty > svg {
-  width: 96px;
+  width: 160px;
   height: auto;
 }
 .content-empty > div {
@@ -152,7 +152,7 @@
   gap: 8px;
   max-width: 48ch;
 }
-.collection-state.content-empty h2 { font-size: 20px; }
+.collection-state.content-empty h2 { font-size: 26px; }
 .content-capture-help { color: var(--muted-ink); font-size: 14px; }
 .content-capture-help summary { cursor: pointer; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
 .content-capture-help summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -277,4 +277,14 @@
   .content-row-icon {
     height: 36px;
   }
+}
+
+/* Collection pages grow to the viewport; content can still expand naturally. */
+.workspace-compact .content-library { display: flex; flex-direction: column; min-height: calc(100dvh - 64px - 60px); }
+.content-library > .content-collection { display: flex; flex-direction: column; flex: 1; }
+.content-library > .content-collection > .collection-state { flex: 1; align-content: center; }
+.content-library > .content-collection > nav { margin-top: auto; padding-top: 16px; }
+.content-filters > .collection-search-actions { display: flex; gap: 8px; }
+@media (max-width: 850px) {
+  .workspace-compact .content-library { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px)); }
 }

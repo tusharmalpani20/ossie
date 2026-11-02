@@ -1,3 +1,5 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { CreateContentIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { parseDocumentScreenshotReturn } from "./step-screenshot-capture-return";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -347,7 +349,8 @@ export function ContentLibrary({
     project={project} actorId={actorUserId} query={{ kind, q, sort, page, pageSize: pageSize as 25 | 50 | 100 }}
     checkAuthority={checkAuthority}
     onBusy={value => { blocked.current = value; setBusy(value); }}
-    onActive={() => update({ [`${prefix}Status`]: null, contentId: null })}
+    onActive={() => update({ [`${prefix}Status`]: null, [`${prefix}Page`]: 1, contentId: null })}
+    onClearFilters={() => update({ [`${prefix}Status`]: null, [`${prefix}Q`]: null, [`${prefix}Sort`]: null, [`${prefix}Page`]: 1, contentId: null })}
     onQuery={next => update({ [`${prefix}Q`]: next.q, [`${prefix}Sort`]: next.sort, [`${prefix}Page`]: next.page, [`${prefix}PageSize`]: next.pageSize }, true)} />;
   if (
     selected && kind === "demo" && (params.get("history") === "1" || recoveringRestore) && !createOpen
@@ -403,7 +406,7 @@ export function ContentLibrary({
     );
   const underlyingEmpty =
       !!result && result.totalAll === 0 && !loading && !error,
-    filtered = !!q;
+    filtered = !!(draft || q || sort !== "newest" || page !== 1);
   const Icon = kind === "document" ? FileText : Play;
   const pagination = result && <CollectionPagination
     total={result.total} page={result.page} pageSize={result.pageSize}
@@ -422,17 +425,10 @@ export function ContentLibrary({
             {plural}
           </h1>
         </div>
-        <Button
-          disabled={busy || !!authorityError || loading}
-          onClick={openCreate}
-        >
-          New {singular}
-        </Button>
+        <IconButton label={`Create ${singular}`} disabled={busy || !!authorityError || loading} onClick={openCreate}>
+          <CreateContentIcon kind={kind} />
+        </IconButton>
       </div>
-      {project.role !== 'member' && <div className="content-recovery-tabs">
-        <Button aria-pressed disabled={busy}>Active</Button><Button variant="neutral" disabled={busy || createOpen || !!lifecycleTarget}
-          onClick={() => update({ [`${prefix}Status`]: 'deleted', [`${prefix}Page`]: 1, contentId: null })}>Deleted</Button>
-      </div>}
       {result && !underlyingEmpty && (
         <p className="content-badge">
           {result.totalAll} saved Draft{result.totalAll === 1 ? "" : "s"}
@@ -465,6 +461,7 @@ export function ContentLibrary({
                 <Search aria-hidden="true" />
                 <Input
                   id="content-search"
+                  type="search"
                   value={draft}
                   disabled={busy}
                   placeholder={`Search ${plural.toLowerCase()}`}
@@ -472,6 +469,14 @@ export function ContentLibrary({
                 />
               </div>
             </div>
+            {project.role !== 'member' && <div>
+              <label htmlFor="content-status">Status</label>
+              <Select value="active" disabled={busy || createOpen || !!lifecycleTarget}
+                onValueChange={value => { if (value === 'deleted') update({ [`${prefix}Status`]: 'deleted', [`${prefix}Page`]: 1, contentId: null }); }}>
+                <SelectTrigger id="content-status"><SelectValue>Active</SelectValue></SelectTrigger>
+                <SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="deleted">Deleted</SelectItem></SelectContent>
+              </Select>
+            </div>}
             <div>
               <label htmlFor="content-sort">Sort</label>
               <Select
@@ -495,20 +500,14 @@ export function ContentLibrary({
                 </SelectContent>
               </Select>
             </div>
-          </form>
-          {filtered && (
-            <div className="content-filter-summary">
-              <p>Search: “{q}” · Saved Drafts</p>
-              <ClearFiltersButton
-                variant="neutral"
-                disabled={busy}
-                onClick={() => {
-                  setDraft("");
-                  update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
-                }}
-               label="Clear search" />
+            <div className="collection-search-actions">
+              <IconButton label="Search" type="submit" variant="neutral" disabled={busy}><SearchActionIcon /></IconButton>
+              {filtered && <ClearFiltersButton label="Clear filters" disabled={busy} onClick={() => {
+                setDraft("");
+                update({ [`${prefix}Q`]: null, [`${prefix}Sort`]: null, [`${prefix}Status`]: null, [`${prefix}Page`]: 1 });
+              }} />}
             </div>
-          )}
+          </form>
           {underlyingEmpty ? (
             <>
               <div className="collection-state content-empty">
@@ -519,15 +518,14 @@ export function ContentLibrary({
                   <h2>No {plural} yet</h2>
                   <p>
                     {kind === "document"
-                      ? "Create a step-by-step guide or capture a workflow."
-                      : "Create an interactive guide or capture a workflow."}
+                      ? "Create a guide or capture a workflow."
+                      : "Create a demo or capture a workflow."}
                   </p>
                   <details className="content-capture-help">
                     <summary>How to capture</summary>
                     <p>
-                      Use the Ossie extension to capture a browser workflow. Connect to
-                      this instance, sign in, choose this Organization and Project, then
-                      start a new Document or Demo capture.
+                      Connect and sign in to this instance in the Ossie extension.
+                      Choose this Organization and Project, then start a {singular} capture.
                     </p>
                   </details>
                 </div>
@@ -617,14 +615,6 @@ export function ContentLibrary({
                   />
                   <h2>No matching {plural.toLowerCase()}</h2>
                   <p>Try another title or clear the search.</p>
-                  <ClearFiltersButton
-                    variant="neutral"
-                    disabled={busy}
-                    onClick={() => {
-                      setDraft("");
-                      update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
-                    }}
-                   label="Clear search" />
                 </div>
               ) : null}
               {pagination}

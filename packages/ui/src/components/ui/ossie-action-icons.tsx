@@ -20,3 +20,17 @@ export function SearchActionIcon() {
     <path d="m15 15 4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>;
 }
+
+/** A blank authored page or Demo window with an explicit create mark. */
+export function CreateContentIcon({ kind }: { kind: 'document' | 'demo' }) {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 22, height: 22 }} aria-hidden="true" focusable="false">
+    {kind === 'document' ? <>
+      <path d="M13 3H5v18h14V9zM13 3v6h6M8 12h5M8 16h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </> : <>
+      <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m8 9 6 3-6 3z" fill="currentColor" />
+    </>}
+    <circle cx="18" cy="18" r="5" fill="var(--main)" />
+    <path d="M18 15v6M15 18h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>;
+}
