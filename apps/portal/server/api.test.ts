@@ -37,7 +37,10 @@ test("signup accepts an eight-character password and rejects seven characters", 
     name: "Password boundary", email: "password-boundary@example.test", password, confirmation: password,
   });
   expect((await signupWith("1234567")).status).toBe(422);
+  expect((await signupWith("x".repeat(129))).status).toBe(422);
   expect((await signupWith("12345678")).status).toBe(201);
+  expect((await request("/api/auth/signin", { cookie: "" }, { email: "password-boundary@example.test", password: "12345678" })).status).toBe(200);
+  expect((await request("/api/auth/signup", undefined, { name: "Maximum boundary", email: "password-max@example.test", password: "x".repeat(128), confirmation: "x".repeat(128) })).status).toBe(201);
 });
 
 test("tenant isolation, invitation privacy, permissions, and single-use acceptance", async () => {

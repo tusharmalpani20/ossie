@@ -59,7 +59,7 @@ Organization Admins can change Project ownership even if not listed on the Proje
 
 ## Entry and Organization flows
 
-1. Sign up asks for name, email, and password. Validate email syntax, password policy, duplicate email, and mismatched confirmation inline. Show pending submit, server error, and success. On success, create a session and route to create Organization or an invitation acceptance already in progress.
+1. Sign up asks for name, email, and password. Require a password of 8–128 characters; validate email syntax, duplicate email, and mismatched confirmation inline. Show pending submit, server error, and success. On success, create a session and route to create Organization or an invitation acceptance already in progress.
 2. Sign in asks for email and password; errors must not disclose whether an account exists. Preserve intended destination after sign-in. Show retry for network failure.
 3. Create Organization asks for display name and a readable, deployment-unique URL slug with a suggested value the creator can edit. Creator becomes Admin. Start with no Projects and a clear Create Project action.
 4. Admin creates a copied invitation link for Organization Member or Admin. Show role, expiry, copy feedback, used/revoked state, and revoke confirmation. Invitee can sign up or sign in and then accept. Reject expired, revoked, wrong deployment, or already-used invitations with a clear recovery path. An existing member sees **Already a member**; accepting an invitation cannot change their role.

@@ -1,5 +1,9 @@
 # Password update and session revocation
 
+Historical note: this plan originally used a 12-character minimum. The current
+account password policy, updated on 2026-11-02, is 8–128 characters for signup
+and password changes; see `docs/product-spec.md`.
+
 The user explicitly approved a Security card with current/new/confirmation
 password fields and Update password. Existing shared PasswordInput, Field and
 Button provide reveal, labels, invalid borders and accessible descriptions.
