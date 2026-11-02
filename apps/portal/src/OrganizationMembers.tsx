@@ -1,3 +1,6 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ManageRoleIcon, RemoveMemberIcon } from "@ossie/ui/components/member-action-icons";
+import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -358,13 +361,9 @@ export function OrganizationMembers({
               update({ orgMembersSort: value, orgMembersPage: "1" })
             }
           />
-          <Button
-            type="submit"
-            variant="neutral"
-            disabled={busy || (loading && !result)}
-          >
-            Search
-          </Button>
+          <IconButton label="Search" type="submit" variant="neutral" disabled={busy || (loading && !result)}>
+            <SearchActionIcon />
+          </IconButton>
           {showToolbarReset && (
             <Button
               type="button"
@@ -493,22 +492,14 @@ export function OrganizationMembers({
                         {member.ownedProjectCount === 1 ? "" : "s"} owned
                       </span>
                       <div className="org-member-row-actions">
-                        <Button
-                          variant="neutral"
-                          disabled={busy || loading}
-                          onClick={() => openAction("role", member)}
-                        >
-                          Manage role
-                        </Button>
-                        <Button
-                          variant="neutral"
-                          disabled={busy || loading}
-                          onClick={() => openAction("remove", member)}
-                        >
-                          {member.ownedProjectCount > 0
-                            ? "Transfer before removal"
-                            : "Remove"}
-                        </Button>
+                        <IconButton label={`Manage role: ${member.name}`} variant="neutral"
+                          disabled={busy || loading} onClick={() => openAction("role", member)}>
+                          <ManageRoleIcon />
+                        </IconButton>
+                        <IconButton label={`${member.ownedProjectCount > 0 ? "Transfer before removal" : "Remove member"}: ${member.name}`} variant="neutral"
+                          disabled={busy || loading} onClick={() => openAction("remove", member)}>
+                          <RemoveMemberIcon />
+                        </IconButton>
                       </div>
                     </article>
                   )}

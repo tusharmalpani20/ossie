@@ -1,3 +1,5 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { InviteMemberIcon } from "@ossie/ui/components/member-action-icons";
 import { collectionReadError } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@ossie/ui/components/dialog";
@@ -562,10 +564,10 @@ export function InvitationAdmin({
         <div>
           <h1 className="workspace-page-title">Organization Members</h1>
         </div>
-        <Button ref={inviteTrigger} disabled={busy || unknown} onClick={() => {
+        <IconButton label="Invite member" ref={inviteTrigger} disabled={busy || unknown} onClick={() => {
           if (!created) { setNotice(""); setActionError(""); setCopyFeedback(""); }
           setCreationOpen(true);
-        }}>Invite member</Button>
+        }}><InviteMemberIcon /></IconButton>
       </header>
       <Tabs value={membersTab ? "members" : "invitations"} onValueChange={value => {
         const next = new URLSearchParams(location.search);
