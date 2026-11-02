@@ -98,6 +98,7 @@ export function ProjectsLibrary({
   const status = !embedded && params.get("status") === "deleted" ? "deleted" : "active";
   const sort = params.get("sort") === "name" ? "name" : "updated";
   const [search, setSearch] = useState(query);
+  const canResetFilters = Boolean(search || query || role !== "all" || sort !== "updated" || status !== "active" || page !== 1);
   const [loadedResult, setResult] = useState<ProjectPage | null>(null);
   const [confirmedStatus, setConfirmedStatus] = useState(status);
   const result = confirmedStatus === status ? loadedResult : null;
@@ -263,7 +264,7 @@ export function ProjectsLibrary({
             />
             <div className="collection-search-actions">
               <IconButton type="submit" variant="neutral" label="Search"><SearchActionIcon /></IconButton>
-              {(search || query || role !== "all" || sort !== "updated" || status !== "active") && <ClearFiltersButton label="Clear filters" onClick={clearFilters} />}
+              <ClearFiltersButton label="Clear filters" disabled={!canResetFilters} onClick={clearFilters} />
             </div>
           </form>
           {error ? (
