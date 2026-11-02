@@ -35,6 +35,7 @@ beforeAll(async () => {
 import React from 'react';import {createRoot} from 'react-dom/client';import {ApiError} from '${resolve("apps/portal/src/api.ts")}';
 import {ProjectsLibrary} from '${resolve("apps/portal/src/Projects.tsx")}';
 import {ContentLibrary} from '${resolve("apps/portal/src/ContentLibrary.tsx")}';
+import {ProjectMembers} from '${resolve("apps/portal/src/ProjectMembers.tsx")}';
 import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
@@ -42,6 +43,7 @@ const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.fa
 createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
 :mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}'}} actorUserId="actor" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
+:mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
 :<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
 `);
@@ -53,6 +55,10 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
     if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
     if (path.includes("invitation-operations")) return Response.json({ invitation: null });
+    if (req.method === "GET" && path === `/api/projects/${projectId}/members`) {
+      const filtered = !!new URL(req.url).searchParams.get("q");
+      return Response.json({ project, items: filtered ? [] : [{ userId: "actor", name: "Fixture Owner", email: "owner@example.test", role: "owner", joinedAt: "2026-10-30T00:00:00.000Z" }], total: filtered ? 0 : 1, totalAll: 1, page: 1, pageSize: 25 });
+    }
     if (req.method === "GET" && path.endsWith("/contents")) return Response.json({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
     if (req.method === "GET" && path.endsWith("/deleted-contents")) {
       const p = new URL(req.url).searchParams;
@@ -125,6 +131,42 @@ native("Documents and Demos share status, Search and conditional reset", async (
     expect(await evaluate("!!document.querySelector('button[aria-label=\"Search\"]')")).toBe(true);
     await click("Clear filters"); await browser("wait", "--text", empty);
     expect(await evaluate("new URL(location.href).searchParams.has('" + mode + "Status')")).toBe(false);
+  }
+}, 90_000);
+
+native("Project Members uses labeled icons, hidden count help and a full-height collection", async () => {
+  outcome = "success";
+  const reset = `document.querySelector('button[aria-label="Clear filters"]')`;
+  for (const width of [1280, 390]) {
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", server.url.href + "?mode=project-members&view=members");
+    await browser("wait", "--text", "Fixture Owner");
+    expect(await evaluate(`!!${reset}`)).toBe(false);
+    expect(await evaluate("document.querySelector('.project-members').getBoundingClientRect().height")).toBeGreaterThan(650);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    expect(await evaluate("document.querySelector('#project-members-results').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.project-members p[role=status]').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("Array.from(document.querySelectorAll('p')).find(p=>p.textContent.startsWith('Use Up/Down')).classList.contains('sr-only')")).toBe(true);
+    for (const label of ["Add Organization member", "Transfer ownership"]) {
+      expect(await evaluate(`!!document.querySelector('button[aria-label="${label}"] svg')`)).toBe(true);
+      if (width === 1280) {
+        await browser("snapshot", "-i"); await browser("hover", `button[aria-label="${label}"]`);
+        await browser("wait", "--fn", `Array.from(document.querySelectorAll('[data-slot=tooltip-content]')).some(e=>e.textContent===${JSON.stringify(label)}&&e.getBoundingClientRect().width>0)`);
+      }
+    }
+    for (const action of ["click", "enter"]) {
+      await browser("fill", "#members-search", action + "-query");
+      if (action === "click") await click("Search");
+      else { await browser("focus", "#members-search"); await browser("press", "Enter"); }
+      await browser("wait", "--fn", `new URL(location.href).searchParams.get('membersQ')===${JSON.stringify(action + "-query")}`);
+      await browser("wait", "--text", "No matching Project members");
+      expect(await evaluate(`document.querySelectorAll('button[aria-label="Clear filters"]').length`)).toBe(1);
+      expect(await evaluate("document.querySelectorAll('.collection-state button').length")).toBe(0);
+      await click("Clear filters");
+      await browser("wait", "--text", "Fixture Owner");
+      expect(await evaluate(`!!${reset}`)).toBe(false);
+      expect(await evaluate("new URL(location.href).searchParams.has('membersQ')")).toBe(false);
+    }
   }
 }, 90_000);
 

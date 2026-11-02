@@ -3,6 +3,34 @@
   gap: 22px;
   min-width: 0;
 }
+.workspace-compact .project-members {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 64px - 60px);
+}
+.project-members > .collection-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 16px;
+}
+.project-members > .collection-card > .collection-state {
+  flex: 1;
+  align-content: center;
+}
+.project-members > .collection-card > nav {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.member-search-form .collection-search-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 850px) {
+  .workspace-compact .project-members {
+    min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px));
+  }
+}
 .member-notice {
   padding: 14px 18px;
   border: 1px solid var(--main);

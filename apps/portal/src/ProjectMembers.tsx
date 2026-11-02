@@ -1,4 +1,7 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { InviteMemberIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
+import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -244,12 +247,12 @@ export function ProjectMembers({
           <h1 className="workspace-page-title" ref={heading} tabIndex={-1}>Project Members</h1>
         </div>
         {canManage && (
-          <Button
+          <IconButton label="Add Organization member"
             disabled={busy || loading}
             onClick={() => openAction({ kind: "add" })}
           >
-            Add Organization member
-          </Button>
+            <InviteMemberIcon />
+          </IconButton>
         )}
       </div>
       {actionError && <div className="ossie-alert" role="alert" tabIndex={-1}
@@ -286,14 +289,14 @@ export function ProjectMembers({
               />
             </div>
           </div>
-          <Button
+          <div className="collection-search-actions"><IconButton label="Search"
             type="submit"
             variant="neutral"
             disabled={busy || (!result && loading)}
           >
-            Search
-          </Button>
-          {(search || query) && (
+            <SearchActionIcon />
+          </IconButton>
+          {(search || query || page !== 1) && (
             <ClearFiltersButton
               type="button"
               variant="neutral"
@@ -302,8 +305,9 @@ export function ProjectMembers({
                 setSearch("");
                 update({ membersQ: "", membersPage: "1" });
               }}
-             label="Clear search" />
+             label="Clear filters" />
           )}
+          </div>
         </form>
         {error ? (
           <MemberState
@@ -330,11 +334,11 @@ export function ProjectMembers({
             <h2
               id="project-members-results"
               tabIndex={-1}
-              className="member-results-heading"
+              className="sr-only"
             >
               {result.totalAll} direct member{result.totalAll === 1 ? "" : "s"}
             </h2>
-            <p className="collection-result-status" role="status">
+            <p className={busy || loading ? "collection-result-status" : "sr-only"} role="status">
               {busy
                 ? "Membership change awaiting confirmation. This roster may be out of date."
                 : loading
@@ -346,15 +350,7 @@ export function ProjectMembers({
                 kind="projects"
                 title="No matching Project members"
                 copy="Try another name or email, or browse all members."
-              >
-                <ClearFiltersButton
-                  variant="neutral"
-                  onClick={() => {
-                    setSearch("");
-                    update({ membersQ: "", membersPage: "1" });
-                  }}
-                 label="Clear search" />
-              </MemberState>
+              />
             ) : (
               <div aria-busy={loading || busy}>
                 <div className="member-row-labels" aria-hidden="true">
@@ -397,7 +393,7 @@ export function ProjectMembers({
                         {new Date(member.joinedAt).toLocaleDateString()}
                       </time>
                       {canManage ? (
-                        <Button
+                        <IconButton label={member.role === "owner" ? "Transfer ownership" : `Remove from Project: ${member.name}`}
                           variant="neutral"
                           disabled={busy || loading}
                           onClick={() =>
@@ -408,10 +404,8 @@ export function ProjectMembers({
                             )
                           }
                         >
-                          {member.role === "owner"
-                            ? "Transfer ownership"
-                            : "Remove from Project"}
-                        </Button>
+                          {member.role === "owner" ? <TransferOwnershipIcon /> : <RemoveMemberIcon />}
+                        </IconButton>
                       ) : (
                         <span className="member-readonly">
                           Read-only roster

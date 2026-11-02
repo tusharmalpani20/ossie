@@ -17,3 +17,12 @@ export function RemoveMemberIcon() {
     <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>;
 }
+
+/** Opposing arrows show ownership moving between people. */
+export function TransferOwnershipIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 22, height: 22 }} aria-hidden="true" focusable="false">
+    <circle cx="7" cy="6" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+    <circle cx="17" cy="18" r="2.5" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M2.5 14v-1a4.5 4.5 0 0 1 9 0M12.5 6H21m-3-3 3 3-3 3M11.5 18H3m3-3-3 3 3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
