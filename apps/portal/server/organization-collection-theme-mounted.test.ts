@@ -298,6 +298,25 @@ afterAll(async () => {
   console.info(JSON.stringify({ schema: fixture?.schema, storage, evidence, session: activeSession, closed: true }));
 });
 
+native('empty Projects actions have accessible custom icons', async () => {
+  for (const width of [1280, 320]) {
+    await open(emptyOwner, '/?tab=projects', width);
+    await browser('wait', '--text', 'Create your first Project');
+    const actions = await evaluate(`(() => {
+      const page = document.querySelector('.projects-library-full');
+      const names = ['New Project', 'Create Project', 'Search'];
+      return { buttons: names.map(name => { const button = page.querySelector('button[aria-label="' + name + '"]');
+        return { name, title: button?.title, icon: !!button?.querySelector('svg[aria-hidden="true"]') }; }),
+        emptyStatusHidden: document.querySelector('.collection-result-status')?.classList.contains('sr-only') };
+    })()`);
+    expect(actions).toEqual({ buttons: [
+      { name: 'New Project', title: 'New Project', icon: true },
+      { name: 'Create Project', title: 'Create Project', icon: true },
+      { name: 'Search', title: 'Search projects', icon: true },
+    ], emptyStatusHidden: true });
+  }
+}, 120_000);
+
 native('saved six-theme collections, loading/refusal and empty pages retain native navigation and data', async () => {
   const baseline = await pin(), orgBefore = await fixture.db`SELECT * FROM organizations ORDER BY id`;
   for (const rows of [baseline.media, baseline.references, baseline.publications, baseline.links, baseline.visits, baseline.events]) expect(rows).toEqual([]);

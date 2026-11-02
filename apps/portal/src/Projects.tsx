@@ -26,6 +26,7 @@ import {
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
+import { CreateProjectIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { api, ApiError, formErrorMessage, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
@@ -191,8 +192,8 @@ export function ProjectsLibrary({
           </p>
         </div>
         {!embedded && status === "active" && (
-          <Button disabled={denied} onClick={() => setCreate(true)}>
-            New Project
+          <Button size="icon" aria-label="New Project" title="New Project" disabled={denied} onClick={() => setCreate(true)}>
+            <CreateProjectIcon />
           </Button>
         )}
       </div>
@@ -269,8 +270,8 @@ export function ProjectsLibrary({
               ]}
               onChange={(value) => update({ sort: value, page: "1" })}
             />
-            <Button type="submit" variant="neutral">
-              Search
+            <Button type="submit" variant="neutral" size="icon" aria-label="Search" title="Search projects">
+              <SearchActionIcon />
             </Button>
           </form>
           {error ? (
@@ -295,7 +296,7 @@ export function ProjectsLibrary({
             </div>
           ) : (
             <>
-              <p className="collection-result-status" role="status">
+              <p className={`collection-result-status${!loading && result.totalAll === 0 ? " sr-only" : ""}`} role="status">
                 {loading
                   ? "Updating results… The rows and counts below are the last confirmed results."
                   : `${result.total} matching ${status === "deleted" ? "deleted " : ""}Project${result.total === 1 ? "" : "s"}${query ? ` for “${query}”` : ""} · ${result.items.length} on this page`}
@@ -315,8 +316,8 @@ export function ProjectsLibrary({
                   }
                 >
                   {!embedded && status === "active" && (
-                    <Button onClick={() => setCreate(true)}>
-                      Create Project
+                    <Button size="icon" aria-label="Create Project" title="Create Project" onClick={() => setCreate(true)}>
+                      <CreateProjectIcon />
                     </Button>
                   )}
                 </CollectionState>
