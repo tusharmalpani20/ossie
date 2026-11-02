@@ -319,12 +319,7 @@ export function ProjectsLibrary({
                   kind="projects"
                   title="No matching Projects"
                   copy="Try another search or clear your filters."
-                >
-                  <ClearFiltersButton
-                    variant="neutral"
-                    onClick={clearFilters}
-                   label="Clear filters" />
-                </CollectionState>
+                />
               ) : (
                 <div
                   aria-busy={loading}
