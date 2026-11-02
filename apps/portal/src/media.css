@@ -114,7 +114,8 @@
   padding: 24px 20px;
 }
 .media-true-empty .media-empty-art svg {
-  width: 160px;
+  width: 200px;
+  max-width: 100%;
 }
 .media-true-empty .media-empty-copy {
   max-width: 48ch;

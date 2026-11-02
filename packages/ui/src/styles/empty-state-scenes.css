@@ -1,0 +1,53 @@
+/* Brief decorative motion settles within five seconds; the artwork is complete without it. */
+@keyframes empty-scene-pencil {
+  0%, 100% { transform: rotate(0); }
+  45% { transform: rotate(-3deg) translateY(-1px); }
+}
+@keyframes empty-scene-write {
+  0%, 10% { stroke-dashoffset: 24; }
+  65%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes empty-scene-hotspot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: .65; }
+}
+@keyframes empty-scene-cursor {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-3px, -2px); }
+}
+@keyframes empty-scene-photo {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-3px) rotate(-2deg); }
+}
+@keyframes empty-scene-signal {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(16px); }
+}
+@keyframes empty-scene-soft-reveal {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .7; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.empty-scene-pencil, .empty-scene-hotspot, .empty-scene-cursor, .empty-scene-photo) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .empty-scene-pencil { animation: empty-scene-pencil 1.6s ease-in-out 3; }
+  .empty-scene-write { stroke-dasharray: 24; animation: empty-scene-write 1.6s ease-in-out 3; }
+  .empty-scene-hotspot { animation: empty-scene-hotspot 1.6s ease-in-out 3; }
+  .empty-scene-cursor { animation: empty-scene-cursor 1.6s ease-in-out 3; }
+  .empty-scene-photo { animation: empty-scene-photo 2.4s ease-in-out 2; }
+  .empty-scene-signal { animation: empty-scene-signal 2.4s ease-in-out 2; }
+
+  :is([data-ossie-theme="atelier"], [data-ossie-theme="quiet-current"])
+  :is(.empty-scene-pencil, .empty-scene-write, .empty-scene-hotspot, .empty-scene-cursor, .empty-scene-photo, .empty-scene-signal) {
+    animation: empty-scene-soft-reveal 2.4s ease-in-out 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.empty-scene-pencil, .empty-scene-write, .empty-scene-hotspot, .empty-scene-cursor, .empty-scene-photo, .empty-scene-signal) {
+    animation: none !important;
+  }
+}
