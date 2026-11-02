@@ -1,3 +1,4 @@
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import {
   useCallback,
@@ -192,9 +193,9 @@ export function ProjectsLibrary({
           </p>
         </div>
         {!embedded && status === "active" && (
-          <Button size="icon" aria-label="New Project" title="New Project" disabled={denied} onClick={() => setCreate(true)}>
+          <IconButton label="Create Project" disabled={denied} onClick={() => setCreate(true)}>
             <CreateProjectIcon />
-          </Button>
+          </IconButton>
         )}
       </div>
       {denied ? (
@@ -270,9 +271,9 @@ export function ProjectsLibrary({
               ]}
               onChange={(value) => update({ sort: value, page: "1" })}
             />
-            <Button type="submit" variant="neutral" size="icon" aria-label="Search" title="Search projects">
+            <IconButton type="submit" variant="neutral" label="Search">
               <SearchActionIcon />
-            </Button>
+            </IconButton>
           </form>
           {error ? (
             <CollectionState
@@ -316,9 +317,9 @@ export function ProjectsLibrary({
                   }
                 >
                   {!embedded && status === "active" && (
-                    <Button size="icon" aria-label="Create Project" title="Create Project" onClick={() => setCreate(true)}>
+                    <IconButton className="project-empty-create" label="Create Project" onClick={() => setCreate(true)}>
                       <CreateProjectIcon />
-                    </Button>
+                    </IconButton>
                   )}
                 </CollectionState>
               ) : result.total === 0 ? (

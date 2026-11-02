@@ -4,7 +4,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
-- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon toggles the sidebar into an icon rail; the current page uses the theme primary fill plus a leading mark and bold label. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
+- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon after the Ossie brand toggles the sidebar into an icon rail; the current page uses the theme primary fill plus a leading mark and bold label. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
@@ -18,7 +18,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 - Labels are above controls and never replaced by placeholder text. Required indicator is text/symbol with accessible explanation. Help appears below label or field; errors appear directly below the affected control and are linked with `aria-describedby`. Group errors anchor to the group legend.
 - All text and interactive states use semantic theme tokens: surface, foreground, muted, border, focus, accent, success, warning, danger, disabled, and shadow. Theme recipes may change border/radius/shadow character, but states and affordances remain recognizable.
 - Default, hover, focus-visible, pressed, selected, disabled, loading, success, invalid, readonly, and permission-denied states are documented where meaningful. Hover-only behavior cannot carry information. Disabled controls show a reason nearby when non-obvious.
-- Icon-only controls need an accessible name and tooltip for sighted users. Every menu/option has keyboard behavior, visible focus, and a non-color selection cue.
+- Icon-only controls use the shared IconButton and registry-based Tooltip with matching accessible name and hover/keyboard-focus label. Project creation is labeled “Create Project” in both locations; its empty-state action is 56px with a 28px icon. Every menu/option has keyboard behavior, visible focus, and a non-color selection cue.
 - Motion is brief and purposeful: 120–180ms control feedback, 180–260ms menus/sheets; opacity and transform rather than layout jumps. Reduced-motion preference removes translation/scale and nonessential looping.
 - Do not add decorative eyebrow or overline text above page and card headings. Put location in breadcrumbs, state in a badge or alert, and the page purpose in its actual heading. Keep semantic labels and section headings.
 

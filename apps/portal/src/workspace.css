@@ -372,3 +372,10 @@ html:has(.workspace-compact) { scroll-padding-top: 76px; }
 @media (max-width: 850px) {
   .workspace-compact-header .workspace-search-trigger { min-width: 44px; width: 44px; flex: 0 0 44px; }
 }
+
+/* Match the reference's flat Organization header and contiguous navigation groups. */
+.workspace-rail-organization .workspace-current-organization { border-color: transparent; background: transparent; }
+.workspace-rail-organization .workspace-current-organization:is(:hover, [aria-expanded="true"]) { background: var(--secondary-background); border-color: var(--border); }
+.workspace-navigation-settings { margin-top: 8px; padding-top: 8px; }
+.project-empty-create { width: 56px; height: 56px; margin-top: 6px; }
+.project-empty-create svg { width: 28px !important; height: 28px !important; }

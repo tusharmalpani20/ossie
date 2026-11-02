@@ -1,3 +1,4 @@
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { WorkspaceSearch } from './WorkspaceSearch';
 import { ProjectNavigation, ProjectNavigationButton } from './ProjectNavigation';
 import { projectNavigationItems, type ProjectNavigationContext } from './project-navigation';
@@ -88,14 +89,13 @@ export function WorkspaceShell(props: ShellProps) {
       {organization && <Button ref={drawerTrigger} variant="ghost" className="workspace-drawer-trigger"
         aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={drawerOpen}
         onClick={() => setDrawerOpen(true)}><Menu aria-hidden="true" /></Button>}
+      <Brand onNavigate={() => navigate('/')} />
       {organization && <>
-        <Button variant="ghost" size="icon" className="workspace-collapse-trigger" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
+        <IconButton variant="ghost" className="workspace-collapse-trigger" label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
           onClick={() => setCollapsed(value => !value)}>
           {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-        </Button>
+        </IconButton>
       </>}
-      <Brand onNavigate={() => navigate('/')} />
       <WorkspaceMenu key={menuKey} {...props} navigationOpen={drawerOpen} onOpenNavigation={trigger => { drawerTrigger.current = trigger; setDrawerOpen(true); }} />
     </header>
     <div className={`workspace-frame${organization ? '' : ' workspace-frame-unselected'}`}>
