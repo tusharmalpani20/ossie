@@ -241,7 +241,6 @@ export function ProjectMembers({
       <div className="collection-heading">
         <div>
           <h1 className="workspace-page-title" ref={heading} tabIndex={-1}>Project Members</h1>
-          <p className="workspace-page-subtitle">Choose who can work on {project.name} and who owns it.</p>
         </div>
         {canManage && (
           <Button

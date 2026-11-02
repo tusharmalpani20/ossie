@@ -122,7 +122,6 @@ export function ContentRecovery(props: Props) {
   return <section className="content-library content-recovery">
     <div className="collection-heading"><div>
       <h1 className="workspace-page-title" tabIndex={-1} ref={heading}>{plural}</h1>
-      <p className="workspace-page-subtitle">{query.kind === 'document' ? 'Step-by-step guides in this Project.' : 'Interactive guides in this Project.'}</p>
     </div></div>
     <div className="content-recovery-tabs"><Button variant="neutral" disabled={busy} onClick={props.onActive}>Active</Button>
       <Button aria-pressed disabled={busy}>Deleted{visible ? ` (${visible.totalAll})` : ''}</Button></div>

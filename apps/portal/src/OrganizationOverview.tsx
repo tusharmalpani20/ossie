@@ -63,7 +63,7 @@ export function OrganizationOverview({organization,actorUserId,onOpenProject,onO
   <p>Choose an Organization you can access. No Project names, counts or recent work are shown.</p>
  </section>;
  return <section className="organization-overview" aria-busy={view.status==="loading"}>
-  <div className="collection-heading"><div><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>Organization overview</h1><p className="workspace-page-subtitle">Find the work your teams are building across {organization.name}.</p></div>
+  <div className="collection-heading"><div><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>Organization overview</h1></div>
    <div className="organization-overview-actions"><Button onClick={()=>setCreateScope(ownerKey)}>New Project</Button><Button variant="neutral" disabled={view.status==="loading"} onClick={()=>{focusAfter.current=true;refresh();}}>Refresh overview</Button></div>
   </div>
   {view.status==="failed"?<div className="organization-overview-state" role="alert">

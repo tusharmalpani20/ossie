@@ -561,7 +561,6 @@ export function InvitationAdmin({
       <header className="invitation-page-heading">
         <div>
           <h1 className="workspace-page-title">Organization Members</h1>
-          <p className="workspace-page-subtitle">Manage members and invitation links for {organizationName}.</p>
         </div>
         <Button ref={inviteTrigger} disabled={busy || unknown} onClick={() => {
           if (!created) { setNotice(""); setActionError(""); setCopyFeedback(""); }

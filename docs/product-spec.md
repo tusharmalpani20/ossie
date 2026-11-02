@@ -79,6 +79,7 @@ The Organization overview shows its Projects, recent Documents/Demos, member cou
 ## Cross-cutting states and behaviors
 
 - Every collection has loading skeleton, true empty, filtered empty, populated, fetch error/retry, and permission denied variants. Empty illustrations are SVG assets selected by theme, distinct from the octopus brand mark.
+- Page headings omit repetitive explanatory subtext; retain authored descriptions and guidance about permissions, recovery, analytics scope, and consequences.
 - Collection wireframes omit decorative eyebrow text; page purpose uses a heading, location uses breadcrumbs/switchers, and state uses a badge or alert. Main collections visibly show search and pagination. Virtualized search results are an implementation requirement, not something a static frame alone proves.
 - Every form has pristine, editing, required/format/constraint error, saving, success, server error, and disabled-by-permission states. Preserve entered values on server failure.
 - Consequential actions use in-app confirmation with the subject's name, impact, cancel, pending, error, and completion. Never use browser `confirm()`.

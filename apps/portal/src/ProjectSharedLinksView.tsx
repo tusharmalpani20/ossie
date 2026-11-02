@@ -99,7 +99,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
  const beyond=!!data && query.page>Math.max(1,Math.ceil(data.total/query.pageSize));
  return <section className="project-shared-links" aria-busy={view.loading}>
   <header className="shared-links-heading"><div>
-   <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1><p className="workspace-page-subtitle">Manage public links to your Documents and Demos.</p></div>
+   <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1></div>
    <div className="shared-links-heading-actions"><Button variant="neutral" disabled={locked || view.loading} onClick={props.onRefresh}>Refresh Links</Button>
     <Button disabled={actionLocked || !data?.canManage} onClick={props.onCreate}>+ Create Link</Button></div></header>
   <ul className="shared-links-counts" aria-label="Whole Project Link counts">

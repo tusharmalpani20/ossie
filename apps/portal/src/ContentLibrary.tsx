@@ -420,11 +420,6 @@ export function ContentLibrary({
           <h1 className="workspace-page-title" ref={heading} tabIndex={-1}>
             {plural}
           </h1>
-          <p className="workspace-page-subtitle">
-            {kind === "document"
-              ? "Step-by-step guides in this Project."
-              : "Interactive guides in this Project."}
-          </p>
         </div>
         <Button
           disabled={busy || !!authorityError || loading}

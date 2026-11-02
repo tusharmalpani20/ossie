@@ -314,7 +314,6 @@ export function MediaLibrary({
           <h1 className="workspace-page-title" id="media-library-title" tabIndex={-1}>
             Media Library
           </h1>
-          <p className="workspace-page-subtitle">Images and GIFs used in this Project.</p>
         </div>
         <div className="media-heading-actions">
           <Button

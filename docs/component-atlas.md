@@ -12,7 +12,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Each collection keeps its search/filter controls, result status, results and pagination inside one visible card, including empty, loading and failed-result states. Page headings and page-level creation actions sit outside that card. Embedded collections retain the enclosing card's boundary; picker/search dialogs use their existing dialog panel. Dashboard-wide filters may control several panels, while each paginated result table keeps its own pager inside its result panel.
 
-- The active Projects library heading has no explanatory subtitle; Deleted Projects retains its recovery guidance.
+- Page headers omit subtitles that repeat the title, selected Organization, navigation, or obvious page purpose. This applies to Organization overview and members, Project members and settings, active Project/Document/Demo/media/shared-link libraries, deleted Content libraries, and My profile. Project overview shows an authored description only, with no generic fallback. Keep meaningful guidance: Deleted Projects recovery deadlines, access/permission and loading/error states, analytics scope, internal versus publication appearance, private/historical Draft context, authored descriptions/summaries, form instructions, and action consequences. Do not hide all subtitle elements with CSS; decide from their content.
 
 - Workspace route titles use the shared `workspace-page-title` style: 32px desktop, 28px at widths up to 760px, display font, weight 800, line height 1.2. Their `workspace-page-subtitle` uses the body font at 14px, weight 400, line height 1.55, muted ink and an 8px title gap. Dialog, section and authored-content headings retain their own hierarchy.
 

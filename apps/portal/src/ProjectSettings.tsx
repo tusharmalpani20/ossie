@@ -621,11 +621,6 @@ export function ProjectSettings({
       <header className="project-settings-heading">
         <div>
           <h1 className="workspace-page-title" ref={headingRef} tabIndex={-1}>Project Settings</h1>
-          <p className="workspace-page-subtitle">
-            {canEdit
-              ? "Update this Project's identity."
-              : "View this Project's identity and Owner."}
-          </p>
         </div>
         {(pending || attempt || dirty) && (
           <span className="role-badge">

@@ -269,7 +269,6 @@ export function OrganizationMembers({
         <div className="collection-heading">
           <div>
             <h1>Organization Members</h1>
-            <p>{organization.name}</p>
           </div>
         </div>
         <div className="collection-card">
@@ -293,7 +292,6 @@ export function OrganizationMembers({
       {!embedded && <><div className="collection-heading">
         <div>
           <h1>Organization Members</h1>
-          <p>Manage who belongs to {organization.name} across its Projects.</p>
         </div>
         <Button disabled={busy || !!error || loading} onClick={onInvitations}>
           Invitation links
