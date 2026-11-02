@@ -15,3 +15,7 @@ This tracks the user's walkthrough separately from the independent re-audit. A u
 The user also approved centering the entry-page introduction, committed as `9e4a0ec3`. Continue recording each subsequent walkthrough decision here and commit focused updates.
 
 Walkthrough tally as of 2026-11-02: 4 of the 52 audit tasks have recorded user approval or scoped verification (TASK-001, TASK-007, TASK-009, TASK-050); 48 remain awaiting completion of their recorded walkthrough, including the partially reviewed TASK-002. This is not the independent re-audit tally or an unresolved-defect count. UI refinements and automated checks do not automatically close audit tasks.
+
+## Remaining walkthrough approach
+
+At the user’s request, continue through the original 52 pointers one at a time. Skip checks already confirmed in this record; for partial tasks, present only the unreviewed portion. Distinguish an observed defect from a verification gap: PARTIAL in the independent re-audit is not proof of an active error. For each remaining pointer, present its title, issue, current fix/evidence and one concrete visual check, then record the user’s result. Queue items requiring public Links or populated analytics until suitable data exists. Current pointer: TASK-002, Shared Links selected-label readability; Projects is already confirmed and must not be repeated.
