@@ -59,3 +59,24 @@ export function DuplicateActionIcon() {
     <path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14 12v5M11.5 14.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>;
 }
+
+export function BackActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M20 12H4m7-7-7 7 7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+export function AnalyticsActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M3 3v18h18M7 16v-5M12 16V7M17 16V4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+export function HistoryActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M4 9a8 8 0 1 1 0 6M4 4v5h5M12 7v5l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+export function EditActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14zM4 14l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}

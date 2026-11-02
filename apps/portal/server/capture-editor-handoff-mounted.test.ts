@@ -305,7 +305,7 @@ async function focus(name:string,phase:string) {
 }
 async function editor(id:string) {
   await open(`/projects/${project}?view=documents&contentId=${id}`);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Edit Document'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Edit Document'&&!b.disabled)`);
   await click('Edit Document');await browser('wait','--text','All changes saved');
 }
 async function popup() {

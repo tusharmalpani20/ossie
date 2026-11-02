@@ -229,7 +229,7 @@ native('full App: Overview creation, precommit absence and same-operation retry 
   await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`);
   await browser('wait', '--text', proposal.title); await browser('snapshot', '-i');
   await browser('find', 'text', proposal.title, 'click', '--exact');
-  await browser('wait', '--text', 'You are inspecting the saved Draft. Open the editor to work together.');
+  await browser('wait', '--fn', "!!document.querySelector('.content-draft button[aria-label=\"Edit Document\"]') && !document.querySelector('.draft-editor')");
   expect(await evaluate(`['contentEdit','history','historyPreview','demoPreview','documentsStatus'].some(k=>new URLSearchParams(location.search).has(k))`)).toBe(false);
   expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
   await widths('document-recent-inspection');
@@ -486,7 +486,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     expect(await pin()).toEqual(before);
     await browser('screenshot', `/tmp/${session}-demo-more137-${width}-history.png`, '--full');
     await click('Back to saved Draft');
-    await waitText('You are inspecting the saved Draft. Open the editor to work together.', `more137-return-${width}`);
+    await browser('wait', '--fn', "!!document.querySelector('.content-draft button[aria-label=\"Edit Demo\"]') && !document.querySelector('[aria-label=\"Demo editor header\"]')");
     expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id); await retiredHeaderClearance(evaluate);
     expect(await evaluate("new URLSearchParams(location.search).has('history')")).toBe(false);
     expect(await pin()).toEqual(before);

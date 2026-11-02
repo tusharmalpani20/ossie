@@ -19,6 +19,8 @@ import type {
   DraftKind,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, DuplicateActionIcon, AnalyticsActionIcon, HistoryActionIcon, EditActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
@@ -268,32 +270,23 @@ export function ContentDraft({
   const alt = active?.step?.altText ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.altText : undefined) ?? title ?? "";
   return (
     <section className="content-draft">
-      <div className="collection-heading">
-        <div>
-          <Button variant="neutral" onClick={onBack}>
-            Back to {draft.kind === "document" ? "Documents" : "Demos"}
-          </Button>
-          <h1 ref={heading} tabIndex={-1}>
-            {content.title}
-          </h1>
-          <p>{content.summary || "Private saved Draft"}</p>
+      <div className="collection-heading content-preview-heading">
+        <div className="content-preview-identity">
+          <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} onClick={onBack}><BackActionIcon /></IconButton>
+          <div>
+            <h1 ref={heading} tabIndex={-1}>
+              {content.title}
+            </h1>
+            {content.summary && <p>{content.summary}</p>}
+          </div>
         </div>
-        <div className="document-history-actions">
-          {onDuplicate && <Button variant="neutral" onClick={event => onDuplicate(event.currentTarget)}>
-            Duplicate saved {draft.kind === 'document' ? 'Document' : 'Demo'}
-          </Button>}
-          {onAnalytics && <Button variant="neutral" onClick={onAnalytics}>{draft.kind === "demo" ? "Demo" : "Document"} analytics</Button>}
-          <Button variant="neutral" onClick={onHistory}>
-            {draft.kind === "document" ? "Document history" : "Demo history"}
-          </Button>
-          <Button onClick={() => changeEditing(true)}>
-            {draft.kind === "document" ? "Edit Document" : "Edit Demo"}
-          </Button>
+        <div className="content-preview-actions">
+          {onDuplicate && <IconButton variant="neutral" label={`Duplicate ${draft.kind === 'document' ? 'Document' : 'Demo'}`} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
+          {onAnalytics && <IconButton variant="neutral" label={`${draft.kind === "demo" ? "Demo" : "Document"} analytics`} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
+          <IconButton variant="neutral" label={draft.kind === "document" ? "Document history" : "Demo history"} onClick={onHistory}><HistoryActionIcon /></IconButton>
+          <IconButton label={draft.kind === "document" ? "Edit Document" : "Edit Demo"} onClick={() => changeEditing(true)}><EditActionIcon /></IconButton>
         </div>
       </div>
-      <p className="content-note">
-        You are inspecting the saved Draft. Open the editor to work together.
-      </p>
       {error && (
         <div className="form-error" role="alert">
           {error} This is the last confirmed Draft.{" "}
@@ -303,24 +296,25 @@ export function ContentDraft({
         </div>
       )}
       <p className="content-meta">
-        Saved {new Date(content.updatedAt).toLocaleString()} by{" "}
-        {content.updatedBy.name} · Revision {content.revision}
+        Updated {new Date(content.updatedAt).toLocaleDateString()} by{" "}
+        {content.updatedBy.name}
       </p>
       {!items.length ? (
-        <div className="collection-state">
+        <div className="collection-state content-preview-empty">
           <EmptyStateIllustration
             kind={draft.kind === "document" ? "documents" : "demos"}
           />
           <h2>
             {draft.kind === "document"
-              ? "No Steps in this Draft"
-              : "No Screens in this Draft"}
+              ? "Start your Document"
+              : "Start your Demo"}
           </h2>
           <p>
             {draft.kind === "document"
-              ? `${draft.sections.length} empty Section${draft.sections.length === 1 ? "" : "s"} saved. Open Edit Document to add a Step or Text block.`
-              : `${draft.chapters.length} empty Chapter${draft.chapters.length === 1 ? "" : "s"} saved. Open Edit Demo to add a Screen.`}
+              ? "Add your first Step."
+              : "Add your first Screen."}
           </p>
+          <Button onClick={() => changeEditing(true)}>{draft.kind === "document" ? "Edit Document" : "Edit Demo"}</Button>
         </div>
       ) : (
         <div className="content-draft-layout">

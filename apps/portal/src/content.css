@@ -233,12 +233,45 @@
   /* Heading autofocus must also leave the preceding Back/action row in view. */
   scroll-margin-top: 56px;
 }
-.content-draft > .collection-heading > .document-history-actions {
-  flex-shrink: 0;
-  max-width: min(100%, 22rem);
+.content-preview-heading > .content-preview-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
 }
-.content-draft > .collection-heading > div:first-child > p {
+.content-preview-identity > div { min-width: 0; }
+.content-preview-identity p {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted-ink);
+  margin-top: 8px;
+}
+.content-preview-heading > .content-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.content-preview-empty {
+  flex: 1;
+  min-height: 300px;
+  align-content: center;
+  gap: 16px;
+}
+.workspace-compact .content-draft {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 64px - 60px);
+}
+@media (max-width: 850px) {
+  .workspace-compact .content-draft {
+    min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px));
+  }
+}
+@media (max-width: 700px) {
+  .content-preview-heading { flex-direction: column; gap: 16px; }
+  .content-preview-actions { align-self: flex-end; }
+  .content-preview-empty { min-height: 360px; padding-inline: 8px; }
 }
 .content-create-form label span {
   font-weight: 400;
