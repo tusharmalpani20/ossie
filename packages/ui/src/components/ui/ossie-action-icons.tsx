@@ -34,3 +34,16 @@ export function CreateContentIcon({ kind }: { kind: 'document' | 'demo' }) {
     <path d="M18 15v6M15 18h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>;
 }
+
+export function RefreshAnalyticsIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} aria-hidden="true" focusable="false">
+    <path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+
+export function MetricInfoIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 18, height: 18 }} aria-hidden="true" focusable="false">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M12 11v6M12 7v.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>;
+}
