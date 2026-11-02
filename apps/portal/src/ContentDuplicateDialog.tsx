@@ -22,27 +22,10 @@ type Props = {
   onOpenCopy: () => void;
 };
 
-function amount(value: number, singular: string, plural = `${singular}s`) {
-  return `${value} ${value === 1 ? singular : plural}`;
-}
-
 function SourceReview({ review, label }: { review: ContentDuplicateReview; label: string }) {
-  const empty = review.kind === 'document' ? review.counts.blocks === 0 : review.counts.screens === 0;
   return <section className="content-duplicate-source" aria-label={label}>
     <h3>{label}</h3>
     <p className="content-duplicate-literal"><strong>{review.sourceTitle}</strong></p>
-    <p className="content-duplicate-meta">Generation {review.generation} · Revision {review.revision}</p>
-    <p><strong>{review.kind === 'document'
-      ? `${amount(review.counts.sections, 'Section')} · ${amount(review.counts.blocks, 'block')} · ${amount(review.counts.steps, 'Step')}`
-      : `${amount(review.counts.chapters, 'Chapter')} · ${amount(review.counts.screens, 'Screen')} · ${amount(review.counts.guides, 'Guide')}${review.counts.ctas ? ` · ${amount(review.counts.ctas, 'CTA')}` : ''}${review.counts.highlights ? ` · ${amount(review.counts.highlights, 'Highlight')}` : ''}`}</strong></p>
-    <p className="content-duplicate-meta">{review.mediaCount > 0
-      ? `${amount(review.mediaCount, 'protected Project original')} reused.`
-      : 'No protected Project originals are referenced.'}</p>
-    {empty && <div className="content-duplicate-empty">
-      <EmptyStateIllustration kind={review.kind === 'document' ? 'documents' : 'demos'} />
-      <p>{review.kind === 'document' ? 'Empty Sections are copied. You can add blocks to the new Draft.'
-        : 'Empty Chapters are copied. You can add Screens to the new Draft.'}</p>
-    </div>}
   </section>;
 }
 
@@ -57,7 +40,6 @@ export function ContentDuplicateDialog(props: Props) {
   const confirmed = view.phase === 'confirmed' && !!view.operation;
   const name = kind === 'document' ? 'Document' : 'Demo';
   const titleError = view.titleError || blurError;
-  const help = '1–255 characters. This changes only the new Draft.';
   const canConfirm = online && !view.accessDenied && view.phase === 'review' && view.verified && !!view.review;
   const canReview = online && !view.accessDenied && !locked && !confirmed && view.phase !== 'loading';
 
@@ -96,7 +78,7 @@ export function ContentDuplicateDialog(props: Props) {
   const description = view.accessDenied ? 'This duplication review is unavailable.'
     : confirmed ? 'A separate private Draft is saved in this Project.'
     : locked ? 'Keep this reviewed operation until its result is confirmed.'
-    : `Copy the current saved Draft into a separate private Draft in ${projectName}.`;
+    : 'The original stays unchanged.';
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
     <DialogContent className="content-duplicate-dialog" initialFocus={heading} finalFocus={finalFocus} showCloseButton={!locked}>
@@ -112,15 +94,15 @@ export function ContentDuplicateDialog(props: Props) {
           </div> : <>
             {view.phase === 'loading' && <p role="status">Reviewing the current saved Draft…</p>}
             {view.review && <SourceReview review={view.review} label={view.phase === 'stale' ? 'Previously reviewed source'
-              : locked ? 'Frozen saved source' : 'Reviewed saved source'} />}
+              : locked ? 'Frozen saved source' : 'Original'} />}
             {view.phase === 'stale' && view.currentReview && <SourceReview review={view.currentReview} label="Current saved source for fresh review" />}
             {confirmed ? <section className="content-duplicate-copy" aria-label="Saved new copy">
               <h3 className="content-duplicate-literal">{view.operation!.copy.title}</h3>
               <p>New {name} · Private Draft</p>
-              <p>Generation {view.operation!.copy.generation} · Revision {view.operation!.copy.revision} · {projectName}</p>
-            </section> : view.review && <Field id={titleId} label={`New ${name} title`} help={help} error={titleError}>
+              <p>{projectName}</p>
+            </section> : view.review && <Field id={titleId} label={`New ${name} title`} error={titleError}>
               <Input ref={input} id={titleId} name="title" value={view.title} disabled={locked || view.phase === 'loading'}
-                aria-invalid={!!titleError} aria-describedby={fieldDescription(titleId, help, titleError)}
+                aria-invalid={!!titleError} aria-describedby={fieldDescription(titleId, undefined, titleError)}
                 onChange={event => {
                   const active = current.current;
                   if (active.view.accessDenied || ['loading', 'pending', 'unknown', 'checking', 'confirmed'].includes(active.view.phase)) return;
@@ -136,9 +118,7 @@ export function ContentDuplicateDialog(props: Props) {
             {!online && <p role="status">{locked ? 'Reconnect to check the exact copy operation. Another copy cannot be started.'
               : 'Reconnect before reviewing or creating a copy. Your proposed title is retained.'}</p>}
             {(view.review || confirmed) && <div className="content-duplicate-consequence">
-              <p>{confirmed ? 'The original is unchanged. Both Drafts use the same protected Project originals.'
-                : 'The source stays unchanged. Content and edits are independent; protected Project originals are reused.'}</p>
-              <p>Publications, Links, analytics and earlier history are not copied.</p>
+              <p>Links, published copies, analytics and history aren’t copied.</p>
             </div>}
           </>}
         </div>

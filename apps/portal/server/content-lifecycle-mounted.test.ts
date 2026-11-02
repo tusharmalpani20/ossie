@@ -175,8 +175,12 @@ async function reviews(s:Seed,action:'delete'|'restore',state:Pin){
   for(const width of [1280,390]){
     await browser('set','viewport',String(width),width===390?'844':'800');await evaluate('document.fonts.ready.then(()=>true)');
     if(action==='delete'){
-      await browser('find','label',`Type ${s.title} to confirm`,'fill',s.title);
-      const ref=(await browser('snapshot','-i')).split('\n').find(line=>line.includes(`textbox "Type ${s.title} to confirm"`))?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Native title confirmation unavailable');await browser('scrollintoview','@'+ref);await browser('focus','@'+ref);
+      const confirmationLabel = `Type “${s.title}” to confirm`;
+      await browser('find','label',confirmationLabel,'fill','');
+      expect(await evaluate(`document.querySelector('.content-lifecycle-dialog input').labels[0].textContent`)).toBe(confirmationLabel);
+      expect(await evaluate(`!!document.querySelector('.content-lifecycle-dialog [data-slot="dialog-close"]')`)).toBe(true);
+      await browser('find','label',confirmationLabel,'fill',s.title);
+      const ref=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('textbox "'+confirmationLabel+'"'))?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Native title confirmation unavailable');await browser('scrollintoview','@'+ref);await browser('focus','@'+ref);
       const field=await capture(`${s.kind}-delete-${width}-title`);expect(field.input.focused).toBe(true);expect(field.input.value).toBe(s.title);for(const clip of [field.dialog,{left:0,top:0,right:width,bottom:width===390?844:800}]){expect(field.input.rect.left).toBeGreaterThanOrEqual(clip.left);expect(field.input.rect.top).toBeGreaterThanOrEqual(clip.top);expect(field.input.rect.right).toBeLessThanOrEqual(clip.right);expect(field.input.rect.bottom).toBeLessThanOrEqual(clip.bottom);}
     }
     const actionState=await focusAction(`${action==='delete'?'Delete':'Restore'} ${noun}`);await capture(`${s.kind}-${action}-${width}-action`);assertVisibleTarget(actionState);proof.push({width,actionState});await unchanged(s,state);

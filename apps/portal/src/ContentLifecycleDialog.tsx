@@ -72,7 +72,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
     onConfirm();
   }
   return <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
-    <DialogContent className="content-lifecycle-dialog" showCloseButton={false} finalFocus={finalFocus}>
+    <DialogContent className="content-lifecycle-dialog" showCloseButton={!locked && !confirmed} finalFocus={finalFocus}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>
         {view.accessDenied ? 'A Project Owner or Organization Admin can manage Content deletion and recovery.'
@@ -82,7 +82,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
           : loading ? `Loading the current ${singular} and your access…`
           : !reviewed ? 'Retry to confirm the current Content and your access before continuing.'
           : deleting && reviewed.content.deletedAt ? `This ${singular} is already deleted. Its private editing, public Links and embeds remain unavailable.`
-          : deleting ? `This ${singular}’s private editing, public Links and embeds become unavailable immediately.`
+          : deleting ? `This ${singular} and its shared Links and embeds will be unavailable.`
           : `Restore the retained ${singular} and make private editing available again.`}
       </DialogDescription>
       {loading && !reviewed && <div role="status" aria-busy="true" className="content-lifecycle-skeleton">
@@ -91,16 +91,17 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
       {view.accessDenied && <EmptyStateIllustration kind="permission" />}
       {!loading && !reviewed && !view.accessDenied && <EmptyStateIllustration kind="offline" />}
       {reviewed && !locked && !stale && !confirmed && <>
+        {deleting ? <>
+          <p>You can restore it within 30 days. After that, it’s permanently deleted.</p>
+        </> : <>
         <Dependencies review={reviewed} />
-        {reviewed.content.recoveryDeadline && <p className="content-lifecycle-meta">Recovery deadline: {date(reviewed.content.recoveryDeadline)}</p>}
         <section className="content-lifecycle-policy">
-          <strong>{deleting ? 'Restore within 30 days.' : 'Only still-active, unexpired Links resume.'}</strong>{' '}
-          {deleting ? 'Previously active, unexpired Links resume after restore. ' : ''}
+          <strong>Only still-active, unexpired Links resume.</strong>{' '}
           Independently revoked or expired Links stay unavailable.
         </section>
-        <p className="content-lifecycle-muted">{deleting
-          ? 'The Draft, History and Publications remain retained for recovery. Deletion does not erase original pixels or remove Media Assets protected by other references.'
-          : 'Restore keeps the retained Draft and History. Existing Publications keep their exact targets; protected original media is unchanged.'}</p>
+        <p className="content-lifecycle-muted">Restore keeps the retained Draft and History. Existing Publications keep their exact targets; protected original media is unchanged.</p>
+        </>}
+        {reviewed.content.recoveryDeadline && <p className="content-lifecycle-meta">Recovery deadline: {date(reviewed.content.recoveryDeadline)}</p>}
         {!deleting && !reviewed.canRestore && <p role="status">{reviewed.content.deletedAt
           ? 'The recovery window has ended. Restore is unavailable; this does not claim that retained records have been erased.'
           : 'The latest Content is already active.'}</p>}
@@ -121,7 +122,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
         <p>Checking its result sends no new {deleting ? 'deletion' : 'restoration'} request.</p>
       </section>}
       {deleting && reviewed && !locked && !confirmed && (stale || reviewed.content.deletedAt === null) && <Field id={fieldId}
-        label={stale ? 'Your preserved confirmation' : `Type ${reviewed.content.title} to confirm`}
+        label={stale ? `Your preserved confirmation for “${reviewed.content.title}”` : `Type “${reviewed.content.title}” to confirm`}
         error={titleError}>
         <Input id={fieldId} ref={input} value={view.confirmationTitle} maxLength={255}
           aria-invalid={!!titleError} aria-describedby={fieldDescription(fieldId, undefined, titleError)}
