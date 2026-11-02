@@ -211,7 +211,7 @@ export function ProjectsLibrary({
       ) : (
         <div className="collection-card">
           <form
-            className="project-search-controls collection-toolbar"
+            className={`project-search-controls collection-toolbar${embedded ? " project-search-controls-embedded" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               update({ q: search, page: "1" });
@@ -264,7 +264,7 @@ export function ProjectsLibrary({
             />
             <div className="collection-search-actions">
               <IconButton type="submit" variant="neutral" label="Search"><SearchActionIcon /></IconButton>
-              <ClearFiltersButton label="Clear filters" disabled={!canResetFilters} onClick={clearFilters} />
+              {canResetFilters && <ClearFiltersButton label="Clear filters" onClick={clearFilters} />}
             </div>
           </form>
           {error ? (

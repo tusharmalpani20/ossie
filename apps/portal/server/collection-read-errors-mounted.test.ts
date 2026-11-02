@@ -67,23 +67,28 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
 }, 60000);
 afterAll(async () => { if (!enabled) return; release?.(); try { if (started) await browser("close"); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); } });
 
-native("Projects keeps Clear filters visible before search and after reset", async () => {
+native("Projects uses one desktop row and adds reset dynamically without a blank slot", async () => {
   outcome = 'success';
   for (const width of [1280, 390]) {
     await browser('set', 'viewport', String(width), '844');
     await browser('open', server.url.href + '?mode=projects&tab=projects');
     await browser('wait', '--text', 'Create your first Project');
     const reset = `document.querySelector('button[aria-label="Clear filters"]')`;
-    expect(await evaluate(`${reset}?.disabled`)).toBe(true);
-    const left = await evaluate(`${reset}.getBoundingClientRect().left`);
+    const actions = `document.querySelector('.collection-search-actions')`;
+    expect(await evaluate(`!!${reset}`)).toBe(false);
+    expect(await evaluate(`${actions}.getBoundingClientRect().width`)).toBe(44);
+    if (width === 1280) {
+      const tops = await evaluate(`Array.from(document.querySelectorAll('#project-search,.project-search-controls [role="combobox"],.collection-search-actions')).map(e=>Math.round(e.getBoundingClientRect().top))`);
+      expect(tops).toHaveLength(5); expect(new Set(tops).size).toBe(1);
+    }
     await browser('fill', '#project-search', 'sample');
-    await browser('wait', '--fn', `${reset}?.disabled===false`);
-    expect(await evaluate(`${reset}.getBoundingClientRect().left`)).toBe(left);
+    await browser('wait', '--fn', `!!${reset}`);
+    expect(await evaluate(`${actions}.getBoundingClientRect().width`)).toBe(96);
     await click('Clear filters');
-    await browser('wait', '--fn', `${reset}?.disabled===true&&!new URL(location.href).searchParams.has('q')`);
-    expect(await evaluate(`${reset}.getBoundingClientRect().left`)).toBe(left);
+    await browser('wait', '--fn', `!${reset}&&!new URL(location.href).searchParams.has('q')`);
+    expect(await evaluate(`${actions}.getBoundingClientRect().width`)).toBe(44);
     await click('Search');
-    expect(await evaluate(`${reset}?.disabled`)).toBe(true);
+    expect(await evaluate(`!!${reset}`)).toBe(false);
   }
 }, 60_000);
 

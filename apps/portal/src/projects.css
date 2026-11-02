@@ -234,3 +234,23 @@
     font-size: 22px;
   }
 }
+
+/* Compact desktop columns keep this toolbar together at normal workspace widths. */
+.project-search-controls.collection-toolbar {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.5fr) minmax(156px, 1fr) minmax(140px, 1fr) minmax(180px, 1fr) auto;
+}
+.project-search-controls.collection-toolbar.project-search-controls-embedded {
+  grid-template-columns: minmax(200px, 1.5fr) repeat(2, minmax(160px, 1fr)) auto;
+}
+.project-search-controls.collection-toolbar > :is(.project-search, .collection-select) { min-width: 0; }
+.project-search-controls > .collection-search-actions { justify-self: start; }
+@media (max-width: 1149px) {
+  .project-search-controls.collection-toolbar,
+  .project-search-controls.collection-toolbar.project-search-controls-embedded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-search-controls > .project-search { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .project-search-controls.collection-toolbar,
+  .project-search-controls.collection-toolbar.project-search-controls-embedded { grid-template-columns: minmax(0, 1fr); }
+}
