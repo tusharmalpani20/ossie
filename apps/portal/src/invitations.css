@@ -231,7 +231,7 @@
   height: 18px;
   pointer-events: none;
 }
-.invitation-search-input > input {
+.invitation-search-input input {
   padding-left: 40px;
 }
 .invitation-applied {

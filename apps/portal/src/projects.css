@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
 }
-.projects-library-full > .collection-card > .collection-state {
+.collection-card > .collection-state {
   flex: 1;
   align-content: center;
 }

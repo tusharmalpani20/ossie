@@ -29,7 +29,7 @@
   height: 18px;
   color: var(--muted-ink);
 }
-.member-search-input > input {
+.member-search-input input {
   padding-left: 38px;
 }
 .member-results-heading {

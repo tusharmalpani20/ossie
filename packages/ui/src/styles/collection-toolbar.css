@@ -30,6 +30,8 @@
   height: 18px;
   pointer-events: none;
 }
-.collection-search > input {
+.collection-search input {
   padding-inline-start: 40px;
 }
+
+.collection-search-actions { display: flex; align-items: center; gap: 8px; align-self: end; flex: 0 0 auto; }

@@ -104,3 +104,18 @@ h1 span { color: var(--hero-accent); }
 
 /* Focused result handoffs share the same semantic ring as controls. */
 .ossie-alert[tabindex="-1"]:focus { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+/* Shared search anatomy: theme-aware clear action with a full keyboard/touch target. */
+.ossie-search-input { position: relative; display: block; width: 100%; min-width: 0; flex: 1 1 0%; }
+.ossie-search-input > input { padding-inline-end: 48px; }
+.ossie-search-input > input::-webkit-search-cancel-button,
+.ossie-search-input > input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.ossie-search-clear { position: absolute; inset-inline-end: 1px; top: 0; }
+:where(:has(> svg) > .ossie-search-input) > input { padding-inline-start: 36px; }
+:has(> .ossie-search-input) > svg { z-index: 1; pointer-events: none; }
+/* Inline clearing should feel part of the field, without a second filled panel. */
+.ossie-search-clear > button,
+.ossie-search-clear > button:hover { background: transparent; border-color: transparent; box-shadow: none; }
+.ossie-search-clear > button > svg { opacity: .6; }
+.ossie-search-clear > button:is(:hover, :focus-visible) > svg { opacity: 1; }
+.ossie-search-clear > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -5px; box-shadow: none; }

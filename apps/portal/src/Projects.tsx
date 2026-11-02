@@ -122,6 +122,10 @@ export function ProjectsLibrary({
     }
     navigate(`/?${next}`, replace);
   }
+  function clearFilters() {
+    setSearch("");
+    update({ q: "", role: "all", sort: "updated", status: "active", page: "1" });
+  }
   useEffect(() => {
     setSearch(query);
   }, [query]);
@@ -222,19 +226,6 @@ export function ProjectsLibrary({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
-                {search && (
-                  <Button
-                    variant="neutral"
-                    type="button"
-                    aria-label="Clear project search"
-                    onClick={() => {
-                      setSearch("");
-                      update({ q: "", page: "1" });
-                    }}
-                  >
-                    Clear
-                  </Button>
-                )}
               </div>
             </div>
             {!embedded && <SelectControl
@@ -270,9 +261,10 @@ export function ProjectsLibrary({
               ]}
               onChange={(value) => update({ sort: value, page: "1" })}
             />
-            <IconButton type="submit" variant="neutral" label="Search">
-              <SearchActionIcon />
-            </IconButton>
+            <div className="collection-search-actions">
+              <IconButton type="submit" variant="neutral" label="Search"><SearchActionIcon /></IconButton>
+              {(search || query || role !== "all" || sort !== "updated" || status !== "active") && <ClearFiltersButton label="Clear filters" onClick={clearFilters} />}
+            </div>
           </form>
           {error ? (
             <CollectionState
@@ -329,10 +321,7 @@ export function ProjectsLibrary({
                 >
                   <ClearFiltersButton
                     variant="neutral"
-                    onClick={() => {
-                      setSearch("");
-                      update({ q: "", role: "all", page: "1" });
-                    }}
+                    onClick={clearFilters}
                    label="Clear filters" />
                 </CollectionState>
               ) : (

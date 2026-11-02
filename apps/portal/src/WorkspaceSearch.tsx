@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Search, X, Folder, FileText, Play } from 'lucide-react';
+import { Search, Folder, FileText, Play } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Input } from '@ossie/ui/components/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
@@ -90,7 +90,7 @@ export function WorkspaceSearch({ scope, scopeId, name, disabled }: Props) {
             <Input ref={input} id={id} type="search" autoComplete="off" maxLength={200} value={draft} placeholder="Search titles and content…"
               onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
               onChange={event => { setResponse(null); setDraft(event.target.value); setPage(1); }} />
-            {!!draft && <Button type="button" variant="ghost" size="icon-sm" aria-label="Clear search" onClick={() => { setResponse(null); setDraft(''); setPage(1); input.current?.focus(); }}><X aria-hidden="true" /></Button>}
+
           </div>
           <Button type="submit" disabled={!query || composing}>Search</Button>
         </form>

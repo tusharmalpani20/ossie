@@ -13,9 +13,8 @@
 .workspace-search-form { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .workspace-search-field { position: relative; flex: 1; min-width: 0; }
 .workspace-search-field > svg { position: absolute; left: 12px; top: 14px; width: 16px; height: 16px; pointer-events: none; }
-.workspace-search-field > input::-webkit-search-cancel-button { appearance: none; }
-.workspace-search-field > input { padding-left: 36px; padding-right: 44px; }
-.workspace-search-field > button { position: absolute; right: 5px; top: 4px; }
+.workspace-search-field input::-webkit-search-cancel-button { appearance: none; }
+.workspace-search-field input { padding-left: 36px; padding-right: 44px; }
 .workspace-search-status { margin: 0; font-size: 13px; color: var(--muted-ink); }
 .workspace-search-group { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
 .workspace-search-result {

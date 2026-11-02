@@ -1,9 +1,10 @@
 // Adapted from https://neobrutalism.dev/r/input.json.
 import * as React from "react";
 
+import { IconButton } from "./icon-button";
 import { cn } from "#lib/utils";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function NativeInput({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input
       type={type}
@@ -18,6 +19,39 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       {...props}
     />
   );
+}
+
+function Input(props: React.ComponentProps<"input">) {
+  return props.type === "search" ? <SearchInput {...props} /> : <NativeInput {...props} />;
+}
+
+/** One themed text-clear action for every search field, including uncontrolled inputs. */
+function SearchInput({ ref, value, defaultValue, onChange, disabled, readOnly, ...props }: React.ComponentProps<"input">) {
+  const input = React.useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = React.useState(defaultValue ?? "");
+  React.useImperativeHandle(ref, () => input.current!);
+  const filled = String(value ?? draft).length > 0;
+  return <span data-slot="search-input" className="ossie-search-input">
+    <NativeInput {...props} ref={input} type="search" value={value} defaultValue={defaultValue}
+      disabled={disabled} readOnly={readOnly} onChange={event => {
+        if (value === undefined) setDraft(event.target.value);
+        onChange?.(event);
+      }} />
+    {filled && !readOnly && !disabled && <IconButton type="button" label="Clear search" variant="ghost" className="ossie-search-clear" disabled={disabled}
+      onClick={() => {
+        const node = input.current;
+        if (!node || disabled) return;
+        node.focus();
+        // Use the native setter so React observes an actual input value change.
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(node, "");
+        node.dispatchEvent(new Event("input", { bubbles: true }));
+        if (value === undefined) setDraft("");
+      }}>
+      <svg viewBox="0 0 24 24" fill="none" style={{ width: 18, height: 18 }} aria-hidden="true" focusable="false">
+        <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </IconButton>}
+  </span>;
 }
 
 export { Input };

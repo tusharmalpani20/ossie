@@ -82,7 +82,8 @@ function ClearanceApp(){const mode=params.get('clearance'),title='Captured click
 return <main><h1>Dialog title contract</h1><Dialog><DialogTrigger render={<Button/>}>Open title fixture</DialogTrigger><DialogContent showCloseButton={mode!=='no-close'}>{mode==='header'||mode==='padding24'||mode==='padding28'?<DialogHeader>{heading}</DialogHeader>:heading}<DialogDescription>Full literal heading and separated dismissal control.</DialogDescription>
 {mode==='nested'&&<section data-nested-preview><h3 data-slot="dialog-title">Nested preview section heading</h3><p>This inert preview slot is synthetic; it is not a second accessible DialogTitle.</p></section>}
 <DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></main>}
-function App(){if(params.has('tooltips'))return <div style={{padding:100,display:'flex',gap:40}}><IconButton label="Invite member"><SearchActionIcon/></IconButton><IconButton label="Search" variant="neutral"><SearchActionIcon/></IconButton></div>;if(params.has('clearance'))return <ClearanceApp/>;return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
+function SearchFields(){const [value,setValue]=React.useState('sample'),[submits,setSubmits]=React.useState(0);return <form onSubmit={e=>{e.preventDefault();setSubmits(n=>n+1)}}><Input aria-label="Controlled search" type="search" value={value} onChange={e=>setValue(e.target.value)}/><Input aria-label="Uncontrolled search" type="search" defaultValue="other"/><Input aria-label="Disabled search" type="search" value="disabled" disabled/><Input aria-label="Readonly search" type="search" value="readonly" readOnly/><output data-confirmed>{value}</output><output data-submits>{submits}</output><Button type="submit">Run search</Button></form>}
+function App(){if(params.has('search-inputs'))return <SearchFields/>;if(params.has('tooltips'))return <div style={{padding:100,display:'flex',gap:40}}><IconButton label="Invite member"><SearchActionIcon/></IconButton><IconButton label="Search" variant="neutral"><SearchActionIcon/></IconButton></div>;if(params.has('clearance'))return <ClearanceApp/>;return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
 <section><Field id="root-select" label="Root select"><Select defaultValue="first"><SelectTrigger id="root-select"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="first">First choice</SelectItem><SelectSeparator/><SelectItem value="second">Second choice</SelectItem></SelectContent></Select></Field>
 <Menu><MenuTrigger render={<Button/>}>Root menu</MenuTrigger><MenuContent><MenuItem>First command</MenuItem><MenuSeparator/><MenuItem>Second command</MenuItem></MenuContent></Menu>
 <Dialog><DialogTrigger render={<Button/>}>Root dialog</DialogTrigger><DialogContent><DialogTitle>Shared dialog</DialogTitle><DialogDescription>Root theme portal; no nested-scope propagation claim.</DialogDescription><DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></section></main>}
@@ -99,6 +100,25 @@ createRoot(document.getElementById('root')).render(<App/>);
     return new Response(html.replace('<html>',`<html data-ossie-theme="${theme}" data-ossie-font-pair="${theme}">`),{headers:{'Content-Type':'text/html'}});
   }});
 });
+native('shared search clear updates controlled and uncontrolled values and returns input focus',async()=>{
+  await browser('set','viewport','1280','800');
+  await browser('open',server.url.origin+'/?search-inputs&theme=ossie-pop');
+  await browser('wait','input[aria-label="Controlled search"]');
+  expect(await evaluate(`document.querySelectorAll('button[aria-label="Clear search"]').length`)).toBe(2);
+  await browser('focus','input[aria-label="Controlled search"]');await browser('press','Tab');
+  expect(await evaluate(`document.activeElement.getAttribute('aria-label')`)).toBe('Clear search');
+  await browser('press','Enter');
+  await browser('wait','--fn',`document.querySelector('[data-confirmed]').textContent===''`);
+  expect(await evaluate(`document.activeElement.getAttribute('aria-label')`)).toBe('Controlled search');
+  expect(await evaluate(`document.querySelector('[data-submits]').textContent`)).toBe('0');
+  await browser('click','.ossie-search-input:has(input[aria-label="Uncontrolled search"]) button');
+  expect(await evaluate(`document.querySelector('input[aria-label="Uncontrolled search"]').value`)).toBe('');
+  expect(await evaluate(`document.activeElement.getAttribute('aria-label')`)).toBe('Uncontrolled search');
+  expect(await evaluate(`document.querySelectorAll('button[aria-label="Clear search"]').length`)).toBe(0);
+  await browser('fill','input[aria-label="Controlled search"]','new query');await browser('press','Enter');
+  await browser('wait','--fn',`document.querySelector('[data-submits]').textContent==='1'`);
+},60_000);
+
 native('icon action labels support center and edge pointer hover and keyboard',async()=>{
   await browser('set','viewport','1280','800');
   await browser('open',server.url.origin+'/?tooltips&theme=ossie-pop');
