@@ -20,6 +20,8 @@ test.each([false, true])("zero-result invitations retain page size and disabled 
   expect(html).toContain("Showing 0–0 of 0");
   expect(html).toContain("Page 1 of 1");
   expect(html).toContain("Per page");
+  expect(html).toContain('<form class="invitation-filters"');
+  expect(html.match(/<button[^>]*aria-label="Search"[^>]*>/)?.[0]).toContain('type="submit"');
   expect(html).toContain('value="50"');
   expect(html.match(/<button[^>]*aria-label="Previous"[^>]*>/)?.[0]).toContain("disabled");
   expect(html.match(/<button[^>]*aria-label="Next"[^>]*>/)?.[0]).toContain("disabled");

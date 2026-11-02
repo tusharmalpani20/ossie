@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import {
@@ -326,15 +327,13 @@ export function ProjectsLibrary({
                   title="No matching Projects"
                   copy="Try another search or clear your filters."
                 >
-                  <Button
+                  <ClearFiltersButton
                     variant="neutral"
                     onClick={() => {
                       setSearch("");
                       update({ q: "", role: "all", page: "1" });
                     }}
-                  >
-                    Clear filters
-                  </Button>
+                   label="Clear filters" />
                 </CollectionState>
               ) : (
                 <div

@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { HistoryEventSummary } from "./HistoryEventSummary";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -423,7 +424,7 @@ export function DocumentHistory({
                 }
                 {actor ? ` · ${actorName}` : ""}
               </p>
-              <Button
+              <ClearFiltersButton
                 variant="neutral"
                 onClick={() => {
                   setSearch("");
@@ -435,9 +436,7 @@ export function DocumentHistory({
                     historyPage: 1,
                   });
                 }}
-              >
-                Clear search &amp; filters
-              </Button>
+               label="Clear search & filters" />
             </div>
           )}
           <p role="status">

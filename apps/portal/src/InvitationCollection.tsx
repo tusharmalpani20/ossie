@@ -1,3 +1,6 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -94,7 +97,10 @@ export function InvitationCollection({
           ? `${result.totalAll} invitation${result.totalAll === 1 ? "" : "s"}`
           : "Invitations"}
       </h2>
-      <div className="invitation-filters">
+      <form className="invitation-filters" onSubmit={event => {
+        event.preventDefault();
+        if (!busy && !unknown) updateQuery({ invitationsQ: draft, invitationsPage: 1 });
+      }}>
         <Field id="invitation-search" label="Search invitations">
           <div className="invitation-search-input">
             <Search aria-hidden="true" />
@@ -105,12 +111,6 @@ export function InvitationCollection({
               value={draft}
               disabled={busy || unknown}
               onChange={(event) => onDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  updateQuery({ invitationsQ: draft, invitationsPage: 1 });
-                }
-              }}
             />
           </div>
         </Field>
@@ -157,18 +157,12 @@ export function InvitationCollection({
             updateQuery({ invitationsSort: value, invitationsPage: 1 })
           }
         />
-      </div>
-      {filtered && (
-        <div className="invitation-applied">
-          <p>
-            Applied filters: {q && <>search “{q}” · </>}
-            {filterRole === "all"
-              ? "Any role"
-              : invitationRole(filterRole)} ·{" "}
-            {status === "all" ? "Any status" : statusLabels[status as Invitation["status"]] ?? status}
-          </p>
-          <Button
-            variant="neutral"
+        <div className="invitation-search-actions">
+          <IconButton type="submit" variant="neutral" label="Search" disabled={busy || unknown}>
+            <SearchActionIcon />
+          </IconButton>
+          {filtered && <ClearFiltersButton
+            label="Clear search and filters"
             disabled={busy || unknown}
             onClick={() => {
               onDraft("");
@@ -179,9 +173,18 @@ export function InvitationCollection({
                 invitationsPage: 1,
               });
             }}
-          >
-            Clear search and filters
-          </Button>
+          />}
+        </div>
+      </form>
+      {filtered && (
+        <div className="invitation-applied">
+          <p>
+            Applied filters: {q && <>search “{q}” · </>}
+            {filterRole === "all"
+              ? "Any role"
+              : invitationRole(filterRole)} ·{" "}
+            {status === "all" ? "Any status" : statusLabels[status as Invitation["status"]] ?? status}
+          </p>
         </div>
       )}
       {loading && !result && (

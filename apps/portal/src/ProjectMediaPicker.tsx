@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { collectionReadError } from "./collection-read-error";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -192,16 +193,14 @@ export function ProjectMediaPicker({
             Search {applied ? `“${applied}” · ` : ""}
             {mode === "gif" ? "GIFs" : options.find((option) => option.value === filter)?.label}
           </p>
-          <Button
+          <ClearFiltersButton
             variant="neutral"
             onClick={() => {
               setQ("");
               setFilter("all");
               setPage(1);
             }}
-          >
-            Clear search and filters
-          </Button>
+           label="Clear search and filters" />
         </div>
       )}
       {error ? (

@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { publicationTimestamp } from './publication-timestamp';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
@@ -80,7 +81,7 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
     </div>
     <div className="flex flex-wrap gap-2">
       <Button type="button" variant="neutral" disabled={locked} onClick={() => submit({ ...view.query, q: draft, page: 1 })}>Search</Button>
-      {(draft || view.query.q) && <Button type="button" variant="neutral" disabled={locked} onClick={() => { setDraft(''); submit({ ...view.query, q: '', page: 1 }); search.current?.focus(); }}>Clear search</Button>}
+      {(draft || view.query.q) && <ClearFiltersButton type="button" variant="neutral" disabled={locked} onClick={() => { setDraft(''); submit({ ...view.query, q: '', page: 1 }); search.current?.focus(); }} label="Clear search" />}
     </div>
     {draft !== view.query.q && <p className="content-note">The edited search has not been applied yet.</p>}
     {view.loading && <p role="status" aria-busy="true">Loading published targets…</p>}

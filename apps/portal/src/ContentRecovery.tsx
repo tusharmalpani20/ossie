@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { ContentRecoveryPage, ContentRecoveryQuery } from '@ossie/shared';
@@ -166,7 +167,7 @@ export function ContentRecovery(props: Props) {
           <div>
           <h2>{visible.totalAll ? `No matching deleted ${plural.toLowerCase()}` : `No deleted ${plural.toLowerCase()} yet`}</h2>
           <p>{visible.totalAll ? `No titles match this search. There ${visible.totalAll === 1 ? 'is' : 'are'} ${visible.totalAll} deleted ${visible.totalAll === 1 ? singular : plural} in this recovery view; each recovery deadline still applies.` : `Deleted ${plural.toLowerCase()} will appear here.`}</p>
-          <Button onClick={() => visible.totalAll ? props.onQuery({ ...query, q: '', page: 1 }) : props.onActive()}>{visible.totalAll ? 'Clear search' : 'Back to active'}</Button>
+          {visible.totalAll ? <ClearFiltersButton label="Clear search" onClick={() => props.onQuery({ ...query, q: '', page: 1 })} /> : <Button onClick={props.onActive}>Back to active</Button>}
           </div>
         </div> : null}
       {pagination && <CollectionPagination total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} disabled={paginationDisabled}

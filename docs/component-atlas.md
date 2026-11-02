@@ -10,6 +10,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Organization Members omits the visible active-member/Admin summary. Its settled result-count announcement and list keyboard instructions remain screen-reader accessible; the results focus heading remains available for recovery. Pending member changes and refresh messages remain visible. The list and footer pagination carry the visible counts and roles.
 
+- Invitations search uses the shared Search icon button with matching hover/focus label and native form submission on Enter. Search and Clear sit together in the toolbar; the controls wrap to two columns before selected values become cramped. Clicking Search or pressing Enter applies the draft query and returns to page one while retaining the other filters. Equivalent collection search/filter resets use the shared custom eraser icon button, retain their specific accessible labels, and preserve their existing reset behavior.
+
 - The Invitations count heading is visually hidden while remaining a screen-reader heading and keyboard-focus target. Filters start at the top of the card; the visible empty state and pagination supply result context.
 
 - Invitations uses a dedicated theme-swappable SVG showing a member invitation card and link badge, distinct from the generic shared-link illustration. The adjacent text explains private manual link sharing.

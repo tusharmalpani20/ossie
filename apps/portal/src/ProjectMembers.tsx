@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -293,7 +294,7 @@ export function ProjectMembers({
             Search
           </Button>
           {(search || query) && (
-            <Button
+            <ClearFiltersButton
               type="button"
               variant="neutral"
               disabled={busy}
@@ -301,9 +302,7 @@ export function ProjectMembers({
                 setSearch("");
                 update({ membersQ: "", membersPage: "1" });
               }}
-            >
-              Clear search
-            </Button>
+             label="Clear search" />
           )}
         </form>
         {error ? (
@@ -348,15 +347,13 @@ export function ProjectMembers({
                 title="No matching Project members"
                 copy="Try another name or email, or browse all members."
               >
-                <Button
+                <ClearFiltersButton
                   variant="neutral"
                   onClick={() => {
                     setSearch("");
                     update({ membersQ: "", membersPage: "1" });
                   }}
-                >
-                  Clear search
-                </Button>
+                 label="Clear search" />
               </MemberState>
             ) : (
               <div aria-busy={loading || busy}>

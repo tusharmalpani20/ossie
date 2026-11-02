@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { publicLinkPath, type ProjectSharedLinksQuery, type ProjectSharedLinkItem } from '@ossie/shared';
@@ -124,7 +125,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
      <SelectTrigger id={`${id}-sort`}><SelectValue>{query.sort==='newest'?'Newest first':'Oldest first'}</SelectValue></SelectTrigger>
      <SelectContent><SelectItem value="newest">Newest first</SelectItem><SelectItem value="oldest">Oldest first</SelectItem></SelectContent></Select></Field>
     <div className="shared-links-search-actions"><Button type="submit" variant="neutral" disabled={locked}>Search</Button>
-     <Button type="button" variant="neutral" disabled={locked || !searchValue} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',page:1});}}>Clear search</Button></div>
+     <ClearFiltersButton type="button" variant="neutral" disabled={locked || !searchValue} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',page:1});}} label="Clear search" /></div>
    </form>
    {searchPending && <p className="shared-links-notice" role="status">Edited search has not been applied yet. Row and page actions are paused until the matching results are confirmed.</p>}
    {!emptyProject && <><h2 className="shared-links-results-heading" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
@@ -139,7 +140,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
      <Button variant="neutral" disabled={busy} onClick={()=>props.onContents('document')}>Browse Documents</Button><Button variant="neutral" disabled={busy} onClick={()=>props.onContents('demo')}>Browse Demos</Button></div></div></div>
    : data.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>{query.q?`No Links match “${query.q}”`:'No Links match these filters'}</h2>
     <p>{number(data.counts.total)} Links exist in this Project. Try another name, content title or filter.</p><div className="shared-links-state-actions">
-     {query.q && <Button disabled={locked} onClick={()=>issue({...query,q:'',page:1})}>Clear search</Button>}
+     {query.q && <ClearFiltersButton disabled={locked} onClick={()=>issue({...query,q:'',page:1})} label="Clear search" />}
      <Button variant="neutral" disabled={locked} onClick={()=>issue({...query,q:'',kind:'all',status:'all',page:1})}>Browse all Links</Button></div></div></div>
    : beyond ? <div className="shared-links-state"><div><h2>This page is no longer available</h2><p>{number(data.total)} Links match. Returning to the last available page when online.</p>
     <Button disabled={locked} onClick={()=>issue({...query,page:Math.max(1,Math.ceil(data.total/query.pageSize))},true)}>Go to last page</Button></div></div>

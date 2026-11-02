@@ -65,6 +65,21 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
 }, 60000);
 afterAll(async () => { if (!enabled) return; release?.(); try { if (started) await browser("close"); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); } });
 
+native("invitation Search click and Enter submit the query, preserve filters and reset paging", async () => {
+  outcome = "success";
+  const route = server.url.href + '?mode=invitations&tab=invitations&invitationsRole=member&invitationsStatus=ready&invitationsSort=oldest&invitationsPage=2';
+  for (const action of ['click', 'enter']) {
+    await browser('open', route); await browser('wait', '[data-virtual-row]');
+    await browser('fill', '#invitation-search', action + '-query');
+    if (action === 'click') await click('Search');
+    else { await browser('focus', '#invitation-search'); await browser('press', 'Enter'); }
+    await browser('wait', '--fn', `new URL(location.href).searchParams.get('invitationsQ')===${JSON.stringify(action + '-query')}`);
+    expect(await evaluate(`Object.fromEntries(new URL(location.href).searchParams)`)).toMatchObject({ invitationsQ: action + '-query', invitationsPage: '1', invitationsRole: 'member', invitationsStatus: 'ready', invitationsSort: 'oldest' });
+    await click('Clear search and filters');
+    await browser('wait', '--fn', `!new URL(location.href).searchParams.has('invitationsQ')&&!new URL(location.href).searchParams.has('invitationsRole')&&!new URL(location.href).searchParams.has('invitationsStatus')`);
+  }
+}, 60_000);
+
 native("all four collection reads distinguish loading/failure and Retry restores results", async () => {
   for (const c of cases) {
     outcome = "hold"; await fresh(c.mode); for(let i=0;i<50&&!release;i++)await Bun.sleep(20); expect(release).not.toBeNull();

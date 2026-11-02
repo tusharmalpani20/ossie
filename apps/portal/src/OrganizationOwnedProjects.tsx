@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -125,7 +126,7 @@ export function OrganizationOwnedProjects({
           </Button>
         </div>
         {(query || search) && (
-          <Button
+          <ClearFiltersButton
             variant="neutral"
             type="button"
             disabled={disabled}
@@ -134,9 +135,7 @@ export function OrganizationOwnedProjects({
               setQuery("");
               setPage(1);
             }}
-          >
-            Clear search
-          </Button>
+           label="Clear search" />
         )}
       </form>
       {error ? (

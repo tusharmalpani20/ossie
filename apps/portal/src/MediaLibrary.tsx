@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { unconfirmedCollectionRead } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Upload } from "lucide-react";
@@ -392,15 +393,13 @@ export function MediaLibrary({
             <p>
               {mediaFilterDescription(q, filter === "all" ? null : filters.find((item) => item.value === filter)?.label ?? null)}
             </p>
-            <Button
+            <ClearFiltersButton
               variant="neutral"
               disabled={busy}
               onClick={() =>
                 update({ mediaQ: null, mediaFilter: null, mediaPage: 1 })
               }
-            >
-              Clear search and filters
-            </Button>
+             label="Clear search and filters" />
           </div>
         )}
         {error ? (

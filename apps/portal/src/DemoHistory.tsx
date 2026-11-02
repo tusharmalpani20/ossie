@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { collectionReadError } from "./collection-read-error";
 import { HistoryEventSummary } from "./HistoryEventSummary";
 import { useEffect, useRef, useState } from "react";
@@ -409,7 +410,7 @@ export function DemoHistory({
                 }
                 {actor ? ` · ${actorName}` : ""}
               </p>
-              <Button
+              <ClearFiltersButton
                 variant="neutral"
                 onClick={() => {
                   setSearch("");
@@ -421,9 +422,7 @@ export function DemoHistory({
                     historyPage: 1,
                   });
                 }}
-              >
-                Clear search &amp; filters
-              </Button>
+               label="Clear search & filters" />
             </div>
           )}
           <p role="status">

@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ManageRoleIcon, RemoveMemberIcon } from "@ossie/ui/components/member-action-icons";
 import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -365,7 +366,7 @@ export function OrganizationMembers({
             <SearchActionIcon />
           </IconButton>
           {showToolbarReset && (
-            <Button
+            <ClearFiltersButton
               type="button"
               variant="neutral"
               disabled={busy}
@@ -377,9 +378,7 @@ export function OrganizationMembers({
                   orgMembersPage: "1",
                 });
               }}
-            >
-              Clear filters
-            </Button>
+             label="Clear filters" />
           )}
         </form>
         {error ? (
@@ -425,7 +424,7 @@ export function OrganizationMembers({
                 copy="Try another name or email, or clear your filters."
               >
                 {!showToolbarReset && (
-                  <Button
+                  <ClearFiltersButton
                     variant="neutral"
                     onClick={() => {
                       setSearch("");
@@ -435,9 +434,7 @@ export function OrganizationMembers({
                         orgMembersPage: "1",
                       });
                     }}
-                  >
-                    Clear filters
-                  </Button>
+                   label="Clear filters" />
                 )}
               </OrganizationState>
             ) : (

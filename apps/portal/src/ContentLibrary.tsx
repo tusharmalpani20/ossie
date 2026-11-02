@@ -1,3 +1,4 @@
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { parseDocumentScreenshotReturn } from "./step-screenshot-capture-return";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DraftKind } from "@ossie/shared";
@@ -498,16 +499,14 @@ export function ContentLibrary({
           {filtered && (
             <div className="content-filter-summary">
               <p>Search: “{q}” · Saved Drafts</p>
-              <Button
+              <ClearFiltersButton
                 variant="neutral"
                 disabled={busy}
                 onClick={() => {
                   setDraft("");
                   update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
                 }}
-              >
-                Clear search
-              </Button>
+               label="Clear search" />
             </div>
           )}
           {underlyingEmpty ? (
@@ -618,16 +617,14 @@ export function ContentLibrary({
                   />
                   <h2>No matching {plural.toLowerCase()}</h2>
                   <p>Try another title or clear the search.</p>
-                  <Button
+                  <ClearFiltersButton
                     variant="neutral"
                     disabled={busy}
                     onClick={() => {
                       setDraft("");
                       update({ [`${prefix}Q`]: null, [`${prefix}Page`]: 1 });
                     }}
-                  >
-                    Clear search
-                  </Button>
+                   label="Clear search" />
                 </div>
               ) : null}
               {pagination}
