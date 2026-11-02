@@ -16,6 +16,7 @@ test.each([false, true])("zero-result invitations retain page size and disabled 
     result={{ ...empty.result!, totalAll: filtered ? 30 : 0 }} />);
   expect(html).toContain(filtered ? "No matching invitations" : "No invitation links yet");
   expect(html).toContain('aria-label="Result pages"');
+  expect(html).toContain('id="invitation-results-heading" tabindex="-1" class="invitation-results-heading sr-only"');
   expect(html).toContain("Showing 0–0 of 0");
   expect(html).toContain("Page 1 of 1");
   expect(html).toContain("Per page");

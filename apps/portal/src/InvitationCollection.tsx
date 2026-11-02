@@ -88,7 +88,7 @@ export function InvitationCollection({
         id="invitation-results-heading"
         ref={heading}
         tabIndex={-1}
-        className="invitation-results-heading invitation-section-heading"
+        className="invitation-results-heading sr-only"
       >
         {result
           ? `${result.totalAll} invitation${result.totalAll === 1 ? "" : "s"}`

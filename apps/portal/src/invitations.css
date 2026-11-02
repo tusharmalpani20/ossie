@@ -321,3 +321,6 @@
 @media (max-width: 850px) {
   .workspace-compact .invitation-admin { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px)); }
 }
+
+/* Filters are the first visible content after the accessible-only heading. */
+.invitation-card > .invitation-filters { margin-top: 0; }
