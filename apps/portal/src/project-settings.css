@@ -25,17 +25,16 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.project-settings-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.project-settings-side {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
+.project-settings-details-layout,
+.project-settings-management { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; min-width: 0; }
+.project-settings-management { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project-settings-management > .project-lifecycle-danger { margin-top: 0; }
+.project-settings-management > :only-child { grid-column: 1 / -1; }
+.project-settings-fields { display: grid; gap: 16px; min-width: 0; }
+.project-settings-section-title,
+.project-settings-url h3 { display: flex; align-items: center; gap: 10px; }
+.project-settings-section-title > svg { width: 24px; height: 24px; color: var(--main); flex-shrink: 0; }
+.project-settings-url h3 > svg { width: 18px; height: 18px; flex-shrink: 0; }
 .project-settings-card {
   display: grid;
   gap: 16px;
@@ -49,7 +48,9 @@
 .project-settings-card h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 23px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.25;
 }
 .project-settings-card > p {
   margin: 0;
@@ -98,8 +99,9 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  border-top: 1px solid var(--border);
-  padding-top: 20px;
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+  align-content: start;
 }
 .project-settings-url h3,
 .project-settings-url p {
@@ -169,9 +171,9 @@
   .project-settings-state h1 {
     font-size: 28px;
   }
-  .project-settings-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .project-settings-details-layout,
+  .project-settings-management { grid-template-columns: minmax(0, 1fr); }
+  .project-settings-url { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 20px; }
   .project-settings-card {
     padding: 18px;
   }

@@ -444,7 +444,7 @@ export function ProjectLifecycle({
             }
             onClick={(event) => void begin(event.currentTarget)}
           >
-            {deleting ? "Delete Project" : "Restore Project"}
+            {deleting && <Trash2 aria-hidden="true" />}{deleting ? "Delete Project" : "Restore Project"}
           </Button>
           {!deleting && onBack && (
             <Button

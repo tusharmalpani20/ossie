@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { FileText, Users, Link, Pencil, Save, Undo2, ArrowRightLeft } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -645,14 +646,14 @@ export function ProjectSettings({
           to change Project settings.
         </p>
       )}
-      <div className="project-settings-grid">
         <form
           className="project-settings-card"
           onSubmit={saveDetails}
           noValidate
         >
-          <h2>Project details</h2>
-          <p>These details help teammates recognize this Project.</p>
+          <h2 className="project-settings-section-title"><FileText aria-hidden="true" />Project details</h2>
+          <div className="project-settings-details-layout">
+          <div className="project-settings-fields">
           <Field
             id="project-name"
             label="Project name"
@@ -685,7 +686,7 @@ export function ProjectSettings({
             <Textarea
               id="project-description"
               value={canEdit ? proposal.description : current.description}
-              rows={5}
+              rows={3}
               readOnly={!canEdit || blocked || slugOpen}
               aria-invalid={!!fields.description}
               aria-describedby={fieldDescription(
@@ -711,15 +712,16 @@ export function ProjectSettings({
                   setNotice("");
                 }}
               >
-                Cancel changes
+                <Undo2 aria-hidden="true" />Cancel changes
               </Button>
               <Button type="submit" disabled={!dirty || blocked || slugOpen}>
-                {pending ? "Saving…" : "Save changes"}
+                <Save aria-hidden="true" />{pending ? "Saving…" : "Save changes"}
               </Button>
             </div>
           )}
+          </div>
           <section className="project-settings-url">
-            <h3>URL slug</h3>
+            <h3><Link aria-hidden="true" />URL slug</h3>
             <p>Renaming never changes this saved slug.</p>
             <code className="project-settings-slug">{current.slug}</code>
             {canEdit && dirty && (
@@ -739,14 +741,15 @@ export function ProjectSettings({
                   setSlugOpen(true);
                 }}
               >
-                Edit URL slug
+                <Pencil aria-hidden="true" />Edit URL slug
               </Button>
             )}
           </section>
+          </div>
         </form>
-        <div className="project-settings-side">
+        <div className="project-settings-management">
           <section className="project-settings-card">
-            <h2>Ownership</h2>
+            <h2 className="project-settings-section-title"><Users aria-hidden="true" />Ownership</h2>
             <p>The Owner manages this Project's access and settings.</p>
             <div className="project-settings-owner">
               <strong>{current.owner.name}</strong>
@@ -761,13 +764,10 @@ export function ProjectSettings({
                 disabled={blocked}
                 onClick={onTransferOwnership}
               >
-                Transfer ownership
+                <ArrowRightLeft aria-hidden="true" />Transfer ownership
               </Button>
             )}
           </section>
-
-        </div>
-      </div>
       {canEdit && (
         <ProjectLifecycle
           projectId={current.id}
@@ -791,6 +791,7 @@ export function ProjectSettings({
           }}
         />
       )}
+      </div>
       <Dialog
         open={slugOpen}
         onOpenChange={(open) => {
