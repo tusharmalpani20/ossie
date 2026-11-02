@@ -10,6 +10,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Organization Members omits the visible active-member/Admin summary. Its settled result-count announcement and list keyboard instructions remain screen-reader accessible; the results focus heading remains available for recovery. Pending member changes and refresh messages remain visible. The list and footer pagination carry the visible counts and roles.
 
+- Invitations uses a dedicated theme-swappable SVG showing a member invitation card and link badge, distinct from the generic shared-link illustration. The adjacent text explains private manual link sharing.
+
 - Organization Members and Invitations collection cards fill the available viewport height, like Projects, with pagination at the bottom and centered invitation empty states. Use a minimum height and natural document scrolling so short/narrow viewports and long lists can grow.
 
 - Organization Members uses custom Invite member, Manage role, Remove member and Search icons through shared IconButton tooltips. Row labels include the member’s name; Project owners retain “Transfer before removal” guidance. These actions open the existing forms and confirmations.

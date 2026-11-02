@@ -217,7 +217,7 @@ export function InvitationCollection({
       )}
       {!loading && result && result.invitations.length === 0 && (
         <div className="invitation-empty">
-          <EmptyStateIllustration kind="links" />
+          <EmptyStateIllustration kind="invitations" />
           <h3>
             {filtered ? "No matching invitations" : "No invitation links yet"}
           </h3>

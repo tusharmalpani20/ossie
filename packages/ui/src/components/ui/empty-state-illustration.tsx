@@ -1,6 +1,7 @@
 import type { SVGProps } from "react";
 
 export type EmptyStateKind =
+  | "invitations"
   | "members"
   | "projects"
   | "documents"
@@ -51,6 +52,22 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
           <rect x="109" y="42" width="17" height="52" fill={primary} stroke={ink} strokeWidth="2" />
           <circle cx="142" cy="32" r="14" fill={spark} stroke={ink} strokeWidth="2.5" />
           <path d="M136 32h12m-6-6v12" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      )}
+      {kind === "invitations" && (
+        <>
+          <rect x="37" y="29" width="109" height="75" rx="9" fill={ink} />
+          <rect x="33" y="25" width="109" height="75" rx="9" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
+          <path d="M33 45h109" stroke={ink} strokeWidth="2.5" />
+          <circle cx="45" cy="35" r="2.5" fill={primary} />
+          <path d="M54 35h28" stroke={primary} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="62" cy="62" r="9" fill={spark} stroke={ink} strokeWidth="2" />
+          <path d="M46 87a16 16 0 0 1 32 0" fill={soft} stroke={ink} strokeWidth="2" strokeLinecap="round" />
+          <path d="M88 58h36M88 68h27M88 79h18" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="131" cy="92" r="24" fill={primary} stroke={ink} strokeWidth="2.5" />
+          <g stroke="var(--main-foreground)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m127 87 4-4a7 7 0 0 1 10 10l-4 4M135 97l-4 4a7 7 0 0 1-10-10l4-4M126 97l10-10" />
+          </g>
         </>
       )}
       {kind === "members" && (
