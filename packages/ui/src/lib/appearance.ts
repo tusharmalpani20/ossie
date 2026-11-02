@@ -28,34 +28,34 @@ const archivoBlack: AppearanceFont = {
 /** Six approved whole pairs; Pop and Confetti deliberately share the same font resources. */
 export const appearanceFontPairs: Readonly<Record<AppearanceFontPairId, AppearanceFontPair>> = {
   'ossie-pop': { label: 'Ossie Pop · Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
-  confetti: { label: 'Confetti · Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
+  confetti: { label: 'Confetti Club · Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
   'midnight-signal': {
-    label: 'Midnight Signal · Sora / Manrope',
+    label: 'After Hours · Sora / Manrope',
     display: font('@fontsource-variable/sora', 'Sora Variable'),
     body: font('@fontsource-variable/manrope', 'Manrope Variable'),
   },
   'citrus-field': {
-    label: 'Citrus Field · Archivo Black / Archivo', display: archivoBlack,
+    label: 'Citrus Rush · Archivo Black / Archivo', display: archivoBlack,
     body: font('@fontsource-variable/archivo', 'Archivo Variable'),
   },
   atelier: {
-    label: 'Atelier · Fraunces / Source Sans 3',
+    label: 'Paper & Ink · Fraunces / Source Sans 3',
     display: font('@fontsource-variable/fraunces', 'Fraunces Variable', 'serif'),
     body: font('@fontsource-variable/source-sans-3', 'Source Sans 3 Variable'),
   },
   'quiet-current': {
-    label: 'Quiet Current · Newsreader / Work Sans',
+    label: 'Quiet Tide · Newsreader / Work Sans',
     display: font('@fontsource-variable/newsreader', 'Newsreader Variable', 'serif'),
     body: font('@fontsource-variable/work-sans', 'Work Sans Variable'),
   },
 };
 export const appearancePresets: Readonly<Record<AppearancePresetId, AppearancePreset>> = {
   'ossie-pop': { label: 'Ossie Pop', defaultFontPair: 'ossie-pop' },
-  confetti: { label: 'Confetti', defaultFontPair: 'confetti' },
-  'midnight-signal': { label: 'Midnight Signal', defaultFontPair: 'midnight-signal' },
-  'citrus-field': { label: 'Citrus Field', defaultFontPair: 'citrus-field' },
-  atelier: { label: 'Atelier', defaultFontPair: 'atelier' },
-  'quiet-current': { label: 'Quiet Current', defaultFontPair: 'quiet-current' },
+  confetti: { label: 'Confetti Club', defaultFontPair: 'confetti' },
+  'midnight-signal': { label: 'After Hours', defaultFontPair: 'midnight-signal' },
+  'citrus-field': { label: 'Citrus Rush', defaultFontPair: 'citrus-field' },
+  atelier: { label: 'Paper & Ink', defaultFontPair: 'atelier' },
+  'quiet-current': { label: 'Quiet Tide', defaultFontPair: 'quiet-current' },
 };
 
 /** Deterministic font-only block shipped at the end of themes.css; no palette duplication. */
