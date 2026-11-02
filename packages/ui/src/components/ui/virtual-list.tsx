@@ -9,6 +9,7 @@ export type VirtualListProps<T> = {
   total?: number;
   offset?: number;
   resetKey: string;
+  hideKeyboardHelp?: boolean;
 };
 
 const action = 'button,a[href],input:not([type="hidden"]),select,textarea,summary,[contenteditable="true"],:is([role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"])[tabindex]';
@@ -24,7 +25,7 @@ function rowAction(row: HTMLElement, sequential = false) {
 }
 
 /** Server pagination bounds fetched data; this viewport bounds mounted rows. */
-export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = false }: VirtualListProps<T>) {
   const viewport = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const rows = useRef(new Map<string, HTMLDivElement>());
@@ -111,7 +112,7 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     virtualizer.scrollToIndex(next, { align: "auto" });
   }
   return <div>
-    <p id={helpId} className="mb-2 text-xs text-[var(--muted-ink)]">Use Up/Down or Home/End to reach every result. Enter opens a focused row. Tab moves between actions or leaves the list.</p>
+    <p id={helpId} className={hideKeyboardHelp ? "sr-only" : "mb-2 text-xs text-[var(--muted-ink)]"}>Use Up/Down or Home/End to reach every result. Enter opens a focused row. Tab moves between actions or leaves the list.</p>
     <div ref={viewport} role="list" aria-label={label} aria-describedby={helpId} tabIndex={-1}
       className="relative overflow-auto rounded-base focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
       style={{ maxHeight: "var(--virtual-list-max-height, min(480px,60dvh))", height: Math.min(480, virtualizer.getTotalSize()) }}

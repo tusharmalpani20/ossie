@@ -405,14 +405,13 @@ export function OrganizationMembers({
         ) : (
           <>
             <h2
-              className="org-member-results"
+              className="sr-only"
               id="organization-member-results"
               tabIndex={-1}
             >
-              {result.totalAll} active member{result.totalAll === 1 ? "" : "s"}{" "}
-              · {result.adminCount} Admin{result.adminCount === 1 ? "" : "s"}
+              Organization member results
             </h2>
-            <p className="collection-result-status" role="status">
+            <p className={busy || loading ? "collection-result-status" : "sr-only"} role="status">
               {busy
                 ? "Member change awaiting confirmation. This roster may be out of date."
                 : loading
@@ -442,7 +441,7 @@ export function OrganizationMembers({
                 )}
               </OrganizationState>
             ) : (
-              <div aria-busy={loading || busy}>
+              <div className="org-member-roster" aria-busy={loading || busy}>
                 <div className="org-member-row-labels" aria-hidden="true">
                   <span>Person</span>
                   <span>Role / joined</span>
@@ -453,6 +452,7 @@ export function OrganizationMembers({
                   items={result.items}
                   getKey={(member) => member.userId}
                   label="Organization members"
+                  hideKeyboardHelp
                   total={result.total}
                   offset={(result.page - 1) * result.pageSize}
                   resetKey={`${organization.id}:${query}:${role}:${sort}:${result.page}:${result.pageSize}`}

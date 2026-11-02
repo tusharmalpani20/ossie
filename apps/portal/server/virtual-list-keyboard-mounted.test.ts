@@ -30,17 +30,21 @@ async function fresh(query = "") {
   await browser("open", server.url.href + query);
   await browser("wait", "--text", "First action");
 }
-test("server rendering does not require DOM focus APIs or add a duplicate entry stop", async () => {
+test.each([false, true])("server rendering retains linked keyboard help without a duplicate entry stop (hidden=%s)", async hideKeyboardHelp => {
   const [{ createElement }, { renderToStaticMarkup }, { VirtualList }] = await Promise.all([
     import("react"), import("react-dom/server"), import("@ossie/ui/components/virtual-list"),
   ]);
   const html = renderToStaticMarkup(createElement(VirtualList<{ id: string }>, {
-    items: [{ id: "first" }], getKey: item => item.id, label: "Server list", resetKey: "server",
+    items: [{ id: "first" }], getKey: item => item.id, label: "Server list", resetKey: "server", hideKeyboardHelp,
     renderItem: () => createElement("button", null, "Server action"),
   }));
   expect(html).toContain('role="list"');
   expect(html).toContain('aria-label="Server list"');
   expect(html).not.toContain('tabindex="0"');
+  const helpId = html.match(/aria-describedby="([^"]+)"/)?.[1];
+  expect(helpId).toBeDefined();
+  expect(html).toContain(`id="${helpId}" class="${hideKeyboardHelp ? 'sr-only' : 'mb-2 text-xs text-[var(--muted-ink)]'}"`);
+  expect(html).toContain('Use Up/Down or Home/End to reach every result.');
 });
 beforeAll(async () => {
   if (!enabled) return;

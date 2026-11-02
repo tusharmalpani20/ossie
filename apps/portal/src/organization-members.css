@@ -36,10 +36,7 @@
 .org-member-search-input input {
   padding-left: 38px;
 }
-.org-member-results {
-  font: 800 20px var(--font-display);
-  margin: 22px 0 0;
-}
+.org-member-roster { margin-top: 16px; }
 .org-member-row-labels,
 .org-member-row {
   display: grid;

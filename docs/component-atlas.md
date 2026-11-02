@@ -8,6 +8,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
+- Organization Members omits the visible active-member/Admin summary. Its settled result-count announcement and list keyboard instructions remain screen-reader accessible; the results focus heading remains available for recovery. Pending member changes and refresh messages remain visible. The list and footer pagination carry the visible counts and roles.
+
 - Organization Members and Invitations collection cards fill the available viewport height, like Projects, with pagination at the bottom and centered invitation empty states. Use a minimum height and natural document scrolling so short/narrow viewports and long lists can grow.
 
 - Organization Members uses custom Invite member, Manage role, Remove member and Search icons through shared IconButton tooltips. Row labels include the member’s name; Project owners retain “Transfer before removal” guidance. These actions open the existing forms and confirmations.
