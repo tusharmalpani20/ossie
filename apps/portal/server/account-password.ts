@@ -14,7 +14,7 @@ export async function accountPasswordRoutes(db: SQL, request: Request, auth: Ses
   const newPassword = value(body, "newPassword");
   const fields: Record<string, string> = {};
   if (!currentPassword || currentPassword.length > 128) fields.currentPassword = "Enter your current password.";
-  if (newPassword.length < 12 || newPassword.length > 128) fields.newPassword = "Use a password of 12–128 characters.";
+  if (newPassword.length < 8 || newPassword.length > 128) fields.newPassword = "Use a password of 8–128 characters.";
   if (newPassword !== value(body, "confirmation")) fields.confirmation = "The passwords do not match.";
   if (currentPassword === newPassword) fields.newPassword = "Choose a different password.";
   if (Object.keys(fields).length) throw new ApiError(422, "Check the highlighted fields.", fields);

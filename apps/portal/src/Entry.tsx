@@ -128,10 +128,10 @@ export function AccountEntry({
       invalid.email = "Enter a valid email address.";
     if (
       !values.password ||
-      (signUp && (values.password.length < 12 || values.password.length > 128))
+      (signUp && (values.password.length < 8 || values.password.length > 128))
     )
       invalid.password = signUp
-        ? "Use 12–128 characters."
+        ? "Use 8–128 characters."
         : "Enter your password.";
     if (signUp && values.password !== values.confirmation)
       invalid.confirmation = "Passwords do not match.";
@@ -238,7 +238,7 @@ export function AccountEntry({
           "Password",
           "password",
           signUp
-            ? "Use a long, unique password of 12–128 characters."
+            ? "Use a long, unique password of 8–128 characters."
             : undefined,
         )}
         {signUp && field("confirmation", "Confirm password", "password")}

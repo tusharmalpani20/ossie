@@ -29,7 +29,7 @@ export function AccountPasswordForm({ onStateChange, onAccessLost, onSuccess, on
     if (submitting.current) return;
     const invalid: typeof fields = {};
     if (!values.currentPassword) invalid.currentPassword = 'Enter your current password.';
-    if (values.newPassword.length < 12 || values.newPassword.length > 128) invalid.newPassword = 'Use 12–128 characters.';
+    if (values.newPassword.length < 8 || values.newPassword.length > 128) invalid.newPassword = 'Use 8–128 characters.';
     if (values.newPassword && values.newPassword === values.currentPassword) invalid.newPassword = 'Choose a different password.';
     if (!values.confirmation) invalid.confirmation = 'Confirm your new password.';
     else if (values.newPassword !== values.confirmation) invalid.confirmation = 'Passwords do not match.';
@@ -66,7 +66,7 @@ export function AccountPasswordForm({ onStateChange, onAccessLost, onSuccess, on
   }
   return <form ref={form} className="account-form" aria-label="Change password" noValidate onSubmit={update}>
     {field('currentPassword', 'Current password')}
-    {field('newPassword', 'New password', 'Use a unique password of 12–128 characters.')}
+    {field('newPassword', 'New password', 'Use a unique password of 8–128 characters.')}
     {field('confirmation', 'Confirm new password')}
     {error && <p className="ossie-alert" role="alert">{error}</p>}
     <div className="account-actions">

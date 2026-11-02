@@ -42,6 +42,13 @@ test("password validation requires an authenticated same-origin JSON request and
   expect(await Bun.password.verify(oldPassword, (await fixture.db`SELECT password_hash FROM users WHERE id=${a.userId}`)[0].password_hash)).toBe(true);
 });
 
+test("password changes accept eight characters and reject seven", async () => {
+  const a = await actor("password-length-boundary");
+  expect((await change(a.auth, { currentPassword: oldPassword, newPassword: "1234567", confirmation: "1234567" })).status).toBe(422);
+  expect((await change(a.auth, { currentPassword: oldPassword, newPassword: "12345678", confirmation: "12345678" })).status).toBe(200);
+  expect((await fixture.request("/api/auth/signin", { cookie: "" }, { email: a.auth.email, password: "12345678" })).status).toBe(200);
+});
+
 test("changing password keeps this session, revokes other portal and extension sessions, and makes the new password usable", async () => {
   const a = await actor("password-success");
   const second = { cookie: "" };

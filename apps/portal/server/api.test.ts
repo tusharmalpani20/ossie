@@ -32,6 +32,14 @@ test("account validation, duplicate normalization, generic sign-in, cookie lifec
   expect(events.map((e: { operation: string }) => e.operation)).toContain("session.revoked");
 });
 
+test("signup accepts an eight-character password and rejects seven characters", async () => {
+  const signupWith = (password: string) => request("/api/auth/signup", undefined, {
+    name: "Password boundary", email: "password-boundary@example.test", password, confirmation: password,
+  });
+  expect((await signupWith("1234567")).status).toBe(422);
+  expect((await signupWith("12345678")).status).toBe(201);
+});
+
 test("tenant isolation, invitation privacy, permissions, and single-use acceptance", async () => {
   const a = await signup("owner");
   const b = await signup("recipient");

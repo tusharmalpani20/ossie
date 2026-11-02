@@ -264,7 +264,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
           const fields: Record<string, string> = {};
           if (!name || name.length > 120) fields.name = "Enter a name of 1–120 characters.";
           if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = "Enter a valid email address.";
-          if (password.length < 12 || password.length > 128) fields.password = "Use a password of 12–128 characters.";
+          if (password.length < 8 || password.length > 128) fields.password = "Use a password of 8–128 characters.";
           if (password !== value(body, "confirmation")) fields.confirmation = "The passwords do not match.";
           if (Object.keys(fields).length) throw new ApiError(422, "Check the highlighted fields.", fields);
           const passwordHash = await Bun.password.hash(password, { algorithm: "argon2id" });
