@@ -4,6 +4,27 @@
   gap: 24px;
   min-width: 0;
 }
+.workspace-compact .projects-library-full {
+  min-height: calc(100dvh - 64px - 60px);
+  grid-template-rows: auto 1fr;
+}
+.projects-library-full > .collection-card {
+  display: flex;
+  flex-direction: column;
+}
+.projects-library-full > .collection-card > .collection-state {
+  flex: 1;
+  align-content: center;
+}
+.projects-library-full > .collection-card > nav {
+  margin-top: auto;
+  padding-top: 16px;
+}
+@media (max-width: 850px) {
+  .workspace-compact .projects-library-full {
+    min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px));
+  }
+}
 .collection-heading {
   display: flex;
   align-items: center;

@@ -178,7 +178,7 @@ export function ProjectsLibrary({
     };
   }, [scopeKey, query, page, pageSize, role, sort, status, retry]);
   return (
-    <section className="projects-library">
+    <section className={embedded ? "projects-library" : "projects-library projects-library-full"}>
       <div className="collection-heading">
         <div>
           <Heading className={embedded ? undefined : "workspace-page-title"} ref={heading} tabIndex={-1}>
