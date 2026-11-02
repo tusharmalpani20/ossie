@@ -575,6 +575,7 @@ export function ContentLibrary({
                   items={result.items}
                   getKey={(item) => item.id}
                   label={`${plural} results`}
+                  rowGap={0}
                   total={result.total}
                   offset={(result.page - 1) * result.pageSize}
                   resetKey={`${confirmedQuery}:${project.id}`}
@@ -587,20 +588,22 @@ export function ContentLibrary({
                     >
                       <span className="content-row-identity">
                         <span className="content-row-icon"><Icon aria-hidden="true" /></span>
-                        <span><strong>{item.title}</strong>{item.summary && <span className="content-row-summary">{item.summary}</span>}</span>
+                        <span><strong title={item.title}>{item.title}</strong>{item.summary && <span className="content-row-summary" title={item.summary}>{item.summary}</span>}</span>
                       </span>
-                      <span className="content-row-count">{contentCount(item)}</span>
-                      <span className="content-row-author">{item.updatedBy.name}</span>
-                      <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString()}</time>
+                      <span className="content-row-metadata">
+                        <span className="content-row-count">{contentCount(item)}</span>
+                        <span className="content-row-author" title={item.updatedBy.name}>{item.updatedBy.name}</span>
+                        <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString()}</time>
+                      </span>
                     </button>
                     <div className="content-row-tools">
-                    <IconButton label={`Duplicate ${singular} “${item.title}”`} variant="neutral" disabled={busy || loading || !!error || !!authorityError}
+                    <IconButton label={`Duplicate ${singular} “${item.title}”`} density="compact" variant="neutral" disabled={busy || loading || !!error || !!authorityError}
                       onClick={event => {
                         if (blocked.current || createOpen || lifecycleTarget || duplicateTarget) return;
                         trigger.current = event.currentTarget;
                         setDuplicateTarget(item.id);
                       }}><DuplicateActionIcon /></IconButton>
-                    {project.role !== 'member' && <IconButton variant="danger"
+                    {project.role !== 'member' && <IconButton density="compact" variant="danger"
                       disabled={busy || loading || !!error || !!authorityError}
                       label={`Delete ${singular} “${item.title}”`}
                       onClick={event => reviewDelete(item.id, event)}><DeleteActionIcon /></IconButton>}

@@ -10,6 +10,7 @@ export type VirtualListProps<T> = {
   offset?: number;
   resetKey: string;
   hideKeyboardHelp?: boolean;
+  rowGap?: number;
 };
 
 const action = 'button,a[href],input:not([type="hidden"]),select,textarea,summary,[contenteditable="true"],:is([role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"])[tabindex]';
@@ -25,7 +26,7 @@ function rowAction(row: HTMLElement, sequential = false) {
 }
 
 /** Server pagination bounds fetched data; this viewport bounds mounted rows. */
-export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = true }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = true, rowGap = 12 }: VirtualListProps<T>) {
   const viewport = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const rows = useRef(new Map<string, HTMLDivElement>());
@@ -125,8 +126,8 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
             tabIndex={-1}
             ref={element => { if (element) rows.current.set(key, element); else rows.current.delete(key); virtualizer.measureElement(element); }}
             onFocusCapture={() => { setActiveKey(key); setFocusedKey(key); }}
-            className="absolute top-0 left-0 w-full pb-3 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-            style={{ transform: `translateY(${item.start}px)` }}>
+            className="absolute top-0 left-0 w-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
+            style={{ transform: `translateY(${item.start}px)`, paddingBottom: rowGap }}>
             {renderItem(value, item.index)}
           </div>;
         })}

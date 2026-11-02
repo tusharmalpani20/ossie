@@ -436,17 +436,23 @@ native("Content row columns and icon actions fit desktop and phone libraries", a
     await browser("wait","[data-virtual-row]");
     expect(await evaluate("Array.from(document.querySelectorAll('.content-row-labels span')).map(e=>e.textContent)")).toEqual([noun,kind==="document"?"Steps":"Screens","Updated by","Updated","Actions"]);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
-    if(width===1280) expect(await evaluate("(()=>{const labels=Array.from(document.querySelectorAll('.content-row-labels > div > span')),cells=Array.from(document.querySelector('.content-row').children);return labels.every((e,i)=>Math.abs(e.getBoundingClientRect().left-cells[i].getBoundingClientRect().left)<2)})()")).toBe(true);
+    if(width===1280) expect(await evaluate("(()=>{const labels=Array.from(document.querySelectorAll('.content-row-labels > div > span')),cells=Array.from(document.querySelectorAll('.content-row-identity,.content-row-count,.content-row-author,.content-row time'));return labels.every((e,i)=>Math.abs(e.getBoundingClientRect().left-cells[i].getBoundingClientRect().left)<2)})()")).toBe(true);
+    if(width===1280) {
+      expect(await evaluate("document.querySelector('.content-row').getBoundingClientRect().height")).toBe(64);
+      expect(await evaluate("getComputedStyle(document.querySelector('[data-virtual-row]')).paddingBottom")).toBe('0px');
+      expect(await evaluate("document.querySelector('.content-row-labels').getBoundingClientRect().height")).toBe(36);
+    }
     await browser("screenshot",`/tmp/ossie-content-row-${kind}-${width}.png`);
     for(const action of ["Duplicate","Delete"]) {
       const label=action+" "+noun+" “"+title+"”",selector='button[aria-label="'+label+'"]';
       expect(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})?.querySelector('svg')`)).toBe(true);
-      expect(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect(),card=e.closest('.content-collection').getBoundingClientRect();return r.left>=card.left&&r.right<=card.right&&r.width>=40})()`)).toBe(true);
+      expect(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect(),card=e.closest('.content-collection').getBoundingClientRect();return r.left>=card.left&&r.right<=card.right&&r.width>=${width===1280?36:44}})()`)).toBe(true);
       await browser("snapshot","-i"); await browser("hover",selector);
       await browser("wait","--fn",`document.querySelector('[data-slot=tooltip-content]')?.textContent===${JSON.stringify(label)}`);
     }
     const deletion='Delete '+noun+' “'+title+'”';
     expect(await evaluate(`document.querySelector('button[aria-label="${deletion}"]').classList.contains('bg-error')`)).toBe(true);
+    expect(await evaluate(`document.querySelector('button[aria-label="${deletion}"]').classList.contains('shadow-shadow')`)).toBe(true);
     await click(deletion); await browser("wait","--text",'Type “'+title+'” to confirm'); await click("Cancel");
     await browser("wait","--fn",`!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')===${JSON.stringify(deletion)}||document.activeElement?.classList.contains('workspace-page-title'))`);
     expect(contentWrites).toBe(0);
