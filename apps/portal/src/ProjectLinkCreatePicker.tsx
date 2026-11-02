@@ -65,7 +65,7 @@ export function ProjectLinkCreatePicker(props: Props) {
     <DialogContent className="document-share-dialog project-link-create-dialog" initialFocus={heading} finalFocus={props.finalFocus}>
       <div className="document-share-body">
         <DialogTitle ref={heading} tabIndex={-1}>Create a Shared Link</DialogTitle>
-        <DialogDescription>Choose one published Document or Demo in this Project. Review its public address and expiry before Create.</DialogDescription>
+        <DialogDescription>Choose a published Document or Demo.</DialogDescription>
         {!props.online && <p role="status" className="content-note">Reconnect, then retry choosing a published copy.</p>}
         {!props.canManage && <p role="alert" className="content-note">Creating Links requires Project Owner or Organization Admin access.</p>}
         <ProjectLinkTargetPicker projectId={props.projectId} view={view} selected={selected} disabled={locked}

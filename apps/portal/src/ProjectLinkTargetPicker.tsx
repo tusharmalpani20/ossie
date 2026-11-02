@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { validateProjectLinkTargetsQuery, type ProjectLinkTarget, type ProjectLinkTargetsQuery } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
@@ -57,13 +58,13 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
   const pageTo = (page: number) => { focusPage.current = true; submit({ ...view.query, page }); };
   if (view.denied) return <section aria-label="Published content targets"><p role="alert" className="content-note">Published targets are unavailable with your current Project access.</p></section>;
   return <section className="flex min-w-0 flex-col gap-3" aria-label="Published content targets">
-    <h3>Published content</h3>
+    <h3 className="sr-only">Published content</h3>
     {selected ? <div className="document-share-publication">
       <strong>Selected: {selected.content.title}</strong>
       <p>{selected.content.kind === 'document' ? 'Document' : 'Demo'} · Published {publicationTimestamp(selected.publication.publishedAt)}</p>
-      <p>The title is the current Content name. This selected Publication stays selected across searches and pages.</p>
-    </div> : <p>Choose a published Document or Demo in this Project.</p>}
-    <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <p>Current content title shown. Your selected published copy stays selected while browsing.</p>
+    </div> : null}
+    <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
       <Field id={`${id}-search`} label="Search published content" error={error}>
         <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-5 text-[var(--muted-ink)]" />
         <Input id={`${id}-search`} ref={search} type="search" className="pl-10" value={draft} maxLength={2000} disabled={locked}
@@ -78,17 +79,16 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
           <SelectContent><SelectItem value="all">All content</SelectItem><SelectItem value="document">Documents</SelectItem><SelectItem value="demo">Demos</SelectItem></SelectContent>
         </Select>
       </Field>
+      <div className="flex gap-2 self-end">
+        <IconButton label="Search" type="button" variant="neutral" disabled={locked} onClick={() => submit({ ...view.query, q: draft, page: 1 })}><Search aria-hidden="true" /></IconButton>
+        {(draft || view.query.q || view.query.kind !== 'all') && <ClearFiltersButton disabled={locked} onClick={() => { setDraft(''); submit({ kind: 'all', q: '', page: 1 }); search.current?.focus(); }} />}
+      </div>
     </div>
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="neutral" disabled={locked} onClick={() => submit({ ...view.query, q: draft, page: 1 })}>Search</Button>
-      {(draft || view.query.q) && <ClearFiltersButton type="button" variant="neutral" disabled={locked} onClick={() => { setDraft(''); submit({ ...view.query, q: '', page: 1 }); search.current?.focus(); }} label="Clear search" />}
-    </div>
-    {draft !== view.query.q && <p className="content-note">The edited search has not been applied yet.</p>}
+    {draft !== view.query.q && <p className="sr-only" role="status">Applying search…</p>}
     {view.loading && <p role="status" aria-busy="true">Loading published targets…</p>}
     {view.error && <div className="form-error" role="alert"><p>{view.error}</p><Button type="button" variant="neutral" disabled={locked || view.loading} onClick={() => submit(view.query)}>Retry loading targets</Button></div>}
     {data && <>
-      <h4 ref={results} tabIndex={-1} aria-live="polite">Published targets · {data.total} {data.total === 1 ? 'result' : 'results'}</h4>
-      <p>{kindLabel(data.kind)}{data.q ? ` · Search: “${data.q}”` : ' · No search filter'} · Newest Publication first</p>
+      <h4 className="sr-only" ref={results} tabIndex={-1} aria-live="polite">Published targets · {data.total} {data.total === 1 ? 'result' : 'results'}</h4>
       {data.items.length ? <VirtualList items={data.items} getKey={targetKey} label="Published target results" total={data.total}
         offset={(data.page - 1) * 25} resetKey={`${props.projectId}:${data.kind}:${data.q}:${data.page}`}
         renderItem={target => <article className="document-share-row min-w-0">
@@ -100,9 +100,8 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
             {selected?.publication.id === target.publication.id ? 'Selected Publication' : 'Choose this Publication'}
           </Button>
         </article>} /> : data.total === 0 ? <div className="document-share-publication">
-          <strong>{data.q || data.kind !== 'all' ? 'No matching published targets' : 'No published targets yet'}</strong>
-          <p>{data.q || data.kind !== 'all' ? 'Try another search or show all content.' : 'Publish a Document or Demo in this Project, then return to choose its immutable copy.'}</p>
-          {(data.q || data.kind !== 'all') && <Button type="button" variant="neutral" disabled={locked} onClick={() => { setDraft(''); submit({ kind: 'all', q: '', page: 1 }); }}>Show all content</Button>}
+          <strong>{data.q || data.kind !== 'all' ? 'No matching content' : 'No published content yet'}</strong>
+          <p>{data.q || data.kind !== 'all' ? 'Try another search or clear the filters.' : 'Publish a Document or Demo first, then return here.'}</p>
         </div> : <p>No targets are on this page.</p>}
       {data.page > Math.max(1, Math.ceil(data.total / 25)) ? <div className="document-share-publication">
         <p>Page {data.page} is beyond the available results. There are {data.total} matching targets.</p>
