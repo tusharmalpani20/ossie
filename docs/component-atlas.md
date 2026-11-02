@@ -4,6 +4,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
+- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon toggles the sidebar into an icon rail; the current page uses the theme primary fill plus a leading mark and bold label. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
+
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
 - Project Members keeps one Add action in the heading, and the searchable roster. The repeated access banner, admin helper line and owner-only collaborator promotion are removed. The roster always shows pagination, including one-member and filtered-empty results. Add/Transfer candidate lists show pagination whenever there are candidates; only zero-candidate popups hide it. The Add dialog description is “Choose a member from your Organization.”

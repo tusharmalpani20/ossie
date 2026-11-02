@@ -37,8 +37,10 @@ export function WorkspaceOrganizationSwitcher({ organization, organizations, pen
     setOpen(value);
   }}>
     <MenuTrigger ref={trigger} disabled={disabled} render={<Button variant="outline" className="workspace-current-organization" />}
+      title={organization?.name ?? 'Choose Organization'}
       aria-label={`Choose Organization: ${organization?.name ?? 'no selection'}`}>
-      <span>{organization?.name ?? 'Choose Organization'}</span><ChevronDown aria-hidden="true" />
+      <span className="workspace-organization-monogram" aria-hidden="true">{organization?.name.slice(0, 1).toUpperCase() ?? 'O'}</span>
+      <span className="workspace-organization-identity"><strong>{organization?.name ?? 'Choose Organization'}</strong>{organization && <small>{organization.role === 'admin' ? 'Organization Admin' : 'Organization Member'}</small>}</span><ChevronDown aria-hidden="true" />
     </MenuTrigger>
     <MenuContent className="workspace-organization-dropdown" aria-label="Your Organizations"
       finalFocus={() => handingOff.current && document.querySelector('[role="dialog"], [role="alertdialog"]') ? false : trigger.current}>

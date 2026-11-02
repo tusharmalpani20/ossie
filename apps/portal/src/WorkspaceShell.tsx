@@ -2,7 +2,8 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 import { ProjectNavigation, ProjectNavigationButton } from './ProjectNavigation';
 import { projectNavigationItems, type ProjectNavigationContext } from './project-navigation';
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { House, Folder, Users, Menu, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { House, Users, Menu, Palette, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ProjectsIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
 import type { Session } from './api';
@@ -30,10 +31,10 @@ type ShellProps = {
   onRefresh: () => void;
   children: ReactNode;
 };
-type NavigationItem = { tab: string; label: string; icon: typeof House };
+type NavigationItem = { tab: string; label: string; icon: typeof House | typeof ProjectsIcon };
 const primary: NavigationItem[] = [
   { tab: 'home', label: 'Overview', icon: House },
-  { tab: 'projects', label: 'Projects', icon: Folder },
+  { tab: 'projects', label: 'Projects', icon: ProjectsIcon },
 ];
 const members: NavigationItem = { tab: 'members', label: 'Members', icon: Users };
 const appearance: NavigationItem = { tab: 'appearance', label: 'Appearance', icon: Palette };
@@ -87,18 +88,22 @@ export function WorkspaceShell(props: ShellProps) {
       {organization && <Button ref={drawerTrigger} variant="ghost" className="workspace-drawer-trigger"
         aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={drawerOpen}
         onClick={() => setDrawerOpen(true)}><Menu aria-hidden="true" /></Button>}
+      {organization && <>
+        <Button variant="ghost" size="icon" className="workspace-collapse-trigger" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
+          onClick={() => setCollapsed(value => !value)}>
+          {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+        </Button>
+      </>}
       <Brand onNavigate={() => navigate('/')} />
       <WorkspaceMenu key={menuKey} {...props} navigationOpen={drawerOpen} onOpenNavigation={trigger => { drawerTrigger.current = trigger; setDrawerOpen(true); }} />
     </header>
     <div className={`workspace-frame${organization ? '' : ' workspace-frame-unselected'}`}>
       {organization && <aside className="workspace-sidebar workspace-compact-rail"
         onMouseOver={positionRailLabel} onFocusCapture={positionRailLabel} onScroll={positionRailLabel}>
-        <Button variant="ghost" className="workspace-collapse-trigger" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
-          onClick={() => setCollapsed(value => !value)}>
-          {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-          <span className="workspace-nav-label">Collapse sidebar</span>
-        </Button>
+        <div className="workspace-rail-organization">
+          <WorkspaceOrganizationSwitcher key={menuKey} {...props} />
+        </div>
         {navigation}
       </aside>}
       {organization && <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -120,8 +125,8 @@ function WorkspaceMenu(props: ShellProps & {navigationOpen: boolean; onOpenNavig
   const bottom = [...primary, ...(organization?.role === 'admin' ? [members] : [])];
   const accountProps = { user, organization, pending, onSignout };
   return <>
-    <WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending}
-      query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} />
+    <div className={organization ? "workspace-header-organization" : undefined}><WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending}
+      query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} /></div>
     {organization && <WorkspaceSearch key={JSON.stringify([user.id, organization.id, organization.role, props.projectId ?? null, props.project?.role, organizations.map(item => [item.id, item.role])])}
       scope={props.projectId ? 'project' : 'organization'} scopeId={props.projectId ?? organization.id}
       name={props.projectId ? props.project?.name ?? 'Project' : organization.name}

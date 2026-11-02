@@ -1,8 +1,16 @@
 /** Small, theme-colored action marks drawn for Ossie controls. */
+/** A small board with two lanes represents a Project's shared work. */
+export function ProjectsIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} aria-hidden="true" focusable="false">
+    <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M3 9h18M12 9v11M6.5 12.5h2M15.5 12.5h2M6.5 16h2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>;
+}
+
 export function CreateProjectIcon() {
   return <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} aria-hidden="true" focusable="false">
-    <path d="M3.5 7.5h7l2 2h8v9.5H3.5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d="M12 12v4.5M9.75 14.25h4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6M3 9h8M11 9v11M6.5 13h1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M18 2v7M14.5 5.5h7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>;
 }
 

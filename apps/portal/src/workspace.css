@@ -350,3 +350,25 @@ html:has(.workspace-compact) { scroll-padding-top: 76px; }
 }
 
 .workspace-project-name { font-family: var(--font-display); font-size: 14px; color: var(--foreground); overflow-wrap: anywhere; }
+
+/* Organization context belongs with navigation; the header keeps its compact toggle. */
+.workspace-compact-header .workspace-collapse-trigger { width: 44px; flex: 0 0 44px; margin: 0; justify-content: center; padding: 0; }
+.workspace-header-organization { display: none; }
+.workspace-rail-organization { padding-bottom: 16px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.workspace-rail-organization .workspace-current-organization { width: 100%; max-width: none; height: auto; min-height: 64px; padding: 10px 8px; justify-content: flex-start; gap: 10px; box-shadow: none; }
+.workspace-organization-monogram { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--main); color: var(--main-foreground); font-weight: 800; }
+.workspace-organization-identity { display: grid; gap: 3px; text-align: left; flex: 1; }
+.workspace-organization-identity strong { overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.workspace-organization-identity small { font-size: 11px; font-weight: 400; }
+.workspace-compact-rail .workspace-nav-button[aria-current="page"],
+.workspace-navigation-drawer .workspace-nav-button[aria-current="page"] { background: var(--main); color: var(--main-foreground); border-color: var(--border); font-weight: 700; box-shadow: inset 3px 0 0 currentColor; }
+.workspace-rail-collapsed .workspace-rail-organization .workspace-current-organization { min-height: 44px; padding: 4px; justify-content: center; }
+.workspace-rail-collapsed .workspace-rail-organization :is(.workspace-organization-identity, .workspace-current-organization > svg) { display: none; }
+@media (max-width: 850px) {
+  .workspace-compact-header .workspace-collapse-trigger { display: none; }
+  .workspace-header-organization { display: contents; }
+  .workspace-compact-header .workspace-organization-monogram, .workspace-compact-header .workspace-organization-identity small { display: none; }
+}
+@media (max-width: 850px) {
+  .workspace-compact-header .workspace-search-trigger { min-width: 44px; width: 44px; flex: 0 0 44px; }
+}
