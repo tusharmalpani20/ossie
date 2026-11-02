@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { DocumentEmptyScene, DemoEmptyScene, MediaEmptyScene, AnalyticsEmptyScene } from "./empty-state-scenes";
 
 export type EmptyStateKind =
   | "invitations"
@@ -44,17 +45,7 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
         strokeLinecap="round"
       />
 
-      {kind === "analytics" && (
-        <>
-          <rect x="36" y="30" width="108" height="76" rx="9" fill="var(--surface)" stroke={ink} strokeWidth="2.5" />
-          <path d="M48 94h84" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
-          <rect x="53" y="72" width="17" height="22" fill={soft} stroke={primary} strokeWidth="3" />
-          <rect x="81" y="57" width="17" height="37" fill={soft} stroke={primary} strokeWidth="3" />
-          <rect x="109" y="42" width="17" height="52" fill={primary} stroke={ink} strokeWidth="2" />
-          <circle cx="142" cy="32" r="14" fill={spark} stroke={ink} strokeWidth="2.5" />
-          <path d="M136 32h12m-6-6v12" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      )}
+      {kind === "analytics" && <AnalyticsEmptyScene />}
       {kind === "invitations" && (
         <>
           <rect x="37" y="29" width="109" height="75" rx="9" fill={ink} />
@@ -133,37 +124,7 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
           />
         </>
       )}
-      {kind === "documents" && (
-        <>
-          <path
-            d="M54 28h57l20 20v56H54z"
-            fill="var(--surface)"
-            stroke={ink}
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M111 28v20h20M68 62h47M68 72h37M68 82h47"
-            stroke={ink}
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <circle
-            cx="120"
-            cy="96"
-            r="16"
-            fill={primary}
-            stroke={ink}
-            strokeWidth="2"
-          />
-          <path
-            d="M113 96h14M120 89v14"
-            stroke="var(--main-foreground)"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-        </>
-      )}
+      {kind === "documents" && <DocumentEmptyScene />}
       {kind === "history" && (
         <>
           <rect
@@ -199,76 +160,8 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
           />
         </>
       )}
-      {kind === "demos" && (
-        <>
-          <rect
-            x="31"
-            y="35"
-            width="118"
-            height="69"
-            rx="8"
-            fill="var(--surface)"
-            stroke={ink}
-            strokeWidth="2.5"
-          />
-          <rect
-            x="41"
-            y="45"
-            width="98"
-            height="49"
-            rx="4"
-            fill={soft}
-            stroke={ink}
-            strokeOpacity=".35"
-          />
-          <path
-            d="m81 56 24 14-24 14z"
-            fill={primary}
-            stroke={ink}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <circle
-            cx="133"
-            cy="48"
-            r="9"
-            fill={spark}
-            stroke={ink}
-            strokeWidth="2"
-          />
-        </>
-      )}
-      {kind === "media" && (
-        <>
-          <rect
-            x="36"
-            y="43"
-            width="84"
-            height="59"
-            rx="6"
-            fill="var(--surface)"
-            stroke={ink}
-            strokeWidth="2.5"
-          />
-          <path
-            d="m43 90 20-22 15 15 11-12 24 24"
-            stroke={primary}
-            strokeWidth="5"
-            strokeLinejoin="round"
-          />
-          <circle cx="62" cy="58" r="6" fill={spark} />
-          <rect
-            x="106"
-            y="31"
-            width="38"
-            height="51"
-            rx="5"
-            fill={soft}
-            stroke={ink}
-            strokeWidth="2"
-          />
-        </>
-      )}
+      {kind === "demos" && <DemoEmptyScene />}
+      {kind === "media" && <MediaEmptyScene />}
       {kind === "shared-links" && (
         <>
           <path d="M40 30h42l12 13v50H40z" fill="var(--surface)" stroke={ink} strokeWidth="2" strokeLinejoin="round" />
