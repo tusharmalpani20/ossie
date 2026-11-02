@@ -373,10 +373,9 @@ export function ProjectLifecycle({
         )}
         {deleting ? (
           <p>
-            Deleting blocks all Project access and public Links/embeds
-            immediately. The Owner or an Organization Admin can restore it
-            within 30 days, before its recovery deadline. Project-owned data is
-            purged after that window.
+            Blocks Project access, public links and embeds immediately. The Owner
+            or an Admin can restore it within 30 days. After that, Project data is
+            permanently deleted.
           </p>
         ) : (
           <>

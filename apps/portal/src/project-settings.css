@@ -29,7 +29,12 @@
 .project-settings-management { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: stretch; min-width: 0; }
 .project-settings-management { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .project-settings-management > .project-settings-card { align-content: start; }
-.project-settings-management > .project-lifecycle-danger { margin-top: 0; }
+/* Match the visible card edges as well as the grid tracks. */
+.project-settings-management > :is(.project-settings-card, .project-lifecycle-danger) {
+  align-self: stretch;
+  margin: 0;
+  box-shadow: var(--shadow);
+}
 .project-settings-management > :only-child { grid-column: 1 / -1; }
 .project-settings-fields { display: grid; gap: 16px; min-width: 0; }
 .project-settings-section-title,

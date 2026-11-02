@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
-import { FileText, Users, Link, Pencil, Save, Undo2, ArrowRightLeft } from "lucide-react";
+import { FileText, Users, Link, Save, Undo2, ArrowRightLeft } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -81,7 +81,7 @@ export function ProjectSettings({
       resultRef.current?.focus();
     }
   }, [error, pending, slugOpen]);
-  const slugRef = useRef<HTMLButtonElement | null>(null);
+  const slugRef = useRef<HTMLInputElement | null>(null);
   const callbacks = useRef({ onProject, onAccessLost });
   callbacks.current = { onProject, onAccessLost };
   const path = `/api/projects/${project.id}`;
@@ -90,7 +90,7 @@ export function ProjectSettings({
     !!current &&
     (proposal.name !== current.name ||
       proposal.description !== current.description);
-  const slugDirty = !!current && slugOpen && slug !== current.slug;
+  const slugDirty = !!current && slug !== current.slug;
   const blocked =
     pending || lifecycleBusy || !!attempt || !!conflict || permissionError;
   const live = useRef({ current, proposal, slug, slugOpen, pending, attempt });
@@ -131,7 +131,7 @@ export function ProjectSettings({
     const id = Object.keys(next)[0];
     if (id)
       requestAnimationFrame(() =>
-        document.getElementById(`project-${id}`)?.focus(),
+        document.getElementById(id === "slug" && slugOpen ? "project-slug-review-error" : `project-${id}`)?.focus(),
       );
   }
   useEffect(() => {
@@ -197,7 +197,7 @@ export function ProjectSettings({
         const detailsEdited =
           snapshot.proposal.name !== previous.name ||
           snapshot.proposal.description !== previous.description;
-        const slugEdited = snapshot.slugOpen && snapshot.slug !== previous.slug;
+        const slugEdited = snapshot.slug !== previous.slug;
         confirmProject(latest);
         // Preserve actual edits, while untouched fields follow the new saved baseline.
         if (changed && !detailsEdited && snapshot.attempt?.kind !== "details")
@@ -372,7 +372,7 @@ export function ProjectSettings({
   }
   async function saveDetails(event: FormEvent) {
     event.preventDefault();
-    if (!current || !canEdit || blocked || !dirty) return;
+    if (!current || !canEdit || blocked || !dirty || slugDirty) return;
     const validation: Record<string, string> = {};
     if (!proposal.name.trim() || proposal.name.trim().length > 120)
       validation.name = "Enter a Project name of 1–120 characters.";
@@ -406,20 +406,24 @@ export function ProjectSettings({
       if (mounted.current) setPending(false);
     }
   }
+  function validateSlugProposal() {
+    const canonical = slug.trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(canonical) || canonical.length < 2 || canonical.length > 63) {
+      focusFields({ slug: "Use 2–63 lowercase letters, numbers, and single hyphens." });
+      return null;
+    }
+    return canonical;
+  }
+  function reviewSlug() {
+    if (!current || !canEdit || blocked || dirty || !slugDirty) return;
+    if (!validateSlugProposal()) return;
+    setFields({}); setError(""); setSlugOpen(true);
+  }
   async function saveSlug(event: FormEvent) {
     event.preventDefault();
-    if (!current || !canEdit || blocked || !slugDirty) return;
-    const canonical = slug.trim().toLowerCase();
-    if (
-      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(canonical) ||
-      canonical.length < 2 ||
-      canonical.length > 63
-    ) {
-      focusFields({
-        slug: "Use 2–63 lowercase letters, numbers, and single hyphens.",
-      });
-      return;
-    }
+    if (!current || !canEdit || blocked || !slugDirty || !slugOpen) return;
+    const canonical = validateSlugProposal();
+    if (!canonical) return;
     const submitted: Attempt = { kind: "slug", slug: canonical };
     readGeneration.current += 1;
     live.current.pending = true;
@@ -624,7 +628,7 @@ export function ProjectSettings({
         <div>
           <h1 className="workspace-page-title" ref={headingRef} tabIndex={-1}>Project Settings</h1>
         </div>
-        {(pending || attempt || dirty) && (
+        {(pending || attempt || dirty || slugDirty) && (
           <span className="role-badge">
             {pending ? "Saving / checking" : attempt ? "Update unconfirmed" : "Unsaved changes"}
           </span>
@@ -666,7 +670,7 @@ export function ProjectSettings({
               value={canEdit ? proposal.name : current.name}
               maxLength={120}
               required
-              readOnly={!canEdit || blocked || slugOpen}
+              readOnly={!canEdit || blocked || slugOpen || slugDirty}
               aria-invalid={!!fields.name}
               aria-describedby={fieldDescription(
                 "project-name",
@@ -688,7 +692,7 @@ export function ProjectSettings({
               id="project-description"
               value={canEdit ? proposal.description : current.description}
               rows={3}
-              readOnly={!canEdit || blocked || slugOpen}
+              readOnly={!canEdit || blocked || slugOpen || slugDirty}
               aria-invalid={!!fields.description}
               aria-describedby={fieldDescription(
                 "project-description",
@@ -705,7 +709,7 @@ export function ProjectSettings({
               <Button
                 type="button"
                 variant="neutral"
-                disabled={!dirty || blocked || slugOpen}
+                disabled={!dirty || blocked || slugOpen || slugDirty}
                 onClick={() => {
                   setProposal(identity(current));
                   setError("");
@@ -715,49 +719,41 @@ export function ProjectSettings({
               >
                 <Undo2 aria-hidden="true" />Cancel changes
               </Button>
-              <Button type="submit" disabled={!dirty || blocked || slugOpen}>
+              <Button type="submit" disabled={!dirty || blocked || slugOpen || slugDirty}>
                 <Save aria-hidden="true" />{pending ? "Saving…" : "Save changes"}
               </Button>
             </div>
           )}
           </div>
           <section className="project-settings-url">
-            <h3><Link aria-hidden="true" />URL slug</h3>
-            <p>Renaming never changes this saved slug.</p>
-            <code className="project-settings-slug">{current.slug}</code>
-            {canEdit && dirty && (
-              <p>Save or cancel Project details before editing the URL slug.</p>
-            )}
-            {canEdit && (
-              <Button
-                type="button"
-                ref={slugRef}
-                variant="neutral"
-                disabled={blocked || dirty}
-                onClick={() => {
-                  if (dirty) return;
-                  setSlug(current.slug);
-                  setFields({});
-                  setError("");
-                  setSlugOpen(true);
-                }}
-              >
-                <Pencil aria-hidden="true" />Edit URL slug
-              </Button>
-            )}
+            <h3 id="project-slug-label"><Link aria-hidden="true" />URL slug</h3>
+            <p>Used for new shared links. Existing link URLs stay unchanged.</p>
+            <div>
+              <Input id="project-slug" ref={slugRef} value={canEdit ? slug : current.slug} maxLength={63} aria-label="URL slug"
+                readOnly={!canEdit || blocked || dirty || slugOpen} aria-invalid={!!fields.slug}
+                aria-describedby={fieldDescription("project-slug", undefined, fields.slug)}
+                onChange={event => { setSlug(event.target.value); setFields({}); }}
+                onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); reviewSlug(); } }} />
+              {fields.slug && <p id="project-slug-error" className="field-error">{fields.slug}</p>}
+            </div>
+            {canEdit && dirty && <p>Save or cancel Project details before changing the URL slug.</p>}
+            {canEdit && <div className="project-settings-actions">
+              <Button type="button" variant="neutral" aria-label="Cancel URL change" disabled={blocked || !slugDirty || slugOpen}
+                onClick={() => { setSlug(current.slug); setFields({}); setError(""); setNotice(""); }}><Undo2 aria-hidden="true" />Cancel</Button>
+              <Button type="button" aria-label="Save URL slug" disabled={blocked || dirty || !slugDirty || slugOpen} onClick={reviewSlug}><Save aria-hidden="true" />Save slug</Button>
+            </div>}
           </section>
           </div>
         </form>
         <div className="project-settings-management">
           <section className="project-settings-card">
             <h2 className="project-settings-section-title"><Users aria-hidden="true" />Ownership</h2>
-            <p>The Owner manages this Project's access and settings.</p>
             <div className="project-settings-owner">
               <strong>{current.owner.name}</strong>
               <span className="role-badge">Owner</span>
             </div>
             <p className="project-settings-helper">
-              An Organization Admin also has management access.
+              Organization Admins can also manage this Project.
             </p>
             {canEdit && (
               <Button
@@ -773,9 +769,9 @@ export function ProjectSettings({
         <ProjectLifecycle
           projectId={current.id}
           mode="danger"
-          disabled={blocked || dirty || slugOpen}
+          disabled={blocked || dirty || slugDirty || slugOpen}
           disabledReason={
-            dirty || slugOpen
+            dirty || slugDirty || slugOpen
               ? "Save or cancel your settings edits before deleting this Project."
               : undefined
           }
@@ -798,7 +794,6 @@ export function ProjectSettings({
         onOpenChange={(open) => {
           if (!open && !pending && !attempt && !conflict) {
             setSlugOpen(false);
-            setSlug(current.slug);
             setError("");
             setFields({});
           }
@@ -816,26 +811,8 @@ export function ProjectSettings({
           </DialogDescription>
           {recovery}
           <form onSubmit={saveSlug} noValidate>
-            <Field
-              id="project-slug"
-              label="New Project URL slug"
-              help="Use 2–63 lowercase letters, numbers, and single hyphens."
-              error={fields.slug}
-            >
-              <Input
-                id="project-slug"
-                value={slug}
-                maxLength={63}
-                readOnly={blocked}
-                aria-invalid={!!fields.slug}
-                aria-describedby={fieldDescription(
-                  "project-slug",
-                  "help",
-                  fields.slug,
-                )}
-                onChange={(event) => setSlug(event.target.value)}
-              />
-            </Field>
+            <p>New URL slug: <strong>{slug.trim().toLowerCase()}</strong></p>
+            {fields.slug && <p id="project-slug-review-error" className="field-error" role="alert" tabIndex={-1}>{fields.slug}</p>}
             <div className="project-settings-actions">
               <Button
                 type="button"
@@ -843,7 +820,6 @@ export function ProjectSettings({
                 disabled={blocked}
                 onClick={() => {
                   setSlugOpen(false);
-                  setSlug(current.slug);
                   setError("");
                   setFields({});
                 }}
