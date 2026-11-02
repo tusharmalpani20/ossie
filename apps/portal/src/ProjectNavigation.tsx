@@ -1,5 +1,6 @@
 import {ArrowLeft, House, FileText, Play, Image, Link, Users, ChartColumn, Settings} from 'lucide-react';
 import {Button} from '@ossie/ui/components/button';
+import {IconButton} from '@ossie/ui/components/icon-button';
 import {navigate} from './navigation';
 import {projectNavigationItems, projectSectionPath, type ProjectNavigationContext} from './project-navigation';
 const icons = {overview: House, documents: FileText, demos: Play, media: Image, links: Link, members: Users, analytics: ChartColumn, settings: Settings};
@@ -12,11 +13,13 @@ export function ProjectNavigationButton({project, section, selected}: {project: 
 }
 export function ProjectNavigation({project, selected}: {project?: ProjectNavigationContext | null; selected: string}) {
   return <nav className="workspace-navigation" aria-label="Project navigation">
-    <Button variant="ghost" className="workspace-nav-button" aria-label="All Projects" onClick={() => navigate('/?tab=projects')}>
-      <ArrowLeft aria-hidden="true"/><span className="workspace-nav-label">All Projects</span>
-    </Button>
+    <div className="workspace-project-context">
+      <IconButton variant="ghost" label="Back to Projects" onClick={() => navigate('/?tab=projects')}>
+        <ArrowLeft aria-hidden="true"/>
+      </IconButton>
+      {project && <strong className="workspace-project-name" title={project.name}>{project.name}</strong>}
+    </div>
     {project ? <>
-      <strong className="workspace-navigation-group workspace-project-name" title={project.name}>{project.name}</strong>
       {projectNavigationItems(project.role).map(section => <ProjectNavigationButton key={section.view} project={project} section={section} selected={selected}/>)}
     </> : <span className="workspace-navigation-group">Project navigation unavailable</span>}
   </nav>;

@@ -377,3 +377,9 @@ html:has(.workspace-compact) { scroll-padding-top: 76px; }
 .workspace-navigation-settings { margin-top: 8px; padding-top: 8px; }
 .project-empty-create { width: 56px; height: 56px; margin-top: 6px; }
 .project-empty-create svg { width: 28px !important; height: 28px !important; }
+
+.workspace-project-context { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; min-width: 0; }
+.workspace-project-context > span { flex-shrink: 0; }
+.workspace-project-context .workspace-project-name { min-width: 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.workspace-rail-collapsed .workspace-project-context { justify-content: center; }
+.workspace-rail-collapsed .workspace-project-context .workspace-project-name { display: none; }
