@@ -27,6 +27,13 @@
   --focus-ring: var(--main-foreground);
   padding: 32px 48px;
   min-height: 800px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+}
+.entry-story-content {
+  align-self: center;
+  width: 100%;
 }
 .entry-story::before {
   content: "";
@@ -49,7 +56,7 @@
 .entry-story h1 span {
   color: var(--eyebrow);
 }
-.entry-story > p {
+.entry-story-content > p {
   max-width: 540px;
   font-size: 17px;
   line-height: 1.6;
@@ -86,10 +93,6 @@
 .entry-story-cards small {
   color: var(--muted-ink);
   font-size: 11px;
-}
-.entry-story-footer {
-  position: absolute;
-  bottom: 28px;
 }
 .entry-form-panel {
   padding: 30px clamp(24px, 4.8vw, 62px);

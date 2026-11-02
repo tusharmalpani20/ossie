@@ -36,39 +36,41 @@ function EntryLayout({
     <main className="entry-layout">
       <aside className="entry-story">
         <Brand />
-        <h1>
-          {signUp ? (
-            <>
-              Capture it. Shape it.
-              <br />
-              <span>Share it.</span>
-            </>
-          ) : (
-            <>
-              Pick up where <span>you left off.</span>
-            </>
-          )}
-        </h1>
-        <p>
-          {signUp
-            ? "Turn the steps you take into a clear Document or a guided Demo your team can use again."
-            : "Your Projects, Documents, and guided Demos are ready when you are."}
-        </p>
-        <div className="entry-story-cards">
-          {[
-            [MousePointer2, "Capture", "Record browser steps"],
-            [BookOpen, "Create", "Document or Demo"],
-            [Share2, "Share", "Publish when ready"],
-          ].map(([Icon, title, copy]) => {
-            const Illustration = Icon as typeof MousePointer2;
-            return (
-              <div key={String(title)}>
-                <Illustration size={18} />
-                <strong>{String(title)}</strong>
-                <small>{String(copy)}</small>
-              </div>
-            );
-          })}
+        <div className="entry-story-content">
+          <h1>
+            {signUp ? (
+              <>
+                Capture it. Shape it.
+                <br />
+                <span>Share it.</span>
+              </>
+            ) : (
+              <>
+                Pick up where <span>you left off.</span>
+              </>
+            )}
+          </h1>
+          <p>
+            {signUp
+              ? "Turn the steps you take into a clear Document or a guided Demo your team can use again."
+              : "Your Projects, Documents, and guided Demos are ready when you are."}
+          </p>
+          <div className="entry-story-cards">
+            {[
+              [MousePointer2, "Capture", "Record browser steps"],
+              [BookOpen, "Create", "Document or Demo"],
+              [Share2, "Share", "Publish when ready"],
+            ].map(([Icon, title, copy]) => {
+              const Illustration = Icon as typeof MousePointer2;
+              return (
+                <div key={String(title)}>
+                  <Illustration size={18} />
+                  <strong>{String(title)}</strong>
+                  <small>{String(copy)}</small>
+                </div>
+              );
+            })}
+          </div>
         </div>
         <small className="entry-story-footer">
           One place for your team's workflows.
