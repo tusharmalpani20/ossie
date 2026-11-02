@@ -60,6 +60,7 @@ beforeAll(async()=>{
   await Bun.write(join(harness,'fixture.css'),`@import '${shared}';\n@source './fixture.tsx';\nbody{padding:16px 16px 96px}main{max-width:560px}section{display:grid;gap:12px;margin:16px 0;padding:12px;background:var(--background);color:var(--foreground)}.buttons{display:flex;flex-wrap:wrap;gap:10px}.choice-row{display:flex;align-items:center;gap:8px}h1,h2{font-family:var(--font-display)}p{margin:0}.caller-padding24{padding-right:24px}.caller-padding28{padding-right:28px}`);
   await Bun.write(join(harness,'fixture.tsx'),`
 import React from 'react';import {createRoot} from 'react-dom/client';import './fixture.css';
+import {IconButton} from '@ossie/ui/components/icon-button';import {SearchActionIcon} from '@ossie/ui/components/ossie-action-icons';
 import {Button} from '@ossie/ui/components/button';import {Input} from '@ossie/ui/components/input';import {Textarea} from '@ossie/ui/components/textarea';
 import {Checkbox} from '@ossie/ui/components/checkbox';import {RadioGroup,RadioGroupItem} from '@ossie/ui/components/radio-group';
 import {Field} from '@ossie/ui/components/field';import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem,SelectSeparator} from '@ossie/ui/components/select';
@@ -81,7 +82,7 @@ function ClearanceApp(){const mode=params.get('clearance'),title='Captured click
 return <main><h1>Dialog title contract</h1><Dialog><DialogTrigger render={<Button/>}>Open title fixture</DialogTrigger><DialogContent showCloseButton={mode!=='no-close'}>{mode==='header'||mode==='padding24'||mode==='padding28'?<DialogHeader>{heading}</DialogHeader>:heading}<DialogDescription>Full literal heading and separated dismissal control.</DialogDescription>
 {mode==='nested'&&<section data-nested-preview><h3 data-slot="dialog-title">Nested preview section heading</h3><p>This inert preview slot is synthetic; it is not a second accessible DialogTitle.</p></section>}
 <DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></main>}
-function App(){if(params.has('clearance'))return <ClearanceApp/>;return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
+function App(){if(params.has('tooltips'))return <div style={{padding:100,display:'flex',gap:40}}><IconButton label="Invite member"><SearchActionIcon/></IconButton><IconButton label="Search" variant="neutral"><SearchActionIcon/></IconButton></div>;if(params.has('clearance'))return <ClearanceApp/>;return <main><h1>Shared theme control contract</h1><p>Control-only fixture; no Organization or capture authority.</p><Scope name="Root"/><Scope name="Preview" nested/>
 <section><Field id="root-select" label="Root select"><Select defaultValue="first"><SelectTrigger id="root-select"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="first">First choice</SelectItem><SelectSeparator/><SelectItem value="second">Second choice</SelectItem></SelectContent></Select></Field>
 <Menu><MenuTrigger render={<Button/>}>Root menu</MenuTrigger><MenuContent><MenuItem>First command</MenuItem><MenuSeparator/><MenuItem>Second command</MenuItem></MenuContent></Menu>
 <Dialog><DialogTrigger render={<Button/>}>Root dialog</DialogTrigger><DialogContent><DialogTitle>Shared dialog</DialogTitle><DialogDescription>Root theme portal; no nested-scope propagation claim.</DialogDescription><DialogClose render={<Button/>}>Done</DialogClose></DialogContent></Dialog></section></main>}
@@ -98,6 +99,28 @@ createRoot(document.getElementById('root')).render(<App/>);
     return new Response(html.replace('<html>',`<html data-ossie-theme="${theme}" data-ossie-font-pair="${theme}">`),{headers:{'Content-Type':'text/html'}});
   }});
 });
+native('icon action labels support center and edge pointer hover and keyboard',async()=>{
+  await browser('set','viewport','1280','800');
+  await browser('open',server.url.origin+'/?tooltips&theme=ossie-pop');
+  for(const name of ['Invite member','Search']){
+    const selector='button[aria-label="'+name+'"]';
+    await browser('mouse','move','10','10');
+    const before=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}})()`);
+    await browser('hover',selector);
+    await browser('wait','--fn',`document.querySelector('[data-slot="tooltip-content"]')?.textContent===${JSON.stringify(name)}`);
+    await browser('mouse','move','10','10');
+    await browser('wait','--fn',`!document.querySelector('[data-slot="tooltip-content"]')`);
+    // Hover one pixel inside the original edge, where translating buttons lost hover.
+    await browser('mouse','move',String(before.x+1),String(before.y+before.height/2));
+    await browser('wait','--fn',`document.querySelector('[data-slot="tooltip-content"]')?.textContent===${JSON.stringify(name)}`);
+    await browser('mouse','move','10','10');
+    await focus('button',name);
+    await browser('wait','--fn',`document.querySelector('[data-slot="tooltip-content"]')?.textContent===${JSON.stringify(name)}`);
+    await browser('press','Escape');
+    await browser('wait','--fn',`!document.querySelector('[data-slot="tooltip-content"]')`);
+  }
+},60_000);
+
 native('six shared theme border contracts, nested scopes, caller overrides and native panels',async()=>{
   const proof:unknown[]=[];
   try{for(const theme of themes)for(const viewport of [1280,320]){

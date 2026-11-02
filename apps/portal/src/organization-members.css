@@ -117,7 +117,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.org-member-row-actions > button { flex: 0 0 44px; }
+.org-member-row-actions > [data-slot="tooltip-trigger"] { flex: 0 0 44px; }
 .org-member-protected {
   margin: 0;
   line-height: 1.5;
