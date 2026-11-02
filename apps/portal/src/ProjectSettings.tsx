@@ -70,6 +70,7 @@ export function ProjectSettings({
   const permissionRefresh = useRef<() => void>(() => {});
   const requestedNavigation = useRef<(() => void) | null>(null);
   const navigationFocus = useRef<HTMLElement | null>(null);
+  const keepEditingButton = useRef<HTMLButtonElement>(null);
   const allowNavigation = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -862,20 +863,20 @@ export function ProjectSettings({
           if (!open) dismissDiscard();
         }}
       >
-        <DialogContent className="project-settings-dialog" finalFocus={() =>
+        <DialogContent className="project-settings-dialog" initialFocus={keepEditingButton} finalFocus={() =>
           navigationFocus.current?.isConnected ? navigationFocus.current : headingRef.current
         }>
           <DialogTitle>Leave these settings?</DialogTitle>
           <DialogDescription>
             {attempt
               ? "The last save is unconfirmed. Leaving discards the local proposal; it does not undo a save that may already have committed."
-              : "Your unsaved proposal will be discarded. Saved Project settings stay in place."}
+              : "Your unsaved changes will be lost."}
           </DialogDescription>
           <div className="project-settings-actions">
-            <Button variant="neutral" onClick={dismissDiscard}>
-              Stay
+            <Button ref={keepEditingButton} variant="neutral" onClick={dismissDiscard}>
+              Keep editing
             </Button>
-            <Button onClick={confirmLeave}>Discard</Button>
+            <Button variant="danger" onClick={confirmLeave}>Discard changes</Button>
           </div>
         </DialogContent>
       </Dialog>

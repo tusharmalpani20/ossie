@@ -134,7 +134,7 @@ native('rejected stale Settings shows saved values and a persistent contextual r
     await browser('screenshot', evidence + '/settings-' + w + '.png');
     await browser('find', 'role', 'link', 'click', '--name', 'Ossie home', '--exact');
     await browser('wait', '--text', 'Leave these settings?');
-    await activate('Discard');
+    await activate('Discard changes');
     await browser('wait', '--fn', `!document.querySelector('.project-settings')&&!document.querySelector('[role=dialog]')`);
 } }, 90000);
 async function waitHeld() { const deadline = Date.now() + 5000; while (!held.length && Date.now() < deadline)

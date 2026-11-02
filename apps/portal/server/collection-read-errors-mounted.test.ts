@@ -14,7 +14,7 @@ const id = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW
 const project = { id: projectId, organizationId: "org", name: "Fixture Project", slug: "fixture", description: "", role: "owner", revision: 1, owner: { id: "actor", name: "Fixture Owner" }, memberCount: 1, updatedAt: "2026-10-30T00:00:00.000Z" };
 const media = { items: [{ id, projectId, title: "Fixture image", filename: "fixture.png", altText: "Synthetic image", mimeType: "image/png", width: 1, height: 1, byteSize: 70, sourceType: "upload", creator: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, usageCount: 0 }], total: 1, totalAll: 1, page: 1, pageSize: 25, maxFileBytes: 26214400 };
 const analyticsRequests: URLSearchParams[] = [];
-let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null, memberWrites = 0;
+let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null, memberWrites = 0, settingsWrites = 0;
 async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
@@ -37,16 +37,20 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {Ap
 import {ProjectsLibrary} from '${resolve("apps/portal/src/Projects.tsx")}';
 import {ContentLibrary} from '${resolve("apps/portal/src/ContentLibrary.tsx")}';
 import {ProjectMembers} from '${resolve("apps/portal/src/ProjectMembers.tsx")}';
+import {ProjectSettings} from '${resolve("apps/portal/src/ProjectSettings.tsx")}';
+import {navigate,useBrowserLocation} from '${resolve("apps/portal/src/navigation.ts")}';
 import {ProjectAnalyticsOverview} from '${resolve("apps/portal/src/ProjectAnalyticsOverview.tsx")}';
 import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
 const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.failures=[];
+function SettingsFixture(){const route=useBrowserLocation();return new URLSearchParams(route.split('?')[1]).get('view')==='documents'?<p>Documents destination</p>:<div className="workspace-compact"><button id="settings-navigation" onClick={()=>navigate('/?mode=settings&view=documents')}>Open Documents</button><ProjectSettings project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop} onTransferOwnership={noop} onLifecycle={noop} onLifecycleAccessLost={noop}/></div>}
 createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
 :mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}'}} actorUserId="actor" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='analytics'?<ProjectAnalyticsOverview projectId="${projectId}" onBack={noop} onContents={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
+:mode==='settings'?<SettingsFixture/>
 :mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
 :<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
 `);
@@ -57,6 +61,11 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (req.method === "GET" && path === "/api/organizations/org/projects") return Response.json({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
     if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
     if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
+    if (req.method !== "GET" && [`/api/projects/${projectId}/settings`, `/api/projects/${projectId}/slug`].includes(path)) {
+      settingsWrites++;
+      return Response.json({ error: "Unexpected modeled settings write" }, { status: 503 });
+    }
+    if (req.method === "GET" && path === `/api/projects/${projectId}/lifecycle`) return Response.json({ project: {...project,deletedAt:null,recoveryDeadline:null},state:"active",canRestore:false,dependencies:{memberships:1,auditEvents:0,creationOperations:0,documents:0,demos:0,mediaAssets:0,captureSessions:0,draftHistory:0,publications:0,sharedLinks:0,analyticsEvents:0} });
     if (req.method === "GET" && path === `/api/projects/${projectId}/analytics`) {
       const p = new URL(req.url).searchParams; analyticsRequests.push(p);
       if (outcome === "hold") await new Promise<void>(r => release = r);
@@ -229,6 +238,34 @@ native("Add Project member modal searches, resets and reviews without sending a 
     await click("Cancel");
     await browser("wait", "--fn", "!document.querySelector('[role=dialog]')&&document.activeElement.getAttribute('aria-label')==='Add Organization member'");
     expect(memberWrites).toBe(0);
+  }
+}, 90_000);
+
+native("Project Settings leave guard keeps editing safe and discards only local edits", async () => {
+  outcome = "success"; settingsWrites = 0;
+  for (const width of [1280, 390]) {
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", server.url.href + "?mode=settings&view=settings");
+    await browser("wait", "--fn", "!!document.querySelector('#project-name')&&!document.querySelector('#project-name').readOnly");
+    await browser("fill", "#project-name", "Unsaved Project proposal"); await click("Open Documents");
+    await browser("wait", "--text", "Leave these settings?");
+    await browser("wait", "--fn", "document.activeElement?.textContent==='Keep editing'");
+    expect(await evaluate("document.querySelector('[role=dialog] [data-slot=dialog-description]').textContent.trim()")).toBe("Your unsaved changes will be lost.");
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] .project-settings-actions button')).map(b=>b.textContent)")).toEqual(["Keep editing", "Discard changes"]);
+    expect(await evaluate("(()=>{const buttons=document.querySelectorAll('[role=dialog] .project-settings-actions button');return getComputedStyle(buttons[0]).backgroundColor!==getComputedStyle(buttons[1]).backgroundColor&&buttons[1].classList.contains('bg-error')})()")).toBe(true);
+    expect(await evaluate("!document.querySelector('[role=dialog]').classList.contains('danger')")).toBe(true);
+    expect(await evaluate("new URL(location.href).searchParams.get('view')")).toBe("settings");
+    await browser("screenshot", `/tmp/ossie-settings-leave-${width}.png`);
+    await click("Keep editing");
+    await browser("wait", "--fn", "!document.querySelector('[role=dialog]')&&document.activeElement?.id==='settings-navigation'");
+    expect(await evaluate("document.querySelector('#project-name').value")).toBe("Unsaved Project proposal");
+    expect(settingsWrites).toBe(0);
+    await click("Open Documents"); await browser("wait", "--text", "Leave these settings?");
+    await browser("wait", "--fn", "document.activeElement?.textContent==='Keep editing'");
+    await click("Discard changes"); await browser("wait", "--text", "Documents destination");
+    expect(await evaluate("new URL(location.href).searchParams.get('view')")).toBe("documents");
+    expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(false);
+    expect(settingsWrites).toBe(0);
   }
 }, 90_000);
 
