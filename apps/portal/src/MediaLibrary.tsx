@@ -395,7 +395,7 @@ export function MediaLibrary({
           </div>
         </form>
         {filtered && (
-          <div className="media-applied">
+          <div className="media-applied sr-only">
             <p>
               {mediaFilterDescription(q, filter === "all" ? null : filters.find((item) => item.value === filter)?.label ?? null)}
             </p>
@@ -421,13 +421,13 @@ export function MediaLibrary({
         ) : (
           <>
             {!trueEmpty && (
-              <h2 ref={heading} tabIndex={-1} id="media-results-heading">
+              <h2 ref={heading} tabIndex={-1} id="media-results-heading" className="sr-only">
                 {result.totalAll} asset{result.totalAll === 1 ? "" : "s"} in this
                 Project
               </h2>
             )}
             {!trueEmpty && (
-              <p role="status">
+              <p role="status" className={(loading || stale) && result.totalAll > 0 ? undefined : "sr-only"}>
                 {loading || stale ? "Updating media… Last confirmed: " : ""}
                 {result.total} matching asset{result.total === 1 ? "" : "s"} ·{" "}
                 {result.items.length} on this page

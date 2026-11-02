@@ -20,6 +20,7 @@ async function browser(...args: string[]) {
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
   if (r.exit) throw Error(r.stderr || r.stdout); return r.stdout;
 }
+function releaseHeldRead() { release?.(); release = null; }
 async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
 async function click(name: string) { await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact"); }
 async function fresh(mode: string) { await browser("open", `${server.url.href}?mode=${mode}&tab=invitations`); await browser("wait", "--text", "Collection read fixture"); }
@@ -103,7 +104,7 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
       if (outcome === "malformed") return new Response("{", { headers: { "Content-Type": "application/json" } });
       if (outcome === "denied") return Response.json({ error: "Specific collection access denied" }, { status: 403 });
       if (outcome === "invalid") return Response.json({ error: "Specific collection filter is invalid" }, { status: 422 });
-      if (path.endsWith("/media")) return Response.json(media);
+      if (path.endsWith("/media")) return Response.json(outcome === "empty" ? { ...media, items: [], total: 0, totalAll: 0 } : media);
       if (path.endsWith("/invitations")) return Response.json({ invitations: [{ id, role: "member", status: "ready", createdAt: "2026-10-30T00:00:00.000Z", expiresAt: "2026-11-06T00:00:00.000Z", creator: { id: "actor", name: "Author", email: "author@example.test" } }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
       return Response.json({ content: { id, projectId, kind: "demo", title: "Fixture Demo", generation: 1, revision: 1 }, items: [{ id: "event", label: "Demo created", summary: "Created a blank Demo.", actor: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, generation: 1 }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
     }
@@ -283,6 +284,46 @@ native("invitation Search click and Enter submit the query, preserve filters and
     await browser('wait', '--fn', `!new URL(location.href).searchParams.has('invitationsQ')&&!new URL(location.href).searchParams.has('invitationsRole')&&!new URL(location.href).searchParams.has('invitationsStatus')`);
   }
 }, 60_000);
+
+native("Media filters keep redundant counts hidden while preserving genuine update feedback", async () => {
+  async function choose(id: string, name: string) {
+    await browser("snapshot", "-i"); await browser("click", "#" + id);
+    await browser("wait", "--fn", `Array.from(document.querySelectorAll('[role=option]')).some(e=>e.textContent.trim()===${JSON.stringify(name)}&&e.getBoundingClientRect().width>0&&!e.closest('[aria-hidden=true],[inert]'))`);
+    await browser("snapshot", "-i"); await browser("find", "role", "option", "click", "--name", name, "--exact");
+  }
+  for (const width of [1280, 390]) {
+    outcome = "empty"; release = null;
+    await browser("set", "viewport", String(width), "844"); await fresh("media");
+    await browser("wait", "--text", "No media yet");
+    outcome = "hold"; await choose("media-filter", "Screenshots");
+    await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='true'");
+    expect(release).not.toBeNull();
+    expect(await evaluate("document.querySelector('.media-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.media-collection > h2').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.media-applied').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.media-applied').textContent.includes('Screenshots')")).toBe(true);
+    outcome = "empty"; releaseHeldRead();
+    await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='false'");
+    await choose("media-sort", "Title");
+    await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("Object.fromEntries(new URL(location.href).searchParams)")).toMatchObject({ mediaFilter: "screenshots", mediaSort: "name" });
+    outcome = "success"; await click("Clear search and filters"); await browser("wait", "[data-virtual-row]");
+    expect(await evaluate("new URL(location.href).searchParams.has('mediaFilter')||new URL(location.href).searchParams.has('mediaSort')")).toBe(false);
+    expect(await evaluate("document.querySelector('#media-filter [data-slot=select-value]').textContent.trim()")).toBe("All media");
+    expect(await evaluate("document.querySelector('#media-sort [data-slot=select-value]').textContent.trim()")).toBe("Recently added");
+    expect(await evaluate("document.querySelector('.media-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+    outcome = "hold"; await choose("media-filter", "Screenshots");
+    await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='true'");
+    expect(release).not.toBeNull();
+    expect(await evaluate("document.querySelector('.media-collection > p[role=status]').classList.contains('sr-only')")).toBe(false);
+    expect(await evaluate("document.querySelector('.media-collection > p[role=status]').textContent.includes('Updating media')")).toBe(true);
+    expect(await evaluate("document.querySelector('#media-results-heading').classList.contains('sr-only')")).toBe(true);
+    outcome = "success"; releaseHeldRead();
+    await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("document.querySelector('.media-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.media-applied').classList.contains('sr-only')")).toBe(true);
+  }
+}, 90_000);
 
 native("all four collection reads distinguish loading/failure and Retry restores results", async () => {
   for (const c of cases) {
