@@ -351,7 +351,7 @@ export function DocumentHistory({
       </div>
       <p className="content-meta">Local Undo history belongs to the current editing session.</p>
       <div className="document-history-layout">
-        <section
+        {detail ?? <section
           className="workspace-card document-history-list"
           aria-busy={loading}
         >
@@ -435,6 +435,8 @@ export function DocumentHistory({
               ))}
             </div>
           ) : result?.items.length ? (
+            <>
+            <div className="document-history-row-labels" aria-hidden="true"><span>Change</span><span>Person</span><span>Date</span></div>
             <VirtualList
               items={result.items}
               getKey={(event) => event.id}
@@ -451,20 +453,16 @@ export function DocumentHistory({
                     update({ historyEvent: event.id, historyPreview: null })
                   }
                 >
-                  <strong>{event.label}</strong>
-                  <HistoryEventSummary label={event.label} summary={event.summary} />
-                  <small>
-                    {event.actor.name} ·{" "}
-                    <time dateTime={event.createdAt}>
-                      {historyTime(event.createdAt)}
-                    </time>
-                  </small>
-                  <span className="document-history-open">
-                    Open saved change →
+                  <span className="document-history-change-summary">
+                    <strong>{event.label}</strong>
+                    <HistoryEventSummary label={event.label} summary={event.summary} />
                   </span>
+                  <span className="document-history-person">{event.actor.name}</span>
+                  <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time>
                 </button>
               )}
             />
+            </>
           ) : (
             !loading &&
             !error && (
@@ -499,14 +497,7 @@ export function DocumentHistory({
               }}
             />
           )}
-        </section>
-        {detail ?? (
-          <aside className="workspace-card document-history-intro">
-            <EmptyStateIllustration kind="history" />
-            <h2>Select a saved change</h2>
-            <p>See what changed and preview a saved version.</p>
-          </aside>
-        )}
+        </section>}
       </div>
       <DocumentRestoreDialog
         view={restore.view}

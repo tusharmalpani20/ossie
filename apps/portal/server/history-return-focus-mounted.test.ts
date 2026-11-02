@@ -64,9 +64,10 @@ beforeAll(async () => {
   root = await mkdtemp("/tmp/ossie-history-return-"); await symlink(resolve("apps/portal/node_modules"), `${root}/node_modules`);
   await Bun.write(`${root}/fixture.tsx`, `import React from 'react';import{createRoot}from'react-dom/client';
 import{DocumentHistory}from'${resolve("apps/portal/src/DocumentHistory.tsx")}';
+import{DemoHistory}from'${resolve("apps/portal/src/DemoHistory.tsx")}';
 import'${resolve("packages/ui/src/styles/globals.css")}';import'${resolve("apps/portal/src/workspace.css")}';
-const noop=()=>{};createRoot(document.getElementById('root')).render(<main><button id="shell-action">Shell action</button>
-<DocumentHistory contentId="content" projectId="project" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>true}/></main>);`);
+const noop=()=>{},History=new URL(location.href).searchParams.get('historyKind')==='demo'?DemoHistory:DocumentHistory;createRoot(document.getElementById('root')).render(<main><button id="shell-action">Shell action</button>
+<History contentId="content" projectId="project" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>true}/></main>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: "warn", plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve("apps/portal/node_modules/react"), "react-dom": resolve("apps/portal/node_modules/react-dom"), tailwindcss: resolve("apps/portal/node_modules/tailwindcss"),
@@ -75,12 +76,14 @@ const noop=()=>{};createRoot(document.getElementById('root')).render(<main><butt
   const event = { id: "creation", auditEventId: "audit", actor: { id: "actor", name: "Synthetic author" }, createdAt: "2026-11-01T00:00:00.000Z",
     operation: "content.created", type: "creation", label: "Document created", summary: "Created a blank Document.", documentTitle: content.title, generation: 1, revision: 1 };
   const after = buildBlankDraft("document", content.title, "").canonical;
+  const demoContent = {...content,kind:"demo"}, demoEvent = {...event,label:"Demo created",summary:"Created a blank Demo.",contentTitle:content.title}, demoAfter=buildBlankDraft("demo",content.title,"").canonical;
   server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
     const url = new URL(req.url);
     if (req.method !== "GET") { writes.push(url.pathname); return new Response("Read-only fixture", { status: 405 }); }
-    if (url.pathname === "/api/contents/content/history") return Response.json({ content, items: [event], total: 1, totalAll: 1,
+    const demo = new URL(req.headers.get("referer") ?? server.url.origin).searchParams.get("historyKind") === "demo";
+    if (url.pathname === "/api/contents/content/history") return Response.json({ content:demo?demoContent:content, items: [demo?demoEvent:event], total: 100, totalAll: 100,
       page: Number(url.searchParams.get("page")), pageSize: Number(url.searchParams.get("pageSize")) });
-    if (url.pathname === "/api/contents/content/history/creation") return Response.json({ content, event, before: null, after });
+    if (url.pathname === "/api/contents/content/history/creation") return Response.json({ content:demo?demoContent:content,event:demo?demoEvent:event,before:null,after:demo?demoAfter:after });
     const file = Bun.file(`${root}/dist${url.pathname.startsWith("/assets/") ? url.pathname : "/index.html"}`);
     return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
   } });
@@ -118,3 +121,44 @@ native("browser Back preserves a user's focus on a still-connected shell control
   await browser("wait", "300"); expect(await evaluate("document.activeElement.id")).toBe("shell-action");
   expect(writes).toEqual([]);
 }, 30_000);
+
+
+native("Document and Demo History use a fullwidth list and preserve filters when returning from details", async () => {
+  async function click(name: string) {
+    await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact");
+  }
+  for (const kind of ["document", "demo"]) for (const width of [1440,390]) {
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", `${server.url.origin}/projects/project?historyKind=${kind}&view=${kind === "demo" ? "demos" : "documents"}&history=1`);
+    await wait("!!document.querySelector('.document-history-event')&&document.querySelector('.document-history-list').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("!!document.querySelector('.document-history-intro')")).toBe(false);
+    expect(await evaluate("(()=>{const list=document.querySelector('.document-history-list').getBoundingClientRect(),layout=document.querySelector('.document-history-layout').getBoundingClientRect();return list.width>=layout.width-2})()")).toBe(true);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Clear search & filters\"]')")).toBe(false);
+    await browser("fill", "#history-search", "Created"); await browser("press", "Enter");
+    await wait("new URLSearchParams(location.search).get('historyQ')==='Created'&&document.querySelector('.document-history-list').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Clear search & filters\"]')")).toBe(true);
+    await browser("snapshot", "-i"); await browser("find", "role", "combobox", "click", "--name", "Change type", "--exact");
+    await wait("!!document.querySelector('[role=option]')");
+    await browser("snapshot", "-i"); await browser("find", "role", "option", "click", "--name", "Creation", "--exact");
+    await wait("new URLSearchParams(location.search).get('historyType')==='creation'&&document.querySelector('.document-history-list').getAttribute('aria-busy')==='false'");
+    await click("Next");
+    await wait("new URLSearchParams(location.search).get('historyPage')==='2'&&document.querySelector('.document-history-list').getAttribute('aria-busy')==='false'");
+    const query = await evaluate("Object.fromEntries(new URLSearchParams(location.search))");
+    await browser("screenshot", `/tmp/ossie-${kind}-history-fullwidth-${width}.png`);
+    await browser("click", ".document-history-event");
+    await wait("!!document.querySelector('.document-history-detail time[datetime]')");
+    expect(await evaluate("!!document.querySelector('.document-history-list,.document-history-intro')")).toBe(false);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    await browser("screenshot", `/tmp/ossie-${kind}-history-detail-${width}.png`);
+    await click("Back to saved changes");
+    await wait("!!document.querySelector('.document-history-list')&&!document.querySelector('.document-history-detail')");
+    expect(await evaluate("Object.fromEntries(new URLSearchParams(location.search))")).toEqual(query);
+    expect(await evaluate("document.querySelector('#history-search').value")).toBe("Created");
+    await click("Clear search & filters");
+    await wait("!new URLSearchParams(location.search).has('historyQ')&&!new URLSearchParams(location.search).has('historyType')");
+    expect(await evaluate("new URLSearchParams(location.search).get('historyPage')")).toBe("1");
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Clear search & filters\"]')")).toBe(false);
+  }
+  expect(writes).toEqual([]);
+}, 120_000);
