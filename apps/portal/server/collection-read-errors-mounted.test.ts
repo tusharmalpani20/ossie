@@ -38,6 +38,7 @@ import React from 'react';import {createRoot} from 'react-dom/client';import {Ap
 import {ProjectsLibrary} from '${resolve("apps/portal/src/Projects.tsx")}';
 import {ContentLibrary} from '${resolve("apps/portal/src/ContentLibrary.tsx")}';
 import {ProjectMembers} from '${resolve("apps/portal/src/ProjectMembers.tsx")}';
+import {OrganizationMembers} from '${resolve("apps/portal/src/OrganizationMembers.tsx")}';
 import {ProjectSettings} from '${resolve("apps/portal/src/ProjectSettings.tsx")}';
 import {navigate,useBrowserLocation} from '${resolve("apps/portal/src/navigation.ts")}';
 import {ProjectAnalyticsOverview} from '${resolve("apps/portal/src/ProjectAnalyticsOverview.tsx")}';
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
 :mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}'}} actorUserId="actor" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='analytics'?<ProjectAnalyticsOverview projectId="${projectId}" onBack={noop} onContents={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
+:mode==='organization-members'?<OrganizationMembers organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onSessionRefresh={noop} onAccessLost={noop} onOpenProject={noop} onInvitations={noop}/>
 :mode==='settings'?<SettingsFixture/>
 :mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
 :<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
@@ -89,10 +91,20 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
       return Response.json({ project, items: filtered || empty ? [] : [{ userId: "candidate", name: "Fixture Candidate", email: "candidate@example.test", organizationRole: "member" }], total: filtered || empty ? 0 : 1, totalAll: empty ? 0 : 1, page: 1, pageSize: 25 });
     }
     if (req.method === "GET" && path === `/api/projects/${projectId}/members`) {
-      const filtered = !!new URL(req.url).searchParams.get("q");
+      if (outcome === "hold") await new Promise<void>(r => release = r);
+      const filtered = outcome === "empty" || !!new URL(req.url).searchParams.get("q");
       return Response.json({ project, items: filtered ? [] : [{ userId: "actor", name: "Fixture Owner", email: "owner@example.test", role: "owner", joinedAt: "2026-10-30T00:00:00.000Z" }], total: filtered ? 0 : 1, totalAll: 1, page: 1, pageSize: 25 });
     }
-    if (req.method === "GET" && path.endsWith("/contents")) return Response.json({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
+    if (req.method === "GET" && path === "/api/organizations/org/members") {
+      if (outcome === "hold") await new Promise<void>(r => release = r);
+      const filtered = outcome === "empty" || !!new URL(req.url).searchParams.get("q");
+      return Response.json({ organization: {id:"org",name:"Fixture Organization"}, actorUserId:"actor",items:filtered?[]:[{userId:"actor",name:"Fixture Organization Member",email:"member@example.test",role:"admin",status:"active",joinedAt:"2026-10-30T00:00:00.000Z",ownedProjectCount:0}],total:filtered?0:1,totalAll:1,adminCount:1,page:1,pageSize:25 });
+    }
+    if (req.method === "GET" && path.endsWith("/contents")) {
+      if (outcome === "hold") await new Promise<void>(r => release = r);
+      const kind = new URL(req.url).searchParams.get("kind"), populated = outcome === "content-populated";
+      return Response.json({ items: populated ? [{id,organizationId:id,projectId,kind,title:"Fixture saved Draft",summary:"",status:"draft",revision:1,generation:1,createdAt:"2026-10-30T00:00:00.000Z",updatedAt:"2026-10-30T00:00:00.000Z",createdBy:{id:"actor",name:"Author"},updatedBy:{id:"actor",name:"Author"}}] : [], total: populated?1:0, totalAll:populated?1:0,page:1,pageSize:25 });
+    }
     if (req.method === "GET" && path.endsWith("/deleted-contents")) {
       const p = new URL(req.url).searchParams;
       return Response.json({ organizationId: id, projectId, asOf: "2026-11-02T00:00:00.000Z", query: {kind:p.get("kind"),q:p.get("q"),sort:p.get("sort"),page:Number(p.get("page")),pageSize:Number(p.get("pageSize"))}, page:1,total:0,totalAll:0,items:[] });
@@ -105,7 +117,7 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
       if (outcome === "denied") return Response.json({ error: "Specific collection access denied" }, { status: 403 });
       if (outcome === "invalid") return Response.json({ error: "Specific collection filter is invalid" }, { status: 422 });
       if (path.endsWith("/media")) return Response.json(outcome === "empty" ? { ...media, items: [], total: 0, totalAll: 0 } : media);
-      if (path.endsWith("/invitations")) return Response.json({ invitations: [{ id, role: "member", status: "ready", createdAt: "2026-10-30T00:00:00.000Z", expiresAt: "2026-11-06T00:00:00.000Z", creator: { id: "actor", name: "Author", email: "author@example.test" } }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
+      if (path.endsWith("/invitations")) return Response.json({ invitations: outcome === "empty" ? [] : [{ id, role: "member", status: "ready", createdAt: "2026-10-30T00:00:00.000Z", expiresAt: "2026-11-06T00:00:00.000Z", creator: { id: "actor", name: "Author", email: "author@example.test" } }], total: outcome === "empty" ? 0 : 1, totalAll: outcome === "empty" ? 0 : 1, page: 1, pageSize: 25 });
       return Response.json({ content: { id, projectId, kind: "demo", title: "Fixture Demo", generation: 1, revision: 1 }, items: [{ id: "event", label: "Demo created", summary: "Created a blank Demo.", actor: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, generation: 1 }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
     }
     const file = Bun.file(`${root}/dist${path === "/" ? "/index.html" : path}`); return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
@@ -322,6 +334,67 @@ native("Media filters keep redundant counts hidden while preserving genuine upda
     await browser("wait", "--fn", "document.querySelector('.media-collection').getAttribute('aria-busy')==='false'");
     expect(await evaluate("document.querySelector('.media-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
     expect(await evaluate("document.querySelector('.media-applied').classList.contains('sr-only')")).toBe(true);
+  }
+}, 90_000);
+
+native("Content collection guidance hides empty refresh counts and preserves populated update feedback", async () => {
+  async function titleSort() {
+    await browser("snapshot", "-i"); await browser("click", "#content-sort");
+    await browser("wait", "--fn", "!!document.querySelector('[role=option]')");
+    await browser("snapshot", "-i"); await browser("find", "role", "option", "click", "--name", "Title", "--exact");
+    await browser("wait", "--fn", "document.querySelector('.content-collection').getAttribute('aria-busy')==='true'");
+  }
+  for (const width of [1280, 390]) for (const mode of ["documents", "demos"]) {
+    await browser("set", "viewport", String(width), "844");
+    outcome = "empty"; release = null;
+    await browser("open", server.url.href + "?mode=" + mode + "&view=" + mode);
+    await browser("wait", "--text", mode === "documents" ? "No Documents yet" : "No Demos yet");
+    outcome = "hold"; await titleSort(); expect(release).not.toBeNull();
+    expect(await evaluate("document.querySelector('.content-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('[data-slot=saved-draft-count]').classList.contains('sr-only')")).toBe(true);
+    outcome = "empty"; releaseHeldRead();
+    await browser("wait", "--fn", "document.querySelector('.content-collection').getAttribute('aria-busy')==='false'");
+    outcome = "content-populated";
+    await browser("open", server.url.href + "?mode=" + mode + "&view=" + mode);
+    await browser("wait", "[data-virtual-row]");
+    expect(await evaluate("document.querySelector('[data-slot=saved-draft-count]').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate("document.querySelector('.content-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+    outcome = "hold"; await titleSort(); expect(release).not.toBeNull();
+    expect(await evaluate("document.querySelector('.content-collection > p[role=status]').classList.contains('sr-only')")).toBe(false);
+    expect(await evaluate("document.querySelector('.content-collection > p[role=status]').textContent.includes('Updating')")).toBe(true);
+    outcome = "content-populated"; releaseHeldRead();
+    await browser("wait", "--fn", "document.querySelector('.content-collection').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("document.querySelector('.content-collection > p[role=status]').classList.contains('sr-only')")).toBe(true);
+  }
+}, 90_000);
+
+native("Membership and invitation collection guidance stays hidden for empty refreshes", async () => {
+  const updating = `Array.from(document.querySelectorAll('p[role=status]')).find(e=>e.textContent.includes('Updating'))`;
+  const configs = [
+    {mode:"project-members",q:"membersQ",input:"members-search",empty:"No matching Project members",populated:"Fixture Owner"},
+    {mode:"organization-members",q:"orgMembersQ",input:"org-members-search",empty:"No matching Organization members",populated:"Fixture Organization Member"},
+    {mode:"invitations",q:"invitationsQ",input:"invitation-search",empty:"No matching invitations",populated:"Member invitation"},
+  ];
+  for (const width of [1280, 390]) for (const c of configs) {
+    await browser("set", "viewport", String(width), "844");
+    outcome = "empty"; release = null;
+    await browser("open", server.url.href + "?mode=" + c.mode + "&tab=invitations&" + c.q + "=none");
+    await browser("wait", "--text", c.empty);
+    outcome = "hold"; await browser("fill", "#" + c.input, "other"); await browser("press", "Enter");
+    await browser("wait", "--fn", `!!(${updating})`); expect(release).not.toBeNull();
+    expect(await evaluate(`(${updating}).classList.contains('sr-only')`)).toBe(true);
+    if (c.mode === "invitations") expect(await evaluate("document.querySelector('.invitation-applied').classList.contains('sr-only')")).toBe(true);
+    outcome = "empty"; releaseHeldRead(); await browser("wait", "--fn", `!(${updating})`);
+    outcome = "success";
+    await browser("open", server.url.href + "?mode=" + c.mode + "&tab=invitations");
+    await browser("wait", "[data-virtual-row]");
+    const settled = await evaluate("Array.from(document.querySelectorAll('p[role=status]')).filter(e=>e.textContent.includes('matching')).every(e=>e.classList.contains('sr-only'))");
+    expect(settled).toBe(true);
+    outcome = "hold"; await browser("fill", "#" + c.input, "other"); await browser("press", "Enter");
+    await browser("wait", "--fn", `!!(${updating})`); expect(release).not.toBeNull();
+    expect(await evaluate(`(${updating}).classList.contains('sr-only')`)).toBe(false);
+    if (c.mode === "invitations") expect(await evaluate("document.querySelector('.invitation-applied').classList.contains('sr-only')")).toBe(true);
+    outcome = "success"; releaseHeldRead(); await browser("wait", "--fn", `!(${updating})`);
   }
 }, 90_000);
 
