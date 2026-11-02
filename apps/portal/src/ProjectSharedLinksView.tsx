@@ -1,6 +1,7 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useId, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, RefreshCw, Plus, FileText, Play } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { publicLinkPath, type ProjectSharedLinksQuery, type ProjectSharedLinkItem } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Field } from '@ossie/ui/components/field';
@@ -96,13 +97,14 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
   <div className="shared-links-panel shared-links-state"><EmptyStateIllustration kind="permission" /><div><h2>These Links aren’t available to this account</h2>
    <p>Choose a Project you can access.</p><Button disabled={busy} onClick={props.onBack}>Back</Button></div></div></section>;
  const filtersActive=!!query.q || query.kind!=='all' || query.status!=='all';
+ const canReset=!!searchValue || filtersActive || query.sort!=='newest';
  const emptyProject=!!data && data.counts.total===0;
  const beyond=!!data && query.page>Math.max(1,Math.ceil(data.total/query.pageSize));
  return <section className="project-shared-links" aria-busy={view.loading}>
   <header className="shared-links-heading"><div>
    <h1 className="workspace-page-title" id="project-shared-links-heading" tabIndex={-1}>Shared links</h1></div>
-   <div className="shared-links-heading-actions"><Button variant="neutral" disabled={locked || view.loading} onClick={props.onRefresh}>Refresh Links</Button>
-    <Button disabled={actionLocked || !data?.canManage} onClick={props.onCreate}>+ Create Link</Button></div></header>
+   <div className="shared-links-heading-actions"><IconButton label="Refresh Links" variant="neutral" disabled={locked || view.loading} onClick={props.onRefresh}><RefreshCw aria-hidden="true" /></IconButton>
+    <IconButton label="Create Link" disabled={actionLocked || !data?.canManage} onClick={props.onCreate}><Plus aria-hidden="true" /></IconButton></div></header>
   <ul className="shared-links-counts" aria-label="Whole Project Link counts">
    {(['total','active','expired','revoked'] as const).map(label=><li key={label}><strong>{data ? number(data.counts[label]) : '—'}</strong> {label==='total'?'Links':label}</li>)}
   </ul>
@@ -124,8 +126,8 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
     <Field id={`${id}-sort`} label="Sort"><Select disabled={locked} value={query.sort} onValueChange={value=>{if(value==='newest'||value==='oldest')issue({...query,q:searchValue,sort:value,page:1});}}>
      <SelectTrigger id={`${id}-sort`}><SelectValue>{query.sort==='newest'?'Newest first':'Oldest first'}</SelectValue></SelectTrigger>
      <SelectContent><SelectItem value="newest">Newest first</SelectItem><SelectItem value="oldest">Oldest first</SelectItem></SelectContent></Select></Field>
-    <div className="shared-links-search-actions"><Button type="submit" variant="neutral" disabled={locked}>Search</Button>
-     <ClearFiltersButton type="button" variant="neutral" disabled={locked || !searchValue} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',page:1});}} label="Clear search" /></div>
+    <div className="shared-links-search-actions"><IconButton label="Search" type="submit" variant="neutral" disabled={locked}><Search aria-hidden="true" /></IconButton>
+     {canReset && <ClearFiltersButton variant="neutral" disabled={locked} onClick={()=>{setSearch({projectId,confirmed:query.q,value:''});issue({...query,q:'',kind:'all',status:'all',sort:'newest',page:1});}} />}</div>
    </form>
    {searchPending && <p className="shared-links-notice" role="status">Edited search has not been applied yet. Row and page actions are paused until the matching results are confirmed.</p>}
    {!emptyProject && <><h2 className="shared-links-results-heading" ref={resultsHeading} tabIndex={-1}>Shared Link results</h2>
@@ -135,9 +137,9 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
     <h2>We couldn’t get the latest Links</h2><p>{view.error}</p><p>Unavailable counts do not mean zero. Your Links and Publications were not changed by this failed read.</p>
     <div className="shared-links-state-actions"><Button disabled={locked} onClick={props.onRefresh}>Retry loading</Button><Button variant="neutral" disabled={busy} onClick={props.onBack}>Project overview</Button></div>
    </div></div> : !data ? <div className="shared-links-loading" role="status"><span>Loading shared Links…</span><div aria-hidden="true">{[1,2,3].map(n=><div key={n} className="shared-links-skeleton"><span/><span/><span/></div>)}</div></div>
-   : emptyProject ? <div className="shared-links-state shared-links-empty"><EmptyStateIllustration kind="links" /><div><h2 ref={resultsHeading} tabIndex={-1}>No shared links yet</h2>
+   : emptyProject ? <div className="shared-links-state shared-links-empty"><EmptyStateIllustration kind="shared-links" /><div><h2 ref={resultsHeading} tabIndex={-1}>No shared links yet</h2>
     <p>Publish a Document or Demo, then create a link.</p><div className="shared-links-state-actions">
-     <Button variant="neutral" disabled={busy} onClick={()=>props.onContents('document')}>Browse Documents</Button><Button variant="neutral" disabled={busy} onClick={()=>props.onContents('demo')}>Browse Demos</Button></div></div></div>
+     <Button variant="neutral" disabled={busy} onClick={()=>props.onContents('document')}><FileText aria-hidden="true" />Browse Documents</Button><Button variant="neutral" disabled={busy} onClick={()=>props.onContents('demo')}><Play aria-hidden="true" />Browse Demos</Button></div></div></div>
    : data.total===0 ? <div className="shared-links-state"><EmptyStateIllustration kind="links" /><div><h2>{query.q?`No Links match “${query.q}”`:'No Links match these filters'}</h2>
     <p>{number(data.counts.total)} Links exist in this Project. Try another name, content title or filter.</p><div className="shared-links-state-actions">
      {query.q && <ClearFiltersButton disabled={locked} onClick={()=>issue({...query,q:'',page:1})} label="Clear search" />}

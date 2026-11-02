@@ -9,6 +9,7 @@ export type EmptyStateKind =
   | "demos"
   | "media"
   | "links"
+  | "shared-links"
   | "offline"
   | "permission"
   | "analytics";
@@ -266,6 +267,18 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
             stroke={ink}
             strokeWidth="2"
           />
+        </>
+      )}
+      {kind === "shared-links" && (
+        <>
+          <path d="M40 30h42l12 13v50H40z" fill="var(--surface)" stroke={ink} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M82 30v14h12M49 54h29M49 63h22M49 72h15" stroke={ink} strokeWidth="2" strokeLinecap="round" />
+          <rect x="85" y="42" width="53" height="39" rx="5" fill="var(--surface)" stroke={ink} strokeWidth="2" />
+          <path d="m106 52 14 10-14 10z" fill={primary} />
+          <circle cx="124" cy="91" r="23" fill={primary} stroke={ink} strokeWidth="2" />
+          <g stroke="var(--main-foreground)" strokeWidth="3" strokeLinecap="round">
+            <path d="m119 88-5 5a6 6 0 0 0 8 8l5-5M129 94l5-5a6 6 0 0 0-8-8l-5 5M119 96l10-10" />
+          </g>
         </>
       )}
       {kind === "links" && (

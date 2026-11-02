@@ -85,8 +85,8 @@ afterAll(async()=>{if(!enabled)return;holdRefresh=false;for(const release of rel
 async function form(width:number,height:number){
   holdRefresh=false;for(const release of releases.splice(0))release();
   await browser('set','viewport',String(width),String(height));await browser('open',server.url.origin);
-  await wait("[...document.querySelectorAll('button')].some(b=>b.textContent==='+ Create Link'&&!b.disabled)");await focusWindow();
-  await browser('find','role','button','click','--name','+ Create Link','--exact');
+  await wait("[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&!b.disabled)");await focusWindow();
+  await browser('find','role','button','click','--name','Create Link','--exact');
   await wait("!!document.querySelector('.project-link-create-dialog .document-share-row button')");
   await activate('.project-link-create-dialog .document-share-row button');
   await wait("!!document.querySelector('#document-share-slug')&&!document.querySelector('.project-link-create-dialog')&&!document.querySelector('.document-share-dialog [aria-busy=true]')");
@@ -97,20 +97,20 @@ async function form(width:number,height:number){
   for(let n=0;n<12;n++){await browser('press','Tab');if(await evaluate("document.activeElement.id==='document-share-expiry'"))break;}
   expect(await evaluate("document.activeElement.id")).toBe('document-share-expiry');
 }
-const focusState="(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return{id:e.id,tag:e.tagName,text:e.textContent,visible:e.matches(':focus-visible'),hasFocus:document.hasFocus(),inViewport:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1}})()";
+const focusState="(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return{id:e.id,tag:e.tagName,text:e.textContent,label:e.getAttribute('aria-label'),visible:e.matches(':focus-visible'),hasFocus:document.hasFocus(),inViewport:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1}})()";
 native('Escape from duplicate-error date focus returns visible collection context during authorization refresh',async()=>{
   for(const[width,height]of[[1440,1000],[1024,768],[768,1024]]){
     await form(width,height);holdRefresh=true;await browser('press','Escape');
-    await wait("!document.querySelector('.document-share-dialog')&&[...document.querySelectorAll('button')].some(b=>b.textContent==='+ Create Link'&&b.disabled)");
+    await wait("!document.querySelector('.document-share-dialog')&&[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&b.disabled)");
     for(const delay of[0,300,700,2000]){if(delay)await browser('wait',String(delay));expect(await evaluate(focusState)).toMatchObject({id:'project-shared-links-heading',tag:'H1',text:'Shared links',visible:true,hasFocus:true,inViewport:true});}
     await browser('press','Tab');const chosen=await evaluate('document.activeElement.id');expect(await evaluate("document.activeElement.type")).toBe('search');
-    holdRefresh=false;for(const release of releases.splice(0))release();await wait("[...document.querySelectorAll('button')].some(b=>b.textContent==='+ Create Link'&&!b.disabled)");await browser('wait','300');expect(await evaluate('document.activeElement.id')).toBe(chosen);
+    holdRefresh=false;for(const release of releases.splice(0))release();await wait("[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&!b.disabled)");await browser('wait','300');expect(await evaluate('document.activeElement.id')).toBe(chosen);
   }
   expect(writes).toHaveLength(3);
 },120_000);
 
 native('dismissing the chooser keeps the original enabled Create Link return',async()=>{
-  holdRefresh=false;await browser('open',server.url.origin);await wait("[...document.querySelectorAll('button')].some(b=>b.textContent==='+ Create Link'&&!b.disabled)");await focusWindow();
-  await browser('find','role','button','click','--name','+ Create Link','--exact');await wait("!!document.querySelector('.project-link-create-dialog .document-share-row button')");await browser('press','Escape');await wait("!document.querySelector('.project-link-create-dialog')");await browser('wait','300');
-  expect(await evaluate(focusState)).toMatchObject({tag:'BUTTON',text:'+ Create Link',visible:true,hasFocus:true,inViewport:true});
+  holdRefresh=false;await browser('open',server.url.origin);await wait("[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&!b.disabled)");await focusWindow();
+  await browser('find','role','button','click','--name','Create Link','--exact');await wait("!!document.querySelector('.project-link-create-dialog .document-share-row button')");await browser('press','Escape');await wait("!document.querySelector('.project-link-create-dialog')");await browser('wait','300');
+  expect(await evaluate(focusState)).toMatchObject({tag:'BUTTON',label:'Create Link',visible:true,hasFocus:true,inViewport:true});
 },30_000);
