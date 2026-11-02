@@ -61,63 +61,54 @@
 .content-filter-summary p {
   overflow-wrap: anywhere;
 }
+.content-row-labels,
+.content-row-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.content-row-labels {
+  padding: 12px;
+  margin: 0 0 10px;
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+  font-size: 12px;
+  font-weight: 700;
+}
+.content-row-labels > div,
 .content-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 16px;
-  gap: 14px;
+  grid-template-columns: minmax(0, 2fr) minmax(64px, .6fr) minmax(100px, 1fr) minmax(95px, .8fr);
+  gap: 16px;
   align-items: center;
-  text-align: left;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-base, 8px);
-  background: var(--surface);
-  width: 100%;
-  padding: 18px;
-  min-height: 112px;
+  min-width: 0;
 }
-.content-row-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.content-row-actions { border-bottom: 1px solid var(--border); }
+.content-row {
+  width: 100%; min-height: 96px; padding: 12px;
+  text-align: left; border-radius: var(--radius); background: transparent;
+  font-size: 13px;
+}
+.content-row-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.content-row-identity > span:last-child { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.content-row strong { font-size: 14px; }
+.content-row-summary, .content-row-author, .content-row time { color: var(--muted-ink); overflow-wrap: anywhere; }
+.content-row-summary { font-size: 12px; }
+.content-row-tools { display: flex; gap: 8px; padding-right: 4px; }
+.content-row-icon {
+  display: grid; place-items: center; flex: 0 0 36px; height: 36px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background);
+}
+.content-row-icon svg { width: 20px; height: 20px; }
+.content-row:disabled { opacity: .65; }
+.content-row:hover:not(:disabled), .content-outline-item:hover { background: var(--accent); }
+.content-row:focus-visible, .content-outline-item:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -2px; }
 .content-recovery-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
 .content-recovery-row { display: grid; gap: 14px; padding: 22px; border: 2px solid var(--border); border-radius: var(--radius-base, 8px); background: var(--surface); box-shadow: var(--shadow); }
 .content-recovery-row h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; overflow-wrap: anywhere; }
 .content-recovery-row > button { justify-self: start; }
-.content-row-actions > .content-row { min-width: 0; flex: 1; }
-.content-row-actions > button:not(.content-row) { flex-shrink: 0; }
-@media (max-width: 640px) {
-  .content-row-actions { align-items: stretch; flex-direction: column; }
-  .content-row-actions > button:not(.content-row) { align-self: flex-end; }
-}
-.content-row > span:nth-child(2) {
-  display: grid;
-  gap: 6px;
-  overflow-wrap: anywhere;
-}
-.content-row small {
-  color: var(--muted-ink);
-  font-size: 13px;
-}
-.content-row-icon {
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  height: 44px;
-}
-.content-row-icon svg {
-  width: 22px;
-  height: 22px;
-}
-.content-row:disabled {
-  opacity: 0.65;
-}
-.content-row:hover:not(:disabled),
-.content-outline-item:hover {
-  background: var(--accent);
-}
-.content-row:focus-visible,
-.content-outline-item:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
 .content-note {
   border: 1px solid var(--border);
   background: var(--accent);
@@ -288,4 +279,14 @@
 .content-filters > .collection-search-actions { display: flex; gap: 8px; }
 @media (max-width: 850px) {
   .workspace-compact .content-library { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px)); }
+}
+
+@media (max-width: 900px) {
+  .content-row-labels { display: none; }
+  .content-row-actions { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .content-row-actions .content-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 0; min-height: 0; }
+  .content-row-identity { grid-column: 1/-1; }
+  .content-row-author { grid-column: 1/-1; }
+  .content-row-author::before { content: 'Updated by '; }
+  .content-row-tools { justify-content: flex-end; }
 }

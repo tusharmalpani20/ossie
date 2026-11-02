@@ -47,3 +47,15 @@ export function MetricInfoIcon() {
     <path d="M12 11v6M12 7v.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>;
 }
+
+export function DeleteActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 22, height: 22 }} aria-hidden="true" focusable="false">
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+export function DuplicateActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 22, height: 22 }} aria-hidden="true" focusable="false">
+    <rect x="8" y="8" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14 12v5M11.5 14.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}

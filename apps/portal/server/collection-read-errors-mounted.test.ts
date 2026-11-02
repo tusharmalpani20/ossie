@@ -14,7 +14,8 @@ const id = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW
 const project = { id: projectId, organizationId: "org", name: "Fixture Project", slug: "fixture", description: "", role: "owner", revision: 1, owner: { id: "actor", name: "Fixture Owner" }, memberCount: 1, updatedAt: "2026-10-30T00:00:00.000Z" };
 const media = { items: [{ id, projectId, title: "Fixture image", filename: "fixture.png", altText: "Synthetic image", mimeType: "image/png", width: 1, height: 1, byteSize: 70, sourceType: "upload", creator: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, usageCount: 0 }], total: 1, totalAll: 1, page: 1, pageSize: 25, maxFileBytes: 26214400 };
 const analyticsRequests: URLSearchParams[] = [];
-let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null, memberWrites = 0, settingsWrites = 0;
+const contentReview = (kind: string) => ({ content: {id,organizationId:id,projectId,kind,title:kind === "document" ? "Fixture Document" : "Fixture Demo",generation:1,revision:1,lifecycleRevision:1,deletedAt:null,recoveryDeadline:null},asOf:"2026-11-02T00:00:00.000Z",canRestore:false,dependencies:{links:0,activeLinks:0,expiredLinks:0,revokedLinks:0,publications:0,historyVersions:1,referencedMedia:0} });
+let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null, memberWrites = 0, settingsWrites = 0, contentWrites = 0;
 async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
@@ -37,6 +38,8 @@ beforeAll(async () => {
 import React from 'react';import {createRoot} from 'react-dom/client';import {ApiError} from '${resolve("apps/portal/src/api.ts")}';
 import {ProjectsLibrary} from '${resolve("apps/portal/src/Projects.tsx")}';
 import {ContentLibrary} from '${resolve("apps/portal/src/ContentLibrary.tsx")}';
+import {ContentLifecycleDialog} from '${resolve("apps/portal/src/ContentLifecycleDialog.tsx")}';
+import {initialContentLifecycleView} from '${resolve("apps/portal/src/content-lifecycle-controller.ts")}';
 import {ProjectMembers} from '${resolve("apps/portal/src/ProjectMembers.tsx")}';
 import {OrganizationMembers} from '${resolve("apps/portal/src/OrganizationMembers.tsx")}';
 import {ProjectSettings} from '${resolve("apps/portal/src/ProjectSettings.tsx")}';
@@ -46,10 +49,12 @@ import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
 const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.failures=[];
+function LifecycleDialogFixture(){const params=new URL(location.href).searchParams,kind=params.get('kind')==='demo'?'demo':'document',phase=params.get('phase')||'review';const [open,setOpen]=React.useState(false),[confirmationTitle,setTitle]=React.useState(''),[confirms,setConfirms]=React.useState(0),launch=React.useRef(null);const base=${JSON.stringify(contentReview("document"))},review={...base,content:{...base.content,kind,title:kind==='document'?'Fixture Document':'Fixture Demo'}};return <><button ref={launch} id="lifecycle-fixture-launch" onClick={()=>setOpen(true)}>Review deletion</button><p data-confirm-count>{confirms}</p>{!open&&<p>Review closed</p>}<ContentLifecycleDialog open={open} kind={kind} action="delete" view={{...initialContentLifecycleView(),phase,review,reviewed:review,confirmationTitle,verified:phase==='review',reviewRequired:false}} online onTitle={setTitle} onReview={noop} onConfirm={()=>setConfirms(v=>v+1)} onCheck={noop} onClose={()=>setOpen(false)} finalFocus={()=>launch.current}/></>}
 function SettingsFixture(){const route=useBrowserLocation();return new URLSearchParams(route.split('?')[1]).get('view')==='documents'?<p>Documents destination</p>:<div className="workspace-compact"><button id="settings-navigation" onClick={()=>navigate('/?mode=settings&view=documents')}>Open Documents</button><ProjectSettings project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop} onTransferOwnership={noop} onLifecycle={noop} onLifecycleAccessLost={noop}/></div>}
 createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
-:mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}'}} actorUserId="actor" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
+:mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}',role:new URL(location.href).searchParams.get('role')==='member'?'member':'owner'}} actorUserId="${id}" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
+:mode==='lifecycle-dialog'?<LifecycleDialogFixture/>
 :mode==='analytics'?<ProjectAnalyticsOverview projectId="${projectId}" onBack={noop} onContents={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='organization-members'?<OrganizationMembers organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onSessionRefresh={noop} onAccessLost={noop} onOpenProject={noop} onInvitations={noop}/>
@@ -64,6 +69,8 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (req.method === "GET" && path === "/api/organizations/org/projects") return Response.json({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
     if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
     if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
+    if (req.method === "GET" && path === `/api/contents/${id}/lifecycle`) return Response.json(contentReview(new URL(req.url).searchParams.get("kind") ?? "document"));
+    if (req.method !== "GET" && path.startsWith(`/api/contents/${id}/`)) { contentWrites++; return Response.json({error:"Unexpected modeled Content write"},{status:503}); }
     if (req.method !== "GET" && [`/api/projects/${projectId}/settings`, `/api/projects/${projectId}/slug`].includes(path)) {
       settingsWrites++;
       return Response.json({ error: "Unexpected modeled settings write" }, { status: 503 });
@@ -103,7 +110,7 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (req.method === "GET" && path.endsWith("/contents")) {
       if (outcome === "hold") await new Promise<void>(r => release = r);
       const kind = new URL(req.url).searchParams.get("kind"), populated = outcome === "content-populated";
-      return Response.json({ items: populated ? [{id,organizationId:id,projectId,kind,title:"Fixture saved Draft",summary:"",status:"draft",revision:1,generation:1,createdAt:"2026-10-30T00:00:00.000Z",updatedAt:"2026-10-30T00:00:00.000Z",createdBy:{id:"actor",name:"Author"},updatedBy:{id:"actor",name:"Author"}}] : [], total: populated?1:0, totalAll:populated?1:0,page:1,pageSize:25 });
+      return Response.json({ items: populated ? [{id,organizationId:id,projectId,kind,title:kind === "document" ? "Fixture Document" : "Fixture Demo",summary:"",status:"draft",revision:1,generation:1,createdAt:"2026-10-30T00:00:00.000Z",updatedAt:"2026-10-30T00:00:00.000Z",createdBy:{id:"actor",name:"Author"},updatedBy:{id:"actor",name:"Author"},stepCount:3,screenCount:3}] : [], total: populated?1:0, totalAll:populated?1:0,page:1,pageSize:25 });
     }
     if (req.method === "GET" && path.endsWith("/deleted-contents")) {
       const p = new URL(req.url).searchParams;
@@ -404,6 +411,66 @@ native("Membership and invitation collection guidance stays hidden for empty ref
     outcome = "success"; releaseHeldRead(); await browser("wait", "--fn", `!(${updating})`);
   }
 }, 90_000);
+
+native("Content row columns and icon actions fit desktop and phone libraries", async () => {
+  contentWrites = 0;
+  for (const width of [1280,390]) for (const kind of ["document","demo"]) {
+    outcome = "content-populated"; const noun=kind==="document"?"Document":"Demo",title="Fixture "+noun;
+    await browser("set","viewport",String(width),"844"); await browser("open",server.url.href+"?mode="+(kind==="document"?"documents":"demos"));
+    await browser("wait","[data-virtual-row]");
+    expect(await evaluate("Array.from(document.querySelectorAll('.content-row-labels span')).map(e=>e.textContent)")).toEqual([noun,kind==="document"?"Steps":"Screens","Updated by","Updated","Actions"]);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    if(width===1280) expect(await evaluate("(()=>{const labels=Array.from(document.querySelectorAll('.content-row-labels > div > span')),cells=Array.from(document.querySelector('.content-row').children);return labels.every((e,i)=>Math.abs(e.getBoundingClientRect().left-cells[i].getBoundingClientRect().left)<2)})()")).toBe(true);
+    await browser("screenshot",`/tmp/ossie-content-row-${kind}-${width}.png`);
+    for(const action of ["Duplicate","Delete"]) {
+      const label=action+" "+noun+" “"+title+"”",selector='button[aria-label="'+label+'"]';
+      expect(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})?.querySelector('svg')`)).toBe(true);
+      expect(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect(),card=e.closest('.content-collection').getBoundingClientRect();return r.left>=card.left&&r.right<=card.right&&r.width>=40})()`)).toBe(true);
+      await browser("snapshot","-i"); await browser("hover",selector);
+      await browser("wait","--fn",`document.querySelector('[data-slot=tooltip-content]')?.textContent===${JSON.stringify(label)}`);
+    }
+    const deletion='Delete '+noun+' “'+title+'”';
+    expect(await evaluate(`document.querySelector('button[aria-label="${deletion}"]').classList.contains('bg-error')`)).toBe(true);
+    await click(deletion); await browser("wait","--text",'Type “'+title+'” to confirm'); await click("Cancel");
+    await browser("wait","--fn",`!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')===${JSON.stringify(deletion)}||document.activeElement?.classList.contains('workspace-page-title'))`);
+    expect(contentWrites).toBe(0);
+    await browser("open",server.url.href+"?mode="+(kind==="document"?"documents":"demos")+"&role=member");
+    await browser("wait","[data-virtual-row]");
+    expect(await evaluate("document.querySelectorAll('.content-row-tools button').length")).toBe(1);
+    expect(await evaluate(`!!document.querySelector('button[aria-label="Duplicate ${noun} “${title}”"]')`)).toBe(true);
+    expect(await evaluate(`!!document.querySelector('button[aria-label="${deletion}"]')`)).toBe(false);
+  }
+},90_000);
+
+native("Content deletion review keeps the exact title visible and limits dismissal to safe states", async () => {
+  contentWrites=0;
+  for(const width of [1280,390]) for(const kind of ["document","demo"]) {
+    const noun=kind==="document"?"Document":"Demo",title="Fixture "+noun;
+    await browser("set","viewport",String(width),"844");
+    await browser("open",server.url.href+"?mode=lifecycle-dialog&kind="+kind); await click("Review deletion");
+    await browser("wait","--text",'Type “'+title+'” to confirm');
+    expect(await evaluate("document.querySelector('.content-lifecycle-dialog label').textContent")).toBe('Type “'+title+'” to confirm');
+    expect(await evaluate("!!document.querySelector('.content-lifecycle-reviewed-title,.content-lifecycle-details,.content-lifecycle-counts')")).toBe(false);
+    await browser("screenshot",`/tmp/ossie-content-delete-${kind}-${width}.png`);
+    const input=".content-lifecycle-dialog input";
+    await browser("fill",input,"Wrong title"); await click("Delete "+noun);
+    await browser("wait","--text","Type the exact reviewed title to confirm deletion.");
+    expect(await evaluate("document.querySelector('.content-lifecycle-dialog input').getAttribute('aria-invalid')")).toBe("true");
+    expect(await evaluate("document.querySelector('[data-confirm-count]').textContent")).toBe("0");
+    await browser("fill",input,"");
+    expect(await evaluate("document.querySelector('.content-lifecycle-dialog label').textContent")).toBe('Type “'+title+'” to confirm');
+    expect(await evaluate("!!document.querySelector('[role=dialog] [data-slot=dialog-close]')")).toBe(true);
+    await click("Close");
+    await browser("wait","--fn","!document.querySelector('[role=dialog]')&&document.activeElement?.id==='lifecycle-fixture-launch'");
+    for(const phase of ["pending","unknown"]) {
+      await browser("open",server.url.href+"?mode=lifecycle-dialog&kind="+kind+"&phase="+phase);await click("Review deletion");
+      await browser("wait","[role=dialog]");
+      expect(await evaluate("!!document.querySelector('[role=dialog] [data-slot=dialog-close]')")).toBe(false);
+      expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(e=>e.textContent==='Cancel').disabled")).toBe(true);
+    }
+    expect(contentWrites).toBe(0);
+  }
+},90_000);
 
 native("all four collection reads distinguish loading/failure and Retry restores results", async () => {
   for (const c of cases) {

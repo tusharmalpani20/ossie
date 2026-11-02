@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { CreateContentIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { CreateContentIcon, SearchActionIcon, DeleteActionIcon, DuplicateActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { parseDocumentScreenshotReturn } from "./step-screenshot-capture-return";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -567,6 +567,10 @@ export function ContentLibrary({
                 </div>
               )}
               {result?.items.length ? (
+                <>
+                <div className="content-row-labels" aria-hidden="true"><div>
+                  <span>{singular}</span><span>{kind === "document" ? "Steps" : "Screens"}</span><span>Updated by</span><span>Updated</span>
+                </div><span>Actions</span></div>
                 <VirtualList
                   items={result.items}
                   getKey={(item) => item.id}
@@ -581,33 +585,30 @@ export function ContentLibrary({
                       disabled={busy || loading || !!error || !!authorityError}
                       onClick={() => update({ contentId: item.id })}
                     >
-                      <span className="content-row-icon">
-                        <Icon aria-hidden="true" />
+                      <span className="content-row-identity">
+                        <span className="content-row-icon"><Icon aria-hidden="true" /></span>
+                        <span><strong>{item.title}</strong>{item.summary && <span className="content-row-summary">{item.summary}</span>}</span>
                       </span>
-                      <span>
-                        <strong>{item.title}</strong>
-                        <span>{item.summary}</span>
-                        <small>
-                          Draft · {contentCount(item)} · {item.updatedBy.name} ·{" "}
-                          {new Date(item.updatedAt).toLocaleDateString()}
-                        </small>
-                      </span>
-                      <span aria-hidden="true">›</span>
+                      <span className="content-row-count">{contentCount(item)}</span>
+                      <span className="content-row-author">{item.updatedBy.name}</span>
+                      <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString()}</time>
                     </button>
-                    {project.role !== 'member' && <Button variant="neutral"
-                      disabled={busy || loading || !!error || !!authorityError}
-                      aria-label={`Delete ${singular} “${item.title}”`}
-                      onClick={event => reviewDelete(item.id, event)}>Delete {singular}</Button>}
-                    <Button variant="neutral" disabled={busy || loading || !!error || !!authorityError}
-                      aria-label={`Duplicate ${singular} “${item.title}”`}
+                    <div className="content-row-tools">
+                    <IconButton label={`Duplicate ${singular} “${item.title}”`} variant="neutral" disabled={busy || loading || !!error || !!authorityError}
                       onClick={event => {
                         if (blocked.current || createOpen || lifecycleTarget || duplicateTarget) return;
                         trigger.current = event.currentTarget;
                         setDuplicateTarget(item.id);
-                      }}>Duplicate {singular}</Button>
+                      }}><DuplicateActionIcon /></IconButton>
+                    {project.role !== 'member' && <IconButton variant="danger"
+                      disabled={busy || loading || !!error || !!authorityError}
+                      label={`Delete ${singular} “${item.title}”`}
+                      onClick={event => reviewDelete(item.id, event)}><DeleteActionIcon /></IconButton>}
+                    </div>
                     </div>
                   )}
                 />
+                </>
               ) : result && !loading && !error ? (
                 <div className="collection-state">
                   <EmptyStateIllustration
