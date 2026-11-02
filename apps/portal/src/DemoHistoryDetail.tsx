@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DemoHistoryDetail as Detail } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { api } from "./api";
@@ -68,7 +70,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   }, [loading, eventId]);
   if (!result) return (
     <article className="workspace-card document-history-detail" aria-busy={loading}>
-      <Button variant="neutral" onClick={onBack}>Back to saved changes</Button>
+      <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
       <h2 ref={heading} tabIndex={-1}>{loading ? "Loading saved change…" : "Saved change unavailable"}</h2>
       {loading ? <div className="content-skeleton" aria-hidden="true"><div /><div /><div /></div> : <>
         <p className="form-error" role="alert">{error}</p>
@@ -81,16 +83,16 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   const screens = after.chapters.flatMap(chapter => chapter.screens);
   return (
     <article className="workspace-card document-history-detail">
-      <Button variant="neutral" onClick={onBack}>Back to saved changes</Button>
+      <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
       <h2 ref={heading} tabIndex={-1}>{event.label}</h2>
       <p className="document-history-text">{event.contentTitle}</p>
       <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
       <p className="content-meta">Saved revision {event.revision} · Generation {event.generation} · Read-only record</p>
       <p>{event.summary}</p>
-      <Button ref={previewTrigger} onClick={onPreview}>Preview Draft at this point</Button>
-      {onRestore && <Button onClick={event => onRestore(event.currentTarget)}>Review whole-Demo Restore</Button>}
+      <Button ref={previewTrigger} onClick={onPreview}>Preview version</Button>
+      {onRestore && <Button onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
       {before === null && <p className="content-note">This creation has no previous saved Draft.</p>}
-      {changes.length ? <VirtualList
+      {changes.length ? <VirtualList hideKeyboardHelp
         items={changes} getKey={change => change.key} resetKey={eventId}
         label="Saved before and after Demo changes" total={changes.length}
         renderItem={change => <section className="document-history-change">

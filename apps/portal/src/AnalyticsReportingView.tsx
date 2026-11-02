@@ -8,7 +8,7 @@ import { PageDirectionButton } from '@ossie/ui/components/page-direction-button'
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { ClearFiltersButton } from '@ossie/ui/components/clear-filters-button';
-import { RefreshAnalyticsIcon, MetricInfoIcon } from '@ossie/ui/components/ossie-action-icons';
+import { BackActionIcon, AnalyticsActionIcon, ContentLibraryIcon, RefreshAnalyticsIcon, MetricInfoIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
@@ -152,9 +152,10 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
   }, [data]);
   // Link totals do not depend on dates. Only an unfiltered confirmed receipt
   // establishes that this Project has no public Links at all.
-  const noLinks = neutralProject && !!data && data.totalLinks === 0 && data.status === 'all' && view.query.kind === 'all';
-  const noMatchingLinks = neutralProject && !!data && data.totalLinks === 0 && !noLinks;
-  const showReports = !neutralProject || (!noLinks && !noMatchingLinks);
+  const compactReporting = neutralProject || documentScope;
+  const noLinks = compactReporting && !!data && data.totalLinks === 0 && data.status === 'all' && (!neutralProject || view.query.kind === 'all');
+  const noMatchingLinks = compactReporting && !!data && data.totalLinks === 0 && !noLinks;
+  const showReports = !compactReporting || (!noLinks && !noMatchingLinks);
   const period = customDates ? 'custom' : [7, 28, 90].find(days => {
     const range = periodRange(defaultQuery.current.to, days);
     return range.from === from && range.to === to;
@@ -178,7 +179,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     { label: 'Active Links', value: data ? count(data.activeLinks) : '—', note: data ? `Currently active matching ${linkLabel}` : unavailable },
     { label: neutralProject ? 'Linked content' : 'Linked Documents', value: data ? count('linkedContents' in data ? data.linkedContents : data.linkedDocuments) : '—', note: data ? neutralProject ? 'Distinct Documents and Demos with a matching Link' : 'Distinct Documents with a matching Link' : unavailable },
   ];
-  const DefinitionsContainer = neutralProject ? 'details' : 'div';
+  const DefinitionsContainer = compactReporting ? 'details' : 'div';
   const errorPanel = view.error && <div className="analytics-panel analytics-error project-analytics-state" role="alert"><EmptyStateIllustration kind="offline" /><div>
     <h2>{documentScope ? `Couldn’t load ${contentLabel} analytics` : 'Couldn’t load analytics'}</h2><p>{view.error}</p><Button onClick={() => void runtime.current?.load()}>Retry analytics</Button>
     <p>A dash means analytics are unavailable; it does not mean zero visits.</p></div></div>;
@@ -189,12 +190,12 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       <Button onClick={props.onBack}>{backLabel}</Button>
     </div>
   </section>;
-  return <section ref={section} className={`document-link-analytics project-document-analytics${neutralProject ? ' project-analytics-overview' : ''}`} aria-busy={view.loading}>
-    <header className="analytics-heading"><div>{!neutralProject && <Button variant="neutral" onClick={props.onBack}>← {backLabel}</Button>}
+  return <section ref={section} className={`document-link-analytics project-document-analytics${neutralProject ? ' project-analytics-overview' : documentScope ? ' content-analytics-summary' : ''}`} aria-busy={view.loading}>
+    <header className="analytics-heading"><div>{!neutralProject && <IconButton variant="neutral" label={backLabel} onClick={props.onBack}><BackActionIcon /></IconButton>}
       <h1 className={neutralProject ? "workspace-page-title" : undefined} ref={heading} tabIndex={-1}>{documentScope ? data?.content?.title ?? `${contentLabel} analytics` : neutralProject ? 'Analytics' : 'Document analytics overview'}</h1>
-      <p className={neutralProject ? "sr-only" : undefined}>{documentScope ? `Totals across this ${contentLabel}’s matching Links and embeds.` : neutralProject ? 'Project results from public Document and Demo Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
-      <div className="analytics-actions">{props.onProjectAnalytics && <Button variant="neutral" onClick={props.onProjectAnalytics}>Project analytics →</Button>}{neutralProject ? <IconButton label="Refresh analytics" variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}><RefreshAnalyticsIcon /></IconButton> : <Button variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}>Refresh analytics</Button>}
-        {!neutralProject && <Button variant="neutral" onClick={props.onContents}>{contentsLabel} →</Button>}</div>
+      <p className={compactReporting ? "sr-only" : undefined}>{documentScope ? `Totals across this ${contentLabel}’s matching Links and embeds.` : neutralProject ? 'Project results from public Document and Demo Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
+      <div className="analytics-actions">{props.onProjectAnalytics && <IconButton variant="neutral" label="Project analytics" onClick={props.onProjectAnalytics}><AnalyticsActionIcon /></IconButton>}<IconButton label="Refresh analytics" variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}><RefreshAnalyticsIcon /></IconButton>
+        {!neutralProject && <IconButton variant="neutral" label={contentsLabel} onClick={props.onContents}><ContentLibraryIcon kind={demoScope ? 'demo' : 'document'} /></IconButton>}</div>
     </header>
     {!noLinks && <form className={`project-analytics-filters${neutralProject ? " project-analytics-filters-kind" : ""}`} onSubmit={apply} noValidate>
       {dateError && <p className="ossie-alert project-analytics-date-error" role="alert">Check the date range. {dateError}</p>}
@@ -223,27 +224,27 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
         <SelectTrigger id={`${id}-status`} aria-label="Link status"><SelectValue>{options.find(option => option.value === status)?.label}</SelectValue></SelectTrigger>
         <SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
       </Select></Field>}
-      {neutralProject ? <div className="project-analytics-filter-actions"><Button type="submit">Apply filters</Button>
-      {canReset && <ClearFiltersButton label="Reset filters" onClick={resetFilters} />}</div> : <Button type="submit">Apply filters</Button>}
+      <div className="project-analytics-filter-actions"><Button type="submit">Apply filters</Button>
+      {canReset && <ClearFiltersButton label="Reset filters" onClick={resetFilters} />}</div>
     </form>}
-    <p className={neutralProject ? "analytics-range sr-only" : "analytics-range"}>Selected cohort: {view.query.from}–{view.query.to}, inclusive UTC days. {options.find(option => option.value === view.query.status)?.label}.{neutralProject && ` Content type: ${view.query.kind === 'all' ? 'All content' : view.query.kind === 'document' ? 'Documents' : 'Demos'}.`}</p>
+    <p className={compactReporting ? "analytics-range sr-only" : "analytics-range"}>Selected cohort: {view.query.from}–{view.query.to}, inclusive UTC days. {options.find(option => option.value === view.query.status)?.label}.{neutralProject && ` Content type: ${view.query.kind === 'all' ? 'All content' : view.query.kind === 'document' ? 'Documents' : 'Demos'}.`}</p>
 
     {view.loading && <p role="status">Loading confirmed {documentScope ? contentLabel : 'Project'} analytics. Totals and rows are unavailable until the response is confirmed.</p>}
     {!documentScope && errorPanel}
     {showReports && <>
     <div className="analytics-metrics">{(neutralProject ? metrics.slice(0, 2) : metrics).map((metric, index) => <article className={`analytics-metric analytics-metric-${index}`} key={metric.label}>
-      <div className="analytics-metric-heading"><h2>{metric.label}</h2>{neutralProject && <IconButton label={metric.label === 'Views' ? `Each recorded public visit counts as a view. Repeat visits count again. ${metric.note}` : metric.note} variant="ghost"><MetricInfoIcon /></IconButton>}</div>{view.loading ? <span className="analytics-skeleton analytics-value-skeleton" aria-hidden="true" /> : <strong>{metric.value}</strong>}<p className={neutralProject ? "sr-only" : undefined}>{metric.note}</p>
+      <div className="analytics-metric-heading"><h2>{metric.label}</h2>{compactReporting && <IconButton label={metric.label === 'Views' ? `Each recorded public visit counts as a view. Repeat visits count again. ${metric.note}` : metric.note} variant="ghost"><MetricInfoIcon /></IconButton>}</div>{view.loading ? <span className="analytics-skeleton analytics-value-skeleton" aria-hidden="true" /> : <strong>{metric.value}</strong>}<p className={compactReporting ? "sr-only" : undefined}>{metric.note}</p>
     </article>)}</div>
     {neutralProject && data && <p className="project-analytics-secondary">{count(data.activeLinks)} active {data.activeLinks === 1 ? 'Link' : 'Links'} · {count('linkedContents' in data ? data.linkedContents : data.linkedDocuments)} linked {('linkedContents' in data ? data.linkedContents : data.linkedDocuments) === 1 ? 'item' : 'items'} <span> · Current Link status; dates filter visits only.</span></p>}
     </>}
-    {documentScope && data && <p className="analytics-range">{count(data.activeLinks)} active Links · {count(data.totalLinks)} total matching Links · status confirmed as of <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time>.</p>}
+    {documentScope && data && showReports && <p className="analytics-range sr-only">{count(data.activeLinks)} active Links · {count(data.totalLinks)} total matching Links · status confirmed as of <time dateTime={data.asOf}>{new Date(data.asOf).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time>.</p>}
     {documentScope && errorPanel}
-    {neutralProject && (noLinks || noMatchingLinks) && <div className="analytics-panel project-analytics-empty-overview"><EmptyStateIllustration kind="analytics" />
+    {compactReporting && (noLinks || noMatchingLinks) && <div className="analytics-panel project-analytics-empty-overview"><EmptyStateIllustration kind="analytics" />
       <h2>{noLinks ? 'No analytics yet' : 'No matching Links'}</h2>
-      <p>{noLinks ? 'Create a public Link to start collecting views.' : 'Try another Link status or content type.'}</p>
-      {noLinks && <Button onClick={props.onContents}>Open Documents &amp; Demos</Button>}
+      <p>{noLinks ? 'Create a public Link to start collecting views.' : neutralProject ? 'Try another Link status or content type.' : 'Try another Link status.'}</p>
+      {noLinks && <Button onClick={props.onContents}>{documentScope ? `Open ${contentLabel}` : 'Open Documents & Demos'}</Button>}
     </div>}
-    {!neutralProject && data?.totalLinks === 0 && <div className="analytics-panel project-analytics-state"><EmptyStateIllustration kind="analytics" /><div>
+    {!compactReporting && data?.totalLinks === 0 && <div className="analytics-panel project-analytics-state"><EmptyStateIllustration kind="analytics" /><div>
       <h2>{data.status === 'all' ? documentScope ? `No Links for this ${contentLabel} yet` : neutralProject ? view.query.kind === 'all' ? 'No public Links yet' : `No ${view.query.kind === 'demo' ? 'Demo' : 'Document'} Links yet` : 'No Document Links yet' : `No matching ${linkLabel}`}</h2>
       <p>{data.status === 'all' ? `A published saved copy and a Link created in Share collect public views and ${demoScope ? 'Screen' : neutralProject ? 'Step or Screen' : 'reading'} progress here.` : `No ${linkLabel} have the selected status${neutralProject ? ' and content type' : ''}. Choose another filter or open content to review its Links.`}</p>
       <Button onClick={props.onContents}>Open {contentsLabel}</Button>
@@ -252,7 +253,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     {data && data.totalLinks > 0 && data.views === 0 && <div className="analytics-panel analytics-empty"><EmptyStateIllustration kind="analytics" /><div>
       <h2>No views in this date range</h2><p>{neutralProject ? 'No recorded visits during these dates. Matching Links are listed below.' : 'Matching Links are listed below. Zero is a confirmed measurement for this date and status selection.'}</p>
     </div></div>}
-    {(!neutralProject || !data || data.views > 0) && <section className="analytics-panel"><h2>Daily views</h2><p className={neutralProject ? "sr-only" : undefined}>Views per day for the selected period (UTC).</p>
+    {(!compactReporting || !data || data.views > 0) && <section className="analytics-panel"><h2>Daily views</h2><p className={neutralProject ? "sr-only" : undefined}>Views per day for the selected period (UTC).</p>
       {data ? <>
         {data.dailyViews.every(day => day.views === 0) && <p className="analytics-zero">No views in this period.</p>}
         <ChartBoundary key={`${data.from}-${data.to}`}><Suspense fallback={<p role="status">Loading chart…</p>}><TimeSeriesChart points={data.dailyViews} label="Daily public views" /></Suspense></ChartBoundary>
@@ -288,7 +289,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     </section>
     </>}
     {showReports && <DefinitionsContainer className="project-analytics-metric-details">
-    {neutralProject && <summary>About these metrics</summary>}
+    {compactReporting && <summary>About these metrics</summary>}
     <section className="analytics-definitions" aria-label="About these metrics">
       <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Views</h2><MetricIllustration kind="views" /></div><p>Each recorded visit counts as a view. Repeat visits count again.</p></div>
       <div className="analytics-panel"><div className="analytics-definition-heading"><h2>Completion</h2><MetricIllustration kind="completion" /></div><p>{neutralProject ? 'A visit finishes at the last Document Step or when Finish Guide is selected in a Demo.' : demoScope ? 'A visit finishes when Finish Guide is selected.' : 'A visit finishes at the last Document Step.'} The rate shows how many started visits finished.</p></div>

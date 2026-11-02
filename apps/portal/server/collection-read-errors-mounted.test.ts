@@ -45,6 +45,8 @@ import {OrganizationMembers} from '${resolve("apps/portal/src/OrganizationMember
 import {ProjectSettings} from '${resolve("apps/portal/src/ProjectSettings.tsx")}';
 import {navigate,useBrowserLocation} from '${resolve("apps/portal/src/navigation.ts")}';
 import {ProjectAnalyticsOverview} from '${resolve("apps/portal/src/ProjectAnalyticsOverview.tsx")}';
+import {ProjectDocumentAnalytics} from '${resolve("apps/portal/src/ProjectDocumentAnalytics.tsx")}';
+import {DemoAnalyticsSummary} from '${resolve("apps/portal/src/DemoAnalyticsSummary.tsx")}';
 import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
@@ -55,6 +57,8 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
 :mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}',role:new URL(location.href).searchParams.get('role')==='member'?'member':'owner'}} actorUserId="${id}" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='lifecycle-dialog'?<LifecycleDialogFixture/>
+:mode==='document-analytics'?<ProjectDocumentAnalytics projectId="${projectId}" contentId="${id}" onBack={noop} onDocuments={noop} onProjectAnalytics={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
+:mode==='demo-analytics'?<DemoAnalyticsSummary projectId="${projectId}" contentId="${id}" onBack={noop} onDemo={noop} onProjectAnalytics={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='analytics'?<ProjectAnalyticsOverview projectId="${projectId}" onBack={noop} onContents={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='organization-members'?<OrganizationMembers organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onSessionRefresh={noop} onAccessLost={noop} onOpenProject={noop} onInvitations={noop}/>
@@ -76,6 +80,18 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
       return Response.json({ error: "Unexpected modeled settings write" }, { status: 503 });
     }
     if (req.method === "GET" && path === `/api/projects/${projectId}/lifecycle`) return Response.json({ project: {...project,deletedAt:null,recoveryDeadline:null},state:"active",canRestore:false,dependencies:{memberships:1,auditEvents:0,creationOperations:0,documents:0,demos:0,mediaAssets:0,captureSessions:0,draftHistory:0,publications:0,sharedLinks:0,analyticsEvents:0} });
+    if (req.method === "GET" && path === `/api/contents/${id}/analytics`) {
+      const p = new URL(req.url).searchParams; analyticsRequests.push(p);
+      if (outcome === "hold") await new Promise<void>(r => release = r);
+      if (outcome === "failure") return Response.json({ error: "Modeled analytics read failure" }, { status: 503 });
+      const kind = new URL(req.headers.get("referer")!).searchParams.get("mode") === "demo-analytics" ? "demo" : "document";
+      const query = { from: p.get("from")!, to: p.get("to")!, status: p.get("status")!, page: Number(p.get("page")) };
+      const empty = outcome === "analytics-empty" || query.status !== "all", zero = empty || outcome === "analytics-zero";
+      const values = { views: zero ? 0 : 8, started: zero ? 0 : 6, completed: zero ? 0 : 3, completionRate: zero ? null : .5 };
+      const start = Date.parse(query.from + "T00:00:00.000Z"), days = (Date.parse(query.to + "T00:00:00.000Z") - start) / 86400000 + 1;
+      const link = { id, projectId, contentId: id, publicationId: id, kind, name: "Public onboarding", slug: "onboarding", path: {organizationSlug:"fixture",projectSlug:"fixture",linkSlug:"onboarding"},createdAt:"2026-10-01T00:00:00.000Z",createdBy:{id,name:"Fixture Author"},expiresAt:null,revokedAt:null,revision:1 };
+      return Response.json({ ...query, ...values, projectId, asOf: new Date().toISOString(), pageSize:25,totalLinks:empty?0:1,activeLinks:empty?0:1,...(kind === "demo" ? {kind,linkedContents:empty?0:1} : {linkedDocuments:empty?0:1}),previousViews:empty?0:2,dailyViews:Array.from({length:days},(_,i)=>({date:new Date(start+i*86400000).toISOString().slice(0,10),views:i===0?values.views:0})),links:empty?[]:[{link,...(kind === "demo" ? {contentTitle:"Onboarding guide"} : {documentTitle:"Onboarding guide"}),publishedAt:"2026-10-01T00:00:00.000Z",...values}],content:{id,projectId,kind,title:"Onboarding guide"} });
+    }
     if (req.method === "GET" && path === `/api/projects/${projectId}/analytics`) {
       const p = new URL(req.url).searchParams; analyticsRequests.push(p);
       if (outcome === "hold") await new Promise<void>(r => release = r);
@@ -578,4 +594,55 @@ native("Project Analytics simplifies empty/populated reports and preserves filte
   await openAnalytics("denied"); await browser("wait", "--text", "Analytics unavailable");
   expect(await evaluate("document.querySelectorAll('.analytics-metric, .project-analytics-table').length")).toBe(0);
   expect(await evaluate("document.body.textContent.includes('No analytics yet')")).toBe(false);
+}, 120_000);
+
+
+native("Document and Demo Analytics compact empty states preserve filtered zero and read failures", async () => {
+  async function openContentAnalytics(kind: string, next: string, width = 1280) {
+    outcome = next; await browser("set", "viewport", String(width), "844");
+    await browser("open", server.url.href + "?mode=" + kind + "-analytics");
+  }
+  async function chooseStatus(option: string) {
+    await browser("snapshot", "-i"); await browser("find", "role", "combobox", "click", "--name", "Link status", "--exact");
+    await browser("wait", "--fn", "!!document.querySelector('[role=option]')");
+    await browser("snapshot", "-i"); await browser("find", "role", "option", "click", "--name", option, "--exact");
+  }
+  for (const kind of ["document", "demo"]) {
+    for (const width of [1280, 390]) {
+      await openContentAnalytics(kind, "analytics-empty", width); await browser("wait", "--text", "No analytics yet");
+      expect(await evaluate("document.querySelectorAll('.analytics-metric,.project-analytics-table,.project-analytics-filters').length")).toBe(0);
+      expect(await evaluate("Array.from(document.querySelectorAll('h2')).some(e=>e.textContent==='Daily views')")).toBe(false);
+      expect(await evaluate("document.querySelectorAll('.project-analytics-empty-overview').length")).toBe(1);
+      expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+      await browser("screenshot", `/tmp/ossie-${kind}-analytics-empty-${width}.png`);
+      const noun = kind === "demo" ? "Demo" : "Document";
+      for (const label of [`Back to ${noun}`, "Project analytics", "Refresh analytics", kind === "demo" ? "Demo & Share" : "Documents & Share"]) {
+        const selector = `button[aria-label="${label}"]`;
+        expect(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})?.querySelector('svg')`)).toBe(true);
+        if (width === 1280) {
+          await browser("snapshot", "-i"); await browser("hover", selector);
+          await browser("wait", "--fn", `document.querySelector('[data-slot=tooltip-content]')?.textContent===${JSON.stringify(label)}`);
+        }
+      }
+      await openContentAnalytics(kind, "analytics-zero", width); await browser("wait", "--text", "No views in this date range");
+      expect(await evaluate("document.querySelectorAll('.analytics-metric').length")).toBe(4);
+      expect(await evaluate("!!document.querySelector('.project-analytics-table')")).toBe(true);
+      expect(await evaluate("document.body.textContent.includes('No analytics yet')")).toBe(false);
+      expect(await evaluate("Array.from(document.querySelectorAll('h2')).some(e=>e.textContent==='Daily views')")).toBe(false);
+      await chooseStatus("Revoked Links"); await click("Apply filters"); await browser("wait", "--text", "No matching Links");
+      expect(await evaluate("document.querySelectorAll('.analytics-metric,.project-analytics-table').length")).toBe(0);
+      expect(await evaluate("!!document.querySelector('.project-analytics-filters')")).toBe(true);
+      expect(await evaluate("!!document.querySelector('button[aria-label=\"Reset filters\"]')")).toBe(true);
+      await click("Reset filters"); await browser("wait", "--text", "Public onboarding");
+      expect(analyticsRequests.at(-1)!.get("status")).toBe("all");
+    }
+    outcome = "hold"; await click("Refresh analytics");
+    await browser("wait", "--fn", "document.querySelector('.project-document-analytics')?.getAttribute('aria-busy')==='true'");
+    expect(await evaluate("document.body.textContent.includes('No analytics yet')")).toBe(false);
+    for (let i = 0; i < 50 && !release; i++) await Bun.sleep(20);
+    expect(release).not.toBeNull(); outcome = "failure"; releaseHeldRead();
+    await browser("wait", "--text", `Couldn’t load ${kind === "demo" ? "Demo" : "Document"} analytics`);
+    expect(await evaluate("document.body.textContent.includes('No analytics yet')")).toBe(false);
+    outcome = "analytics-empty"; await click("Retry analytics"); await browser("wait", "--text", "No analytics yet");
+  }
 }, 120_000);

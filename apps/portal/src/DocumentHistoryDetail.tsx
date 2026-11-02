@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { api } from "./api";
@@ -141,9 +143,7 @@ export function DocumentHistoryDetail({
     <article
       className={`document-history-detail ${preview ? "document-history-detail-preview" : "workspace-card"}`}
     >
-      <Button variant="neutral" onClick={onBack}>
-        {preview ? "Back to saved change" : "Back to saved changes"}
-      </Button>
+      <IconButton variant="neutral" label={preview ? "Back to saved change" : "Back to saved changes"} onClick={onBack}><BackActionIcon /></IconButton>
       <h2 ref={heading} tabIndex={-1}>
         {preview ? `Historical Draft · ${event.documentTitle}` : event.label}
       </h2>
@@ -159,7 +159,7 @@ export function DocumentHistoryDetail({
           variant="neutral"
           onClick={(event) => onRestore(event.currentTarget)}
         >
-          Review restore to Working Draft
+          Restore version
         </Button>
       )}
       {preview ? (
@@ -178,7 +178,7 @@ export function DocumentHistoryDetail({
             </p>
           )}
           {changes.length ? (
-            <VirtualList
+            <VirtualList hideKeyboardHelp
               items={changes}
               getKey={(change) => change.key}
               resetKey={eventId}
@@ -214,7 +214,7 @@ export function DocumentHistoryDetail({
             )}{" "}
             blocks.
           </p>
-          <Button onClick={onPreview}>Preview Draft at this point</Button>
+          <Button onClick={onPreview}>Preview version</Button>
         </>
       )}
     </article>

@@ -80,3 +80,12 @@ export function EditActionIcon() {
     <path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14zM4 14l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>;
 }
+
+export function ContentLibraryIcon({ kind }: { kind: 'document' | 'demo' }) {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    {kind === 'document' ? <path d="M13 3H5v18h14V9zM13 3v6h6M8 12h8M8 16h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /> : <>
+      <rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.8" />
+      <path d="m9 8 7 4-7 4z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </>}
+  </svg>;
+}

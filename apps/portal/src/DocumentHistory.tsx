@@ -1,7 +1,8 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { HistoryEventSummary } from "./HistoryEventSummary";
 import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import {
@@ -338,26 +339,17 @@ export function DocumentHistory({
     <section
       className={`document-history ${eventId ? "document-history-selected" : ""} ${preview ? "document-history-previewing" : ""}`}
     >
-      <div className="collection-heading">
+      <div className="collection-heading history-heading">
         <div>
-          <Button variant="neutral" onClick={onBack}>
-            Back to saved Draft
-          </Button>
+          <IconButton variant="neutral" label="Back to saved Draft" onClick={onBack}><BackActionIcon /></IconButton>
           <h1 ref={heading} tabIndex={-1}>
             {preview ? "Historical Draft" : "Document history"}
           </h1>
           <p>{result?.content.title ?? "Saved Document changes"}</p>
         </div>
-        <span className="content-note">
-          {preview
-            ? "Historical Draft · Read-only"
-            : "Saved Working Draft history"}
-        </span>
+        {preview && <span className="content-note">Historical Draft · Read-only</span>}
       </div>
-      <p className="content-meta">
-        Saved changes have an actor and time. Local Undo history belongs to the
-        current editing session.
-      </p>
+      <p className="content-meta">Local Undo history belongs to the current editing session.</p>
       <div className="document-history-layout">
         <section
           className="workspace-card document-history-list"
@@ -374,7 +366,7 @@ export function DocumentHistory({
               <label htmlFor="history-search" className="sr-only">
                 Search saved changes
               </label>
-              <Search aria-hidden="true" size={18} />
+              <SearchActionIcon />
               <Input
                 id="history-search"
                 value={search}
@@ -412,34 +404,14 @@ export function DocumentHistory({
             >
               Actor: {actor ? actorName : "Anyone"}
             </Button>
+            <IconButton type="submit" variant="neutral" label="Search saved changes"><SearchActionIcon /></IconButton>
+            {(filtered || search !== q) && <ClearFiltersButton variant="neutral" label="Clear search & filters"
+              onClick={() => {
+                setSearch("");
+                update({ historyQ: null, historyType: null, historyActor: null, historyActorName: null, historyPage: 1 });
+              }} />}
           </form>
-          {filtered && (
-            <div className="document-history-applied">
-              <p>
-                Applied: {q ? `“${q}” · ` : ""}
-                {
-                  DOCUMENT_HISTORY_FILTERS.find(
-                    (option) => option.value === type,
-                  )?.label
-                }
-                {actor ? ` · ${actorName}` : ""}
-              </p>
-              <ClearFiltersButton
-                variant="neutral"
-                onClick={() => {
-                  setSearch("");
-                  update({
-                    historyQ: null,
-                    historyType: null,
-                    historyActor: null,
-                    historyActorName: null,
-                    historyPage: 1,
-                  });
-                }}
-               label="Clear search & filters" />
-            </div>
-          )}
-          <p role="status">
+          <p role="status" className="sr-only">
             {loading && !result
               ? "Loading saved changes…"
               : !result
@@ -467,6 +439,7 @@ export function DocumentHistory({
               items={result.items}
               getKey={(event) => event.id}
               resetKey={confirmed}
+              hideKeyboardHelp
               label="Saved Document changes"
               total={result.total}
               offset={(result.page - 1) * result.pageSize}
@@ -531,14 +504,7 @@ export function DocumentHistory({
           <aside className="workspace-card document-history-intro">
             <EmptyStateIllustration kind="history" />
             <h2>Select a saved change</h2>
-            <p>
-              Inspect the actor, time and before/after values, then open a
-              read-only historical Draft.
-            </p>
-            <p className="content-note">
-              This view offers historical inspection. Whole-Draft restoration is
-              a separate authoring action.
-            </p>
+            <p>See what changed and preview a saved version.</p>
           </aside>
         )}
       </div>

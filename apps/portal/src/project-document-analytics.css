@@ -109,3 +109,21 @@
   .project-analytics-empty-overview { min-height: 360px; }
   .project-analytics-secondary span { display: block; }
 }
+
+.content-analytics-summary {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 64px - 60px);
+}
+.content-analytics-summary .analytics-heading { align-items: flex-start; }
+.content-analytics-summary .analytics-heading > div:first-child { display: flex; align-items: center; gap: 16px; }
+.content-analytics-summary .analytics-heading h1 { margin: 0; }
+.content-analytics-summary .analytics-metric-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.content-analytics-summary .project-analytics-filter-actions { padding-top: 28px; align-self: start; }
+@media (max-width: 850px) {
+  .content-analytics-summary { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance,88px)); }
+}
+@media (max-width: 760px) {
+  .content-analytics-summary .analytics-actions { align-self: flex-end; }
+  .content-analytics-summary .project-analytics-filter-actions { padding-top: 0; }
+}
