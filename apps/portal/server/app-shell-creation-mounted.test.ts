@@ -236,7 +236,7 @@ native('full App: Overview creation, precommit absence and same-operation retry 
 }, 120000);
 
 native('full App: cold absent Demo UUID requires status before explicit fresh creation', async () => {
-  await open(`/projects/${projectId}?view=demos`); await browser('wait', '--text', 'New blank Demo');
+  await open(`/projects/${projectId}?view=demos`); await browser('wait', '--fn', `!!document.querySelector('button[aria-label="Create Demo"]')`);
   const absent = crypto.randomUUID(), storage = key(owner.userId, 'demo');
   await evaluate(`sessionStorage.setItem(${JSON.stringify(storage)},${JSON.stringify(absent)}); true`);
   await browser('open', `${server.url.origin}/__auth`);

@@ -162,6 +162,13 @@ native("Documents and Demos share status, Search and conditional reset", async (
     expect(await evaluate("document.querySelector('.content-library').getBoundingClientRect().height")).toBeGreaterThan(650);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
     expect(await evaluate(`!!document.querySelector('button[aria-label="Create ${mode === "documents" ? "Document" : "Demo"}"] svg')`)).toBe(true);
+    const createLabel = mode === "documents" ? "Create Document" : "Create Demo";
+    await click(createLabel); await browser("wait", "#content-title");
+    expect(await evaluate("document.querySelector('[role=dialog] [data-slot=dialog-title]').textContent")).toBe(createLabel);
+    expect(await evaluate("document.querySelector('[role=dialog]').textContent.includes('Create a private draft and start editing.')")).toBe(false);
+    expect(await evaluate("!!document.querySelector('[role=dialog] #content-summary')")).toBe(true);
+    await click("Cancel");
+    await browser("wait", "--fn", "!document.querySelector('[role=dialog]')");
     await browser("fill", "#content-search", "sample");
     await browser("press", "Enter");
     await browser("wait", "--fn", "new URL(location.href).searchParams.get('" + mode + "Q')==='sample'");

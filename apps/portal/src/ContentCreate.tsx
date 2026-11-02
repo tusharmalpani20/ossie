@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@ossie/ui/components/dialog";
 import { api, ApiError, formErrorMessage } from "./api";
@@ -238,11 +237,8 @@ export function ContentCreate({
         <DialogTitle>
           {unknown
             ? "Check Draft creation"
-            : `New blank ${kind === "document" ? "Document" : "Demo"}`}
+            : `Create ${kind === "document" ? "Document" : "Demo"}`}
         </DialogTitle>
-        <DialogDescription>
-          Create a private draft and start editing.
-        </DialogDescription>
         <form
           onSubmit={(event) => {
             event.preventDefault();
