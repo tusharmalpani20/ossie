@@ -20,8 +20,8 @@ test.each([false, true])("zero-result invitations retain page size and disabled 
   expect(html).toContain("Page 1 of 1");
   expect(html).toContain("Per page");
   expect(html).toContain('value="50"');
-  expect(html.match(/<button[^>]*>Previous<\/button>/)?.[0]).toContain("disabled");
-  expect(html.match(/<button[^>]*>Next<\/button>/)?.[0]).toContain("disabled");
+  expect(html.match(/<button[^>]*aria-label="Previous"[^>]*>/)?.[0]).toContain("disabled");
+  expect(html.match(/<button[^>]*aria-label="Next"[^>]*>/)?.[0]).toContain("disabled");
 });
 
 test("initial invitation loading never invents a zero count or pager", () => {

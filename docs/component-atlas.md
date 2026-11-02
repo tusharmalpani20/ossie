@@ -66,7 +66,7 @@ Danger text is paired with icon/label and never conveyed by red alone. Errors mu
 | Tooltip and popover | Tooltip is supplemental, not essential instructions. Popover has explicit dismissal and focus behavior. No nested popover traps in editor. |
 | Skeleton/progress | Skeleton mirrors final shape with no distracting loop under reduced motion. Progress conveys bytes or stages when known; indeterminate state says what is happening. |
 | Table/list row | Header or label structure, sortable columns with direction, selection, keyboard target, loading/empty/error row, narrow card translation. Row actions visible on focus and accessible without hover. Search results use a virtualized row/card renderer with stable focus and announced result position. |
-| Breadcrumb, pagination, stepper | Current position stated in text; links remain keyboard navigable. Main collections show result range, page number, Previous/Next, and page-size choices; narrow controls remain reachable. Document and Demo progress uses step number plus title, not color alone. See [collection navigation](collection-navigation.md). |
+| Breadcrumb, pagination, stepper | Current position stated in text; links remain keyboard navigable. Main collections show result range, page number, custom Previous/Next arrow buttons with accessible names and focus/hover tooltips, and page-size choices; narrow controls remain reachable. Document and Demo progress uses step number plus title, not color alone. See [collection navigation](collection-navigation.md). |
 
 ## Product-specific controls
 

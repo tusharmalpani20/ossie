@@ -4,6 +4,7 @@ import {
   type ProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsLink, type ProjectDocumentAnalytics,
   type ProjectAnalyticsQuery, type ProjectAnalyticsLink, type ProjectAnalytics,
 } from '@ossie/shared';
+import { PageDirectionButton } from '@ossie/ui/components/page-direction-button';
 import { Button } from '@ossie/ui/components/button';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
@@ -235,8 +236,8 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
         </table></div> : <p>{data.totalLinks ? 'There are no Links on this page. Use Previous to return to earlier results.' : 'No matching Links to list.'}</p>}
       </> : view.loading ? <div className="analytics-loading-rows" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row}><span className="analytics-skeleton analytics-label-skeleton" /><span className="analytics-skeleton analytics-row-skeleton" /></div>)}</div> : <p>Link results are unavailable.</p>}
       <div className="project-analytics-pagination"><p>{data ? `${count(data.totalLinks)} matching Links · Page ${count(data.page)}${data.links.length ? ` · ${count((data.page - 1) * 25 + 1)}–${count((data.page - 1) * 25 + data.links.length)}` : ''}` : `Page ${count(view.query.page)} · totals unavailable`}</p>
-        <div><Button variant="neutral" disabled={view.loading || view.query.page <= 1} onClick={() => load({ ...view.query, page: view.query.page - 1 })}>Previous</Button>
-          <Button variant="neutral" disabled={!data || view.loading || data.page * 25 >= data.totalLinks || data.page >= 1000000} onClick={() => load({ ...view.query, page: view.query.page + 1 })}>Next</Button></div>
+        <div><PageDirectionButton direction="previous" disabled={view.loading || view.query.page <= 1} onClick={() => load({ ...view.query, page: view.query.page - 1 })} />
+          <PageDirectionButton direction="next" disabled={!data || view.loading || data.page * 25 >= data.totalLinks || data.page >= 1000000} onClick={() => load({ ...view.query, page: view.query.page + 1 })} /></div>
       </div>
     </section>
     <section className="analytics-definitions" aria-label="About these metrics">
