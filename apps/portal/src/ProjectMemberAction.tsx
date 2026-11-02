@@ -1,4 +1,6 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -408,7 +410,7 @@ export function ProjectMemberAction({
               className="member-candidate-search"
             >
               <label htmlFor="candidate-search">
-                Search eligible Organization members
+                Search members
               </label>
               <div>
                 <Input
@@ -420,22 +422,22 @@ export function ProjectMemberAction({
                   disabled={pending}
                   onChange={(event) => setSearch(event.target.value)}
                 />
-                <Button type="submit" variant="neutral" disabled={pending}>
-                  Search
-                </Button>
+                <IconButton label="Search" type="submit" variant="neutral" disabled={pending}>
+                  <SearchActionIcon />
+                </IconButton>
+                {(search || query || page !== 1) && (
+                  <ClearFiltersButton
+                    variant="neutral"
+                    type="button"
+                    disabled={pending}
+                    onClick={() => {
+                      setSearch("");
+                      setQuery("");
+                      setPage(1);
+                    }}
+                   label="Clear filters" />
+                )}
               </div>
-              {search && (
-                <ClearFiltersButton
-                  variant="neutral"
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setSearch("");
-                    setQuery("");
-                    setPage(1);
-                  }}
-                 label="Clear search" />
-              )}
             </form>
             {loadError ? (
               <div className="ossie-alert" role="alert">
@@ -455,7 +457,7 @@ export function ProjectMemberAction({
                   id="member-candidate-results"
                   tabIndex={-1}
                   role="status"
-                  className="member-candidate-count"
+                  className={loading ? "member-candidate-count" : "sr-only"}
                 >
                   {loading
                     ? "Updating candidates…"
@@ -464,7 +466,7 @@ export function ProjectMemberAction({
                 {result.total === 0 ? (
                   <p>
                     {result.totalAll === 0
-                      ? "No eligible Organization members are available."
+                      ? action.kind === "add" ? "No members available to add." : "No members available for transfer."
                       : "No matches. Try another name or email."}
                   </p>
                 ) : (
@@ -577,7 +579,7 @@ export function ProjectMemberAction({
               }
               onClick={() => setReview(true)}
             >
-              Continue to review
+              {action.kind === "add" ? "Review member" : "Continue to review"}
             </Button>
           ) : (
             <>

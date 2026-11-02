@@ -107,7 +107,7 @@ async function activate(name: string) { await browser('wait', '--fn', `[...docum
     console.log('Missing named action:', name, snapshot); expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
 async function openTransfer() { await browser('open', server.url.origin + `/projects/${project.id}?view=settings`); await browser('wait', '--text', 'Transfer ownership'); await activate('Transfer ownership'); await browser('wait', '--fn', "document.querySelector('[role=dialog]')&&[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)"); }
 async function choose(actor: any, name = actor.userId === recipient.userId ? 'ownership-destination' : 'ownership-replacement') {
-    await browser('find', 'label', 'Search eligible Organization members', 'fill', name);
+    await browser('find', 'label', 'Search members', 'fill', name);
     await browser('wait', '--fn', `[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes(${JSON.stringify(name)})&&!b.disabled)`);
     const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes('- button "' + name))?.match(/ref=(\w+)/)?.[1];
     expect(ref).toBeDefined();
@@ -165,7 +165,7 @@ native('stale ownership review clears the obsolete proposed Owner and requires a
         expect(await ev(`[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes('ownership-destination'))`)).toBe(false);
         expect(current.overflow).toBe(false);
         await browser('screenshot', evidence + '/refreshed-' + w + '.png');
-        await browser('find', 'label', 'Search eligible Organization members', 'fill', '');
+        await browser('find', 'label', 'Search members', 'fill', '');
         await choose(replacement);
         await activate('Continue to review');
         expect(await ev(`document.querySelector('.member-consequence').textContent`)).toContain('ownership-replacement');
@@ -221,7 +221,7 @@ native('server rejects a removed candidate and explicit selection review require
     expect((await proposal()).continue).toBe(true);
     await browser('wait', '--text', 'No matches. Try another name or email.');
     responseMode = 'failed';
-    await browser('find', 'label', 'Search eligible Organization members', 'fill', 'ownership-replacement');
+    await browser('find', 'label', 'Search members', 'fill', 'ownership-replacement');
     await browser('wait', '--text', 'Retry candidates');
     expect((await proposal()).continue).toBe(true);
     responseMode = 'ready';

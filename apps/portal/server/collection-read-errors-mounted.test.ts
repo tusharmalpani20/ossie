@@ -11,9 +11,9 @@ import { runFreshSourceProcess } from "./fresh-source-process";
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === "1", native = enabled ? test : test.skip;
 const session = `ossie-collection-read-${crypto.randomUUID().slice(0, 8)}`;
 const id = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW";
-const project = { id: projectId, organizationId: "org", name: "Fixture Project", slug: "fixture", description: "", role: "owner", revision: 1 };
+const project = { id: projectId, organizationId: "org", name: "Fixture Project", slug: "fixture", description: "", role: "owner", revision: 1, owner: { id: "actor", name: "Fixture Owner" }, memberCount: 1, updatedAt: "2026-10-30T00:00:00.000Z" };
 const media = { items: [{ id, projectId, title: "Fixture image", filename: "fixture.png", altText: "Synthetic image", mimeType: "image/png", width: 1, height: 1, byteSize: 70, sourceType: "upload", creator: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, usageCount: 0 }], total: 1, totalAll: 1, page: 1, pageSize: 25, maxFileBytes: 26214400 };
-let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null;
+let root: string, server: ReturnType<typeof Bun.serve>, started = false, outcome = "success", release: (() => void) | null = null, memberWrites = 0;
 async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
@@ -55,6 +55,14 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
     if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
     if (path.includes("invitation-operations")) return Response.json({ invitation: null });
+    if (req.method === "POST" && path === `/api/projects/${projectId}/members`) {
+      memberWrites++;
+      return Response.json({ error: "Unexpected modeled membership write" }, { status: 503 });
+    }
+    if (req.method === "GET" && path === `/api/projects/${projectId}/member-candidates`) {
+      const filtered = !!new URL(req.url).searchParams.get("q"), empty = outcome === "no-candidates";
+      return Response.json({ project, items: filtered || empty ? [] : [{ userId: "candidate", name: "Fixture Candidate", email: "candidate@example.test", organizationRole: "member" }], total: filtered || empty ? 0 : 1, totalAll: empty ? 0 : 1, page: 1, pageSize: 25 });
+    }
     if (req.method === "GET" && path === `/api/projects/${projectId}/members`) {
       const filtered = !!new URL(req.url).searchParams.get("q");
       return Response.json({ project, items: filtered ? [] : [{ userId: "actor", name: "Fixture Owner", email: "owner@example.test", role: "owner", joinedAt: "2026-10-30T00:00:00.000Z" }], total: filtered ? 0 : 1, totalAll: 1, page: 1, pageSize: 25 });
@@ -167,6 +175,45 @@ native("Project Members uses labeled icons, hidden count help and a full-height 
       expect(await evaluate(`!!${reset}`)).toBe(false);
       expect(await evaluate("new URL(location.href).searchParams.has('membersQ')")).toBe(false);
     }
+  }
+}, 90_000);
+
+native("Add Project member modal searches, resets and reviews without sending a membership change", async () => {
+  memberWrites = 0;
+  const reset = `document.querySelector('[role=dialog] button[aria-label="Clear filters"]')`;
+  for (const width of [1280, 390]) {
+    outcome = "no-candidates";
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", server.url.href + "?mode=project-members&view=members");
+    await browser("wait", "--text", "Fixture Owner"); await click("Add Organization member");
+    await browser("wait", "--text", "No members available to add.");
+    expect(await evaluate("document.querySelector('#member-candidate-results').classList.contains('sr-only')")).toBe(true);
+    expect(await evaluate(`!!${reset}`)).toBe(false);
+    await click("Cancel");
+    await browser("wait", "--fn", "!document.querySelector('[role=dialog]')&&document.activeElement.getAttribute('aria-label')==='Add Organization member'");
+    outcome = "success"; await click("Add Organization member");
+    await browser("wait", "--text", "Fixture Candidate");
+    expect(await evaluate("!!document.querySelector('[role=dialog] button[aria-label=\"Search\"] svg')")).toBe(true);
+    expect(await evaluate("document.querySelector('label[for=\"candidate-search\"]').textContent.trim()")).toBe("Search members");
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    for (const action of ["click", "enter"]) {
+      await browser("fill", "#candidate-search", action + "-query");
+      if (action === "click") { await browser("snapshot", "-i"); await browser("click", '[role=dialog] button[aria-label="Search"]'); }
+      else { await browser("focus", "#candidate-search"); await browser("press", "Enter"); }
+      await browser("wait", "--text", "No matches. Try another name or email.");
+      expect(await evaluate(`!!${reset}`)).toBe(true);
+      expect(await evaluate("(()=>{const d=document.querySelector('[role=dialog]').getBoundingClientRect();return Array.from(document.querySelectorAll('.member-candidate-search input,.member-candidate-search button')).every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=d.left&&r.right<=d.right})})()")).toBe(true);
+      expect(await evaluate("document.querySelector('#member-candidate-results').textContent.includes('" + action + "-query')")).toBe(true);
+      await click("Clear filters"); await browser("wait", "--text", "Fixture Candidate");
+      expect(await evaluate(`!!${reset}`)).toBe(false);
+    }
+    await browser("snapshot", "-i"); await browser("click", ".member-candidate");
+    await click("Review member"); await browser("wait", "--text", "Project role: Member");
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.textContent==='Add Fixture Candidate to Project'&&!b.disabled)")).toBe(true);
+    expect(memberWrites).toBe(0);
+    await click("Cancel");
+    await browser("wait", "--fn", "!document.querySelector('[role=dialog]')&&document.activeElement.getAttribute('aria-label')==='Add Organization member'");
+    expect(memberWrites).toBe(0);
   }
 }, 90_000);
 
