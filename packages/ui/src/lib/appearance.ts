@@ -27,24 +27,24 @@ const archivoBlack: AppearanceFont = {
 
 /** Six approved whole pairs; Pop and Confetti deliberately share the same font resources. */
 export const appearanceFontPairs: Readonly<Record<AppearanceFontPairId, AppearanceFontPair>> = {
-  'ossie-pop': { label: 'Ossie Pop · Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
-  confetti: { label: 'Confetti Club · Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
+  'ossie-pop': { label: 'Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
+  confetti: { label: 'Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
   'midnight-signal': {
-    label: 'After Hours · Sora / Manrope',
+    label: 'Sora / Manrope',
     display: font('@fontsource-variable/sora', 'Sora Variable'),
     body: font('@fontsource-variable/manrope', 'Manrope Variable'),
   },
   'citrus-field': {
-    label: 'Citrus Rush · Archivo Black / Archivo', display: archivoBlack,
+    label: 'Archivo Black / Archivo', display: archivoBlack,
     body: font('@fontsource-variable/archivo', 'Archivo Variable'),
   },
   atelier: {
-    label: 'Paper & Ink · Fraunces / Source Sans 3',
+    label: 'Fraunces / Source Sans 3',
     display: font('@fontsource-variable/fraunces', 'Fraunces Variable', 'serif'),
     body: font('@fontsource-variable/source-sans-3', 'Source Sans 3 Variable'),
   },
   'quiet-current': {
-    label: 'Quiet Tide · Newsreader / Work Sans',
+    label: 'Newsreader / Work Sans',
     display: font('@fontsource-variable/newsreader', 'Newsreader Variable', 'serif'),
     body: font('@fontsource-variable/work-sans', 'Work Sans Variable'),
   },

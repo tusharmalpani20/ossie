@@ -25,10 +25,10 @@ export function AppearancePresetCards({ choice, current, scope, disabled, editab
         <span className="appearance-color-chips" aria-hidden="true"><i /><i /><i /><i /></span>
         {saved && selected && current.fontPair !== choice.fontPair && <span className="appearance-card-state">Font preview</span>}
       </>;
-      return <div key={id} data-ossie-theme={id} data-ossie-font-pair={appearancePresets[id].defaultFontPair} className="appearance-preset">
+      return <div key={id} data-ossie-theme={id} data-ossie-font-pair={choice.fontPair} className="appearance-preset">
         {editable ? <Button variant="neutral" className="appearance-card" aria-pressed={selected} disabled={disabled}
           aria-label={`${appearancePresets[id].label}${saved ? ', current preset' : ''}${selected && !saved ? ', preview' : ''}`}
-          onClick={() => onSelect({ preset: id, fontPair: appearancePresets[id].defaultFontPair })}>{contents}</Button>
+          onClick={() => onSelect({ preset: id, fontPair: choice.fontPair })}>{contents}</Button>
           : <div className="appearance-card appearance-readonly-card" data-selected={saved}>{contents}</div>}
       </div>;
     })}
@@ -51,12 +51,12 @@ export function AppearanceSurfacePreview({ choice, scope }: { choice: Appearance
   const [step, setStep] = useState(1);
   const surfaces = scope === 'internal' ? ['Portal', 'Editor', 'Extension'] : ['Reader', 'Embed'];
   const selected = surfaces.includes(surface) ? surface : surfaces[0]!;
-  return <section className="appearance-preview" aria-label={`${scope === 'internal' ? 'Internal' : 'Publication'} sample preview`}>
+  return <section className="appearance-preview" data-ossie-theme={choice.preset} data-ossie-font-pair={choice.fontPair} aria-label={`${scope === 'internal' ? 'Internal' : 'Publication'} sample preview`}>
     <div className="appearance-preview-title"><h3>{scope === 'internal' ? 'Your workspace' : 'Your published guide'}</h3><span>Interactive sample</span></div>
     <Tabs value={selected} onValueChange={value => setSurface(String(value))}>
       <TabsList aria-label="Preview surface">{surfaces.map(value => <TabsTrigger key={value} value={value}>{value}</TabsTrigger>)}</TabsList>
     </Tabs>
-    <div key={`${choice.preset}:${choice.fontPair}:${selected}`} className={`appearance-preview-stage${selected === 'Extension' ? ' appearance-extension-sample' : ''}`} data-ossie-theme={choice.preset} data-ossie-font-pair={choice.fontPair}>
+    <div key={`${choice.preset}:${choice.fontPair}:${selected}`} className={`appearance-preview-stage${selected === 'Extension' ? ' appearance-extension-sample' : ''}`}>
       <div className="appearance-sample-brand"><img src="/brand/ossie-app-icon-64.png" alt="Ossie" /><strong>Ossie / Sample Organization</strong></div>
       {scope === 'publication' ? <>
         <h3>Find a Wikipedia article</h3><p>Seven steps · Published today · {selected === 'Embed' ? 'Embedded guide' : 'Public reader'}</p>

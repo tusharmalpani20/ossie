@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { appearanceFontPairIds, type AppearanceChoice, type AppearanceFontPairId, type OrganizationAppearance as SavedAppearance, type SavedAppearanceChoice } from '@ossie/shared';
+import { appearanceFontPairIds, type AppearanceChoice, type AppearanceFontPairId, type OrganizationAppearance as SavedAppearance } from '@ossie/shared';
 import { appearancePresets, appearanceFontPairs } from '@ossie/ui/lib/appearance';
 import { Button } from '@ossie/ui/components/button';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
@@ -11,21 +11,13 @@ import { beforeNavigateEvent, type NavigationRequest } from './navigation';
 import { OrganizationAppearanceController, type OrganizationAppearanceView } from './organization-appearance-controller';
 import { loadAppearanceFontPair, retryAppearanceFontStyles } from './appearance-fonts';
 import { AppearancePresetCards, AppearanceSurfacePreview } from './appearance-preview';
+import { AppearanceChoiceSummary } from './appearance-choice-summary';
 import './organization-appearance.css';
 
 type Scope = 'internal' | 'publication';
 type Props = { organization: Organization; actorId: string; onBack: () => void; onSessionRefresh: () => void; onAccessLost: () => void };
 const same = (a: AppearanceChoice, b: AppearanceChoice) => a.preset === b.preset && a.fontPair === b.fontPair;
 const scopeName = (scope: Scope) => scope === 'internal' ? 'Internal' : 'Publication';
-function SavedChoice({ scope, choice }: { scope: Scope; choice: SavedAppearanceChoice }) {
-  const fonts = appearanceFontPairs[choice.fontPair];
-  return <article className="appearance-current-card" data-ossie-theme={choice.preset} data-ossie-font-pair={choice.fontPair}>
-    <div className="appearance-card-heading"><h2>{scope === 'internal' ? 'Internal app' : 'Publication'}</h2><span className="appearance-card-state">✓ Saved</span></div>
-    <div className="appearance-saved-choice"><strong className="appearance-current-theme">{appearancePresets[choice.preset].label}</strong>
-      <span className="appearance-color-chips" aria-hidden="true"><i /><i /><i /><i /></span></div>
-    <p className="appearance-saved-fonts">{fonts.display.family.replace(/ Variable$/, '')} / {fonts.body.family.replace(/ Variable$/, '')}</p>
-    <p className="sr-only">{choice.savedBy ? `Saved by ${choice.savedBy.name}` : 'Initial Organization appearance'} · <time dateTime={choice.savedAt}>{new Date(choice.savedAt).toLocaleString()}</time></p></article>;
-}
 
 export function OrganizationAppearance(props: Props) {
   const id = useId();
@@ -116,6 +108,9 @@ export function OrganizationAppearance(props: Props) {
   const status = locked ? unknown ? 'Save outcome is not confirmed. Check this exact operation before another save.' : view?.phase === 'checking' ? 'Checking the exact save outcome…' : 'Saving appearance… Current choices remain active until confirmation.'
     : view?.reviewRequired ? 'Your preview is retained; review the current saved choices before applying it.'
     : view?.error || (loading ? 'Loading saved appearance… Current appearance is not confirmed yet.' : view?.phase === 'confirmed' ? 'Appearance save confirmed.' : '');
+  // Pop and Confetti use the same fonts; keep a saved legacy ID selectable without duplicate options.
+  const fontPairOptions = appearanceFontPairIds.filter(pair => pair !== (selected?.fontPair === 'confetti' ? 'ossie-pop' : 'confetti'));
+  const saveHelp = !locked && !member ? deniedSave ? 'Saving requires an Organization Admin.' : !fontsReady && selected && !unavailableFonts.length ? 'Checking selected fonts before Save…' : '' : '';
   const fontFeedback = <>
     {unavailableFonts.length > 0 && <div className="appearance-status" role="alert" data-error="true"><p>Selected fonts did not load for {unavailableFonts.map(scopeName).join(' and ')}. The sample uses a system fallback. {member ? 'Retry fonts to view the saved pair.' : 'Choose an available pair or retry fonts before saving.'}</p><Button variant="neutral" disabled={locked || fontReloading} onClick={() => void retryFonts()}>Retry fonts</Button></div>}
     {fontReloading && <p role="status">Reloading installed fonts… Your preview is preserved.</p>}
@@ -124,7 +119,7 @@ export function OrganizationAppearance(props: Props) {
   if (view?.accessDenied) return <section className="organization-appearance"><EmptyStateIllustration kind="permission" /><h1 className="workspace-page-title">Organization appearance is unavailable</h1><p>Your current access could not be confirmed.</p><Button onClick={props.onBack}>Back to Projects</Button></section>;
   return <section className="organization-appearance" aria-label="Organization appearance" aria-busy={loading || pending}>
     <h1 className="workspace-page-title">Organization appearance</h1>
-    {view?.current && <div className="appearance-current-cards" aria-label="Current saved appearance"><SavedChoice scope="internal" choice={view.current.internal} /><SavedChoice scope="publication" choice={view.current.publication} /></div>}
+    {view?.current && <div className="appearance-current-cards" aria-label="Appearance choices"><AppearanceChoiceSummary scope="internal" saved={view.current.internal} choice={view.choices?.internal} /><AppearanceChoiceSummary scope="publication" saved={view.current.publication} choice={view.choices?.publication} /></div>}
     <Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
       <TabsList aria-label="Appearance scope"><TabsTrigger value="internal">Internal app</TabsTrigger><TabsTrigger value="publication">Publication</TabsTrigger></TabsList>
     </Tabs>
@@ -147,15 +142,15 @@ export function OrganizationAppearance(props: Props) {
     </> : <>
       <div className="appearance-layout">
         <div className="appearance-picker" id={`${id}-themes`}>
-          <div className="appearance-section-heading"><h2>Find your vibe</h2><span>6 curated looks</span><a className="appearance-preview-jump" href={`#${id}-preview`}>View preview ↓</a></div>
+          <div className="appearance-section-heading"><h2>Color theme</h2><span>6 curated looks</span><a className="appearance-preview-jump" href={`#${id}-preview`}>View preview ↓</a></div>
           {selected ? <AppearancePresetCards scope={scope} choice={selected} current={currentChoice} editable disabled={locked || loading || deniedSave} onSelect={stage} />
             : <div className="appearance-loading-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div className="appearance-skeleton" key={index} />)}</div>}
           <div className="appearance-font-field">
-            <label id={`${id}-fonts-label`}>Make the type yours</label><p id={`${id}-fonts-help`}>Choose a heading and body font pair. Colors stay with your theme.</p>
-            <Select items={appearanceFontPairIds.map(pair => ({ value: pair, label: appearanceFontPairs[pair].label }))} value={selected?.fontPair ?? null} disabled={!selected || locked || loading || deniedSave}
+            <label id={`${id}-fonts-label`}>Fonts</label><p id={`${id}-fonts-help`}>Choose heading and body fonts independently of your color theme.</p>
+            <Select items={fontPairOptions.map(pair => ({ value: pair, label: appearanceFontPairs[pair].label }))} value={selected?.fontPair ?? null} disabled={!selected || locked || loading || deniedSave}
               onValueChange={value => { if (selected && appearanceFontPairIds.includes(value as AppearanceFontPairId)) stage({ ...selected, fontPair: value as AppearanceFontPairId }); }}>
               <SelectTrigger aria-labelledby={`${id}-fonts-label`} aria-describedby={`${id}-fonts-help${unavailableFonts.includes(scope) ? ` ${id}-fonts-error` : ''}`} aria-invalid={unavailableFonts.includes(scope) || undefined}><SelectValue placeholder="Confirm saved pair first" /></SelectTrigger>
-              <SelectContent>{appearanceFontPairIds.map(pair => <SelectItem key={pair} value={pair}><span className="appearance-font-option" data-ossie-font-pair={pair}>{appearanceFontPairs[pair].label}<small>Clear steps, from capture to share.</small></span></SelectItem>)}</SelectContent>
+              <SelectContent>{fontPairOptions.map(pair => <SelectItem key={pair} value={pair}><span className="appearance-font-option" data-ossie-font-pair={pair}>{appearanceFontPairs[pair].label}<small>Clear steps, from capture to share.</small></span></SelectItem>)}</SelectContent>
             </Select>
             {unavailableFonts.includes(scope) && <p id={`${id}-fonts-error`} role="alert">{appearanceFontPairs[selected!.fontPair].label} did not load. The preview uses a system fallback, not the selected pair.</p>}
           </div>
@@ -176,7 +171,7 @@ export function OrganizationAppearance(props: Props) {
           </>}
         </div>
       </footer>
-      {!locked && !member && <p className="field-help">{deniedSave ? 'Saving requires an Organization Admin.' : !fontsReady && selected && !unavailableFonts.length ? 'Checking selected fonts before Save…' : !dirty && view?.current ? 'Choose a preset or pair to preview a change.' : ''}</p>}
+      {saveHelp && <p className="field-help">{saveHelp}</p>}
     </>}
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}><DialogContent><DialogHeader><DialogTitle>Discard your appearance preview?</DialogTitle><DialogDescription>Your unsaved choices will be cleared. Saved Organization appearance stays unchanged.</DialogDescription></DialogHeader><DialogFooter><Button variant="neutral" onClick={() => setNavigation(null)}>Keep editing</Button><Button onClick={() => { const action = navigation?.proceed; setNavigation(null); action?.(); }}>Discard preview</Button></DialogFooter></DialogContent></Dialog>
   </section>;

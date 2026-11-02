@@ -11,6 +11,13 @@ test('registered presets and approved pairs cover the wire IDs without inventing
   expect(appearanceFontPairs.confetti.body).toBe(appearanceFontPairs['ossie-pop'].body);
 });
 
+test('font picker labels identify typography independently of color themes', () => {
+  expect(Object.values(appearanceFontPairs).map(pair => pair.label)).toEqual([
+    'Bricolage Grotesque / DM Sans', 'Bricolage Grotesque / DM Sans',
+    'Sora / Manrope', 'Archivo Black / Archivo', 'Fraunces / Source Sans 3', 'Newsreader / Work Sans',
+  ]);
+});
+
 test('exportable font metadata resolves installed font faces, local resources and licenses', async () => {
   const uiRoot = resolve(import.meta.dir, '../..');
   const fonts = new Set(Object.values(appearanceFontPairs).flatMap(pair => [pair.display, pair.body]));

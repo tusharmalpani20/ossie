@@ -37,7 +37,7 @@
 .appearance-font-option { display: block; white-space: normal; }
 .appearance-font-option > small { display: block; font-family: var(--font-body); color: var(--muted-ink); }
 [data-slot="select-item"]:is([data-highlighted], :hover, :focus) .appearance-font-option > small { color: inherit; }
-.appearance-preview { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
+.appearance-preview { background: var(--surface); color: var(--foreground); font-family: var(--font-body); border: var(--border-width) solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0; }
 .appearance-preview-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem; margin-bottom: .7rem; }
 .appearance-preview-title h3 { font-family: var(--font-display); font-size: 1rem; margin: 0; }
 .appearance-preview-title span { color: var(--muted-ink); font-size: .75rem; }
@@ -63,9 +63,10 @@
 .appearance-loading-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .appearance-skeleton { min-height: 140px; background: var(--secondary-background); border: 1px solid var(--border); border-radius: var(--radius); }
 .appearance-current-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
-.appearance-current-card { min-width: 0; background: var(--surface); color: var(--foreground); border: var(--border-width) solid var(--border); border-radius: var(--radius); padding: 14px 18px; }
+.appearance-current-card { min-width: 0; background: var(--background); color: var(--foreground); font-family: var(--font-body); box-shadow: var(--shadow); border: var(--border-width) solid var(--border); border-radius: var(--radius); padding: 14px 18px; }
 .organization-appearance .appearance-current-card h2 { font-family: var(--font-body); font-size: .75rem; color: var(--muted-ink); }
 .appearance-saved-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.appearance-saved-baseline { font-size: .7rem; color: var(--muted-ink); padding-top: 6px; }
 .appearance-saved-fonts { font-size: .75rem; color: var(--muted-ink); }
 .appearance-current-card p { margin: .2rem 0 0; overflow-wrap: anywhere; }
 .appearance-current-theme { font-family: var(--font-display); font-size: 1.15rem; }
