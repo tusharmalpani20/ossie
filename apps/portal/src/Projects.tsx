@@ -186,11 +186,9 @@ export function ProjectsLibrary({
           <Heading className={embedded ? undefined : "workspace-page-title"} ref={heading} tabIndex={-1}>
             {status === "deleted" ? "Deleted Projects" : "Projects"}
           </Heading>
-          <p className={embedded ? undefined : "workspace-page-subtitle"}>
-            {status === "deleted"
-              ? "Find Projects you own or manage and review their recovery deadlines."
-              : "Find the work your Organization is building."}
-          </p>
+          {status === "deleted" && <p className={embedded ? undefined : "workspace-page-subtitle"}>
+            Find Projects you own or manage and review their recovery deadlines.
+          </p>}
         </div>
         {!embedded && status === "active" && (
           <IconButton label="Create Project" disabled={denied} onClick={() => setCreate(true)}>

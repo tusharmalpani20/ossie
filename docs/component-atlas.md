@@ -4,13 +4,15 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
-- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon after the Ossie brand toggles the sidebar into an icon rail; the current page uses the theme primary fill plus a leading mark and bold label. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
+- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon after the Ossie brand toggles the sidebar into an icon rail; the current page uses the shared ghost Button’s flat theme primary fill and thin outline, with regular-weight text and no inset stripe. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
 - Project Members keeps one Add action in the heading, and the searchable roster. The repeated access banner, admin helper line and owner-only collaborator promotion are removed. The roster always shows pagination, including one-member and filtered-empty results. Add/Transfer candidate lists show pagination whenever there are candidates; only zero-candidate popups hide it. The Add dialog description is “Choose a member from your Organization.”
 
 - Each collection keeps its search/filter controls, result status, results and pagination inside one visible card, including empty, loading and failed-result states. Page headings and page-level creation actions sit outside that card. Embedded collections retain the enclosing card's boundary; picker/search dialogs use their existing dialog panel. Dashboard-wide filters may control several panels, while each paginated result table keeps its own pager inside its result panel.
+
+- The active Projects library heading has no explanatory subtitle; Deleted Projects retains its recovery guidance.
 
 - Workspace route titles use the shared `workspace-page-title` style: 32px desktop, 28px at widths up to 760px, display font, weight 800, line height 1.2. Their `workspace-page-subtitle` uses the body font at 14px, weight 400, line height 1.55, muted ink and an 8px title gap. Dialog, section and authored-content headings retain their own hierarchy.
 
