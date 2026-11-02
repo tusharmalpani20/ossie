@@ -301,3 +301,23 @@
 }
 
 .invitation-account { overflow-wrap: anywhere; }
+
+/* Extend the active collection to the viewport without fixing its height or
+   adding a second scroll owner. Long results and narrow layouts can grow. */
+.workspace-compact .invitation-admin {
+  min-height: calc(100dvh - 64px - 60px);
+  grid-template-rows: auto 1fr;
+}
+.invitation-admin > [data-slot="tabs"] { display: flex; flex-direction: column; min-width: 0; }
+.invitation-admin > [data-slot="tabs"] > [data-slot="tabs-list"] { align-self: flex-start; flex-shrink: 0; }
+.invitation-admin > [data-slot="tabs"] > [data-slot="tabs-content"] { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.invitation-admin > [data-slot="tabs"] > [data-slot="tabs-content"][hidden] { display: none; }
+.invitation-admin [data-slot="tabs-content"] > .organization-members { display: flex; flex-direction: column; flex: 1; }
+.invitation-admin [data-slot="tabs-content"] > .organization-members > .collection-card,
+.invitation-admin [data-slot="tabs-content"] > .invitation-card { display: flex; flex-direction: column; flex: 1; }
+.invitation-admin [data-slot="tabs-content"] > .organization-members > .collection-card > nav,
+.invitation-admin [data-slot="tabs-content"] > .invitation-card > nav { margin-top: auto; padding-top: 16px; }
+.invitation-admin [data-slot="tabs-content"] > .invitation-card > .invitation-empty { flex: 1; display: grid; align-content: center; justify-items: center; }
+@media (max-width: 850px) {
+  .workspace-compact .invitation-admin { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px)); }
+}
