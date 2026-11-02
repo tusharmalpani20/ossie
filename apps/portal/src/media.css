@@ -1,11 +1,24 @@
 .media-library {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 20px;
   min-width: 0;
 }
-.media-collection { display: grid; gap: 16px; min-width: 0; }
+.workspace-compact .media-library { min-height: calc(100dvh - 64px - 60px); }
+.media-collection { display: flex; flex-direction: column; flex: 1; gap: 16px; min-width: 0; }
+.media-collection > nav { margin-top: auto; }
+.media-collection > .media-state { flex: 1; display: grid; align-content: center; justify-items: center; }
+.media-controls.collection-toolbar { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) auto; }
+.media-controls.collection-toolbar > :is(:first-child, .media-choice) { min-width: 0; }
+.media-control-actions { display: flex; gap: 8px; align-self: end; }
+@media (max-width: 850px) {
+  .workspace-compact .media-library { min-height: calc(100dvh - 56px - 24px - var(--workspace-bottom-clearance, 88px)); }
+  .media-controls.collection-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .media-controls.collection-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
 .media-collection > .media-state { border: 0; box-shadow: none; background: transparent; }
-.media-collection-note { margin: 0; font-size: 13px; }
 .media-heading,
 .media-actions,
 .media-applied {
@@ -24,10 +37,6 @@
   display: grid;
   justify-items: end;
   gap: 8px;
-}
-.media-heading .media-upload-help {
-  margin: 0;
-  font-size: 12px;
 }
 .media-library p,
 .media-detail-dialog p,
@@ -105,14 +114,14 @@
   padding: 24px 20px;
 }
 .media-true-empty .media-empty-art svg {
-  width: 96px;
+  width: 160px;
 }
 .media-true-empty .media-empty-copy {
   max-width: 48ch;
 }
 .media-state.media-true-empty h2 {
-  margin: 0 0 8px;
-  font-size: 20px;
+  margin: 0 0 12px;
+  font-size: 26px;
   line-height: 1.25;
 }
 .media-true-empty .media-empty-copy p {
@@ -218,12 +227,6 @@
   }
   .media-card p {
     font-size: 12px;
-  }
-  .media-heading {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .media-heading-actions {
-    justify-items: start;
   }
   .media-actions > button {
     flex: 1;

@@ -3,6 +3,7 @@ import { unconfirmedCollectionRead } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search, Upload } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Input } from "@ossie/ui/components/input";
 import {
   Select,
@@ -317,8 +318,8 @@ export function MediaLibrary({
           </h1>
         </div>
         <div className="media-heading-actions">
-          <Button
-            aria-label="Upload files"
+          <IconButton
+            label="Upload files"
             disabled={busy || !!authorityError || !result}
             onClick={(event) => {
               trigger.current = event.currentTarget;
@@ -326,9 +327,7 @@ export function MediaLibrary({
             }}
           >
             <Upload aria-hidden="true" />
-            Upload files
-          </Button>
-          <p className="media-upload-help">PNG, JPEG, WebP or GIF</p>
+          </IconButton>
         </div>
       </header>
       {notice && <p role="status">{notice}</p>}
@@ -347,7 +346,10 @@ export function MediaLibrary({
         </p>
       )}
       <div className="workspace-card media-collection" aria-busy={loading}>
-        <div className="media-controls collection-toolbar">
+        <form className="media-controls collection-toolbar" onSubmit={(event) => {
+          event.preventDefault();
+          update({ mediaQ: draft, mediaPage: 1 });
+        }}>
           <div>
             <label htmlFor="media-search">Search media</label>
             <div className="collection-search">
@@ -359,12 +361,6 @@ export function MediaLibrary({
                 value={draft}
                 disabled={busy}
                 onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    update({ mediaQ: draft, mediaPage: 1 });
-                  }
-                }}
               />
             </div>
           </div>
@@ -387,19 +383,22 @@ export function MediaLibrary({
             disabled={busy}
             onChange={(value) => update({ mediaSort: value, mediaPage: 1 })}
           />
-        </div>
+          <div className="media-control-actions">
+            <IconButton label="Search" type="submit" variant="neutral" disabled={busy}><Search aria-hidden="true" /></IconButton>
+            {(!!draft || filtered || sort !== "newest") && <ClearFiltersButton
+              variant="neutral" disabled={busy} label="Clear search and filters"
+              onClick={() => {
+                setDraft("");
+                update({ mediaQ: null, mediaFilter: null, mediaSort: null, mediaPage: 1 });
+              }}
+            />}
+          </div>
+        </form>
         {filtered && (
           <div className="media-applied">
             <p>
               {mediaFilterDescription(q, filter === "all" ? null : filters.find((item) => item.value === filter)?.label ?? null)}
             </p>
-            <ClearFiltersButton
-              variant="neutral"
-              disabled={busy}
-              onClick={() =>
-                update({ mediaQ: null, mediaFilter: null, mediaPage: 1 })
-              }
-             label="Clear search and filters" />
           </div>
         )}
         {error ? (
@@ -510,10 +509,6 @@ export function MediaLibrary({
             />
           </>
         )}
-        <p className="media-collection-note">
-          Original uploads stay intact. Updating titles or alt text changes only
-          metadata.
-        </p>
       </div>
       {uploadOpen && result && (
         <MediaUploads

@@ -508,6 +508,7 @@ export function MediaDetail({
                   references.
                 </p>
               )}
+              <p>Title and alt text edits leave the original file unchanged.</p>
               <Field id="media-title" label="Title" error={fields.title}>
                 <Input
                   ref={title}
