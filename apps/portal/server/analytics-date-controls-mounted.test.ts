@@ -14,6 +14,16 @@ let responseMode: 'ready' | 'held' | 'failed' = 'ready', release: (() => void) |
 const requests: string[] = [];
 async function browser(...args: string[]) { started = true; const r = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'), env: { PATH: Bun.env.PATH ?? '' }, deadlineMs: 30000, maxBytes: 1024 * 1024 }); if (r.exit)
     throw Error(args.join(' ') + ' ' + (r.stderr || r.stdout)); return r.stdout.trim(); }
+async function customDates() {
+    await browser('wait', '--fn', `document.querySelector('.project-document-analytics')?.getAttribute('aria-busy')==='false'`);
+    if (await ev(`!!document.querySelector('input[type=date]')`)) return;
+    await browser('snapshot', '-i');
+    await browser('find', 'role', 'combobox', 'click', '--name', 'Period (UTC)', '--exact');
+    await browser('wait', '--fn', `!!document.querySelector('[role=option]')`);
+    await browser('snapshot', '-i');
+    await browser('find', 'role', 'option', 'click', '--name', 'Custom', '--exact');
+    await browser('wait', 'input[type="date"]');
+}
 async function ev(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 beforeAll(async () => {
     if (!enabled)
@@ -56,8 +66,8 @@ native('native Analytics dates retain readable picker space and theme appearance
         await fixture.db `UPDATE organizations SET internal_theme=${theme},internal_font_pair=${theme} WHERE id=${org}`;
         for (const [w, h] of [[1280, 800], [768, 1024], [1024, 768]]) {
             await browser('set', 'viewport', String(w), String(h));
-            await browser('open', server.url.origin + `/projects/${project.id}?view=analytics`);
-            await browser('wait', 'input[type="date"]');
+            await browser('open', server.url.origin + `/projects/${project.id}?view=analytics&from=2026-10-06&to=2026-11-02&status=active&page=1&kind=all`);
+            await customDates();
             await browser('wait', '--fn', `document.documentElement.dataset.ossieTheme===${JSON.stringify(theme)}&&document.fonts.status==='loaded'`);
             const state = await ev(`(()=>{const inputs=[...document.querySelectorAll('input[type=date]')];return{theme:document.documentElement.dataset.ossieTheme,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,inputs:inputs.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return{rect:r.toJSON(),scheme:s.colorScheme,label:e.labels[0].textContent,value:e.value,min:e.min,max:e.max,type:e.type,font:s.fontFamily}})}})()`);
             measurements.push(state);
@@ -78,8 +88,9 @@ native('native Analytics dates retain readable picker space and theme appearance
 native('date edits, native keyboard segments and UTC cohorts survive pending/error/retry without replaced controls', async () => {
     await fixture.db `UPDATE organizations SET internal_theme='midnight-signal',internal_font_pair='midnight-signal' WHERE id=${org}`;
     await browser('set', 'viewport', '1024', '768');
-    await browser('open', server.url.origin + `/projects/${project.id}?view=analytics`);
+    await browser('open', server.url.origin + `/projects/${project.id}?view=analytics&from=2026-10-06&to=2026-11-02&status=active&page=1&kind=all`);
     await browser('wait', '--fn', `document.querySelector('.project-document-analytics')?.getAttribute('aria-busy')==='false'`);
+    await customDates();
     // A selector by its label relationship avoids assuming React's generated IDs.
     const ids = await ev(`[...document.querySelectorAll('input[type=date]')].map(e=>e.id)`);
     await browser('focus', `[id="${ids[0]}"]`);
