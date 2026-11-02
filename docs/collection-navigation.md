@@ -30,6 +30,8 @@ Projects, Documents, Demos, Project Media Library, Organization Members, Project
 - Keyboard Up/Down, Home/End, Enter, Escape, and Tab work in search suggestions and pickers. The active option, total result count, and item position remain perceivable to screen readers even when offscreen items are unmounted. Use stable IDs and accessible set size/position metadata or an equivalent tested pattern.
 - Do not virtualize a short static control such as a six-option theme picker. Never trade away readable zoom/reflow or screen-reader navigation merely to keep the DOM small. Verify the chosen implementation with keyboard and assistive technology using a synthetic list larger than one page.
 
+Routine list keyboard guidance is visually hidden by default, while remaining linked to the list as a screen-reader description. Keyboard navigation and result-position announcements remain unchanged.
+
 ## Wireframe presentation
 
 Remove decorative eyebrow/overline text from the screen designs. State the page purpose in its main heading, location in breadcrumbs or the Organization/Project switcher, and workflow status in a real status badge or alert. Keep semantic field labels, table headings, section headings, progress text, and permission explanations. Agent-only actor/state annotations belong in the frame name or design index, outside the product UI.

@@ -30,7 +30,7 @@ async function fresh(query = "") {
   await browser("open", server.url.href + query);
   await browser("wait", "--text", "First action");
 }
-test.each([false, true])("server rendering retains linked keyboard help without a duplicate entry stop (hidden=%s)", async hideKeyboardHelp => {
+test.each([undefined, false, true])("server rendering retains linked keyboard help without a duplicate entry stop (hidden=%s)", async hideKeyboardHelp => {
   const [{ createElement }, { renderToStaticMarkup }, { VirtualList }] = await Promise.all([
     import("react"), import("react-dom/server"), import("@ossie/ui/components/virtual-list"),
   ]);
@@ -43,7 +43,7 @@ test.each([false, true])("server rendering retains linked keyboard help without 
   expect(html).not.toContain('tabindex="0"');
   const helpId = html.match(/aria-describedby="([^"]+)"/)?.[1];
   expect(helpId).toBeDefined();
-  expect(html).toContain(`id="${helpId}" class="${hideKeyboardHelp ? 'sr-only' : 'mb-2 text-xs text-[var(--muted-ink)]'}"`);
+  expect(html).toContain(`id="${helpId}" class="${hideKeyboardHelp !== false ? 'sr-only' : 'mb-2 text-xs text-[var(--muted-ink)]'}"`);
   expect(html).toContain('Use Up/Down or Home/End to reach every result.');
 });
 beforeAll(async () => {

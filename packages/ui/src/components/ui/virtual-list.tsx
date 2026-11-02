@@ -25,7 +25,7 @@ function rowAction(row: HTMLElement, sequential = false) {
 }
 
 /** Server pagination bounds fetched data; this viewport bounds mounted rows. */
-export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = false }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = true }: VirtualListProps<T>) {
   const viewport = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const rows = useRef(new Map<string, HTMLDivElement>());
