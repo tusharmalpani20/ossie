@@ -34,12 +34,14 @@ beforeAll(async () => {
   await Bun.write(`${root}/fixture.tsx`, `
 import React from 'react';import {createRoot} from 'react-dom/client';import {ApiError} from '${resolve("apps/portal/src/api.ts")}';
 import {ProjectsLibrary} from '${resolve("apps/portal/src/Projects.tsx")}';
+import {ContentLibrary} from '${resolve("apps/portal/src/ContentLibrary.tsx")}';
 import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
 const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.failures=[];
 createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
+:mode==='documents'||mode==='demos'?<div className="workspace-compact"><ContentLibrary project={{...${JSON.stringify(project)},organizationId:'${id}'}} actorUserId="actor" kind={mode==='documents'?'document':'demo'} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
 :<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
 `);
@@ -51,6 +53,11 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
     if (path === "/api/session") return Response.json({ user: { id: "actor" }, organizations: outcome === "denied" ? [] : [{ id: "org", role: "admin" }] });
     if (path === `/api/projects/${projectId}`) return outcome === "denied" ? Response.json({ error: "Project access denied" }, { status: 403 }) : Response.json({ project });
     if (path.includes("invitation-operations")) return Response.json({ invitation: null });
+    if (req.method === "GET" && path.endsWith("/contents")) return Response.json({ items: [], total: 0, totalAll: 0, page: 1, pageSize: 25 });
+    if (req.method === "GET" && path.endsWith("/deleted-contents")) {
+      const p = new URL(req.url).searchParams;
+      return Response.json({ organizationId: id, projectId, asOf: "2026-11-02T00:00:00.000Z", query: {kind:p.get("kind"),q:p.get("q"),sort:p.get("sort"),page:Number(p.get("page")),pageSize:Number(p.get("pageSize"))}, page:1,total:0,totalAll:0,items:[] });
+    }
     if (req.method === "POST" && path.endsWith("/invitations")) return Response.json({ error: "Modeled creation response loss" }, { status: 503 });
     if (req.method === "GET" && (path.endsWith("/invitations") || path.endsWith("/media") || path.endsWith("/history"))) {
       if (outcome === "hold") await new Promise<void>(r => release = r);
@@ -91,6 +98,35 @@ native("Projects uses one desktop row and adds reset dynamically without a blank
     expect(await evaluate(`!!${reset}`)).toBe(false);
   }
 }, 60_000);
+
+native("Documents and Demos share status, Search and conditional reset", async () => {
+  outcome = "success";
+  for (const mode of ["documents", "demos"]) for (const width of [1280, 390]) {
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", server.url.href + "?mode=" + mode + "&view=" + mode);
+    const empty = mode === "documents" ? "No Documents yet" : "No Demos yet";
+    await browser("wait", "--text", empty);
+    expect(await evaluate("!!document.querySelector('.content-recovery-tabs')")).toBe(false);
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Clear filters\"]')")).toBe(false);
+    expect(await evaluate("document.querySelector('.content-library').getBoundingClientRect().height")).toBeGreaterThan(650);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    expect(await evaluate(`!!document.querySelector('button[aria-label="Create ${mode === "documents" ? "Document" : "Demo"}"] svg')`)).toBe(true);
+    await browser("fill", "#content-search", "sample");
+    await browser("press", "Enter");
+    await browser("wait", "--fn", "new URL(location.href).searchParams.get('" + mode + "Q')==='sample'");
+    await click("Search");
+    expect(await evaluate("new URL(location.href).searchParams.get('" + mode + "Q')")).toBe("sample");
+    expect(await evaluate("document.querySelectorAll('button[aria-label=\"Clear filters\"]').length")).toBe(1);
+    await click("Clear filters");
+    await browser("wait", "--fn", "!new URL(location.href).searchParams.has('" + mode + "Q')");
+    await browser("snapshot", "-i"); await browser("click", "#content-status");
+    await browser("wait", "--fn", "!!document.querySelector('[role=option]')"); await browser("snapshot", "-i"); await browser("find", "role", "option", "click", "--name", "Deleted", "--exact");
+    await browser("wait", "--text", mode === "documents" ? "No deleted documents yet" : "No deleted demos yet");
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Search\"]')")).toBe(true);
+    await click("Clear filters"); await browser("wait", "--text", empty);
+    expect(await evaluate("new URL(location.href).searchParams.has('" + mode + "Status')")).toBe(false);
+  }
+}, 90_000);
 
 native("invitation Search click and Enter submit the query, preserve filters and reset paging", async () => {
   outcome = "success";
