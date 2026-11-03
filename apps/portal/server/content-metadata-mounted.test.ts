@@ -157,8 +157,16 @@ async function setup(kind: 'document' | 'demo') {
     const asset = (await response.json()).asset;
     return { actor, peer, id, projectId, asset, bytes };
 }
-async function click(name: string) { await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', name, '--exact'); }
-async function fill(label: string, value: string) { await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value); }
+async function click(name: string) {
+    const outsideSettings = await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog].document-editor-inspector-document');return !!dialog&&!Array.from(dialog.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)})})()`);
+    if (outsideSettings) { await browser('find', 'role', 'button', 'click', '--name', 'Done editing', '--exact'); await browser('wait', '--fn', "!document.querySelector('[role=dialog]')"); }
+    await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
+}
+async function fill(label: string, value: string) {
+    const hiddenDocumentSettings = await evaluate(`!!document.querySelector('.document-draft-editor')&&!Array.from(document.querySelectorAll('label')).some(element=>element.textContent.trim()===${JSON.stringify(label)}&&element.getClientRects().length)`);
+    if (hiddenDocumentSettings) await click('Document settings');
+    await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
+}
 async function saved() { await browser('wait', '--text', 'All changes saved'); }
 async function durable(id: string) { const row = (await fixture.db`SELECT encoded_state,projection,revision FROM content_drafts WHERE content_id=${id}`)[0]; return { draft: decodeDraft(new Uint8Array(row.encoded_state)), row }; }
 async function widths(kind: string, phase: string) { for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
@@ -189,9 +197,9 @@ for (const kind of ['document', 'demo'] as const)
                 await fill('Language', 'hi-IN');
                 await fill('Tags', 'भारत\nLiteral <tag>');
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'en', tags: [] });
-                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Undo').disabled")).toBe(true);
-                await click('More Document actions');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");
-                expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(item=>item.textContent.trim()==='Document history').getAttribute('aria-disabled')")).toBe('true');await browser('press','Escape');
+                expect(await evaluate("document.querySelector('button[aria-label=\"Undo\"]').disabled")).toBe(true);
+                expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
+                expect(await evaluate("document.querySelector('button[aria-label=\"Back to saved Draft\"]').disabled")).toBe(true);
                 await widths(kind, 'local');
                 await click('Apply metadata');
                 await saved();

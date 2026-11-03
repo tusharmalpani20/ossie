@@ -488,8 +488,8 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   expect(await conserved(s.id, s.projectId)).toEqual(before);
   await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
   await browser('wait', '--text', 'Unapplied metadata · Not saved');
-  await click('More Document actions');await browser('wait','--fn',"document.querySelector('[role=menuitem]')!==null");
-  expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(item=>item.textContent.trim()==='Document history').getAttribute('aria-disabled')")).toBe('true');await browser('press','Escape');
+  expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
+  expect(await evaluate("document.querySelector('button[aria-label=\"Back to saved Draft\"]').disabled")).toBe(true);
   await capture('metadata-step-proposal');
   await reviewByKeyboard(); await capture('metadata-details-proposal');
   await browser('set', 'viewport', '390', '844'); await selectSource(source);
@@ -574,14 +574,14 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   for (const [width, height, label] of [[1280,800,'desktop'],[390,844,'narrow']] as const) {
    await browser('set', 'viewport', String(width), String(height)); await browser('scroll', 'up', '10000');
    await browser('wait', '--fn', "document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
-   const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.textContent.trim()),save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(status=>status.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,contextActions:Array.from(document.querySelectorAll('.draft-editor-header-details button')).map(button=>button.textContent.trim())}:null})()");
+   const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim()),save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(status=>status.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,contextActions:Array.from(document.querySelectorAll('.draft-editor-header-details button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())}:null})()");
    expect(header).not.toBeNull();expect(header.heading).toBe((await durable(s.id)).draft.title);expect(header.save).toBe(true);
    expect(header.context).toContain('No other editors connected');expect(header.contextActions).toContain('Undo');expect(header.contextActions).toContain('Redo');
    expect(header.rect.height<= (width===1280?260:420)).toBe(true);
    await Bun.write(`${evidence}/document-header-132-${label}-layout.json`,JSON.stringify(header));
-   const names = ['Back to saved Draft', 'More', 'Preview Document', 'Review & publish', 'Share Document'];
+   const names = ['Back to saved Draft', 'Document settings', 'Preview Document', 'Publish', 'Share Document'];
    for(const name of names)expect(header.actions).toContain(name);
-   const bounds = await evaluate(`Array.from(document.querySelectorAll('button')).filter(button=>${JSON.stringify(names)}.includes(button.textContent.trim())).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))`);
+   const bounds = await evaluate(`Array.from(document.querySelectorAll('button')).filter(button=>${JSON.stringify(names)}.includes(button.getAttribute('aria-label')||button.textContent.trim())).map(button=>({name:button.getAttribute('aria-label')||button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))`);
    expect(bounds).toHaveLength(5);
    for (const {rect} of bounds) expect(rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=width&&rect.top>=0&&rect.bottom<=height).toBe(true);
    for (let first=0;first<bounds.length;first++) for (let second=first+1;second<bounds.length;second++) {
@@ -589,16 +589,14 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
     expect(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top).toBe(true);
    }
    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "More Document actions"'));
-   const ref=line?.match(/\bref=(\w+)/)?.[1]; if(!ref)throw Error('Current header More control is unavailable');
-   await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menu][aria-label=\"Document actions\"]')!==null");
-   await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=menu]')");
-   expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('More Document actions');
+   expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
+   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes('button "Document settings"'));
+   const ref=line?.match(/\bref=(\w+)/)?.[1]; if(!ref)throw Error('Current Document settings control is unavailable');
+   await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=dialog].document-editor-inspector')!==null");
+   expect(await evaluate("document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
+   await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
    expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
-   // Menu autofocus follows DOM mount; wait for native focus before Home and Enter.
-   await browser('press','Enter');await browser('wait','--fn',"document.activeElement?.getAttribute('role')==='menuitem'");await browser('press','Home');await browser('press','ArrowDown');
-   await browser('wait','--fn',"document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent.trim()==='Document history'&&document.activeElement.getAttribute('aria-disabled')!=='true'");await browser('press','Enter');
-   expect(await evaluate('window.duplicationHistory')).toBe(true);expect(await conserved(s.id,s.projectId)).toEqual(before);
+   expect(await conserved(s.id,s.projectId)).toEqual(before);
    await browser('screenshot',`${evidence}/document-header-127-${label}-viewport.png`);
   }
 
@@ -633,21 +631,24 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   const project=(await fixture.request(`/api/projects/${s.projectId}`,s.actor.client)).data.project;
   mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie,manage:project};
   await browser('open',`${server.url.origin}/mount`);await saved();const lifecycleBase=await repairPin129(s.id,s.projectId);
-  for(const width of [1280,390])for(const action of ['Duplicate saved Document','Delete Document'])for(const cancel of ['Cancel','Escape']){
-   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('More Document actions');
-   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()===${JSON.stringify(action)})`);
-   await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-menu.png`);
-   await browser('snapshot','-i');await browser('find','role','menuitem','click','--name',action,'--exact');await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
+  // Saved-Document management is reached after leaving the working editor.
+  expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
+  await click('Back to saved Draft');await browser('wait','--fn',"document.querySelector('.content-draft')!==null&&!document.querySelector('.draft-editor')");
+  for(const width of [1280,390])for(const cancel of ['Cancel','Escape']){
+   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('Duplicate Document');
+   await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
    await browser('wait','--fn',"document.activeElement.closest('[role=dialog]')!==null");
    expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
    if(cancel==='Cancel')await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Cancel'&&!button.disabled)");
-   await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-dialog.png`);
-   await Bun.write(`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-dialog-focus.json`,JSON.stringify(await evaluate("({html:document.activeElement.outerHTML.slice(0,1200),insideDialog:!!document.activeElement.closest('[role=dialog]')})")));
+   await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-dialog.png`);
+   await Bun.write(`${evidence}/document-saved-133-${width}-duplicate-dialog-focus.json`,JSON.stringify(await evaluate("({html:document.activeElement.outerHTML.slice(0,1200),insideDialog:!!document.activeElement.closest('[role=dialog]')})")));
    if(cancel==='Escape')await browser('press','Escape');else await click('Cancel',true);
-   await browser('wait','--fn',"!document.querySelector('[role=dialog],[role=menu]')&&document.activeElement.getAttribute('aria-label')==='More Document actions'");
-   expect(await evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.isConnected&&!e.disabled&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&!!document.querySelector('[aria-label=\"Document canvas\"]')})()")).toBe(true);
-   expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);await browser('screenshot',`${evidence}/document-more-133-${width}-${action.startsWith('Duplicate')?'duplicate':'delete'}-${cancel.toLowerCase()}.png`);
+   await browser('wait','--fn',"!document.querySelector('[role=dialog],[role=menu]')&&document.activeElement.getAttribute('aria-label')==='Duplicate Document'");
+   expect(await evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.isConnected&&!e.disabled&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&!!document.querySelector('.content-draft')})()")).toBe(true);
+   expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-${cancel.toLowerCase()}.png`);
   }
+  await click('Document history');expect(await evaluate('window.duplicationHistory')).toBe(true);
+  expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);
   expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
  } catch(error) { await failureEvidence('document-header-127'); throw error; }
  finally { if(serviceStopped) await restoreService(); }
@@ -830,7 +831,7 @@ async function repairReview129(s:Awaited<ReturnType<typeof setup>>,id:string,cod
  const review=await fixture.request(`/api/contents/${id}/publication-review`,s.actor.client);
  expect(review.status).toBe(200);expect(review.data.readiness.ready).toBe(false);
  expect(review.data.readiness.issues.some((issue:any)=>issue.code===code&&issue.location.field===field)).toBe(true);
- await click('Review & publish');await browser('wait','--fn',"document.querySelector('[aria-label=\"Publication issues\"]')!==null");
+ await click('Publish');await browser('wait','--fn',"document.querySelector('[aria-label=\"Publication issues\"]')!==null");
  const index=review.data.readiness.issues.findIndex((issue:any)=>issue.code===code&&issue.location.field===field);
  await click(field==='cover'?'Fix Document cover':`Fix issue ${index+1}`,true);
  await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
@@ -887,7 +888,7 @@ nativeTest('publication Fix empty saved Document reaches a visible first-content
   for(const {id,supporting} of samples)for(const width of [1280,390]){
    const before=await repairPin129(id,s.projectId);await repairMount129(s,id,width);await repairReview129(s,id,'content-required','sections');
    await repairFocus129(supporting?'publication-supporting129':'publication-empty129',width,0,supporting?'[data-canvas-gap-after=""] button':'[data-first-document-text]');
-   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Add content');
+   expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toMatch(/^Add content /);
    expect(await repairPin129(id,s.projectId)).toEqual(before);
   }
  }catch(error){await failureEvidence('publication-empty129');throw error;}
@@ -927,7 +928,7 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   const valid=await repairPin129(s.id,s.projectId);await fillHeader(title,'   ');
   await browser('wait','--fn',`document.querySelector(${JSON.stringify(title)})?.getAttribute('aria-invalid')==='true'&&document.querySelector(${JSON.stringify(title+'-error')})?.textContent.trim().length>0`);
   expect(await evaluate(`document.querySelector(${JSON.stringify(title)}).value`)).toBe('   ');
-  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Review & publish')?.disabled")).toBe(true);
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.getAttribute('aria-label')==='Publish')?.disabled")).toBe(true);
   expect(await repairPin129(s.id,s.projectId)).toEqual(valid);
   await browser('screenshot',`${evidence}/inline-document130-invalid-narrow.png`);
   await fillHeader(title,literalTitle);await saved();
