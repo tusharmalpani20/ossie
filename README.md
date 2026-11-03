@@ -19,7 +19,7 @@ Requires Bun 1.4+, PostgreSQL, and the `pgx_ulid` PostgreSQL extension.
 2. Copy `.env.example` to `.env.local` and set a database connection for the new Ossie database.
 3. `bun run dev`
 
-The portal opens at `http://localhost:5173`. Its `/api` requests proxy to the Bun server on port 4000. The extension's development page runs on port 5174. Build the extension with `bun --cwd apps/extension run build` and load `apps/extension/dist` as an unpacked browser extension. See the [extension runtime guide](apps/extension/README.md); the development page does not verify extension permissions or the background broker.
+The portal opens at `http://localhost:5173`. Its `/api` HTTP requests and live Draft WebSocket connections proxy to the Bun server on port 4000. If an editor remains on “Connecting…” after changing the proxy configuration, restart `bun run dev` and reload the editor. The extension's development page runs on port 5174. Build the extension with `bun --cwd apps/extension run build` and load `apps/extension/dist` as an unpacked browser extension. See the [extension runtime guide](apps/extension/README.md); the development page does not verify extension permissions or the background broker.
 
 Run `bun run check` before committing.
 
