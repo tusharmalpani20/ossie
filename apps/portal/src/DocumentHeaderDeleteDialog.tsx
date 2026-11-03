@@ -50,20 +50,21 @@ export function DocumentHeaderDeleteDialog({ draft, reviewed, state, trigger, on
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
       <DialogTitle ref={title} tabIndex={-1}>
-        {state.unknown ? "Header deletion awaiting confirmation" : needsReview || missing ? "Header not deleted" : "Delete this Header?"}
+        {state.unknown ? "Header deletion awaiting confirmation" : needsReview || missing ? "Header not deleted" : `Delete Header “${reviewed.header.title}”?`}
       </DialogTitle>
       <DialogDescription>
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
-          : `Remove this Header from “${reviewed.draft.title}”.`}
+          : "Remove this Header from the Document."}
       </DialogDescription>
+      <details open={needsReview || undefined}><summary>Review contents</summary>
       <DocumentHeader title={reviewed.header.title} />
       <p className="content-note">
         Reviewed Header in “{section?.title || "the reviewed Section"}”,{" "}
         {previous ? `after “${documentBlockName(previous)}”` : "at the start"}
         {next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.
       </p>
-      {state.unknown ? <p className="content-meta">Your reviewed target is retained. Editing and dismissal wait for the confirmed result.</p>
-        : <p>Retained history keeps this change. Existing Publications stay unchanged.</p>}
+      </details>
+      {state.unknown && <p className="content-meta">Your reviewed selection is retained until the result is confirmed.</p>}
       {!locked && missing && <p className="form-error" role="alert">This Header is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">The Header’s title or position changed. Review the current Header before confirming again.</p>}
       {!locked && currentSection && needsReview && <p className="content-meta">Current Header: “{currentHeader?.type === "header" ? currentHeader.title : ""}” in “{currentSection.title}”.</p>}

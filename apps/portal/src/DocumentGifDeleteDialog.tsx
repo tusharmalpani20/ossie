@@ -54,8 +54,9 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
       </DialogTitle>
       <DialogDescription>
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
-          : `Remove this GIF from “${reviewed.draft.title}”.`}
+          : `Remove this GIF from “${section?.title || "this Section"}”.`}
       </DialogDescription>
+      <details open={needsReview || undefined}><summary>Review contents</summary>
       {!state.unknown && !needsReview && !missing ? <DocumentGif previewOnly projectId={projectId} gif={reviewed.gif} resetKey={`delete-review:${reviewed.revision}`} />
         : <p className="content-note"><strong>{reviewed.gif.decorative ? "Decorative" : "Informative"}</strong>{!reviewed.gif.decorative && <> · Saved alt text: {reviewed.gif.altText}</>}</p>}
       <p className="content-note">
@@ -63,8 +64,8 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
         {previous ? `after “${documentBlockName(previous)}”` : "at the start"}
         {next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.
       </p>
-      {state.unknown ? <p className="content-meta">Your reviewed target is retained. Editing and dismissal wait for the confirmed result.</p>
-        : <p>The Project Media Asset and retained history remain. Existing Publications stay unchanged.</p>}
+      </details>
+      {state.unknown && <p className="content-meta">Your reviewed selection is retained until the result is confirmed.</p>}
       {!locked && missing && <p className="form-error" role="alert">This GIF is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">The GIF’s position changed. Review its current position before confirming again.</p>}
       {!locked && currentSection && needsReview && <p className="content-meta">Current Section: “{currentSection.title}”.</p>}

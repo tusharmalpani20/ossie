@@ -46,9 +46,10 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
     <DialogContent className={`document-section-create-dialog document-step-delete-dialog${needsReview ? " document-step-delete-comparing" : ""}`}
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
-      <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "Step deletion awaiting confirmation" : needsReview || missing ? "Step not deleted" : "Delete this Step?"}</DialogTitle>
+      <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "Step deletion awaiting confirmation" : needsReview || missing ? "Step not deleted" : `Delete Step “${reviewed.step.title}”?`}</DialogTitle>
       <DialogDescription>{state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
-        : `Remove “${reviewed.step.title}” from “${reviewed.draft.title}”.`}</DialogDescription>
+        : "Remove this Step from the Document."}</DialogDescription>
+      <details open={needsReview || undefined}><summary>Review contents</summary>
       <p className="content-note">Reviewed Step in “{section?.title || "the reviewed Section"}", {previous ? `after “${documentBlockName(previous)}”` : "at the start"}{next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.</p>
       <div className="document-step-delete-snapshots">
         <div>{needsReview && <p className="content-meta"><strong>Reviewed Step</strong></p>}
@@ -58,8 +59,8 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
           <DocumentStepSnapshot key={JSON.stringify(current)} step={current} projectId={projectId} />
         </div>}
       </div>
-      {state.unknown ? <p className="content-meta">Your reviewed whole Step and position are retained. Editing and dismissal wait for the confirmed result.</p>
-        : <p>This removes the whole Step from the Draft. Retained history keeps it. Project Media Assets and existing Publications stay unchanged.</p>}
+      </details>
+      {state.unknown && <p className="content-meta">Your reviewed selection is retained until the result is confirmed.</p>}
       {!locked && missing && <p className="form-error" role="alert">This Step is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">This Step’s content or position changed. Review the current whole Step before confirming again.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{state.conflict ? "The Draft changed after your review. Review the current Step before confirming again." : error || state.error}</p>}

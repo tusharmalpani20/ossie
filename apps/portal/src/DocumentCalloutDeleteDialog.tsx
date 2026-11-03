@@ -63,16 +63,17 @@ export function DocumentCalloutDeleteDialog({ draft, reviewed, state, trigger, o
       </DialogTitle>
       <DialogDescription>
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
-          : `Remove this ${label} from “${reviewed.draft.title}”.`}
+          : `Remove this ${label} from “${section?.title || "this Section"}”.`}
       </DialogDescription>
+      <details open={needsReview || undefined}><summary>Review contents</summary>
       <CalloutSnapshot block={reviewed.block} />
       <p className="content-note">
         Reviewed {label} in “{section?.title || "the reviewed Section"}”,{" "}
         {previous ? `after “${documentBlockName(previous)}”` : "at the start"}
         {next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.
       </p>
-      {state.unknown ? <p className="content-meta">Your reviewed target is retained. Editing and dismissal wait for the confirmed result.</p>
-        : <p>Retained history keeps this change. Existing Publications stay unchanged.</p>}
+      </details>
+      {state.unknown && <p className="content-meta">Your reviewed selection is retained until the result is confirmed.</p>}
       {!locked && missing && <p className="form-error" role="alert">This {label} is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">The {label}’s body or position changed. Review the current {label} before confirming again.</p>}
       {!locked && currentSection && needsReview && (currentBlock?.type === "tip" || currentBlock?.type === "alert") && <div>
