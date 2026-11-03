@@ -197,13 +197,13 @@ The working Document toolbar has one publication-review entry: the Publish icon.
 
 ## Contextual Document blocks and Sections
 
-Document canvas cards expose theme-aware Edit, screenshot (Steps), red Delete and
-More icons with shared hover/focus labels. More contains Duplicate and Move;
-these reuse the existing guarded reviews. Clicking a block title or reading body
-selects its single inline editor without opening the details sheet. Step and
-Header titles edit inline; Edit opens advanced details. Step numbers are derived
+Document canvas cards expose theme-aware screenshot (Steps), red Delete and
+More icons with shared hover/focus labels. More contains Duplicate, Move up/down
+and a compact destination picker. Titles are native inline inputs; clicking a
+reading body selects its single inline editor. Advanced Step details are explicit
+under More → Step settings. Step numbers are derived
 from order; Tips, Alerts and supporting blocks use distinct custom SVG badges.
-Sections, including an empty default Section, expose Edit, Move and red Delete.
+Sections, including an empty default Section, expose Move and red Delete.
 The last Section cannot be deleted or moved. Existing Section deletion reviews
 still include its contents. Repeated inspector action buttons are omitted.
 
@@ -212,15 +212,14 @@ Dragging proposes the highlighted dotted insertion gap and releases through the
 existing atomic block-move controller, without a routine confirmation dialog.
 It freezes the source order, cancels on scope/order/access changes or Escape,
 and preserves source-excluded exact neighbors, actor Undo and unknown-result
-checking. Enter on the handle and More → Move retain keyboard positioning.
+checking. Enter on the handle and More → Move to Section retain keyboard positioning.
 No bulk-selection checkboxes or Guide Me features are introduced.
 
 Body formatting uses compact custom icons. Pointer activation preserves the
 selected text; Bold/Italic affect selected characters, while paragraph styles and
 lists affect paragraphs. Keyboard focus and shared tooltips remain available.
 The shared body editor also gives Demo bodies this same toolbar. Empty Step
-screenshots use small Add screenshot/Capture icons instead of an illustration
-panel. Insertion remains the centered plus on a dotted separator.
+screenshots use a single top screenshot menu instead of an illustration panel. Insertion remains the centered plus on a dotted separator.
 
 Isolated native tests cover selected-word marks and actor Undo/Redo, contextual
 callbacks/Section guards, drag gaps/cancellation and desktop/narrow layouts.
@@ -241,10 +240,23 @@ ordinary callout labels. Fixed block previews omit duplicate captions. Divider
 is no longer offered in the insertion palette; already-authored Dividers remain
 readable and removable without changing saved content automatically.
 
-Step and Section Edit icons now focus inline title/body fields without opening a
-sheet. Advanced source/alt controls remain explicitly under More → Step settings.
+Step, Header and Section titles are inline text fields without Edit icons.
+Advanced source/alt controls remain explicitly under More → Step settings.
 Screenshot operations use one top image menu: Select from Library/Capture for an
 empty Step, or Annotate/Replace/Remove for an existing image. The compact canvas
 image panel has no second action row; loading failures still expose Retry.
 Both Move entries use paired up/down arrows, with their existing review and
 keyboard behavior. Shared tooltip/press styling and save/Undo guards remain.
+
+Document edit targets use native inline title inputs, with steady geometry and
+subtle hover/focus outlines; never render a heading through the tactile Button
+primitive. Fixed block-type labels remain plain text. Remove redundant Edit
+pencils. Section actions follow the block-card hover/focus reveal, and remain
+visible on no-hover/coarse-pointer/narrow layouts. Screen-reader names, visible
+validation, and keyboard body entry remain available even when routine help is
+visually hidden. Rich-body formatting is contextual to the focused editor.
+
+Structural menus offer Move up/down and a compact exact destination picker.
+Deletion confirmations name the target and, for populated Sections, the contained
+block count; complete reviewed contents are optional except during stale review.
+Keep Cancel before red Delete and preserve pending/unknown dismissal locks.

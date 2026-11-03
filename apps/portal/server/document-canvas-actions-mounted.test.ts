@@ -30,7 +30,7 @@ async function event(action: string, id: string) { expect(await evaluate('window
 beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-canvas-actions-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
-  await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState}from'react';import*as Y from'yjs';import{ySyncPluginKey}from'@tiptap/y-tiptap';import{createRoot}from'react-dom/client';import{buildBlankDraft}from'@ossie/shared';
+  await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState}from'react';import*as Y from'yjs';import{ySyncPluginKey}from'@tiptap/y-tiptap';import{createRoot}from'react-dom/client';import{buildBlankDraft}from'@ossie/shared';import{Input}from'@ossie/ui/components/input';
 import{DocumentEditorCanvas}from'${resolve('apps/portal/src/DocumentEditorCanvas.tsx')}';
 import{DocumentBlockActions,DocumentSectionActions}from'${resolve('apps/portal/src/DocumentBlockActions.tsx')}';
 import{DraftScreenshotPanel}from'${resolve('apps/portal/src/DraftScreenshotPanel.tsx')}';
@@ -45,12 +45,13 @@ draft.sections=[{id:'section-a',title:'Workflow',blocks:[step('step-a','First ac
 if(!new URL(location.href).searchParams.has('single'))draft.sections.push({id:'section-b',title:'Finish',blocks:[]});
 const bodies=Object.fromEntries(['tip','alert'].map(kind=>{const doc=new Y.Doc(),fragment=doc.getXmlFragment('body'),p=new Y.XmlElement('paragraph'),text=new Y.XmlText();text.insert(0,kind==='tip'?'Useful tip':'Important alert');p.insert(0,[text]);fragment.insert(0,[p]);return [kind,{fragment,awareness:null,manager:new Y.UndoManager(fragment,{trackedOrigins:new Set([ySyncPluginKey])})}]}));
 window.canvasEvents=[];const log=(action,id)=>window.canvasEvents.push([action,id]);
-function App(){const[selected,setSelected]=useState('draft'),r=useRef(null);const select=id=>{log('select',id);setSelected(id)},kind=selected==='tip-a'?'tip':selected==='alert-a'?'alert':null;
+function App(){const[selected,setSelected]=useState('draft'),[titles,setTitles]=useState({'section-a':'Workflow','section-b':'Finish','step-a':'First action','header-a':'Next part','step-b':'Second action'}),r=useRef(null);const select=id=>{log('select',id);setSelected(id)},title=(id,label)=><div className="document-editor-inline-fields"><div className="draft-label-field"><Input aria-label={label} value={titles[id]} onFocus={()=>select(id)} onChange={e=>{setTitles(current=>({...current,[id]:e.target.value}));log('title',id)}}/></div></div>,kind=selected==='tip-a'?'tip':selected==='alert-a'?'alert':null;
 const active=kind?<DraftSelectedBodyEditor body={bodies[kind]} blockId={selected} calloutType={kind} caretsEnabled={false} disabled={false} focusInitially={false} onBoundary={()=>bodies[kind].manager.stopCapturing()} onFocus={()=>{}} onUndo={()=>bodies[kind].manager.undo()} onRedo={()=>bodies[kind].manager.redo()}/>:selected==='divider-a'?<DraftSelectedBlockPreview group={{id:selected,divider:true,fields:[]}} projectId="synthetic" disabled={false} gifResetKey="fixture" onImageFailure={()=>{}} onDeleteGif={()=>{}} onDeleteDivider={()=>log('delete',selected)} onDeleteHeader={()=>{}} showActions={false}/>:<p data-active-body="true">Selected body</p>;
 return <main className="document-draft-editor" style={{padding:20,maxWidth:1100,margin:'auto'}}><div id="compact-screenshot"><DraftScreenshotPanel compact group={{id:'step-a',title:'First action',assetId:null,fields:[]}} projectId="synthetic" document disabled={false} imageFailed={false} imageRetry={0} onImageError={()=>{}} onRetryImage={()=>{}} onAnnotate={()=>{}} onReplace={()=>{}} onRemove={()=>{}} onAttach={()=>log('attach','step-a')} onCapture={()=>log('capture','step-a')} captureDisabled={false} captureTrigger={r} annotationTrigger={r} replacementTrigger={r} removalTrigger={r} attachmentTrigger={r} heading={r}/></div>
 <DocumentEditorCanvas draft={draft} selectedId={selected} projectId="synthetic" activeContent={active} emptyContent={null} onSelect={select} renderInsertion={()=>null} onMediaFailure={async()=>false} resetKey="fixture"
-renderActions={item=><DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} onEdit={()=>select(item.id)} onImage={()=>log('image',item.id)} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)}/>}
-renderSectionActions={section=><DocumentSectionActions name={section.title} disabled={false} lastSection={draft.sections.length===1} moveDisabled={false} onEdit={()=>log('edit-section',section.id)} onMove={()=>log('move-section',section.id)} onDelete={()=>log('delete-section',section.id)}/>}/><div id="reader-callout"><DocumentCallout type="tip"><p>Reader body</p></DocumentCallout></div></main>}
+renderTitle={item=>['step','header'].includes(item.block.type)?title(item.id,'Title of '+documentReaderItemName(item)):null} renderSectionTitle={section=>title(section.id,'Title of Section '+section.title)}
+renderActions={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} onImage={()=>log('image',item.id)} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)} onMoveUp={index>0?()=>log('move-up',item.id):undefined} onMoveDown={index<draft.sections[0].blocks.length-1?()=>log('move-down',item.id):undefined}/>}}
+renderSectionActions={section=>{const index=draft.sections.findIndex(item=>item.id===section.id);return <DocumentSectionActions name={section.title} disabled={false} lastSection={draft.sections.length===1} moveDisabled={false} onMove={()=>log('move-section',section.id)} onMoveUp={index>0?()=>log('move-section-up',section.id):undefined} onMoveDown={index<draft.sections.length-1?()=>log('move-section-down',section.id):undefined} onDelete={()=>log('delete-section',section.id)}/>}}/><div id="reader-callout"><DocumentCallout type="tip"><p>Reader body</p></DocumentCallout></div></main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
@@ -68,7 +69,7 @@ afterAll(async () => {
   if (!enabled) return;
   try { if (started) await browser('close'); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); }
 });
-native('canvas badges, direct edit and contextual actions keep correct synthetic block targets at both widths', async () => {
+native('canvas exposes stable inline titles, direct body editing and contextual actions at both widths', async () => {
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     await browser('set', 'viewport', String(width), String(height)); await browser('open', server.url.href);
     await wait("document.querySelectorAll('[data-document-block-id]').length===8");
@@ -76,12 +77,31 @@ native('canvas badges, direct edit and contextual actions keep correct synthetic
     expect(await evaluate("(()=>{const section=document.querySelector('.document-editor-section-topline').getBoundingClientRect(),card=document.querySelector('[data-document-block-id]').getBoundingClientRect();return Math.abs(section.left+(innerWidth>700?48:0)-card.left)<2})()")).toBe(true);
     const badges = await evaluate("[...document.querySelectorAll('.document-editor-canvas-step-number')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')}))");
     expect(badges).toEqual([{label:'Step 1',text:'1',icon:false},...['text','tip','alert','header','divider','gif'].map(label=>({label,text:'',icon:true})),{label:'Step 2',text:'2',icon:false}]);
-    for (const kind of ['tip','alert']) {
-      expect(await evaluate(`(()=>{const card=document.querySelector('[data-document-block-id="${kind}-a"]');return {labels:card.querySelectorAll('.document-callout-label').length,headings:card.querySelectorAll('.document-editor-canvas-block-heading').length,count:card.innerText.split('${kind==='tip'?'Tip':'Alert'}').length-1}})()`)).toEqual({labels:0,headings:1,count:1});
-    }
     expect(await evaluate("document.querySelector('#reader-callout .document-callout-label').textContent")).toBe('Tip');
-    for (const [name, id] of [['Step 1: First action','step-a'],['Text','text-a'],['Tip','tip-a'],['Alert','alert-a'],['Next part','header-a'],['Divider','divider-a'],['GIF','gif-a'],['Step 2: Second action','step-b']]) {
-      await click('button', `Edit text of ${name}`); await event('select', id!);
+    expect(await evaluate("[...document.querySelectorAll('.document-editor-canvas-block-heading button,.document-editor-canvas-section-heading button')].length")).toBe(0);
+    expect(await evaluate("[...document.querySelectorAll('button[aria-label]')].some(b=>/^Edit (?:Section |Step |Text$|Tip$|Alert$|Next part$|Divider$|GIF$)/.test(b.getAttribute('aria-label')))")).toBe(false);
+    for (const kind of ['tip','alert','divider','gif']) {
+      expect(await evaluate(`(()=>{const heading=document.querySelector('[data-document-block-id="${kind}-a"] .document-editor-canvas-block-heading');return {text:heading.textContent.trim(),inputs:heading.querySelectorAll('input,button').length}})()`)).toEqual({text:kind==='gif'?'GIF':kind[0]!.toUpperCase()+kind.slice(1),inputs:0});
+    }
+    for (const [selector,label,initial,next,id] of [
+      ['[data-document-block-id="step-a"] input','Title of Step 1: First action','First action','Edited first action','step-a'],
+      ['[data-document-block-id="header-a"] input','Title of Next part','Next part','Edited heading','header-a'],
+      ['[data-document-block-id="step-b"] input','Title of Step 2: Second action','Second action','Edited second action','step-b'],
+      ['[data-canvas-section="section-a"] h3 input','Title of Section Workflow','Workflow','Edited workflow','section-a'],
+      ['[data-canvas-section="section-b"] h3 input','Title of Section Finish','Finish','Edited finish','section-b'],
+    ]) {
+      expect(await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});return e&&e.tagName==='INPUT'&&!e.disabled&&e.value===${JSON.stringify(initial)}})()`)).toBe(true);
+      await browser('scrollintoview',selector!); await browser('mouse','move','1','1');
+      const before=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return [r.x,r.y]})()`);
+      await browser('hover',selector!); await browser('wait','180');
+      const after=await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect();return [r.x,r.y,getComputedStyle(e).transform]})()`);
+      expect(Math.abs(after[0]-before[0])).toBeLessThan(0.5); expect(Math.abs(after[1]-before[1])).toBeLessThan(0.5); expect(after[2]).toBe('none');
+      await browser('focus',await ref('textbox',label!)); await event('select',id!);
+      await browser('fill',selector!,next!); await event('title',id!);
+      expect(await evaluate(`document.querySelector(${JSON.stringify(selector)}).value`)).toBe(next);
+    }
+    for (const id of ['step-a','text-a','tip-a','alert-a','divider-a','step-b']) {
+      await browser('click',`[data-document-block-id="${id}"] .document-editor-block-reading`); await event('select',id);
       expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(0);
       if(id==='tip-a'||id==='alert-a') {
         await wait("document.querySelectorAll('[contenteditable=true]').length===1");
@@ -89,30 +109,60 @@ native('canvas badges, direct edit and contextual actions keep correct synthetic
       }
       if(id==='divider-a')expect(await evaluate("document.querySelector('[data-document-block-id=\"divider-a\"] hr')!==null&&document.querySelector('[id^=draft-divider-]')===null")).toBe(true);
     }
-    await browser('snapshot','-i'); await browser('click','[data-document-block-id="text-a"] .document-editor-block-reading'); await event('select','text-a');
     for (const [name,id] of [['Step 1: First action','step-a'],['Text','text-a'],['GIF','gif-a']]) {
-      await browser('hover',await ref('button',`Edit ${name}`));
-      await wait(`!![...document.querySelectorAll('[data-slot=tooltip-content]')].find(t=>t.textContent.trim()===${JSON.stringify(`Edit ${name}`)})`);
-      await browser('hover','h2');
+      await browser('hover',`[data-document-block-id="${id}"]`);
       await browser('focus',await ref('button',`Delete ${name}`));
       await browser('press','Shift+Tab'); await browser('press','Tab');
       await wait(`!![...document.querySelectorAll('[data-slot=tooltip-content]')].find(t=>t.textContent.trim()===${JSON.stringify(`Delete ${name}`)})`);
-      expect(await evaluate(`document.activeElement.classList.contains('bg-error')`)).toBe(true);
+      expect(await evaluate("document.activeElement.classList.contains('bg-error')")).toBe(true);
       await browser('press','Enter'); await event('delete',id!);
-      for(const action of ['Duplicate','Move']) {
-        await click('button',`More actions for ${name}`); await click('menuitem',action); await event(action.toLowerCase(),id!);
+      for(const [label,action] of [['Duplicate','duplicate'],['Move to Section…','move'],['Move down','move-down']]) {
+        await click('button',`More actions for ${name}`); await click('menuitem',label!); await event(action!,id!);
       }
+      if(id==='step-a') {
+        await click('button',`More actions for ${name}`);
+        expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+        await browser('press','Escape');
+      } else { await click('button',`More actions for ${name}`);await click('menuitem','Move up');await event('move-up',id!); }
     }
+    await click('button','More actions for Step 2: Second action');
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    await click('menuitem','Move up');await event('move-up','step-b');
     await click('button','Add screenshot for Step 1: First action'); await event('image','step-a');
-    for(const [label,action] of [['Edit','edit-section'],['Move','move-section'],['Delete','delete-section']]) {
-      await click('button',`${label} Section Workflow`); await event(action!,'section-a');
-    }
-    await click('button','Delete Divider');await event('delete','divider-a');
+    await click('button','Move Section Workflow');
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    await click('menuitem','Move down');await event('move-section-down','section-a');
+    await click('button','Move Section Workflow');await click('menuitem','Move to position…');await event('move-section','section-a');
+    await click('button','Move Section Finish');
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    await click('menuitem','Move up');await event('move-section-up','section-b');
+    await click('button','Delete Section Workflow');await event('delete-section','section-a');
+    await browser('click','[data-document-block-id="divider-a"] .document-editor-block-reading'); await click('button','Delete Divider');await event('delete','divider-a');
     expect(await evaluate("(()=>{const p=document.querySelector('#compact-screenshot');return !p.querySelector('button,img,.draft-screenshot-panel')&&p.getBoundingClientRect().height===0})()")).toBe(true);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('scrollintoview','[data-document-block-id="step-a"]'); await browser('screenshot',`/tmp/${session}-${width}.png`);
   }
-}, 180_000);
+}, 240_000);
+
+native('Section action rules include hover/focus reveal and the no-hover fallback is visible',async()=>{
+  await browser('set','viewport','1280','800');await browser('open',server.url.href);
+  await wait("!!document.querySelector('[data-canvas-section=\"section-a\"] .document-editor-section-actions')");
+  // Headless Chromium reports hover:none even at desktop width, so native CSS
+  // applies the no-hover fallback. Inspect base/reveal rules without changing them.
+  const rules=await evaluate("(()=>{const out=[];for(const sheet of document.styleSheets)for(const rule of sheet.cssRules){if(rule.selectorText&&rule.selectorText.includes('document-editor-section-actions'))out.push({selector:rule.selectorText,opacity:rule.style.opacity});if(rule.media&&rule.conditionText.includes('hover: none'))for(const child of rule.cssRules)if(child.selectorText==='.document-editor-section-actions')out.push({selector:child.selectorText,opacity:child.style.opacity,media:rule.conditionText})}return out})()");
+  expect(rules.some((r: {selector:string;opacity:string;media?:string})=>r.selector==='.document-editor-section-actions'&&r.opacity==='0'&&!r.media)).toBe(true);
+  expect(rules.some((r: {selector:string;opacity:string})=>r.selector.includes(':hover')&&r.selector.includes(':focus-within')&&r.opacity==='1')).toBe(true);
+  expect(rules.some((r: {selector:string;opacity:string;media?:string})=>r.media?.includes('pointer: coarse')&&r.opacity==='1')).toBe(true);
+  expect(await evaluate("matchMedia('(hover: none)').matches")).toBe(true);
+  const opacity="getComputedStyle(document.querySelector('[data-canvas-section=\"section-a\"] .document-editor-section-actions')).opacity";
+  expect(await evaluate(opacity)).toBe('1');
+  await browser('focus',await ref('textbox','Title of Section Workflow'));await browser('wait','200');expect(await evaluate(opacity)).toBe('1');
+  // The browser device profile changes viewport but exposes no touch points in
+  // this runtime; this verifies the native no-hover fallback, not physical touch.
+  await browser('set','device','iPhone 15');await browser('open',server.url.href);await browser('wait','200');
+  expect(await evaluate("matchMedia('(hover: none)').matches")).toBe(true);expect(await evaluate(opacity)).toBe('1');
+},60_000);
+
 native('last Section retains visible disabled deletion and movement controls',async()=>{
   await browser('open',server.url.href+'?single=1');await wait("!!document.querySelector('[aria-label=\"Cannot delete the last Section\"]')");
   expect(await evaluate("document.querySelector('[aria-label=\"Cannot delete the last Section\"]').disabled")).toBe(true);

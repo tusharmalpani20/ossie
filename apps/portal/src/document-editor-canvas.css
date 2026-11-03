@@ -48,7 +48,6 @@
 }
 .document-editor-canvas-block-selected { box-shadow: var(--shadow); border-color: var(--main); }
 .document-editor-canvas-block-heading { font-size: 1.125rem; font-weight: 700; }
-.document-editor-canvas-block-heading > button { justify-content: start; text-align: left; width: 100%; }
 .document-editor-canvas-step-number {
   display: grid;
   place-items: center;
@@ -95,7 +94,6 @@
 .document-editor-canvas-block-heading { flex: 1 1 160px; min-width: 0; }
 .document-editor-block-actions { display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 120ms ease; }
 .document-editor-canvas-block:is(:hover,:focus-within,.document-editor-canvas-block-selected) .document-editor-block-actions { opacity: 1; }
-.document-editor-canvas .document-editor-inline-title { border: 0; background: transparent; box-shadow: none; transform: none; padding: 4px 0; justify-content: start; text-align: left; font-weight: 600; }
 .document-editor-inline-fields .draft-label-field { min-width: 0; }
 .document-editor-inline-fields .draft-label-field label,
 .document-editor-inline-fields .draft-label-field small { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
@@ -120,7 +118,6 @@
 .document-editor-section-topline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .document-editor-section-topline h3 { flex: 1 1 160px; }
 .document-editor-section-actions { display: flex; gap: 8px; }
-.document-editor-canvas-section-heading > button { background: transparent; box-shadow: none; border-color: transparent; transform: none; padding-inline: 0; }
 .document-editor-canvas .document-editor-block-grip button { background: transparent; border-color: transparent; box-shadow: none; transform: none; cursor: grab; }
 .document-editor-canvas .document-editor-block-grip button:active { cursor: grabbing; }
 .document-editor-canvas-block { position: relative; }
@@ -134,3 +131,25 @@
   .document-editor-section-topline { padding-inline-start: 48px; }
   .document-editor-canvas-section > .document-editor-canvas-gap { margin-inline-start: 48px; }
 }
+
+/* Editing targets are text fields, not tactile action buttons. */
+.document-editor-canvas .document-editor-inline-fields { width: 100%; min-width: 0; }
+.document-editor-canvas .document-editor-inline-fields input {
+  width: 100%; height: auto; min-height: 44px; padding: 6px 8px;
+  font: inherit; font-weight: 600; box-shadow: none; transform: none; translate: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.document-editor-canvas .document-editor-inline-fields :is(input,label,small) { cursor: text; }
+.document-editor-inline-fields input:focus { background: var(--surface); }
+.document-editor-block-reading[tabindex] { min-height: 44px; }
+.document-editor-block-reading[tabindex]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.document-editor-section-actions { opacity: 0; transition: opacity 120ms ease; }
+.document-editor-section-topline:is(:hover,:focus-within) .document-editor-section-actions { opacity: 1; }
+@media (hover: none), (pointer: coarse), (max-width: 700px) {
+  .document-editor-section-actions { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .document-editor-section-actions, .document-editor-canvas .document-editor-inline-fields input { transition: none; }
+}
+/* Formatting belongs to the text being edited; title focus keeps the canvas quiet. */
+.document-draft-editor .document-body-editor:not(:focus-within) > .document-body-toolbar { display: none; }

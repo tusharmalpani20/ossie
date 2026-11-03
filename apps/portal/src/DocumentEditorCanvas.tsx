@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
 import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
@@ -20,6 +19,7 @@ export type DocumentEditorCanvasProps = {
   activeContent: ReactNode;
   headerFields?: ReactNode;
   activeTitle?: ReactNode;
+  renderTitle?: (item: DocumentReaderItem) => ReactNode;
   renderSectionTitle?: (section: DocumentDraft['sections'][number]) => ReactNode;
   renderSectionActions?: (section: DocumentDraft['sections'][number]) => ReactNode;
   renderActions?: (item: DocumentReaderItem) => ReactNode;
@@ -36,7 +36,7 @@ export type DocumentEditorCanvasProps = {
 function blockHeading(item: DocumentReaderItem, language: string) {
   const block = item.block;
   if (block.type === 'step') return <span lang={language}>{block.title || 'Untitled Step'}</span>;
-  if (block.type === 'header') return <>Header: <span lang={language}>{block.title}</span></>;
+  if (block.type === 'header') return <span lang={language}>{block.title}</span>;
   return block.type === 'gif' ? 'GIF' : block.type === 'divider' ? 'Divider' :
     block.type === 'tip' ? 'Tip' : block.type === 'alert' ? 'Alert' : 'Text';
 }
@@ -57,7 +57,7 @@ function CanvasScreenshot({ step, selectedId, unavailable, ...media }: DocumentR
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
   draft, selectedId, projectId, activeContent, emptyContent, onSelect,
-  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
+  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
 }: DocumentEditorCanvasProps) {
   const items = useMemo(() => documentReaderItems(draft), [draft]);
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
@@ -111,9 +111,7 @@ export function DocumentEditorCanvas({
     {draft.sections.map(section => <section key={section.id}
       className="document-editor-canvas-section" data-canvas-section={section.id}>
       {<div className="document-editor-section-topline"><h3 className="document-editor-canvas-section-heading">
-        {renderSectionTitle?.(section) ?? <Button variant="neutral" aria-pressed={selectedId === section.id} onClick={() => onSelect(section.id)}>
-          Section: <span lang={draft.locale}>{section.title}</span>
-        </Button>}
+        {renderSectionTitle?.(section) ?? <span lang={draft.locale}>{section.title}</span>}
       </h3>{renderSectionActions?.(section)}</div>}
       {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :
         gap({ sectionId: section.id, previousBlockId: null, nextBlockId: section.blocks[0]?.id ?? null }, !section.blocks.length)}
@@ -129,12 +127,16 @@ export function DocumentEditorCanvas({
                 {block.type === 'step' ? item.stepNumber : <DocumentInsertionIcon kind={block.type} />}
               </span>
               <div className="document-editor-canvas-block-heading" id={selected ? "draft-selected-heading" : undefined} tabIndex={selected ? -1 : undefined} role="heading" aria-level={3} aria-label={documentReaderItemName(item)}>
-                {selected && activeTitle ? activeTitle : <Button className="document-editor-inline-title" variant="neutral" aria-label={`Edit text of ${documentReaderItemName(item)}`} onClick={() => onSelect(block.id)}>{blockHeading(item, draft.locale)}</Button>}
+                {renderTitle?.(item) ?? (selected && activeTitle ? activeTitle : blockHeading(item, draft.locale))}
               </div>
               {renderActions?.(item)}
             </div>
-            {selected ? activeContent : <div className="document-editor-block-reading" onClick={event => {
-              if (!(event.target as HTMLElement).closest('a,button,input,textarea,[role="button"]')) onSelect(block.id);
+            {selected ? activeContent : <div className="document-editor-block-reading" role={['step','text','tip','alert'].includes(block.type) ? 'group' : undefined}
+              tabIndex={['step','text','tip','alert'].includes(block.type) && !unavailable ? 0 : undefined}
+              aria-label={['step','text','tip','alert'].includes(block.type) ? `Edit body of ${documentReaderItemName(item)}` : undefined}
+              onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (!unavailable) onSelect(block.id); } }}
+              onClick={event => {
+              if (!unavailable && !(event.target as HTMLElement).closest('a,button,input,textarea')) onSelect(block.id);
             }}>{readOnly(block)}</div>}
           </article>
           {gap({ sectionId: section.id, previousBlockId: block.id, nextBlockId: section.blocks[index + 1]?.id ?? null })}

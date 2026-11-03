@@ -283,6 +283,20 @@ async function selectSource(source:DocumentBlock) {
  const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing current outline control for ${source.type}`);
  await browser('click',`@${ref}`);
 }
+// Canvas title fields remain mounted even when another block is selected.
+async function focusCanvasTitle128(id:string) {
+ await closeDetails128();
+ const input=`[data-document-block-id="${id}"] input[id$="-title"]`;
+ await browser('focus',input);
+ await browser('wait','--fn',`document.querySelector(${JSON.stringify(input)})===document.activeElement&&document.querySelector(${JSON.stringify(`[data-document-block-id="${id}"]`)})?.getAttribute('data-canvas-selected')==='true'`);
+}
+async function selectCanvasBody128(id:string) {
+ await closeDetails128();
+ const card=`[data-document-block-id="${id}"]`;
+ if(!await evaluate(`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`))
+  await browser('click',`${card} .document-editor-block-reading`);
+ await browser('wait','--fn',`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`);
+}
 async function openStepSettings(stepId:string) {
  await closeDetails128();
  const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${stepId}"]`);
@@ -698,7 +712,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
   expect(await conserved(s.id,s.projectId)).toEqual(before);
   await browser('screenshot',`${evidence}/document-canvas-128-desktop.png`,'--full');
-  await click('Edit text of Text');await browser('wait','--fn',"document.querySelectorAll('[contenteditable=true]').length===1");
+  await selectCanvasBody128(text.id);await browser('wait','--fn',"document.querySelectorAll('[contenteditable=true]').length===1");
   expect(await evaluate(`document.querySelector('[contenteditable=true]').closest('[data-document-block-id]').getAttribute('data-document-block-id')`)).toBe(text.id);
   expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
   await evaluate("window.documentCanvasBody128=document.querySelector('[contenteditable=true]');true");
@@ -719,8 +733,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   await browser('screenshot',`${evidence}/document-canvas-128-narrow-inspector.png`);
   await click('Close');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
   expect(await evaluate("document.activeElement.id")).toBe('draft-selected-heading');
-  const stepSnapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${step.id}"]`),stepRef=stepSnapshot.split('\n').find(line=>line.includes('button "Edit Step '))?.match(/\bref=(\w+)/)?.[1];
-  if(!stepRef)throw Error('Original Step canvas selection is unavailable');await browser('click',`@${stepRef}`);await browser('wait','--fn',"document.querySelector('[data-canvas-selected=\"true\"] input[id$=\"-title\"]')!==null");
+  await focusCanvasTitle128(step.id);
   const literalTitle='  Literal Step title128  ',literalSource='  https://example.test/unapplied128  ';
   await browser('snapshot','-i');await browser('find','label','Step title','fill',literalTitle);await saved();
   await openStepSettings(step.id);
@@ -948,9 +961,9 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   await browser('scroll','up','10000');await browser('screenshot',`${evidence}/inline-document130-desktop.png`);
   await click('Undo');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary actor Undo');
   await click('Redo');await click('Redo');await saved();await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'inline title summary actor Redo');
-  await browser('set','viewport','390','844');await click('Edit Step 1');await closeDetails128();
+  await browser('set','viewport','390','844');await focusCanvasTitle128(step.id);await closeDetails128();
   expect(await evaluate(`window.inlineTitle130===document.querySelector(${JSON.stringify(title)})&&window.inlineSummary130===document.querySelector(${JSON.stringify(summary)})&&window.inlineBody130===document.querySelector('[contenteditable=true]')`)).toBe(true);
-  await click('Edit Text');await closeDetails128();await selectSource(step);await closeDetails128();
+  await selectCanvasBody128(text.id);await selectSource(step);await closeDetails128();
   await browser('set','viewport','1280','800');await browser('set','viewport','390','844');
   expect(await evaluate(`window.inlineTitle130===document.querySelector(${JSON.stringify(title)})&&window.inlineSummary130===document.querySelector(${JSON.stringify(summary)})&&document.querySelectorAll(${JSON.stringify(title+','+summary)}).length===2`)).toBe(true);
   await browser('scroll','up','10000');await browser('screenshot',`${evidence}/inline-document130-narrow.png`);
@@ -986,7 +999,8 @@ nativeTest('controlled delayed image authority denial cannot dispose a reopened 
    expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null")).toBe(true);
    hold.release();await waitFor(()=>hold.complete,'controlled old authority404 response completed');
    await browser('snapshot','-i');expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null&&!window.duplicationDenied")).toBe(true);
-   await click('Edit Text');await closeDetails128();await saved();
+   const textId=await evaluate("document.querySelector('.document-editor-canvas-block-heading[aria-label=\"Text\"]')?.closest('[data-document-block-id]')?.getAttribute('data-document-block-id')");
+   if(!textId)throw Error('Text canvas block unavailable');await selectCanvasBody128(textId);await saved();
    expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null&&!window.duplicationDenied")).toBe(true);
    expect(await repairPin129(s.id,s.projectId)).toEqual(before);
    await browser('screenshot',`${evidence}/controlled-retired-media131-${width}.png`);

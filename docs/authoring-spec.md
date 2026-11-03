@@ -245,9 +245,9 @@ behavior is claimed.
 
 ### Contextual Document canvas controls
 
-Document blocks now expose Edit, screenshot, Delete and a Duplicate/Move menu on
-their own cards; Sections expose Edit/Move/Delete beside their headings. Ordinary
-reading/title clicks select the inline editor rather than opening the inspector.
+Document blocks expose screenshot, Delete and a Duplicate/Move menu on their
+own cards; Sections expose Move/Delete beside directly editable headings.
+Reading clicks select the single inline body editor without opening an inspector.
 Empty default Sections retain these controls; the last Section remains protected.
 Existing delete/duplicate reviews, metadata proposals and screenshot workflows
 remain the authority for those operations.
@@ -268,7 +268,7 @@ block. Empty Sections retain the insertion plus without a separate empty note;
 their headings align with populated cards. Section Move is represented by paired
 vertical arrows; its operation and protected final Section are unchanged.
 
-Document canvas Edit now focuses existing inline Step or Section fields. The
+Document canvas titles edit directly in Step, Header and Section fields. The
 explicit More → Step settings entry retains advanced source/alt proposals.
 Screenshot commands are consolidated into the card's top image menu, preserving
 the existing attachment/capture/annotation/replacement/removal flows and return
@@ -276,3 +276,32 @@ focus. Canvas Tip/Alert labels occur once; reader labeling is unchanged. Divider
 creation is hidden from the insertion palette, while existing authored Dividers
 remain supported by reading, movement, duplication, deletion and Undo. No saved
 blocks are removed by this presentation cleanup.
+
+### Direct Document editing and compact structural actions
+
+Document Step, Header and Section titles are always inline native text fields in
+edit mode. Their selection does not move the caret into the body. Tip, Alert, GIF
+and Divider names are fixed labels; body content is selected directly, with Enter
+or Space available on its keyboard focus target. The Edit pencils are removed.
+Titles have stationary hover/focus outlines; tactile movement belongs to action
+buttons. Character counts and routine autosave instructions remain visually hidden,
+while invalid, pending and failed states stay visible. Only the selected body has
+a native rich editor, and its formatting toolbar appears while editing it.
+
+Block More and Section Move menus provide guarded Move up/down shortcuts. Longer
+moves use compact Section/position selectors, without a second draggable list or
+repeated position summaries. Both paths retain exact source-excluded neighbors,
+stale review, actor Undo and uncertain-result recovery. The Section actions appear
+on heading hover or keyboard focus, with visible controls on narrow/no-hover and
+coarse-pointer surfaces.
+
+Deletion uses a short named confirmation and Cancel followed by red Delete.
+Section confirmations include the block count only when nonempty. Frozen reviewed
+contents and position remain in optional Review contents details, expanded for
+stale comparisons; last-Section, pending, conflict and unknown-result guards remain.
+No deletion scope, media retention or Publication behavior changes.
+
+Rich text keeps its native paragraph semantics: Bold, Italic and Link affect the
+selected text; headings and lists affect paragraphs. Enter starts a new paragraph;
+Shift+Enter creates a line break within the current paragraph. Existing authored
+line breaks are not rewritten automatically.

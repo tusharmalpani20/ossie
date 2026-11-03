@@ -8,6 +8,8 @@ import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
 import { documentBlockPlacement } from "@ossie/shared";
 import { DocumentBlockActions, DocumentBlockActionIcon, DocumentSectionActions } from "./DocumentBlockActions";
 import { DocumentScreenshotActions, type DocumentScreenshotAction } from "./DocumentScreenshotActions";
+import { DocumentCanvasLabel } from "./DocumentCanvasLabel";
+import { adjacentBlockMove, adjacentSectionMove } from "./document-move-targets";
 import { DocumentContents } from "./DocumentContents";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
@@ -351,12 +353,22 @@ function DocumentDraftEditor({
     collaboration.focus(null); setSelected(id); setFocusInserted(focusBody ? id : null); setCreatedTitle(null);
     setOutlineOpen(false); setInspectorOpen(false);
   }
-  function editCanvas(id: string) {
-    selectCanvas(id, false);
-    requestAnimationFrame(() => {
-      const target = document.querySelector<HTMLInputElement>(`[data-document-block-id="${CSS.escape(id)}"] .document-editor-inline-fields input, [data-canvas-section="${CSS.escape(id)}"] .document-editor-section-topline input`);
-      (target ?? document.querySelector<HTMLElement>(`[data-document-block-id="${CSS.escape(id)}"] .document-rich-body`))?.focus();
-    });
+  function moveAdjacent(id: string, direction: -1 | 1, section = false) {
+    if (!documentDraft || stagedDialog || !beginOrdering()) return;
+    const proposal = section ? adjacentSectionMove(documentDraft, id, direction) : adjacentBlockMove(documentDraft, id, direction);
+    if (!proposal) return;
+    setSectionNotice("");
+    if ("blockId" in proposal) collaboration.reviewMove(); else collaboration.reviewSectionMove();
+    void ("blockId" in proposal ? collaboration.moveBlock(proposal) : collaboration.moveSection(proposal))
+      .then(() => setSectionNotice(`${section ? "Section" : "Block"} moved.`))
+      .catch(reason => setSectionNotice(reason instanceof Error ? reason.message : "The move failed."));
+  }
+  function canvasLabel(id: string) {
+    const target = all.find(group => group.id === id);
+    if (!target || (inspectorOpen && active?.id === id)) return null;
+    return <DocumentCanvasLabel fields={target.fields.filter(field => field.path.field === "title")} proposals={proposals} errors={errors}
+      disabled={collaboration.stale || moving || stagedDialog || publication.overlayOpen} getValue={collaboration.getLabelValue}
+      focus={collaboration.focus} edit={edit} onSelect={() => { setSelected(id); setFocusInserted(null); setInspectorOpen(false); }} />;
   }
   function deleteCanvasBlock(block: import("@ossie/shared").DocumentBlock) {
     if (insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen) return;
@@ -728,16 +740,19 @@ function DocumentDraftEditor({
             renderHandle={item => <IconButton className="document-editor-block-grip" variant="neutral" label={`Drag ${documentBlockKindName(item.block.type)}${item.stepNumber ? ` ${item.stepNumber}` : ""} to move; press Enter for move controls`}
               disabled={orderingUnavailable || stagedDialog || lifecycleOpen} {...canvasDrag.handleProps(item.id)}
               onClick={event => { if (event.detail === 0) moveCanvasBlock(item.id); }}><DocumentBlockActionIcon kind="grip" /></IconButton>}
-            activeTitle={!inspectorOpen && active?.fields.some(field => field.path.field === "title") && <div className="document-editor-inline-fields"><DraftLabelFields fields={active.fields.filter(field => field.path.field === "title")} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} /></div>}
-            renderSectionTitle={section => active?.id === section.id && !inspectorOpen ? <div className="document-editor-inline-fields"><DraftLabelFields fields={active.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} /></div> : null}
+            renderTitle={item => item.block.type === "step" || item.block.type === "header" ? canvasLabel(item.id) : undefined}
+            renderSectionTitle={section => canvasLabel(section.id)}
             renderSectionActions={section => <DocumentSectionActions name={section.title} disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
               lastSection={documentDraft.sections.length === 1} moveDisabled={orderingUnavailable || stagedDialog}
-              onEdit={() => editCanvas(section.id)}
+              onMoveUp={adjacentSectionMove(documentDraft, section.id, -1) ? () => moveAdjacent(section.id, -1, true) : undefined}
+              onMoveDown={adjacentSectionMove(documentDraft, section.id, 1) ? () => moveAdjacent(section.id, 1, true) : undefined}
               onMove={() => { if (stagedDialog || !beginOrdering()) return; setSectionNotice(""); setMoveSection(section.id); }}
               onDelete={() => { collaboration.boundary(); void sectionDeletion.open(section.id); }} />}
             renderActions={item => <DocumentBlockActions block={item.block} name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
               disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
-              moveDisabled={orderingUnavailable || stagedDialog} onEdit={() => editCanvas(item.id)}
+              moveDisabled={orderingUnavailable || stagedDialog}
+              onMoveUp={adjacentBlockMove(documentDraft, item.id, -1) ? () => moveAdjacent(item.id, -1) : undefined}
+              onMoveDown={adjacentBlockMove(documentDraft, item.id, 1) ? () => moveAdjacent(item.id, 1) : undefined}
               onDetails={item.block.type === "step" ? () => { selectDetails(item.id); setInspectorOpen(true); } : undefined}
               screenshotActions={item.block.type === "step" && <DocumentScreenshotActions name={`Step ${item.stepNumber}`} hasImage={!!item.block.assetId}
                 disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}

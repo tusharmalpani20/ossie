@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DocumentBlock } from '@ossie/shared';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { DeleteActionIcon, DuplicateActionIcon, EditActionIcon } from '@ossie/ui/components/ossie-action-icons';
+import { DeleteActionIcon, DuplicateActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Menu, MenuTrigger, MenuContent, MenuItem } from '@ossie/ui/components/menu';
 
 /** Original marks for contextual editor actions, colored by the current theme. */
@@ -15,32 +15,38 @@ export function DocumentBlockActionIcon({ kind }: { kind: 'image' | 'more' | 'mo
   </svg>;
 }
 
-export function DocumentBlockActions({ block, name, disabled, moveDisabled, onEdit, onImage, onDelete, onDuplicate, onMove, onDetails, screenshotActions }: {
-  onDetails?(): void; screenshotActions?: ReactNode;
+export function DocumentBlockActions({ block, name, disabled, moveDisabled, onImage, onDelete, onDuplicate, onMove, onMoveUp, onMoveDown, onDetails, screenshotActions }: {
+  onDetails?(): void; onMoveUp?(): void; onMoveDown?(): void; screenshotActions?: ReactNode;
   block: DocumentBlock; name: string; disabled: boolean; moveDisabled: boolean;
-  onEdit(): void; onImage(): void; onDelete(): void; onDuplicate(): void; onMove(): void;
+  onImage(): void; onDelete(): void; onDuplicate(): void; onMove(): void;
 }) {
   return <div className="document-editor-block-actions" role="group" aria-label={`Actions for ${name}`}>
-    <IconButton variant="neutral" label={`Edit ${name}`} disabled={disabled} onClick={onEdit}><EditActionIcon /></IconButton>
     {block.type === 'step' && (screenshotActions ?? <IconButton variant="neutral" label={`${block.assetId ? 'Edit' : 'Add'} screenshot for ${name}`} disabled={disabled} onClick={onImage}><DocumentBlockActionIcon kind="image" /></IconButton>)}
     <IconButton variant="danger" label={`Delete ${name}`} disabled={disabled} onClick={onDelete}><DeleteActionIcon /></IconButton>
     <Menu><MenuTrigger disabled={disabled} render={<IconButton variant="neutral" label={`More actions for ${name}`} />}><DocumentBlockActionIcon kind="more" /></MenuTrigger>
       <MenuContent align="end" aria-label={`More actions for ${name}`}>
         {onDetails && <MenuItem disabled={disabled} onClick={onDetails}>Step settings</MenuItem>}
         <MenuItem disabled={disabled} onClick={onDuplicate}><DuplicateActionIcon />Duplicate</MenuItem>
-        <MenuItem disabled={moveDisabled} onClick={onMove}><DocumentBlockActionIcon kind="move" />Move</MenuItem>
+        <MenuItem disabled={disabled || moveDisabled || !onMoveUp} onClick={onMoveUp}>Move up</MenuItem>
+        <MenuItem disabled={disabled || moveDisabled || !onMoveDown} onClick={onMoveDown}>Move down</MenuItem>
+        <MenuItem disabled={disabled || moveDisabled} onClick={onMove}><DocumentBlockActionIcon kind="move" />Move to Section…</MenuItem>
       </MenuContent>
     </Menu>
   </div>;
 }
 
-export function DocumentSectionActions({ name, disabled, lastSection, moveDisabled, onEdit, onMove, onDelete }: {
+export function DocumentSectionActions({ name, disabled, lastSection, moveDisabled, onMove, onMoveUp, onMoveDown, onDelete }: {
   name: string; disabled: boolean; lastSection: boolean; moveDisabled: boolean;
-  onEdit(): void; onMove(): void; onDelete(): void;
+  onMove(): void; onMoveUp?(): void; onMoveDown?(): void; onDelete(): void;
 }) {
   return <div className="document-editor-section-actions" role="group" aria-label={`Actions for Section ${name}`}>
-    <IconButton variant="neutral" label={`Edit Section ${name}`} disabled={disabled} onClick={onEdit}><EditActionIcon /></IconButton>
-    <IconButton variant="neutral" label={`Move Section ${name}`} disabled={disabled || moveDisabled || lastSection} onClick={onMove}><DocumentBlockActionIcon kind="section-move" /></IconButton>
+    <Menu><MenuTrigger disabled={disabled || moveDisabled || lastSection} render={<IconButton variant="neutral" label={`Move Section ${name}`} />}><DocumentBlockActionIcon kind="section-move" /></MenuTrigger>
+      <MenuContent align="end" aria-label={`Move Section ${name}`}>
+        <MenuItem disabled={disabled || moveDisabled || !onMoveUp} onClick={onMoveUp}>Move up</MenuItem>
+        <MenuItem disabled={disabled || moveDisabled || !onMoveDown} onClick={onMoveDown}>Move down</MenuItem>
+        <MenuItem disabled={disabled || moveDisabled || lastSection} onClick={onMove}>Move to position…</MenuItem>
+      </MenuContent>
+    </Menu>
     <IconButton variant="danger" label={lastSection ? 'Cannot delete the last Section' : `Delete Section ${name}`} disabled={disabled || lastSection} onClick={onDelete}><DeleteActionIcon /></IconButton>
   </div>;
 }
