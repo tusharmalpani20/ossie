@@ -513,8 +513,8 @@ native('full App: Rename Document and Demo focus their existing editable title w
         await browser('click', `@${ref}`);
         await closeDemoDetails();
       } else {
-        if (width === 390) await click('Open Contents');
-        const scope = width === 390 ? '[role=dialog] [aria-label="Draft contents"]' : '.draft-outline-desktop [aria-label="Draft contents"]';
+        await click('Contents');
+        const scope = '[role=dialog] [aria-label="Draft contents"]';
         await browser('snapshot', '-i', '-s', scope);
         await browser('find', 'role', 'button', 'click', '--name', `Step 1: ${instruction}`, '--exact');
         if (width === 390) await click('Done editing');

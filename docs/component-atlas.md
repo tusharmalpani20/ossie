@@ -226,3 +226,11 @@ Isolated native tests cover selected-word marks and actor Undo/Redo, contextual
 callbacks/Section guards, drag gaps/cancellation and desktop/narrow layouts.
 They do not replace live two-account persistence acceptance or the pending
 first-Step end-to-end audit.
+
+The Document Contents rail is now optional navigation: a labeled Contents icon
+opens the existing outline in a dialog at every width. It no longer occupies a
+permanent editor column. Section titles and their initial insertion separators
+align with the card edge, including empty Sections. An empty Section keeps only
+its insertion plus; the repeated “This Section has no blocks yet” note is omitted.
+Section Move uses paired vertical up/down arrows and retains its hover/focus
+label, existing position chooser and last-Section guards.

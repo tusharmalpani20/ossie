@@ -433,7 +433,7 @@ native('six-theme Document source Apply Undo Redo remain usable at actual 200% b
       appearances.push(await saveZoomTheme(preset)); await open(route); await browser('wait', '--text', 'All changes saved'); await zoomFonts(preset);
       const metrics = await measureBrowserZoom({ browser, evaluate }, evidence, `${preset}-zoom176-editor`, 640); expect(metrics.outerHeight).toBe(baselineZoom.outerHeight);
       const themeBefore = await pin(s.id), prior = sourceValue(decodeDraft(new Uint8Array(themeBefore.draft.encoded_state)), s.step)!;
-      await nativeZoomAction('Open Contents', `${preset}-zoom176-contents`);
+      await nativeZoomAction('Contents', `${preset}-zoom176-contents`);
       await browser('wait', '--fn', `!!document.querySelector('[role=dialog] .content-outline-item')`);
       await nativeZoomAction('Step 1: Source Screen176', `${preset}-zoom176-outline-step`, false, '[role=dialog]');
       await browser('wait', '--text', 'Source link to apply');

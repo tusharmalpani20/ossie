@@ -67,6 +67,8 @@ native('canvas badges, direct edit and contextual actions keep correct synthetic
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     await browser('set', 'viewport', String(width), String(height)); await browser('open', server.url.href);
     await wait("document.querySelectorAll('[data-document-block-id]').length===8");
+    expect(await evaluate("document.body.textContent.includes('This Section has no blocks yet.')")).toBe(false);
+    expect(await evaluate("(()=>{const section=document.querySelector('.document-editor-section-topline').getBoundingClientRect(),card=document.querySelector('[data-document-block-id]').getBoundingClientRect();return Math.abs(section.left+(innerWidth>700?48:0)-card.left)<2})()")).toBe(true);
     const badges = await evaluate("[...document.querySelectorAll('.document-editor-canvas-step-number')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')}))");
     expect(badges).toEqual([{label:'Step 1',text:'1',icon:false},...['text','tip','alert','header','divider','gif'].map(label=>({label,text:'',icon:true})),{label:'Step 2',text:'2',icon:false}]);
     for (const [name, id] of [['Step 1: First action','step-a'],['Text','text-a'],['Tip','tip-a'],['Alert','alert-a'],['Next part','header-a'],['Divider','divider-a'],['GIF','gif-a'],['Step 2: Second action','step-b']]) {

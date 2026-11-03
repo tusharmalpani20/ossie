@@ -116,7 +116,6 @@ export function DocumentEditorCanvas({
       </h3>{renderSectionActions?.(section)}</div>}
       {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :
         gap({ sectionId: section.id, previousBlockId: null, nextBlockId: section.blocks[0]?.id ?? null }, !section.blocks.length)}
-      {!section.blocks.length && !(globalEmpty && section.id === emptySectionId) && <p className="document-editor-canvas-empty-note">This Section has no blocks yet.</p>}
       {section.blocks.map((block, index) => {
         const item = itemById.get(block.id)!;
         const selected = selectedId === block.id;

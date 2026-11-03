@@ -319,7 +319,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await browser('open',server.url.origin+'/__auth');await browser('open',`${server.url.origin}/projects/${project}?view=documents&contentId=${s.id}`);
     await click('Edit Document');await browser('wait','--text','All changes saved');
     // Narrow authoring exposes the outline through the real Contents dialog.
-    if(dark)await click('Open Contents');
+    await click('Contents');
     await click('Step 1: Stable existing Step160');
     if(dark){await click('Done editing');await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>(a.playState==='running'||a.pending)&&Number.isFinite(a.effect?.getComputedTiming().endTime))`);}
     await click('Capture');

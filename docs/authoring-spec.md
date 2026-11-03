@@ -260,3 +260,10 @@ never writes raw shared arrays. Formatting icons preserve selected-word ranges
 on pointer use; paragraph/list actions continue to change their containing nodes.
 Isolated native browser coverage establishes these local interactions at desktop
 and narrow widths; live persistence and two-account acceptance remain separate.
+
+Document Contents navigation is available through a labeled header icon and a
+responsive dialog, rather than a permanent outline rail. Selecting an entry
+retains the existing selection/details behavior and scrolls to that Section or
+block. Empty Sections retain the insertion plus without a separate empty note;
+their headings align with populated cards. Section Move is represented by paired
+vertical arrows; its operation and protected final Section are unchanged.

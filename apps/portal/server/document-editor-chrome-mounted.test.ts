@@ -36,6 +36,7 @@ beforeAll(async () => {
   const draft = buildBlankDraft('document', 'Synthetic Document', 'A saved synthetic guide').canonical;
   await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
 import{DraftEditorHeader}from'${resolve('apps/portal/src/DraftEditorHeader.tsx')}';
+import{DocumentContents}from'${resolve('apps/portal/src/DocumentContents.tsx')}';
 import{DocumentEditorPresence}from'${resolve('apps/portal/src/DocumentEditorPresence.tsx')}';
 import{DraftMetadataEditor}from'${resolve('apps/portal/src/DraftMetadataEditor.tsx')}';
 import{DraftIconEditor}from'${resolve('apps/portal/src/DraftIconEditor.tsx')}';
@@ -60,11 +61,11 @@ return <main><Button ref={trigger} onClick={()=>setOpen(true)}>Open icon setting
 function MetadataFixture(){const initial={contentId:'metadata',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}},[saved,setSaved]=useState(initial),[open,setOpen]=useState(true),current=useRef(saved),trigger=useRef(null);current.current=saved;
 const metadata=useDraftMetadata({getMetadata:()=>current.current,editMetadata:(review,value)=>{if(!sameMetadataReview(review,current.current))return false;window.metadataSaves.push(value);const next={...current.current,value};current.current=next;setSaved(next);return true}});window.metadataProposal=metadata.proposal;window.metadataSaved=saved.value;
 return <main><Button ref={trigger} onClick={()=>setOpen(true)}>Open metadata settings</Button><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><DraftMetadataEditor saved={saved} metadata={metadata} disabled={false} compact/><Button id="model-peer-metadata" onClick={()=>{const next={...current.current,value:{locale:'en',tags:['Peer tag']}};current.current=next;setSaved(next)}}>Model peer metadata update</Button></DraftEditorInspector></main>}
-function App(){const params=new URL(location.href).searchParams,locked=params.has('locked'),captureDisabled=params.has('captureDisabled'),populated=params.has('populated'),[open,setOpen]=useState(false),heading=useRef(null),trigger=useRef(null);
+function App(){const params=new URL(location.href).searchParams,locked=params.has('locked'),captureDisabled=params.has('captureDisabled'),populated=params.has('populated'),[open,setOpen]=useState(false),[contents,setContents]=useState(false),heading=useRef(null),trigger=useRef(null);
 const canvasDraft=populated?{...draft,sections:draft.sections.map((section,index)=>({...section,blocks:index===0?[{id:'fixture-divider',type:'divider'}]:section.blocks}))}:draft;
 const flow=useDocumentPublicationFlow({contentId:'content',projectId:'project',generation:1,draft,editorHeading:heading,connected:!locked,savedSafe:()=>!locked,currentDraft:()=>draft,onAccessLost:noop,onSelect:noop,boundary:noop});
 const choose=type=>gap=>window.chromeChoices.push({type,anchor:gap}),props={anchor,first:!populated,disabled:locked,captureDisabled,onCapture:choose('Capture'),onStep:choose('Step'),onText:choose('Text'),onGif:choose('GIF'),onDivider:choose('Divider'),onHeader:choose('Header'),onCallout:(type,gap)=>choose(type)(gap),...(params.has('section')?{onSection:choose('Section')}:{})};
-return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<IconButton ref={trigger} label="Document settings" onClick={()=>setOpen(true)}><DocumentSettingsActionIcon/></IconButton></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{params.has('canvas')?<DocumentEditorCanvas draft={canvasDraft} selectedId="draft" projectId="project" activeContent={null} emptyContent={<h2>Add your first Step</h2>} renderInsertion={()=>null} onSelect={noop} onMediaFailure={async()=>false} resetKey="fixture"/>:populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
+return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<DocumentContents open={contents} onOpenChange={setContents} disabled={locked}><button onClick={()=>setContents(false)}>Step 1: Synthetic Step</button></DocumentContents><IconButton ref={trigger} label="Document settings" onClick={()=>setOpen(true)}><DocumentSettingsActionIcon/></IconButton></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{params.has('canvas')?<DocumentEditorCanvas draft={canvasDraft} selectedId="draft" projectId="project" activeContent={null} emptyContent={<h2>Add your first Step</h2>} renderInsertion={()=>null} onSelect={noop} onMediaFailure={async()=>false} resetKey="fixture"/>:populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
 createRoot(document.getElementById('root')).render(new URL(location.href).searchParams.has('metadata')?<MetadataFixture/>:new URL(location.href).searchParams.has('icon')?<IconFixture/>:new URL(location.href).searchParams.has('cover')?<CoverFixture/>:<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
@@ -318,3 +319,17 @@ native('Compact Document cover keeps Cancel before Save icons without repetitive
   }
   expect(writes).toEqual([]);
 }, 45_000);
+
+
+native('Document Contents opens on demand and closes without occupying the canvas', async () => {
+  for (const width of [1280,390]) {
+    await browser('set','viewport',String(width),'844'); await browser('open',server.url.href);
+    await browser('wait','--text','Synthetic editor canvas');
+    expect(await evaluate("!!document.querySelector('.draft-outline-desktop')||!!document.querySelector('[role=dialog]')")).toBe(false);
+    await click('Contents'); await wait("!!document.querySelector('[role=dialog]')");
+    await click('Step 1: Synthetic Step'); await wait("!document.querySelector('[role=dialog]')");
+    await click('Contents'); await browser('press','Escape'); await wait("!document.querySelector('[role=dialog]')");
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+  expect(writes).toEqual([]);
+}, 45000);

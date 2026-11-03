@@ -1,5 +1,5 @@
 .document-draft-editor .draft-editor-layout {
-  grid-template-columns: minmax(150px, 190px) minmax(0, 860px);
+  grid-template-columns: minmax(0, 860px);
   justify-content: center;
 }
 .document-editor-inspector, .document-editor-inspector-fields { display: grid; gap: 16px; min-width: 0; }

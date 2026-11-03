@@ -64,7 +64,6 @@
 .document-editor-canvas-source a { text-decoration: underline; }
 .document-editor-canvas-gap { display: flex; justify-content: center; min-width: 0; }
 .document-editor-canvas-empty { min-width: 0; }
-.document-editor-canvas-empty-note { color: var(--muted-ink); }
 .document-editor-canvas .document-reader-screenshot { display: grid; gap: 12px; min-width: 0; }
 .document-editor-canvas .document-reader-media-error {
   display: grid;
@@ -130,3 +129,8 @@
   .document-editor-canvas .document-editor-block-grip { position: absolute; left: -48px; top: 16px; }
 }
 .document-editor-canvas .document-body-editor > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+@media (min-width: 701px) {
+  .document-editor-section-topline { padding-inline-start: 48px; }
+  .document-editor-canvas-section > .document-editor-canvas-gap { margin-inline-start: 48px; }
+}

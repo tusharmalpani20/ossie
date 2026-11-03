@@ -274,10 +274,10 @@ async function click(name:string,dialog=false) {
 async function saved(){await browser('wait','--text','All changes saved');}
 async function selectSource(source:DocumentBlock) {
  await closeDetails128();
- if(await evaluate('innerWidth<768'))await click('Open Contents');
+ await click('Contents');
  const name=source.type==='step'?`Step 1: ${source.title}`:source.type==='header'?`Header: ${source.title}`:source.type==='gif'?'GIF block':source.type==='divider'?'Divider block':source.type==='tip'?'Tip block':source.type==='alert'?'Alert block':'Text block';
  const normalized=name.replace(/\s+/g,' ').trim();
- const scope=await evaluate('innerWidth<768')?'[role=dialog] [aria-label="Draft contents"]':'.draft-outline-desktop [aria-label="Draft contents"]';
+ const scope='[role=dialog] [aria-label="Draft contents"]';
  const lines=(await browser('snapshot','-i','-s',scope)).split('\n');
  const line=lines.find(v=>v.includes(`button "${normalized}"`));
  const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing current outline control for ${source.type}`);
@@ -677,15 +677,15 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   await peer.ready();
   mount = {receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie};
   await browser('set','viewport','1280','800');await browser('open',`${server.url.origin}/mount`);await saved();
-  // Keep the ordered canvas and outline visible; details open only on request.
+  // Keep the ordered canvas visible; navigation opens only on request.
   expect(await evaluate("document.querySelector('[aria-label=\"Document canvas\"]')!==null")).toBe(true);
   const section=original.sections[0]!,step=section.blocks[0]!,text=section.blocks.find(block=>block.type==='text')!;
   const canvas='[aria-label="Document canvas"]';
   const cards=`${canvas} [data-document-block-id]`;
   expect(await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(cards)})).map(card=>card.getAttribute('data-document-block-id'))`)).toEqual(section.blocks.map(block=>block.id));
-  const desktop=await evaluate(`(()=>{const c=document.querySelector(${JSON.stringify(canvas)}),o=document.querySelector('.draft-outline-desktop');return [o,c].map(node=>node?.getBoundingClientRect().toJSON())})()`);
-  expect(desktop.every((rect:any)=>rect&&rect.width>0)).toBe(true);
-  expect(desktop[0].right<=desktop[1].left).toBe(true);
+  const desktop=await evaluate(`document.querySelector(${JSON.stringify(canvas)}).getBoundingClientRect().toJSON()`);
+  expect(desktop.width>0).toBe(true);
+  expect(await evaluate("document.querySelector('.draft-outline-desktop')===null")).toBe(true);
   expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
   expect(await conserved(s.id,s.projectId)).toEqual(before);
   await browser('screenshot',`${evidence}/document-canvas-128-desktop.png`,'--full');

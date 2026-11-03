@@ -7,6 +7,7 @@ import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
 import { documentBlockPlacement } from "@ossie/shared";
 import { DocumentBlockActions, DocumentBlockActionIcon, DocumentSectionActions } from "./DocumentBlockActions";
+import { DocumentContents } from "./DocumentContents";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DraftEditorInspector } from "./DraftEditorInspector";
@@ -387,6 +388,10 @@ function DocumentDraftEditor({
           aria-current={group.id === active?.id ? "true" : undefined}
           onClick={() => {
             selectDetails(group.id);
+            requestAnimationFrame(() => {
+              const selector = group.id === "draft" ? '.document-editor-canvas-header' : `[data-document-block-id="${CSS.escape(group.id)}"], [data-canvas-section="${CSS.escape(group.id)}"]`;
+              document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" });
+            });
           }}
         >
           {group.title}
@@ -511,6 +516,7 @@ function DocumentDraftEditor({
 
         <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked} onClick={onBack}><BackActionIcon /></IconButton>
         <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><DocumentSettingsActionIcon /></IconButton>
+        {!emptyDocument && <DocumentContents open={outlineOpen} onOpenChange={setOutlineOpen} disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen}>{outline}</DocumentContents>}
         {publication.toolbar}
       </DraftEditorHeader>
       {publication.dialog}
@@ -705,13 +711,6 @@ function DocumentDraftEditor({
         </div>
       ) : (
         <div className={`draft-editor-layout${emptyDocument ? " draft-editor-layout-empty" : ""}`}>
-          <div className="document-editor-narrow-actions">
-            {!emptyDocument && <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>}
-          </div>
-          {!emptyDocument && <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
-            <h2>Contents</h2>
-            {outline}
-          </aside>}
           <p className="sr-only" role="status">{canvasDrag.announcement}</p>
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
             headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
@@ -903,15 +902,6 @@ function DocumentDraftEditor({
             }}
           />
         )}
-      <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
-        <DialogContent>
-          <DialogTitle>Draft Contents</DialogTitle>
-          <DialogDescription>
-            Choose a block or the Draft details.
-          </DialogDescription>
-          {outline}
-        </DialogContent>
-      </Dialog>
       <Dialog open={discard} onOpenChange={setDiscard}>
         <DialogContent>
           <DialogTitle>Discard local proposals?</DialogTitle>
