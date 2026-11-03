@@ -33,7 +33,7 @@ function bootstrap(kind: DraftKind, title: string, summary: string, actions: rea
       if (kind === "document") {
         const sections = new Y.Map<unknown>(), blocks = new Y.Map<unknown>();
         const blockIds = actions.map(action => {
-          const id = ulid(), body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("paragraph")]);
+          const id = ulid(), body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("markdown")]);
           const annotations = new Y.Array();
           if (action.annotations?.length) annotations.insert(0, action.annotations);
           blocks.set(id, node(id, { type: "step", title: text(action.instruction), body, sourceUrl: action.sourceUrl, assetId: action.assetId, altText: text(action.altText), annotations }));

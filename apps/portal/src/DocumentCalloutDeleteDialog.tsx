@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentCallout as SavedCallout } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -12,7 +13,7 @@ import "./document-callout-delete.css";
 import "./document-delete-dialog.css";
 
 function CalloutSnapshot({ block }: { block: SavedCallout }) {
-  const empty = block.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
+  const empty = draftBodyIsEmpty(block.body);
   return <DocumentCallout type={block.type}>{empty
     ? <p className="content-meta">Empty body</p>
     : <DocumentBodyRenderer body={block.body} />}</DocumentCallout>;

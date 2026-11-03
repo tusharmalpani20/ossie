@@ -72,10 +72,32 @@ export function materializeDraftBody(value: unknown): DraftBody {
     }
     return result;
   };
+  const parentFragment = value;
   const block = (value: unknown, depth: number): DraftBodyBlock => {
     count(depth);
     if (!(value instanceof Y.XmlElement)) return invalidDraft();
     const attrs = value.getAttributes() as Record<string, unknown>;
+    if (value.nodeName === "markdown") {
+      exact(attrs, []);
+      // A Markdown body has one source, never a mixture of rich nodes and source.
+      if (depth !== 1 || value.parent !== parentFragment || parentFragment.length !== 1) return invalidDraft();
+      let text = "";
+      // Concurrent first typing may create adjacent shared text children. They
+      // form one literal source, just as adjacent inline text in legacy prose.
+      for (const source of value.toArray()) {
+        if (!(source instanceof Y.XmlText)) return invalidDraft();
+        exact(source.getAttributes(), []);
+        count(depth + 1);
+        for (const part of source.toDelta()) {
+          const entry = object(part); exact(entry, ["insert"]);
+          const inserted = plain(entry.insert, DRAFT_BODY_MAX_CHARACTERS);
+          characters += inserted.length;
+          if (characters > DRAFT_BODY_MAX_CHARACTERS) return invalidDraft();
+          text += inserted;
+        }
+      }
+      return { type: "markdown", text };
+    }
     if (value.nodeName === "paragraph") { exact(attrs, []); return { type: "paragraph", content: inline(value, depth + 1) }; }
     if (value.nodeName === "heading") {
       exact(attrs, ["level"]);

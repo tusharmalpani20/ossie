@@ -407,3 +407,14 @@ test('HTML screenshot alternatives fall back to the Step instruction without rew
   expect(decorative).toContain('alt=""');
   expect(decorative).not.toContain('alt="Open &lt;account&gt; menu"');
 });
+
+test('Markdown source renders headings, tables and code in offline HTML without executing HTML or embedding remote images', async () => {
+  const value = structuredClone(input), step = value.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw new Error('fixture step');
+  step.body = {type:'doc',content:[{type:'markdown',text:'# Body heading\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```js\nconst x = 1;\n```\n\n<script>evil()</script>\n\n![Remote image](https://evil.test/pixel)\n\n[Unsafe](javascript:alert(1))'}]};
+  const files = unzipSync((await buildDocumentHtmlArchive(value)).bytes), html = strFromU8(files['index.html']!);
+  expect(html).toContain('<h1>Body heading</h1>');
+  expect(html).toContain('<table>'); expect(html).toContain('<td>1</td>');
+  expect(html).toContain('const x = 1;'); expect(html).not.toContain('<script>evil()');
+  expect(html).not.toContain('src="https://evil.test/pixel"'); expect(html).not.toContain('href="javascript:');
+});

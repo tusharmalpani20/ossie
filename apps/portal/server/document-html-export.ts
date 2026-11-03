@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MarkdownBody } from "../src/MarkdownBody";
 import { neutralThemeCss } from "./document-export-theme";
 import { appearanceFontPairs } from "@ossie/ui/lib/appearance";
 import { zipSync, strToU8 } from "fflate";
@@ -60,6 +63,7 @@ function inline(node: DraftInline): string {
 }
 
 function bodyBlock(block: DraftBodyBlock): string {
+  if (block.type === "markdown") return renderToStaticMarkup(createElement(MarkdownBody, { source: block.text }));
   if (block.type === "paragraph")
     return `<p>${block.content.map(inline).join("")}</p>`;
   if (block.type === "heading")

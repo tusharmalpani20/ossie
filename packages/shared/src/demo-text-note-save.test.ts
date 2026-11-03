@@ -10,7 +10,9 @@ function fixture(gc = true, gcFilter?: (item: Y.Item) => boolean) {
   const read = () => {const draft = decodeDraft(Y.encodeStateAsUpdate(doc)); if (draft.kind !== 'demo') throw Error('Demo required'); return draft;};
   const chapter = read().chapters[0]!, screen = chapter.screens[0]!, guideId = screen.overlays[0]!.id, id = createId(), placement = {screenId: screen.id, previousOverlayId: guideId, nextOverlayId: null};
   createDemoTextNote(doc, id, {title: 'Caption', rect: {x: .1, y: .2, width: .4, height: .3}}, placement, {});
-  const root = doc.getMap('draft'), map = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!, title = map.get('title') as Y.Text, body = map.get('body') as Y.XmlFragment, paragraph = body.get(0) as Y.XmlElement, text = new Y.XmlText();
+  const root = doc.getMap('draft'), map = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!, title = map.get('title') as Y.Text, body = map.get('body') as Y.XmlFragment, paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText();
+  // Geometry saves must continue preserving legacy rich text and marks literally.
+  body.delete(0,body.length);body.insert(0,[paragraph]);
   title.insert(0, '  '); text.insert(0, '<script>literal</script>', {bold: {}}); paragraph.insert(0, [text]);
   return {doc, read, chapter, screen, guideId, id, placement, root, map, title, body, paragraph, text, rect: map.get('rect') as Y.Map<number>};
 }

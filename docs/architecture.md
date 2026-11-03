@@ -665,3 +665,25 @@ all-actor causal fence. Prior exact031 recovery precedes those current-target ch
 Durable broker ownership/recovery and UI remain pending. Backend HTTP/SQL, bounded
 attachment and lifecycle evidence is recorded in the plan.
 Migration073 has been verified only in isolated schemas; main remains at072.
+
+## Markdown body representation
+
+The 2026-11-04 body editor stores authored Markdown literally as the sole
+`markdown` element of the existing nested `Y.XmlFragment`, containing unmarked
+`Y.XmlText` children (empty source may omit them). Concurrent first typing can
+create adjacent text children; materialization concatenates their bounded source.
+New bodies initialize directly as Markdown, avoiding competing first-focus
+conversion of legacy paragraphs. Canonical projection uses
+`{type:"doc",content:[{type:"markdown",text:source}]}` with the existing 100,000
+character and canonical-size limits. Mixed Markdown/legacy nodes and attributed
+source text are rejected. No database column or SQL migration is required because
+body projection and collaborative state already persist together. Legacy rich
+grammar is retained for old saved/history/Publication reading and converts to
+source on editor entry. Native text transactions continue through current room
+admission, save acknowledgment and actor Undo.
+
+React Markdown plus remark-gfm render body source in the app and HTML/PDF export.
+Rendering omits raw HTML and remote image loading and retains existing HTTP(S)
+link validation. Markdown export carries the literal authored source. Source
+formatting helpers operate on native selection offsets; they do not replace a
+body on each keystroke or parse it back into rich-text marks.

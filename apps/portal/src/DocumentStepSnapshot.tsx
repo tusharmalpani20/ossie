@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import { useState } from "react";
 import type { DocumentStep } from "@ossie/shared";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
@@ -6,7 +7,7 @@ import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 /** Read-only full Step review, shared by Step and containing Section deletion. */
 export function DocumentStepSnapshot({ step, projectId }: { step: DocumentStep; projectId: string }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const empty = step.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
+  const empty = draftBodyIsEmpty(step.body);
   return <div className="document-step-delete-preview">
     <h3>{step.title}</h3>
     {empty ? <p className="content-meta">Empty body</p> : <DocumentBodyRenderer body={step.body} />}

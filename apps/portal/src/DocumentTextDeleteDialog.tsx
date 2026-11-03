@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentText as SavedText } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -11,7 +12,7 @@ import "./document-text-delete.css";
 import "./document-delete-dialog.css";
 
 function TextSnapshot({ block }: { block: SavedText }) {
-  const empty = block.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
+  const empty = draftBodyIsEmpty(block.body);
   return <div className="document-text-delete-preview">{empty
     ? <p className="content-meta">Empty body</p>
     : <DocumentBodyRenderer body={block.body} />}</div>;

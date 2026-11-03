@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import type { DocumentSection } from "@ossie/shared";
 import { DocumentStepSnapshot } from "./DocumentStepSnapshot";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
@@ -19,7 +20,7 @@ export function DocumentSectionSnapshot({ section, projectId, label }: { section
           : block.type === "header" ? <DocumentHeader title={block.title} />
           : block.type === "divider" ? <DocumentDivider />
           : <DocumentCallout type={block.type === "tip" || block.type === "alert" ? block.type : undefined}>
-            {block.body.content.every(node => node.type === "paragraph" && node.content.length === 0)
+            {draftBodyIsEmpty(block.body)
               ? <p className="content-meta">Empty body</p> : <DocumentBodyRenderer body={block.body} />}
           </DocumentCallout>}
       </li>)}</ol>

@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import { useEffect, useRef, useState } from "react";
 import type { DemoHistoryDetail as Detail } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -12,7 +13,7 @@ import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 function value(change: HistoryChange, side: "before" | "after") {
   if (change.richBody) {
     const body = change.richBody[side];
-    return body === null ? <p>Not present</p> : body.content.every(block => block.type === "paragraph" && block.content.length === 0)
+    return body === null ? <p>Not present</p> : draftBodyIsEmpty(body)
       ? <p>Empty body</p> : <DocumentBodyRenderer body={body} />;
   }
   const text = change[side];

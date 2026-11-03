@@ -1,3 +1,4 @@
+import { MarkdownBody } from "./MarkdownBody";
 import type { ReactNode } from "react";
 import type { DraftBody, DraftBodyBlock, DraftInline } from "@ossie/shared";
 import { safeBodyLink } from "./document-body-schema";
@@ -21,6 +22,7 @@ function inline(node: DraftInline, key: number): ReactNode {
   return <span key={key}>{content}</span>;
 }
 function block(node: DraftBodyBlock, key: number): ReactNode {
+  if (node.type === "markdown") return <MarkdownBody key={key} source={node.text} />;
   if (node.type === "paragraph")
     return <p key={key}>{node.content.map(inline)}</p>;
   if (node.type === "heading")

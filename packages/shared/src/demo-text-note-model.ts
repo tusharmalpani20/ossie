@@ -14,12 +14,12 @@ export function validateDemoTextNoteInput(value: unknown): DemoTextNoteInput {
 /** Only initial creation normalizes the name; decoding preserves retained literals. */
 export function initialDemoTextNote(id: string, input: DemoTextNoteInput): DemoTextNote {
     const prepared = validateDemoTextNoteInput(input);
-    return { id: draftId(id), type: 'text', title: prepared.title, body: { type: 'doc', content: [{ type: 'paragraph', content: [] }] }, rect: prepared.rect, enabled: true };
+    return { id: draftId(id), type: 'text', title: prepared.title, body: { type: 'doc', content: [{ type: 'markdown', text: '' }] }, rect: prepared.rect, enabled: true };
 }
 export function canonicalInitialDemoTextNote(id: string, input: DemoTextNoteInput) { return JSON.stringify(initialDemoTextNote(id, input)); }
 function insert(doc: Y.Doc, note: DemoTextNote, placement: DemoTextNotePlacement, index: number, origin: object) {
     const root = doc.getMap('draft'), overlays = root.get('overlays') as Y.Map<Y.Map<unknown>>, screens = root.get('screens') as Y.Map<Y.Map<unknown>>;
-    const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement('paragraph')]);
+    const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement('markdown')]);
     doc.transact(() => {
         overlays.set(note.id, new Y.Map<unknown>([['id', note.id], ['type', 'text'], ['title', new Y.Text(note.title)], ['body', body], ['rect', new Y.Map(Object.entries(note.rect))], ['enabled', true], ['screenId', placement.screenId], ['deleted', false]]));
         (screens.get(placement.screenId)!.get('overlayOrder') as Y.Array<string>).insert(index, [note.id]);

@@ -24,7 +24,9 @@ test('a reviewed middle batch preserves existing native containers and content w
     annotations.push([{ id: ulid(), type: 'highlight', x: .1, y: .2, width: .3, height: .2, label: 'Existing target' }]);
     block.set('crop', { x: .05, y: .1, width: .9, height: .8 });
     title.delete(0, title.length); title.insert(0, '  Native padded title  ');
-    const prose = new Y.XmlText(); prose.insert(0, 'Existing rich prose', { bold: {} }); (body.get(0) as Y.XmlElement).insert(0, [prose]);
+    // Existing historical rich prose must survive a capture alongside new Markdown Steps.
+    const paragraph = new Y.XmlElement('paragraph'); body.delete(0,body.length);body.insert(0,[paragraph]);
+    const prose = new Y.XmlText(); prose.insert(0, 'Existing rich prose', { bold: {} }); paragraph.insert(0, [prose]);
     const state = Y.encodeStateAsUpdate(doc), vector = Y.encodeStateVector(doc), original = document(state);
     const inputs = [action('Captured first'), action('Captured second')], inputSnapshot = JSON.stringify(inputs);
     const result = prepareDocumentCaptureInsertion(state, inputs, { sectionId: before.sections[0]!.id, previousBlockId: first!.id, nextBlockId: last!.id });
@@ -48,7 +50,7 @@ test('empty and end gaps add fresh managed captured Steps without changing the S
     const before = document(base.state), result = prepareDocumentCaptureInsertion(base.state, [action('  Captured Unicode Ω  ')], end(before));
     const after = document(result.state), last = after.sections[0]!.blocks.at(-1)!;
     expect(after.sections[0]!.id).toBe(before.sections[0]!.id); expect(after.sections[0]!.title).toBe(before.sections[0]!.title);
-    expect(last).toMatchObject({ title: 'Captured Unicode Ω', body: { type: 'doc', content: [{ type: 'paragraph', content: [] }] } });
+    expect(last).toMatchObject({ title: 'Captured Unicode Ω', body: { type: 'doc', content: [{ type: 'markdown', text: '' }] } });
     const doc = load(result.state);
     try { expect(((doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(last.id))!.get('deleted')).toBe(false); }
     finally { doc.destroy(); }

@@ -12,7 +12,9 @@ function fixture() {
     const ctaId = createId(), highlightId = createId();
     createDemoCta(doc, ctaId, { title: 'Finish', accessibleText: 'Finish Demo', rect: { x: .5, y: .5, width: .2, height: .2 }, style: 'neutral', destination: { type: 'finish' } }, { screenId, previousOverlayId: id, nextOverlayId: null }, {});
     createDemoHighlight(doc, highlightId, { title: 'Target', tooltip: '', rect: { x: .1, y: .1, width: .2, height: .2 }, style: 'outline', intensity: 'medium', color: 'primary' }, { screenId, previousOverlayId: ctaId, nextOverlayId: null }, {});
-    const map = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!, body = map.get('body') as Y.XmlFragment, paragraph = body.get(0) as Y.XmlElement, text = new Y.XmlText(); text.insert(0, '<script>literal peer caption</script>', { bold: {} }); paragraph.insert(0, [text]);
+    const map = (root.get('overlays') as Y.Map<Y.Map<unknown>>).get(id)!, body = map.get('body') as Y.XmlFragment, paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText();
+    // Retained rich-body lifecycle coverage stays explicit despite Markdown creation defaults.
+    body.delete(0,body.length);body.insert(0,[paragraph]); text.insert(0, '<script>literal peer caption</script>', { bold: {} }); paragraph.insert(0, [text]);
     const title = map.get('title') as Y.Text; title.insert(0, ' '); title.insert(title.length, ' ');
     return { doc, root, screenId, screen, order, guideId, ctaId, highlightId, id, map, body, paragraph, text, placement: { screenId, previousOverlayId: guideId, nextOverlayId: ctaId } };
 }

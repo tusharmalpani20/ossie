@@ -56,6 +56,11 @@ function converted(value: unknown, copy: boolean): Y.XmlFragment | undefined {
     function node(value: unknown, depth: number): Y.XmlElement | Y.XmlText {
         if (++nodes > DRAFT_BODY_MAX_NODES || depth > DRAFT_BODY_MAX_DEPTH) return invalidDraft();
         const current = object(value);
+        if (current.type === 'markdown') {
+            if (typeof current.text !== 'string' || (characters += current.text.length) > DRAFT_BODY_MAX_CHARACTERS) return invalidDraft();
+            const result = new Y.XmlElement('markdown'), source = new Y.XmlText();
+            source.insert(0, current.text); result.insert(0, [source]); return result;
+        }
         if (current.type === 'text') {
             if (typeof current.text !== 'string' || (characters += current.text.length) > DRAFT_BODY_MAX_CHARACTERS) return invalidDraft();
             const marks: Record<string, unknown> = {};

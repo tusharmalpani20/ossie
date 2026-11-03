@@ -105,7 +105,9 @@ test.each(['tip', 'alert'] as const)('%s deletion protocol has no caller body an
     const { doc, placement } = blank(), id = createId();
     try {
         createDocumentCallout(doc, id, type, placement, {});
-        const fragment = getDocumentBody(doc, id), paragraph = fragment.get(0) as Y.XmlElement, text = new Y.XmlText();
+        const fragment = getDocumentBody(doc, id), paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText();
+        // Keep this historical rich-body fixture independent of the new source default.
+        fragment.delete(0,fragment.length); fragment.insert(0,[paragraph]);
         text.insert(0, '  Reviewed rich body  ', { bold: {} });
         paragraph.insert(0, [text]);
         const before = documentCalloutRecords(doc)[0]!.block;

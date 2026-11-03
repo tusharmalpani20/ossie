@@ -677,3 +677,14 @@ test('Markdown screenshot alternatives fall back to the Step instruction and ret
   expect(decorative).toContain('![](media/asset-1.png)');
   expect(decorative).not.toContain('![Open account menu]');
 });
+
+test('Markdown export retains authored body source literally, including tables and code', async () => {
+  const bytes = await sharp({create:{width:40,height:20,channels:4,background:'#3556be'}}).png().toBuffer();
+  const input = fixture(bytes), step = input.draft.sections[0]!.blocks[0]!;
+  if (step.type !== 'step') throw new Error('fixture step');
+  const source = '# Body heading\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nconst x = 1;\n```';
+  step.body = {type:'doc',content:[{type:'markdown',text:source}]};
+  const files = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const markdown = strFromU8(files[Object.keys(files).find(path => path.endsWith('.md'))!]!);
+  expect(markdown).toContain(source);
+});

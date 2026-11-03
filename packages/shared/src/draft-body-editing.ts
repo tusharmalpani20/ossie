@@ -37,7 +37,7 @@ export function insertDocumentText(doc: Y.Doc, anchor: DocumentTextAnchor, origi
   let id = ulid();
   while (blocks.has(id) || sections.has(id)) id = ulid();
   doc.transact(() => {
-    const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("paragraph")]);
+    const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("markdown")]);
     blocks.set(id, new Y.Map<unknown>([["id", id], ["type", "text"], ["body", body]]));
     order.insert(index, [id]);
   }, origin);

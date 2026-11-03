@@ -50,7 +50,7 @@ export function createDocumentCallout(doc: Y.Doc, id: string, calloutType: Docum
     const { placement, index } = destination(draft, raw);
     const order = sections.get(placement.sectionId)!.get("blockOrder") as Y.Array<string>;
     const body = new Y.XmlFragment();
-    body.insert(0, [new Y.XmlElement("paragraph")]);
+    body.insert(0, [new Y.XmlElement("markdown")]);
     doc.transact(() => {
         blocks.set(id, new Y.Map<unknown>([["id", id], ["type", calloutType], ["body", body], ["deleted", false]]));
         order.insert(index, [id]);
@@ -88,7 +88,7 @@ export function initialDocumentCallout(id: string, calloutType: DocumentCallout[
     draftId(id);
     if (calloutType !== "tip" && calloutType !== "alert")
         return invalidDraft();
-    return { id, type: calloutType, body: { type: "doc", content: [{ type: "paragraph", content: [] }] } };
+    return { id, type: calloutType, body: { type: "doc", content: [{ type: "markdown", text: "" }] } };
 }
 export function canonicalInitialDocumentCallout(id: string, calloutType: DocumentCallout["type"]): string {
     return JSON.stringify(initialDocumentCallout(id, calloutType));

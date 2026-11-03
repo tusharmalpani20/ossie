@@ -44,7 +44,7 @@ export function createDocumentText(doc: Y.Doc, id: string, raw: DocumentBlockPla
   const { placement, index } = destination(draft, raw);
   const order = sections.get(placement.sectionId)!.get("blockOrder") as Y.Array<string>;
   const body = new Y.XmlFragment();
-  body.insert(0, [new Y.XmlElement("paragraph")]);
+  body.insert(0, [new Y.XmlElement("markdown")]);
   doc.transact(() => {
     blocks.set(id, new Y.Map<unknown>([["id", id], ["type", "text"], ["body", body], ["deleted", false]]));
     order.insert(index, [id]);

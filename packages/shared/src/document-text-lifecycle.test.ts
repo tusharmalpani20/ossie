@@ -45,7 +45,7 @@ test("semantic Text lifecycle preserves nested identity through moves, inactive 
     const sectionId = draft.sections[0]!.id, id = ulid();
     const placement = { sectionId, previousBlockId: null, nextBlockId: legacyId };
     const created = createDocumentText(doc, id, placement, {});
-    expect(created).toEqual({ placement, body: { type: "doc", content: [{ type: "paragraph", content: [] }] } });
+    expect(created).toEqual({ placement, body: { type: "doc", content: [{ type: "markdown", text: "" }] } });
     const body = getDocumentBody(doc, id);
     const block = (doc.getMap("draft").get("blocks") as Y.Map<unknown>).get(id);
     moveDocumentBlock(doc, { blockId: id, source: placement, destination: { sectionId, previousBlockId: legacyId, nextBlockId: null } }, {});

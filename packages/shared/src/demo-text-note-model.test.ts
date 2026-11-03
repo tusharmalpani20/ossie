@@ -125,13 +125,13 @@ test('retained Text note bodies remain included in aggregate canonical and encod
 
 import { createDemoTextNote, initialDemoTextNote, canonicalInitialDemoTextNote, demoTextNoteRecords, validateDemoTextNoteInput } from './index';
 const input = { title: ' New caption ', rect: { x: .4, y: .4, width: .2, height: .2 } };
-test('trusted Text note creation inserts an independent empty XML paragraph at the exact reviewed mixed gap', () => {
+test('trusted Text note creation inserts an independent empty Markdown source at the exact reviewed mixed gap', () => {
     const f = fixture();
     try {
         const id = createId(), proposed = structuredClone(input), placement = { screenId: f.screenId, previousOverlayId: f.id, nextOverlayId: f.order.get(2) };
         const before = read(f.doc).chapters[0]!.screens[0]!.overlays.map(o => JSON.stringify(o));
         const result = createDemoTextNote(f.doc, id, proposed, placement, {});
-        expect(result.note).toEqual({ id, type: 'text', title: 'New caption', body: emptyBody, rect: input.rect, enabled: true });
+        expect(result.note).toEqual({ id, type: 'text', title: 'New caption', body: {type:'doc',content:[{type:'markdown',text:''}]}, rect: input.rect, enabled: true });
         expect(canonicalInitialDemoTextNote(id, input)).toBe(JSON.stringify(result.note));
         expect(result.placement).toEqual(placement);
         proposed.rect.x = .1; result.note.rect.x = .1; result.placement.screenId = createId();

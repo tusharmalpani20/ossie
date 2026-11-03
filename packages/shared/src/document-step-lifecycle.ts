@@ -18,7 +18,7 @@ export function normalizeDocumentStepTitle(value: unknown): string {
     return title;
 }
 export function initialDocumentStep(id: string, title: string): DocumentStep {
-    return { id: draftId(id), type: 'step', title: normalizeDocumentStepTitle(title), body: { type: 'doc', content: [{ type: 'paragraph', content: [] }] }, sourceUrl: null, assetId: null, altText: '', annotations: [] };
+    return { id: draftId(id), type: 'step', title: normalizeDocumentStepTitle(title), body: { type: 'doc', content: [{ type: 'markdown', text: '' }] }, sourceUrl: null, assetId: null, altText: '', annotations: [] };
 }
 export function canonicalInitialDocumentStep(id: string, title: string): string {
     return JSON.stringify(initialDocumentStep(id, title));
@@ -54,7 +54,7 @@ export function createDocumentStep(doc: Y.Doc, id: string, title: string, raw: D
         return invalidDraft();
     const { placement, index } = gap(draft, raw), name = new Y.Text(), alt = new Y.Text(), body = new Y.XmlFragment();
     name.insert(0, step.title);
-    body.insert(0, [new Y.XmlElement('paragraph')]);
+    body.insert(0, [new Y.XmlElement('markdown')]);
     doc.transact(() => {
         blocks.set(id, new Y.Map<unknown>([['id', id], ['type', 'step'], ['title', name], ['body', body], ['sourceUrl', null], ['assetId', null], ['altText', alt], ['annotations', new Y.Array()], ['deleted', false]]));
         (sections.get(placement.sectionId)!.get('blockOrder') as Y.Array<string>).insert(index, [id]);

@@ -49,12 +49,15 @@ test('Note title scalar limit accepts 1000 octopuses and actor Undo preserves co
 test('corrective title Undo and native rich body binding work despite temporarily invalid visible text',()=>{
  const f=fixture(),actor=new ActorDraftUndo(f.doc);try{const title=f.map.get('title') as Y.Text,body=getDemoTextNoteBody(f.doc,f.id),paragraph=body.get(0) as Y.XmlElement;
   f.doc.transact(()=>title.delete(0,title.length),actor.origin);expect(()=>decodeDraft(Y.encodeStateAsUpdate(f.doc))).toThrow();expect(getDraftLabel(f.doc,f.path)).toBe(title);expect(getDemoTextNoteBody(f.doc,f.id)).toBe(body);actor.undo();expect(title.toString()).toBe('Project');
-  f.doc.transact(()=>paragraph.setAttribute('invalid','raw'),actor.origin);expect(()=>decodeDraft(Y.encodeStateAsUpdate(f.doc))).toThrow();expect(getDemoTextNoteBody(f.doc,f.id)).toBe(body);actor.undo();expect(materializeDraftBody(body)).toEqual({type:'doc',content:[{type:'paragraph',content:[]}]});
+  f.doc.transact(()=>paragraph.setAttribute('invalid','raw'),actor.origin);expect(()=>decodeDraft(Y.encodeStateAsUpdate(f.doc))).toThrow();expect(getDemoTextNoteBody(f.doc,f.id)).toBe(body);actor.undo();expect(materializeDraftBody(body)).toEqual({type:'doc',content:[{type:'markdown',text:''}]});
  }finally{actor.destroy();f.doc.destroy();}
 });
 test('actor title and XML Undo retain peer prose and marks in the same original native containers',()=>{
  const f=fixture(),peer=new Y.Doc(),actor=new ActorDraftUndo(f.doc);try{
-  const body=getDemoTextNoteBody(f.doc,f.id),paragraph=body.get(0) as Y.XmlElement,text=new Y.XmlText();text.insert(0,'Read project.',{bold:{}});paragraph.insert(0,[text]);Y.applyUpdate(peer,Y.encodeStateAsUpdate(f.doc));
+  const body=getDemoTextNoteBody(f.doc,f.id),paragraph=new Y.XmlElement('paragraph'),text=new Y.XmlText();
+  // This case specifically protects historical rich-body marks and ownership.
+  f.doc.transact(()=>{body.delete(0,body.length);body.insert(0,[paragraph]);},{});
+  text.insert(0,'Read project.',{bold:{}});paragraph.insert(0,[text]);Y.applyUpdate(peer,Y.encodeStateAsUpdate(f.doc));
   const peerBody=getDemoTextNoteBody(peer,f.id),peerText=(peerBody.get(0) as Y.XmlElement).get(0) as Y.XmlText,title=getDraftLabel(f.doc,f.path);
   actor.edit(f.path,'My Project');editDraftLabel(peer,f.path,'Project today',{});Y.applyUpdate(f.doc,Y.encodeStateAsUpdate(peer),{});actor.undo();expect(title.toString()).toBe('Project today');actor.redo();expect(title.toString()).toBe('My Project today');
   actor.stopCapturing();f.doc.transact(()=>text.insert(0,'Own ',{bold:{}}),actor.origin);peer.transact(()=>peerText.insert(peerText.length,' Peer',{italic:{}}),{});Y.applyUpdate(f.doc,Y.encodeStateAsUpdate(peer),{});

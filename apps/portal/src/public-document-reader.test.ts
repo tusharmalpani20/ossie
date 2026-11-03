@@ -55,3 +55,18 @@ test('public Document emoji literals roundtrip unchanged while malformed icon sh
  for(const icon of ['🐙','👩🏽‍💻','🇮🇳','1️⃣']){const value=payload();value.draft.icon=icon;const accepted=validatePublicDocumentPayload(value);expect(accepted.draft.icon).toBe(icon);expect(accepted.draft).toEqual(value.draft);expect(accepted.draft).not.toBe(value.draft);}
  for(const icon of ['', 'prose', '🐙🐙', ' 🐙 ', '❤', '\uD800', {emoji:'🐙'}, ['🐙']]){const value=payload();Object.assign(value.draft,{icon});expect(()=>validatePublicDocumentPayload(value)).toThrow();}
 });
+
+test('published Markdown bodies retain source and reject mixed or unbounded representations', () => {
+ const value=payload();
+ value.draft.sections[0]!.blocks=[{id:createId(),type:'text',body:{type:'doc',content:[{type:'markdown',text:'# Read this\n\n| A | B |\n| - | - |\n| 1 | 2 |'}]}}];
+ expect(validatePublicDocumentPayload(value).draft).toEqual(value.draft);
+ for (const content of [
+  [{type:'markdown',text:'x',extra:true}],
+  [{type:'markdown',text:'x'},{type:'paragraph',content:[]}],
+  [{type:'markdown',text:'x'.repeat(100001)}],
+  [{type:'markdown',text:'\u0000'}],
+ ]) {
+  const invalid=structuredClone(value); (invalid.draft.sections[0]!.blocks[0] as {body:unknown}).body={type:'doc',content};
+  expect(()=>validatePublicDocumentPayload(invalid)).toThrow();
+ }
+});

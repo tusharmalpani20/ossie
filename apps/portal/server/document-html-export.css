@@ -216,3 +216,11 @@ figcaption {
 
 .document-cover { margin: 24px 0; }
 .document-cover img { display: block; width: auto; height: auto; max-width: 100%; max-height: 55vh; object-fit: contain; margin-inline: auto; }
+
+/* Markdown body tables and code stay readable in offline HTML and printed PDF. */
+.markdown-body { overflow-wrap: anywhere; }
+.markdown-body pre { overflow-x: auto; white-space: pre; padding: 12px; background: var(--subtle-primary, #eee); border: 1px solid currentColor; border-radius: 4px; }
+.markdown-body code { font-family: ui-monospace, monospace; }
+.markdown-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.markdown-body th, .markdown-body td { padding: 8px 12px; border: 1px solid currentColor; text-align: left; }
+.markdown-body blockquote { margin-inline: 0; padding-inline-start: 16px; border-inline-start: 3px solid currentColor; }

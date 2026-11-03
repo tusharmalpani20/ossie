@@ -50,6 +50,7 @@ function inline(node: DraftInline): string {
   return text(leading) + rendered + text(trailing);
 }
 function bodyBlock(block: DraftBodyBlock): string {
+  if (block.type === "markdown") return block.text;
   if (block.type === "paragraph") return block.content.map(inline).join("");
   if (block.type === "heading") return `${"#".repeat(block.attrs.level)} ${block.content.map(inline).join("")}`;
   return block.content.map((item, index) => {

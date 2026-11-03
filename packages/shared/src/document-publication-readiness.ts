@@ -19,6 +19,7 @@ export type DocumentPublicationReadiness = {
 };
 
 function hasProse(block: DraftBodyBlock): boolean {
+  if (block.type === "markdown") return block.text.trim().length > 0;
   if (block.type === "paragraph" || block.type === "heading") {
     return block.content.some(
       (inline) => inline.type === "text" && inline.text.trim().length > 0,

@@ -20,7 +20,7 @@ test("capture maps real Step or Screen structure in reviewed order using intrins
   expect(document.kind).toBe("document");
   if (document.kind !== "document") throw new Error("Expected Document");
   expect(document.sections[0]!.blocks.map(block => block.type === "step" ? block.assetId : null)).toEqual(inputs.map(input => input.assetId));
-  expect(document.sections[0]!.blocks[0]).toMatchObject({ type: "step", title: "Open settings", altText: inputs[0]!.altText, sourceUrl: inputs[0]!.sourceUrl, body: { type: "doc", content: [{ type: "paragraph", content: [] }] }, annotations: [] });
+  expect(document.sections[0]!.blocks[0]).toMatchObject({ type: "step", title: "Open settings", altText: inputs[0]!.altText, sourceUrl: inputs[0]!.sourceUrl, body: { type: "doc", content: [{ type: "markdown", text: "" }] }, annotations: [] });
   const result = buildCaptureDraft("demo", "Demo", "", inputs);
   expect(decodeDraft(result.state)).toEqual(result.canonical);
   if (result.canonical.kind !== "demo") throw new Error("Expected Demo");
@@ -87,7 +87,7 @@ test("independent label editing and ID-order movement merge without re-integrati
     expect(mergedStep.type === "step" && mergedStep.title).toBe("First edited");
     // The map record and XML body stay integrated once at their durable identity.
     expect(record(left.getMap("draft"), "blocks", firstId)).toBe(editedNode);
-    expect((merged.sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [] }] });
+    expect((merged.sections[0]!.blocks[1]! as Exclude<import("./draft-types").DocumentBlock, import("./draft-types").DocumentHeader | import("./draft-types").DocumentDivider | import("./draft-types").DocumentGif>).body).toEqual({ type: "doc", content: [{ type: "markdown", text: "" }] });
     Y.applyUpdate(left, rightState);
     expect(decodeDraft(Y.encodeStateAsUpdate(left))).toEqual(merged);
   } finally { left.destroy(); right.destroy(); }

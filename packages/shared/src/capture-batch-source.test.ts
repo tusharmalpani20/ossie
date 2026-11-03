@@ -172,7 +172,7 @@ test('retained receipt copy rejects accessors and cyclic data without executing 
   Object.defineProperty(accessor, 'actorId', { enumerable: true, get() { calls++; return ulid(); } });
   expect(() => validateCaptureBatchSource(accessor)).toThrow(); expect(calls).toBe(0);
   const cyclic = fixture('document') as MutableReceipt;
-  cyclic.units[0].body.content[0].content.push(cyclic);
+  cyclic.units[0].body.content.push(cyclic);
   expect(() => validateCaptureBatchSource(cyclic)).toThrow();
 });
 

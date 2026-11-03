@@ -58,3 +58,13 @@ Document Step screenshot exports use explicit alternative text when present, or
 the Step title when it is blank. Decorative screenshots remain silent. Legacy
 captured source links remain exportable for existing immutable Publications; new
 captured Document Steps no longer acquire that separate source-link field.
+
+## Markdown-authored bodies
+
+Markdown body source renders in private readers, history, Publication/public
+Document readers and Demo body views with the shared React Markdown/GFM renderer.
+HTML and PDF export use that same renderer, including tables, lists and code.
+Packaged Markdown retains literal source rather than escaping Markdown punctuation.
+Raw HTML and external Markdown images are not executed/loaded in application,
+HTML or PDF views; literal `.md` source may still contain that authored syntax.
+Project screenshots/GIFs retain their existing authorized packaging lifecycle.

@@ -1,3 +1,4 @@
+import { draftBodyIsEmpty } from "@ossie/shared";
 import { useEffect, useState } from 'react';
 import type { DocumentBlock } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -21,7 +22,7 @@ export function DocumentBlockDuplicationSnapshot({ block, projectId, onReady, on
     {'title' in block && (block.type === 'header' ? <DocumentHeader title={block.title} /> : <h3>{block.title}</h3>)}
     {block.type === 'divider' && <><p>Divider</p><DocumentDivider /></>}
     {block.type === 'tip' && <h3>Tip</h3>}{block.type === 'alert' && <h3>Alert</h3>}
-    {body && (body.content.every(node => node.type === 'paragraph' && node.content.length === 0) ? <p>Empty body</p> : <DocumentBodyRenderer body={body} />)}
+    {body && (draftBodyIsEmpty(body) ? <p>Empty body</p> : <DocumentBodyRenderer body={body} />)}
     {assetId && <>
       {failed ? <div className="content-image-error" role="status"><strong>Image preview unavailable</strong><p>The reviewed description and content are retained. Retry the image before duplicating.</p>
         <Button variant="neutral" disabled={disabled} onClick={() => { if (disabled) return; setFailed(false); setRetry(value => value + 1); onReady?.(false); }}>Retry image</Button></div>

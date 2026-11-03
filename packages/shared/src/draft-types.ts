@@ -6,6 +6,7 @@ export type DraftInline = { type: "text"; text: string; marks?: DraftBodyMark[] 
 export type DraftParagraph = { type: "paragraph"; content: DraftInline[] };
 export type DraftListItem = { type: "listItem"; content: [DraftParagraph, ...DraftBodyBlock[]] };
 export type DraftBodyBlock =
+  | { type: "markdown"; text: string }
   | DraftParagraph
   | { type: "heading"; attrs: { level: 2 | 3 }; content: DraftInline[] }
   | { type: "bulletList"; content: DraftListItem[] }

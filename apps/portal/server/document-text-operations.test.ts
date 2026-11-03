@@ -101,7 +101,9 @@ test("semantic insertion body/move Undo and lifecycle Redo preserve the same nes
         expect(getDocumentBody(b.doc, id)).toBe(peerFragment);
         undo.redo();
         await a.ready();
-        expect((canonical(a.doc).sections[0]!.blocks[0]! as import("@ossie/shared").DocumentText).body.content[0]?.content?.[0]).toMatchObject({ text: "Own explanatory prose" });
+        const bodyNode = (canonical(a.doc).sections[0]!.blocks[0]! as import("@ossie/shared").DocumentText).body.content[0];
+        if (bodyNode?.type !== "paragraph") throw new Error("Expected restored legacy paragraph");
+        expect(bodyNode.content[0]).toMatchObject({ text: "Own explanatory prose" });
         const redoMove = await request(s.id, crypto.randomUUID(), s.actor.client, { ...move, expectedRevision: null, expectedMoveOperationId: undoMoveId }, "move");
         expect(redoMove.status).toBe(200);
         expect(redoMove.data.draft.sections[0].blocks[1].body.content[0].content[0].text).toBe("Own explanatory prose");
