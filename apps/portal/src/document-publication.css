@@ -123,3 +123,16 @@
 @media (max-height: 600px) and (min-width: 420px) {
   .document-publication-issues li { flex-direction: row; align-items: center; }
 }
+
+/* Review and Share use the same tinted, fixed action footer. */
+.document-publication-dialog[data-slot="dialog-content"] { padding: 0; gap: 0; }
+.document-publication-body { padding: 24px; }
+.document-publication-actions { padding: 16px 24px; background: var(--secondary-background); }
+@media (max-width: 640px) {
+  .document-publication-actions { flex-direction: row; }
+  .document-publication-issues li { flex-direction: row; align-items: center; }
+}
+@media (max-height: 600px) {
+  .document-publication-actions { display: flex; }
+  .document-publication-body { padding: 16px; }
+}

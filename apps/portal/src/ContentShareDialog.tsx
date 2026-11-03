@@ -1,5 +1,5 @@
 import { linkSlugConflictMessage } from "./link-operation-controller";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
   validateDocumentLinkCreateProposal,
   validateDemoLinkCreateProposal,
@@ -9,6 +9,8 @@ import {
   type DocumentPublication,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { AnalyticsActionIcon, ShareActionIcon, RefreshAnalyticsIcon, CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +40,12 @@ import { publicationTimestamp } from "./publication-timestamp";
 import "./document-share.css";
 import { navigate } from "./navigation";
 import { shareLinkAnalyticsParams } from "./shared-links-navigation";
+/** Documents use labelled icon controls; Demo keeps its existing text actions. */
+function ShareDialogAction({ documentMode, label, icon, ...props }: Omit<ComponentProps<typeof Button>, "children"> & {
+  documentMode: boolean; label: string; icon: ReactNode;
+}) {
+  return documentMode ? <IconButton label={label} {...props}>{icon}</IconButton> : <Button {...props}>{label}</Button>;
+}
 function timestamp(value: string) {
   return (
     new Date(value).toLocaleString("en-GB", {
@@ -72,6 +80,7 @@ export type ContentShareDialogProps = ContentShareDialogCommonProps & (
 );
 /** Public Links address immutable copies; this flow never writes editor history. */
 export function ContentShareDialog(props: ContentShareDialogProps) {
+  const documentMode = props.contentKind === "document";
   const contentLabel = props.contentKind === "document" ? "Document" : "Demo";
   const [tab, setTab] = useState("link");
   const [exportActions, setExportActions] = useState<HTMLDivElement | null>(null);
@@ -387,6 +396,12 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setShowForm(false);
     setRevoke(null);
   };
+  const analyticsAction = !revoke && <ShareDialogAction documentMode={documentMode} label={`View ${contentLabel} analytics`} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
+            onClick={() => {
+              props.onClose();
+              if (props.onAnalytics) { props.onAnalytics(); return; }
+              navigate(`/projects/${props.projectId}?${new URLSearchParams({ view: "analytics", contentId: props.contentId, analyticsKind: props.contentKind })}`);
+            }}/>;
   return (
     <Dialog
       open={props.open}
@@ -400,7 +415,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     >
       <DialogContent
         ref={popup}
-        className="document-share-dialog"
+        className={`document-share-dialog${documentMode ? " document-share-compact" : ""}`}
         onPointerDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
         onKeyDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
         onFocusCapture={() => {
@@ -420,24 +435,24 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           {(!rename && !activeDuplicate || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
             {title}
           </DialogTitle>}
-          {(!rename && !activeDuplicate || view.accessDenied) && <DialogDescription>
+          {(!rename && !activeDuplicate || view.accessDenied) && <DialogDescription className={documentMode && !revoke ? "sr-only" : undefined}>
             {revoke
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
+              : documentMode ? "Share a link, embed on a website, or download a file."
               : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>}
-          {!revoke && <Button variant="neutral" disabled={busy || !links.currentVerified}
-            onClick={() => {
-              props.onClose();
-              if (props.onAnalytics) { props.onAnalytics(); return; }
-              navigate(`/projects/${props.projectId}?${new URLSearchParams({ view: "analytics", contentId: props.contentId, analyticsKind: props.contentKind })}`);
-            }}>View {props.contentKind === "demo" ? "Demo" : "Document"} analytics</Button>}
+          {!documentMode && analyticsAction}
           <Tabs value={tab} onValueChange={value => { if (!busy && !revoke && value) setTab(String(value)); }}>
+            <div className="document-share-choice-toolbar">
             <TabsList aria-label="Share options" className="document-share-tabs">
               <TabsTrigger value="link" disabled={busy || !!revoke}>Link</TabsTrigger>
               <TabsTrigger value="embed" disabled={busy || !!revoke}>Embed</TabsTrigger>
-              {props.contentKind === "document" && <TabsTrigger value="export" disabled={busy || !!revoke}>Export</TabsTrigger>}
+              {props.contentKind === "document" && <TabsTrigger value="export" disabled={busy || !!revoke}>Download</TabsTrigger>}
             </TabsList>
+            {documentMode && analyticsAction}
+            </div>
+            {documentMode && <p className="document-share-tab-help">{tab === "link" ? "Share a URL to this Document." : tab === "embed" ? "Place this Document on your website." : "Download this Document as a file."}</p>}
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
               {selection.error || links.error || view.error}
@@ -791,70 +806,42 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         </div>
         <footer className="document-share-footer">
           <div className="document-export-footer" ref={setExportActions} hidden={tab !== "export" || view.accessDenied} />
-          <Button
-            variant="neutral"
-            disabled={busy}
-            onClick={props.onClose}
-          >
-            Done
-          </Button>
+          <ShareDialogAction documentMode={documentMode} label={documentMode ? "Close" : "Done"} icon={<CancelChangesActionIcon />}
+            variant="neutral" disabled={busy} onClick={props.onClose} />
+          {documentMode && tab !== "export" && !busy && !view.accessDenied && (
+            <ShareDialogAction documentMode label="Refresh Links" icon={<RefreshAnalyticsIcon />} variant="neutral"
+              disabled={links.loading || !links.online} onClick={() => void links.refresh()} />
+          )}
           {tab === "link" && (view.phase === "unknown" ? (
-            <Button disabled={!links.online} onClick={() => void links.check()}>
-              Check Link status
-            </Button>
+            <ShareDialogAction documentMode={documentMode} label="Check Link status" icon={<RefreshAnalyticsIcon />}
+              disabled={!links.online} onClick={() => void links.check()} />
           ) : view.phase === "pending" ? (
-            <Button disabled>
-              {view.proposal?.action === "revoke" ? "Revoking…" : view.proposal?.action === "rename" ? "Saving…" : "Creating…"}
-            </Button>
+            <ShareDialogAction documentMode={documentMode} disabled icon={<RefreshAnalyticsIcon />}
+              label={view.proposal?.action === "revoke" ? "Revoking…" : view.proposal?.action === "rename" ? "Saving…" : "Creating…"} />
           ) : revoke ? (
             <>
-              <Button variant="neutral" onClick={() => setRevoke(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
+              <ShareDialogAction documentMode={documentMode} label="Cancel" icon={<CancelChangesActionIcon />}
+                variant="neutral" onClick={() => setRevoke(null)} />
+              <ShareDialogAction documentMode={documentMode} label="Revoke Link" icon={<DeleteActionIcon />} variant="danger"
                 disabled={!reviewedRevoke || !links.canManage || !links.online}
-                onClick={() =>
-                  void links.revoke({
-                    linkId: revoke.id,
-                    revision: revoke.revision,
-                  })
-                }
-              >
-                Revoke Link
-              </Button>
+                onClick={() => void links.revoke({ linkId: revoke.id, revision: revoke.revision })} />
             </>
           ) : !review?.canManage ? null : showForm ? (
-            <Button
-              type="submit"
-              form="document-share-create"
-              disabled={!target || !links.canManage || !links.online}
-            >
-              Create Link ↗
-            </Button>
+            <ShareDialogAction documentMode={documentMode} label={documentMode ? "Create Link" : "Create Link ↗"} icon={<ShareActionIcon />}
+              type="submit" form="document-share-create" disabled={!target || !links.canManage || !links.online} />
           ) : (
-            <Button
-              disabled={!links.canManage}
-              onClick={() => {
+            <ShareDialogAction documentMode={documentMode} label="Create another Link" icon={<ShareActionIcon />}
+              disabled={!links.canManage} onClick={() => {
                 setShowForm(true);
                 setSelected(null);
                 setName("");
                 setSlug(suggestedLinkSlug(target?.title ?? "public-link"));
                 setExpiry("");
                 links.dismiss();
-              }}
-            >
-              Create another Link
-            </Button>
+              }} />
           ))}
-          {tab !== "export" && !busy && !view.accessDenied && (
-            <Button
-              variant="neutral"
-              disabled={links.loading || !links.online}
-              onClick={() => void links.refresh()}
-            >
-              Refresh Links
-            </Button>
+          {!documentMode && tab !== "export" && !busy && !view.accessDenied && (
+            <Button variant="neutral" disabled={links.loading || !links.online} onClick={() => void links.refresh()}>Refresh Links</Button>
           )}
         </footer>
         </div>

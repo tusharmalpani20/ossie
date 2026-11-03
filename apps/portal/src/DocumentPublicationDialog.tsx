@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { DocumentPublication, DocumentPublicationReviewIssue } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, PreviewActionIcon, PublishActionIcon, ShareActionIcon, RefreshAnalyticsIcon, ContentLibraryIcon, EditActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DocumentPublicationView } from "./document-publication-controller";
 import { formatCount } from "./format-count";
@@ -9,7 +10,7 @@ import "./document-publication.css";
 function issueText(issue: DocumentPublicationReviewIssue) {
   switch (issue.code) {
     case "title-required": return "Add a Document title.";
-    case "content-required": return "Add an instruction, heading, body text or GIF.";
+    case "content-required": return "This Document is empty. Add a Step, text, heading or GIF.";
     case "media-unavailable": return issue.location.field === "cover" ? "Repair the Document cover’s unavailable image, then review again." : "Repair this block’s unavailable image.";
     case "crop-unpreviewable": return "Adjust this Step’s crop so readers can view its screenshot.";
   }
@@ -50,7 +51,7 @@ export function DocumentPublicationDialog({
     : loading ? "Reviewing the saved Document"
     : view.publishDenied ? "Publication review is read-only"
     : view.stale ? "Review the current saved Document"
-    : issues.length ? "Fix these issues before publishing"
+    : issues.length ? issues.every(issue => issue.code === "content-required") ? "Add content before publishing" : "Fix these issues before publishing"
     : ready ? "Ready to publish this Document"
     : "Review and publish this Document";
   useLayoutEffect(() => {
@@ -67,11 +68,11 @@ export function DocumentPublicationDialog({
         <DialogDescription>
           {view.accessDenied ? "Your current access does not allow reading this Document."
             : view.phase === "unknown" ? "The copy may already exist. Check this exact outcome before trying to publish again."
-            : view.phase === "pending" ? "Waiting for the saved immutable copy and its receipt."
+            : view.phase === "pending" ? "Saving the published version…"
             : loading ? "Checking saved content, publication permission and protected images."
-            : publication ? "The immutable copy is saved. Your Working Draft remains editable."
-            : review ? `Review the content readers will see in a new, immutable copy of “${review.draft.title || "Untitled Document"}”.`
-            : "Review the content readers will see in a new immutable copy."}
+            : publication ? "Your published version is saved. You can keep editing the draft."
+            : review ? `Publish a saved version of “${review.draft.title || "Untitled Document"}”.`
+            : "Check your saved Document before publishing."}
         </DialogDescription>
         {(readError || view.error) && <p className="form-error" role="alert">{readError || view.error}</p>}
         {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to review, publish or check an outcome.</p>}
@@ -84,16 +85,16 @@ export function DocumentPublicationDialog({
           </section>
         ) : review && !view.accessDenied && (
           <>
-            <p className="document-publication-source">Reviewed saved revision {review.source.revision}.</p>
+            <p className="document-publication-source sr-only">Reviewed saved revision {review.source.revision}.</p>
             {view.stale && <p className="form-error" role="status">The saved source changed. Review it again before publishing.</p>}
             {view.publishDenied && <p className="content-note">A Project Owner or Organization Admin can publish. You can still inspect content your current access permits.</p>}
             {issues.length ? (
               <section className="document-publication-issues" aria-label="Publication issues">
-                <h3>{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>
+                <h3 className="sr-only">{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>
                 <ul>{issues.map((issue, index) => (
                   <li key={index}>
                     <span>{issueText(issue)}</span>
-                    <Button variant="neutral" disabled={locked} onClick={() => onFix(issue)}>{issue.location.field === "cover" ? "Fix Document cover" : `Fix issue ${index + 1}`}</Button>
+                    <IconButton label={issue.location.field === "cover" ? "Fix Document cover" : issue.code === "content-required" ? "Add content" : `Fix issue ${index + 1}`} variant="neutral" disabled={locked} onClick={() => onFix(issue)}><EditActionIcon /></IconButton>
                   </li>
                 ))}</ul>
               </section>
@@ -123,25 +124,25 @@ export function DocumentPublicationDialog({
             </p>}
           </>
         )}
-        {!view.accessDenied && <p className="document-publication-policy">
-          <strong>Sharing happens next.</strong> Publishing creates a copy. A public Link is created separately; existing Links keep their current Publication.
+        {!view.accessDenied && (ready || publication) && <p className="document-publication-policy">
+          Publishing stays private. Share it with a link; existing links stay unchanged.
         </p>}
         </div>
         <div className="document-publication-actions">
-          {view.phase === "unknown" ? <Button disabled={!online} onClick={onCheck}>Check publication status</Button>
-            : view.phase === "pending" || loading ? <Button disabled>Waiting for confirmation…</Button>
+          {view.phase === "unknown" ? <IconButton label="Check publication status" disabled={!online} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>
+            : view.phase === "pending" || loading ? <IconButton label="Waiting for confirmation" disabled><RefreshAnalyticsIcon /></IconButton>
             : publication ? <>
-              <Button variant="neutral" onClick={onClose}>Back to editor</Button>
-              <Button onClick={() => onRead(publication.id)}>Read published copy</Button>
-              <Button variant="neutral" onClick={() => onShare(publication)}>Share published copy</Button>
-            </> : view.accessDenied ? <Button onClick={onClose}>Close</Button>
+              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              <IconButton label="Read published copy" onClick={() => onRead(publication.id)}><ContentLibraryIcon kind="document" /></IconButton>
+              <IconButton label="Share published copy" variant="neutral" onClick={() => onShare(publication)}><ShareActionIcon /></IconButton>
+            </> : view.accessDenied ? <IconButton label="Close" onClick={onClose}><BackActionIcon /></IconButton>
             : <>
-              <Button variant="neutral" onClick={onClose}>Back to editor</Button>
-              {review && <Button variant="neutral" onClick={onPreview}>Preview reviewed copy</Button>}
-              {review?.latestPublication && <Button variant="neutral" onClick={() => onRead(review.latestPublication!.id)}>Read latest published copy</Button>}
-              {review?.latestPublication && <Button variant="neutral" onClick={() => onShare(review.latestPublication!)}>Share latest published copy</Button>}
-              {ready ? <Button onClick={onPublish}>Publish Document</Button>
-                : <Button disabled={!online || locked} onClick={onReview}>Review saved Document</Button>}
+              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              {review && <IconButton label="Preview reviewed copy" variant="neutral" onClick={onPreview}><PreviewActionIcon /></IconButton>}
+              {review?.latestPublication && <IconButton label="Read latest published copy" variant="neutral" onClick={() => onRead(review.latestPublication!.id)}><ContentLibraryIcon kind="document" /></IconButton>}
+              {review?.latestPublication && <IconButton label="Share latest published copy" variant="neutral" onClick={() => onShare(review.latestPublication!)}><ShareActionIcon /></IconButton>}
+              {ready ? <IconButton label="Publish Document" onClick={onPublish}><PublishActionIcon /></IconButton>
+                : <IconButton label="Review saved Document" disabled={!online || locked} onClick={onReview}><RefreshAnalyticsIcon /></IconButton>}
             </>}
         </div>
       </DialogContent>
