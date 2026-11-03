@@ -50,7 +50,7 @@ const active=kind?<DraftSelectedBodyEditor body={bodies[kind]} blockId={selected
 return <main className="document-draft-editor" style={{padding:20,maxWidth:1100,margin:'auto'}}><div id="compact-screenshot"><DraftScreenshotPanel compact group={{id:'step-a',title:'First action',assetId:null,fields:[]}} projectId="synthetic" document disabled={false} imageFailed={false} imageRetry={0} onImageError={()=>{}} onRetryImage={()=>{}} onAnnotate={()=>{}} onReplace={()=>{}} onRemove={()=>{}} onAttach={()=>log('attach','step-a')} onCapture={()=>log('capture','step-a')} captureDisabled={false} captureTrigger={r} annotationTrigger={r} replacementTrigger={r} removalTrigger={r} attachmentTrigger={r} heading={r}/></div>
 <DocumentEditorCanvas draft={draft} selectedId={selected} projectId="synthetic" activeContent={active} emptyContent={null} onSelect={select} renderInsertion={()=>null} onMediaFailure={async()=>false} resetKey="fixture"
 renderTitle={item=>['step','header'].includes(item.block.type)?title(item.id,'Title of '+documentReaderItemName(item)):null} renderSectionTitle={section=>title(section.id,'Title of Section '+section.title)}
-renderActions={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} onImage={()=>log('image',item.id)} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)} onMoveUp={index>0?()=>log('move-up',item.id):undefined} onMoveDown={index<draft.sections[0].blocks.length-1?()=>log('move-down',item.id):undefined}/>}}
+renderActions={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} onImage={()=>log('image',item.id)} onDetails={item.block.type==='step'?()=>log('details',item.id):undefined} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)} onMoveUp={index>0?()=>log('move-up',item.id):undefined} onMoveDown={index<draft.sections[0].blocks.length-1?()=>log('move-down',item.id):undefined}/>}}
 renderSectionActions={section=>{const index=draft.sections.findIndex(item=>item.id===section.id);return <DocumentSectionActions name={section.title} disabled={false} lastSection={draft.sections.length===1} moveDisabled={false} onMove={()=>log('move-section',section.id)} onMoveUp={index>0?()=>log('move-section-up',section.id):undefined} onMoveDown={index<draft.sections.length-1?()=>log('move-section-down',section.id):undefined} onDelete={()=>log('delete-section',section.id)}/>}}/><div id="reader-callout"><DocumentCallout type="tip"><p>Reader body</p></DocumentCallout></div></main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
@@ -101,10 +101,13 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
       expect(await evaluate(`document.querySelector(${JSON.stringify(selector)}).value`)).toBe(next);
     }
     for (const id of ['step-a','text-a','tip-a','alert-a','divider-a','step-b']) {
+      await browser('scrollintoview',`[data-document-block-id="${id}"] .document-editor-block-reading`);
       await browser('click',`[data-document-block-id="${id}"] .document-editor-block-reading`); await event('select',id);
       expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(0);
       if(id==='tip-a'||id==='alert-a') {
-        await wait("document.querySelectorAll('[contenteditable=true]').length===1");
+        await wait(`document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[data-document-block-id="${id}"] [contenteditable=true]')?.textContent===${JSON.stringify(id==='tip-a'?'Useful tip':'Important alert')}`);
+        expect(await evaluate("[...document.querySelectorAll('[aria-label=\"Body formatting\"] button')].map(button=>button.getAttribute('aria-label'))")).toEqual(['Text style','Bold','Italic','Bullet list','Numbered list','Link']);
+        expect(await evaluate("document.querySelector('[data-body-style] [data-slot=select-value]').textContent.trim()")).toBe('Paragraph');
         expect(await evaluate(`(()=>{const card=document.querySelector('[data-document-block-id="${id}"]');return {labels:card.querySelectorAll('.document-callout-label').length,count:card.innerText.split('${id==='tip-a'?'Tip':'Alert'}').length-1}})()`)).toEqual({labels:0,count:1});
       }
       if(id==='divider-a')expect(await evaluate("document.querySelector('[data-document-block-id=\"divider-a\"] hr')!==null&&document.querySelector('[id^=draft-divider-]')===null")).toBe(true);
@@ -128,6 +131,16 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
     await click('button','More actions for Step 2: Second action');
     expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
     await click('menuitem','Move up');await event('move-up','step-b');
+    for(const id of ['step-a','step-b']) {
+      const selector=`[data-document-block-id="${id}"] button[aria-label="Step link and image description"]`;
+      expect(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})?.querySelector('svg')`)).toBe(true);
+      await browser('click',selector);await event('details',id);
+      expect(await evaluate('document.querySelectorAll("[role=menu]").length')).toBe(0);
+    }
+    expect(await evaluate(`document.querySelectorAll('[data-document-block-id="text-a"] button[aria-label="Step link and image description"]').length`)).toBe(0);
+    await click('button','More actions for Step 1: First action');
+    expect(await evaluate('[...document.querySelectorAll("[role=menuitem]")].map(e=>e.textContent.trim())')).toEqual(['Duplicate','Move up','Move down','Move to Section…']);
+    await browser('press','Escape');
     await click('button','Add screenshot for Step 1: First action'); await event('image','step-a');
     await click('button','Move Section Workflow');
     expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);

@@ -245,6 +245,10 @@ async function pin(id:string,projectId:string) {
   audit:(await fixture.db`SELECT id FROM audit_events WHERE target_id=${id}`).length};
 }
 async function closeDetails128() {
+ if(await evaluate("!!document.querySelector('.document-step-settings')")) {
+  await browser('snapshot','-i');await browser('find','role','button','click','--name','Close Step link and image description','--exact');
+  await browser('wait','--fn',"!document.querySelector('.document-step-settings')");return;
+ }
  const open=await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))");
  if(!open)return;
  const lines=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n');
@@ -262,7 +266,7 @@ async function click(name:string,dialog=false) {
  await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
  let snapshot=await browser('snapshot','-i',...(dialog?['-s','[role="dialog"]']:[]));
  if(!dialog&&!snapshot.split('\n').some(line=>line.includes(`button "${name}"`)&&!line.includes('[disabled'))&&await evaluate('innerWidth<768')){
-  const selectedActions=await browser('snapshot','-i','-s','[data-canvas-selected="true"] .document-editor-block-actions');
+  const selectedActions=await browser('snapshot','-i','-s','[data-canvas-selected=true] .document-editor-block-actions');
   const details=selectedActions.split('\n').find(line=>line.includes('button "Edit ')&&!line.includes('[disabled'));
   const ref=details?.match(/\bref=(\w+)/)?.[1];
   if(ref){await browser('click',`@${ref}`);await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null");snapshot=await browser('snapshot','-i');}
@@ -299,12 +303,14 @@ async function selectCanvasBody128(id:string) {
 }
 async function openStepSettings(stepId:string) {
  await closeDetails128();
+ if(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Review source link'&&!b.disabled)")) {
+  await browser('snapshot','-i');await browser('find','role','button','click','--name','Review source link','--exact');
+  await browser('wait','--text','Source webpage');return;
+ }
  const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${stepId}"]`);
- const ref=snapshot.split('\n').find(line=>line.includes('button "More actions for Step '))?.match(/\bref=(\w+)/)?.[1];
- if(!ref)throw Error('Step settings entry is unavailable');
- await browser('click',`@${ref}`);await browser('snapshot','-i');
- await browser('find','role','menuitem','click','--name','Step settings','--exact');
- await browser('wait','--text','Source link to apply');
+ const ref=snapshot.split('\n').find(line=>line.includes('button "Step link and image description"'))?.match(/\bref=(\w+)/)?.[1];
+ if(!ref)throw Error('Step link/image entry is unavailable');
+ await browser('click',`@${ref}`);await browser('wait','--text','Source webpage');
 }
 async function openBlockDuplicate(source:DocumentBlock) {
  await closeDetails128();
@@ -693,7 +699,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
  finally { if(serviceStopped) await restoreService(); }
 },90000);
 
-nativeTest('Document canvas keeps all seven ordered blocks beside a contextual inspector with one live body owner', async () => {
+nativeTest('Document canvas keeps all seven ordered blocks with inline Step settings and one live body owner', async () => {
  const s = await setup('document-canvas-128'), peer = connect(s.peer.client, s.id);
  const before = await conserved(s.id, s.projectId), original = (await durable(s.id)).draft;
  try {
@@ -728,33 +734,33 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   await browser('set','viewport','390','844');
   expect(await evaluate("document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[contenteditable=true]')===window.documentCanvasBody128")).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-  await openStepSettings(step.id);await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null");
-  expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[role=dialog]').querySelectorAll('[contenteditable=true]').length===0&&document.querySelectorAll('[contenteditable=true]').length===1")).toBe(true);
+  await openStepSettings(step.id);await browser('wait','--fn',"document.querySelector('.document-step-settings')!==null");
+  expect(await evaluate("document.querySelectorAll('[role=dialog]').length===0&&document.querySelector('.document-step-settings').querySelectorAll('[contenteditable=true]').length===0&&document.querySelectorAll('[contenteditable=true]').length===1")).toBe(true);
   await browser('screenshot',`${evidence}/document-canvas-128-narrow-inspector.png`);
-  await click('Close');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
-  expect(await evaluate("document.activeElement.id")).toBe('draft-selected-heading');
+  await click('Close Step link and image description');await browser('wait','--fn',"!document.querySelector('.document-step-settings')");
+  expect(await evaluate("document.activeElement.matches('[data-canvas-selected=\"true\"] .document-editor-inline-fields input')")).toBe(true);
   await focusCanvasTitle128(step.id);
   const literalTitle='  Literal Step title128  ',literalSource='  https://example.test/unapplied128  ';
   await browser('snapshot','-i');await browser('find','label','Step title','fill',literalTitle);await saved();
   await openStepSettings(step.id);
   const labelBase=await conserved(s.id,s.projectId);
-  await browser('snapshot','-i');await browser('find','label','Source link to apply','fill',literalSource);
+  await browser('snapshot','-i');await browser('find','label','Source webpage','fill',literalSource);
   for(const close of ['Close','Escape'] as const){
-   if(close==='Escape')await browser('press','Escape');else await click(close);
-   await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
-   await browser('wait','--fn',"document.activeElement?.id==='draft-selected-heading'");
-   const focus=await evaluate("(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {id:node.id,name:node.getAttribute('aria-label'),rect:rect.toJSON(),visible:node.id==='draft-selected-heading'&&node.getAttribute('role')==='heading'&&node.getAttribute('aria-level')==='3'&&rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight}})()");
+   if(close==='Escape')await browser('press','Escape');else await click('Close Step link and image description');
+   await browser('wait','--fn',"!document.querySelector('.document-step-settings')");
+   await browser('wait','--fn',"document.activeElement?.matches('[data-canvas-selected=true] .document-editor-inline-fields input')");
+   const focus=await evaluate("(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {id:node.id,name:node.closest('[data-document-block-id]')?.querySelector('[role=heading]')?.getAttribute('aria-label'),rect:rect.toJSON(),visible:node.matches('.document-editor-inline-fields input')&&node.labels?.[0]?.textContent.trim()==='Step title'&&rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight}})()");
    expect(focus.visible).toBe(true);expect(focus.name).toBe(`Step 1: ${literalTitle}`);await Bun.write(`${evidence}/document-canvas-128-${close.replaceAll(' ','-')}-focus.json`,JSON.stringify(focus));
    expect(await conserved(s.id,s.projectId)).toEqual(labelBase);
    await openStepSettings(step.id);
-   expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).find(input=>input.labels?.[0]?.textContent==='Step title').value")).toBe(literalTitle);
-   expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).find(input=>input.labels?.[0]?.textContent==='Source link to apply').value")).toBe(literalSource);
+   expect(await evaluate("document.querySelector('[data-canvas-selected=true] .document-editor-inline-fields input').value")).toBe(literalTitle);
+   expect(await evaluate("Array.from(document.querySelectorAll('.document-step-settings input')).find(input=>input.labels?.[0]?.textContent==='Source webpage').value")).toBe(literalSource);
   }
   await browser('set','viewport','1280','800');
-  expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
-  expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).find(input=>input.labels?.[0]?.textContent==='Source link to apply').value")).toBe(literalSource);
+  expect(await evaluate("document.querySelectorAll('.document-step-settings').length")).toBe(1);
+  expect(await evaluate("Array.from(document.querySelectorAll('.document-step-settings input')).find(input=>input.labels?.[0]?.textContent==='Source webpage').value")).toBe(literalSource);
   expect(await conserved(s.id,s.projectId)).toEqual(labelBase);
-  await click('Discard proposed source link');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'literal label Undo restored');
+  await click('Cancel source link changes');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'literal label Undo restored');
   const insertionBase=await pin(s.id,s.projectId);
   const gap=`[data-canvas-gap-after="${step.id}"]`;
   const gapSnapshot=await browser('snapshot','-i','-s',gap),gapRef=gapSnapshot.split('\n').find(line=>line.includes('button "Add content '))?.match(/\bref=(\w+)/)?.[1];
@@ -798,8 +804,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
    await browser('screenshot',`${evidence}/document-canvas-128-empty-${label}-viewport.png`);
    expect(await conserved(emptyId,s.projectId)).toEqual(emptyBase);
   }
-  // New title-bearing nodes need their controlled field in the narrow inspector,
-  // rather than a focus handoff into an unmounted selected-block form.
+  // Inline creation returns focus to the new card's controlled title field.
   mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie};
   await browser('set','viewport','390','844');await browser('open',`${server.url.origin}/mount`);await saved();
   for(const kind of ['Header','Step'] as const){
@@ -809,11 +814,11 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
    await browser('click',`@${currentGap}`);
    await browser('wait','--fn',`[...document.querySelectorAll('[role=menuitem]')].some(item=>item.textContent.trim()===${JSON.stringify(kind)}&&item.getBoundingClientRect().width>0)`);
    await browser('snapshot','-i');await browser('find','role','menuitem','click','--name',kind,'--exact');
-   const input=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n').find(line=>line.includes(`textbox "${kind} title`))?.match(/\bref=(\w+)/)?.[1];
-   if(!input)throw Error(`Native ${kind} creation field is unavailable`);await browser('fill',`@${input}`,title);await click(`Add ${kind}`,true);
+   const input=(await browser('snapshot','-i','-s','.document-inline-creation')).split('\n').find(line=>line.includes(`textbox "${kind} title`))?.match(/\bref=(\w+)/)?.[1];
+   if(!input)throw Error(`Native ${kind} creation field is unavailable`);await browser('fill',`@${input}`,title);await click(`Add ${kind}`);
    await browser('wait','--fn',`document.activeElement?.id.startsWith('draft-label-')&&document.activeElement.labels?.[0]?.textContent.trim()===${JSON.stringify(kind+' title')}`);
    await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
-   expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
+   expect(await evaluate("document.querySelectorAll('[role=dialog]').length===0&&document.activeElement.closest('[data-document-block-id]')!==null")).toBe(true);
    expect(await evaluate('document.activeElement.value')).toBe(title);
    expect(await evaluate("(()=>{const rect=document.activeElement.getBoundingClientRect();return rect.width>0&&rect.height>=44&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight})()")).toBe(true);
    await saved();const created=(await durable(s.id)).draft.sections[0]!.blocks[1]!;
@@ -821,7 +826,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
    await waitFor(()=>(canonical(peer.doc) as DocumentDraft).sections[0]!.blocks[1]!.id===created.id,`${kind} creation peer fanout`);
    expect(await pin(s.id,s.projectId)).toEqual({revision:creationBase.revision+1,project:creationBase.project+1,history:creationBase.history+1,audit:creationBase.audit+1});
    await browser('screenshot',`${evidence}/document-canvas-128-created-${kind.toLowerCase()}-narrow.png`);
-   await click('Close');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),`${kind} creation actor Undo`);
+   await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),`${kind} creation actor Undo`);
    await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(original),`${kind} creation peer Undo`);
    expect(await pin(s.id,s.projectId)).toEqual({revision:creationBase.revision+2,project:creationBase.project+2,history:creationBase.history+2,audit:creationBase.audit+2});
   }
@@ -829,17 +834,14 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   if(!sectionGap)throw Error('Section insertion gap is unavailable');
   const sectionBase=await pin(s.id,s.projectId);await browser('click',`@${sectionGap}`);await browser('snapshot','-i');
   await browser('find','role','menuitem','click','--name','Section','--exact');
-  const sectionInput=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n').find(line=>line.includes('textbox "Section title'))?.match(/\bref=(\w+)/)?.[1];
-  if(!sectionInput)throw Error('Native Section creation title is unavailable');await browser('fill',`@${sectionInput}`,'Canvas Section128');await click('Add Section',true);
   await browser('wait','--fn',"document.activeElement?.id.startsWith('draft-label-section-')&&document.activeElement.labels?.[0]?.textContent.trim()==='Section title'");
-  await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
-  expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
-  expect(await evaluate('document.activeElement.value')).toBe('Canvas Section128');await saved();
-  expect((await durable(s.id)).draft.sections.at(-1)?.title).toBe('Canvas Section128');
-  await waitFor(()=>(canonical(peer.doc) as DocumentDraft).sections.at(-1)?.title==='Canvas Section128','Section creation peer fanout');
+  expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(0);
+  expect(await evaluate('document.activeElement.value')).toBe('Untitled Section');await saved();
+  expect((await durable(s.id)).draft.sections.at(-1)?.title).toBe('Untitled Section');
+  await waitFor(()=>(canonical(peer.doc) as DocumentDraft).sections.at(-1)?.title==='Untitled Section','Section creation peer fanout');
   expect(await pin(s.id,s.projectId)).toEqual({revision:sectionBase.revision+1,project:sectionBase.project+1,history:sectionBase.history+1,audit:sectionBase.audit+1});
   await browser('screenshot',`${evidence}/document-canvas-128-created-section-narrow.png`);
-  await click('Close');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'Section creation actor Undo');
+  await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'Section creation actor Undo');
   await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(original),'Section creation peer Undo');
   expect(await pin(s.id,s.projectId)).toEqual({revision:sectionBase.revision+2,project:sectionBase.project+2,history:sectionBase.history+2,audit:sectionBase.audit+2});
   const final=await conserved(s.id,s.projectId);expect(final.media).toEqual(before.media);

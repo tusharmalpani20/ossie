@@ -200,8 +200,8 @@ The working Document toolbar has one publication-review entry: the Publish icon.
 Document canvas cards expose theme-aware screenshot (Steps), red Delete and
 More icons with shared hover/focus labels. More contains Duplicate, Move up/down
 and a compact destination picker. Titles are native inline inputs; clicking a
-reading body selects its single inline editor. Advanced Step details are explicit
-under More → Step settings. Step numbers are derived
+reading body selects its single inline editor. The Step link and image description
+icon opens optional fields inline. Step numbers are derived
 from order; Tips, Alerts and supporting blocks use distinct custom SVG badges.
 Sections, including an empty default Section, expose Move and red Delete.
 The last Section cannot be deleted or moved. Existing Section deletion reviews
@@ -241,7 +241,7 @@ is no longer offered in the insertion palette; already-authored Dividers remain
 readable and removable without changing saved content automatically.
 
 Step, Header and Section titles are inline text fields without Edit icons.
-Advanced source/alt controls remain explicitly under More → Step settings.
+The Step link and image description icon opens optional fields inline; Document settings retains its separate sheet.
 Screenshot operations use one top image menu: Select from Library/Capture for an
 empty Step, or Annotate/Replace/Remove for an existing image. The compact canvas
 image panel has no second action row; loading failures still expose Retry.
@@ -259,4 +259,26 @@ visually hidden. Rich-body formatting is contextual to the focused editor.
 Structural menus offer Move up/down and a compact exact destination picker.
 Deletion confirmations name the target and, for populated Sections, the contained
 block count; complete reviewed contents are optional except during stale review.
-Keep Cancel before red Delete and preserve pending/unknown dismissal locks.
+Keep the labeled Cancel icon before the red Delete icon and preserve pending/unknown dismissal locks.
+
+### Inline Document insertion and readable formatting
+
+Step and Header additions open a compact title form at the chosen plus,
+with focus in the title and Escape/Cancel returning to the insertion control.
+Sections are created immediately as “Untitled Section” with focus in the title;
+there is no routine Add/Cancel form. Text, Tip and Alert enter inline editing directly. Media and Capture still use
+their dedicated selection flows. Frozen placement, stale review and uncertain-save
+recovery remain authoritative; an interrupted creation retains its proposal.
+Routine placement explanations are visually hidden while errors remain visible.
+
+The Step link and image description control shows only optional source webpage
+and screenshot description fields beside the Step.
+Closing retains an unapplied source proposal, which can be reopened from its status
+action. Source validation and conflict checks remain unchanged.
+
+The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
+plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
+Selected-word formatting and paragraph-level styles retain their native semantics.
+Insertion and block badges share theme-aware custom SVGs. Delete confirmations
+keep optional reviewed contents in a spaced, bounded disclosure and show labeled
+Cancel/Delete icons with hover and keyboard-focus tooltips.

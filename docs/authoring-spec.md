@@ -269,7 +269,7 @@ their headings align with populated cards. Section Move is represented by paired
 vertical arrows; its operation and protected final Section are unchanged.
 
 Document canvas titles edit directly in Step, Header and Section fields. The
-explicit More → Step settings entry retains advanced source/alt proposals.
+Step link and image description icon opens optional fields inline in the Step, without repeating its title.
 Screenshot commands are consolidated into the card's top image menu, preserving
 the existing attachment/capture/annotation/replacement/removal flows and return
 focus. Canvas Tip/Alert labels occur once; reader labeling is unchanged. Divider
@@ -295,7 +295,7 @@ stale review, actor Undo and uncertain-result recovery. The Section actions appe
 on heading hover or keyboard focus, with visible controls on narrow/no-hover and
 coarse-pointer surfaces.
 
-Deletion uses a short named confirmation and Cancel followed by red Delete.
+Deletion uses a short named confirmation and labeled icon buttons: Cancel first, then red Delete.
 Section confirmations include the block count only when nonempty. Frozen reviewed
 contents and position remain in optional Review contents details, expanded for
 stale comparisons; last-Section, pending, conflict and unknown-result guards remain.
@@ -305,3 +305,25 @@ Rich text keeps its native paragraph semantics: Bold, Italic and Link affect the
 selected text; headings and lists affect paragraphs. Enter starts a new paragraph;
 Shift+Enter creates a line break within the current paragraph. Existing authored
 line breaks are not rewritten automatically.
+
+### Inline Document insertion and readable formatting
+
+Step and Header additions open a compact title form at the chosen plus,
+with focus in the title and Escape/Cancel returning to the insertion control.
+Sections are created immediately as “Untitled Section” with focus in the title;
+there is no routine Add/Cancel form. Text, Tip and Alert enter inline editing directly. Media and Capture still use
+their dedicated selection flows. Frozen placement, stale review and uncertain-save
+recovery remain authoritative; an interrupted creation retains its proposal.
+Routine placement explanations are visually hidden while errors remain visible.
+
+The Step link and image description control shows only optional source webpage
+and screenshot description fields beside the Step.
+Closing retains an unapplied source proposal, which can be reopened from its status
+action. Source validation and conflict checks remain unchanged.
+
+The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
+plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
+Selected-word formatting and paragraph-level styles retain their native semantics.
+Insertion and block badges share theme-aware custom SVGs. Delete confirmations
+keep optional reviewed contents in a spaced, bounded disclosure and show labeled
+Cancel/Delete icons with hover and keyboard-focus tooltips.

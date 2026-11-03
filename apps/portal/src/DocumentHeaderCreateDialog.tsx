@@ -1,5 +1,5 @@
 import { documentBlockName } from "./document-block-name";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   normalizeDocumentHeaderTitle,
   type DocumentDraft,
@@ -7,9 +7,8 @@ import {
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
-import {
-  Dialog, DialogContent, DialogTitle, DialogDescription,
-} from "@ossie/ui/components/dialog";
+import { DocumentCreationSurface } from "./DocumentCreationSurface";
+import { useRetainedCreationState, type RetainedCreationState } from "./useRetainedCreationState";
 import type { StructureView } from "./draft-structure-controller";
 
 function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
@@ -23,9 +22,18 @@ function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
     })),
   } : null;
 }
+export type DocumentHeaderCreationDraft = {
+  snapshot: ReturnType<typeof sectionSnapshot>;
+  reviewed: DocumentBlockPlacement;
+  title: string;
+  error: string;
+  fieldError: string;
+};
 export function DocumentHeaderCreateDialog({
-  draft, placement, state, onCreate, onCheck, onReview, onClose,
+  inline = false, retained, draft, placement, state, onCreate, onCheck, onReview, onClose,
 }: {
+  inline?: boolean;
+  retained?: RetainedCreationState<DocumentHeaderCreationDraft>;
   draft: DocumentDraft;
   placement: DocumentBlockPlacement;
   state: StructureView;
@@ -34,11 +42,9 @@ export function DocumentHeaderCreateDialog({
   onReview: () => void;
   onClose: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState(() => sectionSnapshot(draft, placement.sectionId));
-  const [reviewed, setReviewed] = useState(() => ({ ...placement }));
-  const [title, setTitle] = useState("");
-  const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [{ snapshot, reviewed, title, error, fieldError }, update] = useRetainedCreationState(retained, () => ({
+    snapshot: sectionSnapshot(draft, placement.sectionId), reviewed: { ...placement }, title: "", error: "", fieldError: "",
+  }));
   const confirmed = useRef(false);
   const trigger = useRef(document.activeElement as HTMLElement | null);
   const input = useRef<HTMLInputElement>(null);
@@ -54,34 +60,25 @@ export function DocumentHeaderCreateDialog({
   let invalidTitle = false;
   try { normalizeDocumentHeaderTitle(title); } catch { invalidTitle = true; }
   return (
-    <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-      <DialogContent
-        className="document-section-create-dialog"
-        initialFocus={input}
-        finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}
-        showCloseButton={!locked}
-      >
-        <DialogTitle>Add a Header</DialogTitle>
-        <DialogDescription>
-          Add a heading at this reviewed position in your Document.
-        </DialogDescription>
+    <DocumentCreationSurface inline={inline} locked={locked} title="Add a Header"
+      description={state.unknown ? "The result is not confirmed. Check this exact attempt before adding another Header." : "Add a heading at this reviewed position in your Document."}
+      importantDescription={state.unknown}
+      initialFocus={input} trigger={trigger} confirmed={confirmed} onClose={onClose}>
         <form
           noValidate
           onSubmit={event => {
             event.preventDefault();
             if (locked || changed || state.conflict || anchorMissing) return;
             if (invalidTitle) {
-              setFieldError("Header title requires 1–1,000 characters and cannot be blank.");
+              update({ fieldError: "Header title requires 1–1,000 characters and cannot be blank." });
               input.current?.focus();
               return;
             }
-            setError("");
+            update({ error: "" });
             void onCreate(title.trim(), reviewed).then(() => {
               confirmed.current = true;
               onClose();
-            }).catch(reason => setError(
-              reason instanceof Error ? reason.message : "The Header could not be added.",
-            ));
+            }).catch(reason => update({ error: reason instanceof Error ? reason.message : "The Header could not be added." }));
           }}
         >
           <label htmlFor="new-header-title">
@@ -97,9 +94,7 @@ export function DocumentHeaderCreateDialog({
             aria-invalid={!!fieldError}
             aria-describedby={`new-header-help${fieldError ? " new-header-title-error" : ""}`}
             onChange={event => {
-              setTitle(event.target.value);
-              setError("");
-              setFieldError("");
+              update({ title: event.target.value, error: "", fieldError: "" });
             }}
           />
           {fieldError && (
@@ -134,13 +129,11 @@ export function DocumentHeaderCreateDialog({
                 if (!current) return;
                 const position = placement.previousBlockId === null ? 0 :
                   current.blocks.findIndex(block => block.id === placement.previousBlockId) + 1;
-                setSnapshot(current);
-                setReviewed({
+                update({ snapshot: current, reviewed: {
                   sectionId: current.id,
                   previousBlockId: current.blocks[position - 1]?.id ?? null,
                   nextBlockId: current.blocks[position]?.id ?? null,
-                });
-                setError("");
+                }, error: "" });
                 onReview();
               }}
             >Review current position</Button>
@@ -158,7 +151,6 @@ export function DocumentHeaderCreateDialog({
             >{state.pending ? "Adding Header…" : "Add Header"}</Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+    </DocumentCreationSurface>
   );
 }

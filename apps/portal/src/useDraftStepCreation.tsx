@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { DocumentBlockPlacement, DocumentDraft } from "@ossie/shared";
-import { DocumentStepCreateDialog } from "./DocumentStepCreateDialog";
+import { DocumentStepCreateDialog, type DocumentStepCreationDraft } from "./DocumentStepCreateDialog";
+import { createRetainedCreationState } from "./useRetainedCreationState";
 import type { StructureView } from "./draft-structure-controller";
 
 /** Owns the creation dialog and its confirmed, mounted-title focus handoff. */
-export function useDraftStepCreation({ draft, activeId, state, stale, create, check, review, onSelect, onNotice }: {
+export function useDraftStepCreation({ inline = false, draft, activeId, state, stale, create, check, review, onSelect, onNotice }: {
+  inline?: boolean;
   draft: DocumentDraft | null;
   activeId: string | undefined;
   state: StructureView;
@@ -17,6 +19,7 @@ export function useDraftStepCreation({ draft, activeId, state, stale, create, ch
 }) {
   const [placement, setPlacement] = useState<DocumentBlockPlacement | null>(null);
   const created = useRef<string | null>(null);
+  const retained = useRef(createRetainedCreationState<DocumentStepCreationDraft>());
   useEffect(() => {
     const id = created.current;
     if (!id || placement || stale || activeId !== id) return;
@@ -27,13 +30,15 @@ export function useDraftStepCreation({ draft, activeId, state, stale, create, ch
   }, [draft, activeId, placement, stale]);
   return {
     isOpen: placement !== null,
+    placement,
     open(anchor: DocumentBlockPlacement) {
       if (placement || stale || state.pending || state.unknown) return;
       review();
+      retained.current = createRetainedCreationState<DocumentStepCreationDraft>();
       setPlacement({ ...anchor });
     },
     dialog: placement && draft && !stale ? <DocumentStepCreateDialog
-      draft={draft} placement={placement} state={state}
+      inline={inline} retained={inline ? retained.current : undefined} draft={draft} placement={placement} state={state}
       onCreate={async (title, anchor) => {
         const id = await create(title, anchor);
         created.current = id;
@@ -42,7 +47,7 @@ export function useDraftStepCreation({ draft, activeId, state, stale, create, ch
       }}
       onCheck={() => void check()}
       onReview={review}
-      onClose={() => { review(); setPlacement(null); }}
+      onClose={() => { review(); retained.current.value = null; setPlacement(null); }}
     /> : null,
   };
 }

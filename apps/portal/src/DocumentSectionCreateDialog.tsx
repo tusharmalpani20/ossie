@@ -1,16 +1,21 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { DocumentDraft, DocumentSectionPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "@ossie/ui/components/dialog";
+import { DocumentCreationSurface } from "./DocumentCreationSurface";
+import { useRetainedCreationState, type RetainedCreationState } from "./useRetainedCreationState";
 import type { StructureView } from "./draft-structure-controller";
 
+export type DocumentSectionCreationDraft = {
+  snapshot: Array<{ id: string; title: string }>;
+  title: string;
+  error: string;
+  fieldError: string;
+};
 export function DocumentSectionCreateDialog({
+  inline = false,
+  retained,
+  externalError = "",
   draft,
   afterSectionId,
   state,
@@ -19,6 +24,9 @@ export function DocumentSectionCreateDialog({
   onReview,
   onClose,
 }: {
+  inline?: boolean;
+  retained?: RetainedCreationState<DocumentSectionCreationDraft>;
+  externalError?: string;
   draft: DocumentDraft;
   afterSectionId: string | null;
   state: StructureView;
@@ -30,12 +38,9 @@ export function DocumentSectionCreateDialog({
   onReview: () => void;
   onClose: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState(() =>
-    draft.sections.map((section) => ({ id: section.id, title: section.title })),
-  );
-  const [title, setTitle] = useState("");
-  const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [{ snapshot, title, error, fieldError }, update] = useRetainedCreationState(retained, () => ({
+    snapshot: draft.sections.map(section => ({ id: section.id, title: section.title })), title: "", error: "", fieldError: "",
+  }));
   const confirmed = useRef(false);
   const trigger = useRef(document.activeElement as HTMLElement | null);
   const input = useRef<HTMLInputElement>(null);
@@ -58,53 +63,27 @@ export function DocumentSectionCreateDialog({
     next = snapshot[position];
   const invalidTitle = !title.trim() || title.trim().length > 255;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !locked) onClose();
-      }}
-    >
-      <DialogContent
-        className="document-section-create-dialog"
-        initialFocus={input}
-        finalFocus={() =>
-          confirmed.current
-            ? false
-            : trigger.current?.isConnected
-              ? trigger.current
-              : null
-        }
-        showCloseButton={!locked}
-      >
-        <DialogTitle>Add a Section</DialogTitle>
-        <DialogDescription>
-          Add a named empty Section to this Document at the reviewed position.
-        </DialogDescription>
+    <DocumentCreationSurface inline={inline} locked={locked} title="Add a Section"
+      description={state.unknown ? "The result is not confirmed. Check this exact attempt before adding another Section." : "Add a named empty Section to this Document at the reviewed position."}
+      importantDescription={state.unknown}
+      initialFocus={input} trigger={trigger} confirmed={confirmed} onClose={onClose}>
         <form
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             if (locked || changed || state.conflict || anchorMissing) return;
             if (invalidTitle) {
-              setFieldError(
-                "Section title requires 1–255 characters and cannot be blank.",
-              );
+              update({ fieldError: "Section title requires 1–255 characters and cannot be blank." });
               input.current?.focus();
               return;
             }
-            setError("");
+            update({ error: "" });
             void onCreate(title.trim(), placement)
               .then(() => {
                 confirmed.current = true;
                 onClose();
               })
-              .catch((reason) =>
-                setError(
-                  reason instanceof Error
-                    ? reason.message
-                    : "The Section could not be added.",
-                ),
-              );
+              .catch(reason => update({ error: reason instanceof Error ? reason.message : "The Section could not be added." }));
           }}
         >
           <label htmlFor="new-section-title">
@@ -120,9 +99,7 @@ export function DocumentSectionCreateDialog({
             aria-invalid={!!fieldError}
             aria-describedby={`new-section-help${fieldError ? " new-section-title-error" : ""}`}
             onChange={(event) => {
-              setTitle(event.target.value);
-              setError("");
-              setFieldError("");
+              update({ title: event.target.value, error: "", fieldError: "" });
             }}
           />
           {fieldError && (
@@ -153,9 +130,9 @@ export function DocumentSectionCreateDialog({
               another position.
             </p>
           )}
-          {(error || state.error) && (
+          {(error || externalError || state.error) && (
             <p id="new-section-error" className="form-error" role="alert">
-              {error || state.error}
+              {error || externalError || state.error}
             </p>
           )}
           {(changed || state.conflict) && (
@@ -164,13 +141,7 @@ export function DocumentSectionCreateDialog({
               variant="neutral"
               disabled={locked || anchorMissing}
               onClick={() => {
-                setSnapshot(
-                  draft.sections.map((section) => ({
-                    id: section.id,
-                    title: section.title,
-                  })),
-                );
-                setError("");
+                update({ snapshot: draft.sections.map(section => ({ id: section.id, title: section.title })), error: "" });
                 onReview();
               }}
             >
@@ -199,7 +170,6 @@ export function DocumentSectionCreateDialog({
             </Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+    </DocumentCreationSurface>
   );
 }

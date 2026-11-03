@@ -1,6 +1,6 @@
 import { documentBlockName } from "./document-block-name";
 import { documentStepProposal } from "./insertion-position-copy";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import {
   normalizeDocumentStepTitle,
   type DocumentDraft,
@@ -8,9 +8,8 @@ import {
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
-import {
-  Dialog, DialogContent, DialogTitle, DialogDescription,
-} from "@ossie/ui/components/dialog";
+import { DocumentCreationSurface } from "./DocumentCreationSurface";
+import { useRetainedCreationState, type RetainedCreationState } from "./useRetainedCreationState";
 import type { StructureView } from "./draft-structure-controller";
 
 function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
@@ -24,9 +23,18 @@ function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
     })),
   } : null;
 }
+export type DocumentStepCreationDraft = {
+  snapshot: ReturnType<typeof sectionSnapshot>;
+  reviewed: DocumentBlockPlacement;
+  title: string;
+  error: string;
+  fieldError: string;
+};
 export function DocumentStepCreateDialog({
-  draft, placement, state, onCreate, onCheck, onReview, onClose,
+  inline = false, retained, draft, placement, state, onCreate, onCheck, onReview, onClose,
 }: {
+  inline?: boolean;
+  retained?: RetainedCreationState<DocumentStepCreationDraft>;
   draft: DocumentDraft;
   placement: DocumentBlockPlacement;
   state: StructureView;
@@ -35,11 +43,9 @@ export function DocumentStepCreateDialog({
   onReview: () => void;
   onClose: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState(() => sectionSnapshot(draft, placement.sectionId));
-  const [reviewed, setReviewed] = useState(() => ({ ...placement }));
-  const [title, setTitle] = useState("");
-  const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [{ snapshot, reviewed, title, error, fieldError }, update] = useRetainedCreationState(retained, () => ({
+    snapshot: sectionSnapshot(draft, placement.sectionId), reviewed: { ...placement }, title: "", error: "", fieldError: "",
+  }));
   const confirmed = useRef(false);
   const trigger = useRef(document.activeElement as HTMLElement | null);
   const input = useRef<HTMLInputElement>(null);
@@ -53,35 +59,25 @@ export function DocumentStepCreateDialog({
   let invalidTitle = false;
   try { normalizeDocumentStepTitle(title); } catch { invalidTitle = true; }
   return (
-    <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-      <DialogContent
-        className="document-section-create-dialog"
-        initialFocus={input}
-        finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}
-        showCloseButton={!locked}
-      >
-        <DialogTitle>Add a Step</DialogTitle>
-        <DialogDescription>
-          Name the instruction at this position. You can write its body and attach
-          a screenshot after it is saved.
-        </DialogDescription>
+    <DocumentCreationSurface inline={inline} locked={locked} title="Add a Step"
+      description={state.unknown ? "The result is not confirmed. Check this exact attempt before adding another Step." : "Name the instruction at this position. You can write its body and attach a screenshot after it is saved."}
+      importantDescription={state.unknown}
+      initialFocus={input} trigger={trigger} confirmed={confirmed} onClose={onClose}>
         <form
           noValidate
           onSubmit={event => {
             event.preventDefault();
             if (locked || changed || state.conflict || anchorMissing) return;
             if (invalidTitle) {
-              setFieldError("Step title requires 1–1,000 characters and cannot be blank.");
+              update({ fieldError: "Step title requires 1–1,000 characters and cannot be blank." });
               input.current?.focus();
               return;
             }
-            setError("");
+            update({ error: "" });
             void onCreate(title.trim(), reviewed).then(() => {
               confirmed.current = true;
               onClose();
-            }).catch(reason => setError(
-              reason instanceof Error ? reason.message : "The Step could not be added.",
-            ));
+            }).catch(reason => update({ error: reason instanceof Error ? reason.message : "The Step could not be added." }));
           }}
         >
           <label htmlFor="new-step-title">
@@ -97,9 +93,7 @@ export function DocumentStepCreateDialog({
             aria-invalid={!!fieldError}
             aria-describedby={`new-step-help${fieldError ? " new-step-title-error" : ""}`}
             onChange={event => {
-              setTitle(event.target.value);
-              setError("");
-              setFieldError("");
+              update({ title: event.target.value, error: "", fieldError: "" });
             }}
           />
           {fieldError && (
@@ -132,13 +126,11 @@ export function DocumentStepCreateDialog({
                 if (!current) return;
                 const position = placement.previousBlockId === null ? 0 :
                   current.blocks.findIndex(block => block.id === placement.previousBlockId) + 1;
-                setSnapshot(current);
-                setReviewed({
+                update({ snapshot: current, reviewed: {
                   sectionId: current.id,
                   previousBlockId: current.blocks[position - 1]?.id ?? null,
                   nextBlockId: current.blocks[position]?.id ?? null,
-                });
-                setError("");
+                }, error: "" });
                 onReview();
               }}
             >Review current position</Button>
@@ -156,7 +148,6 @@ export function DocumentStepCreateDialog({
             >{state.pending ? "Adding Step…" : "Add Step"}</Button>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+    </DocumentCreationSurface>
   );
 }

@@ -189,31 +189,29 @@ function peerRoom(client: { cookie: string }, id: string, diagnostic = false) {
     close(){provider.destroy();websocket.destroy();doc.destroy();}};
 }
 async function selectStep(step: string) {
+  if(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Review source link'&&!b.disabled)")) {
+    await click('Review source link');await browser('wait','--text','Source webpage');return;
+  }
   const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${step}"]`);
-  const ref=snapshot.split('\n').find(line=>line.includes('button "More actions for Step '))?.match(/\bref=(\w+)/)?.[1];
-  if(!ref)throw Error('Actual captured Step settings menu is unavailable');
-  await browser('click','@'+ref);await browser('snapshot','-i');
-  await browser('find','role','menuitem','click','--name','Step settings','--exact');
-  await browser('wait','--text','Source link to apply');
+  const ref=snapshot.split('\n').find(line=>line.includes('button "Step link and image description"'))?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error('Actual captured Step link/image control is unavailable');
+  await browser('click','@'+ref);await browser('wait','--text','Source webpage');
 }
 async function fillSource(value: string) {
-  await browser('snapshot','-i'); await browser('find','label','Source link to apply','fill',value);
+  await browser('snapshot','-i'); await browser('find','label','Source webpage','fill',value);
 }
 async function done() {
-  const snapshot=await browser('snapshot','-i','-s','[role=dialog]');
-  const ref=snapshot.split('\n').filter(line=>line.includes('button "Close"')).at(-1)?.match(/\bref=(\w+)/)?.[1];
-  if(!ref)throw Error('Step settings footer Close is unavailable');
-  await browser('click','@'+ref);await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+  await click('Close Step link and image description');await browser('wait','--fn',"!document.querySelector('.document-step-settings')");
 }
 async function sourceControls(phase: string, width: number) {
-  const controls=await evaluate("Array.from(document.querySelectorAll('[role=dialog] .step-source-editor input,[role=dialog] .step-source-actions button')).map(node=>{const r=node.getBoundingClientRect();return {name:node.labels?.[0]?.textContent||node.textContent.trim(),value:node.value,disabled:node.disabled,invalid:node.getAttribute('aria-invalid'),rect:r.toJSON()}})");
+  const controls=await evaluate("Array.from(document.querySelectorAll('.document-step-settings .step-source-editor input,.document-step-settings .step-source-actions button')).map(node=>{const r=node.getBoundingClientRect();return {name:node.labels?.[0]?.textContent||node.getAttribute('aria-label')||node.textContent.trim(),value:node.value,disabled:node.disabled,invalid:node.getAttribute('aria-invalid'),rect:r.toJSON()}})");
   expect(controls.length).toBe(3);
   const snapshot=await browser('snapshot','-i');
-  const ref=snapshot.split('\n').find(line=>line.includes('button "Clear source link"'))?.match(/\bref=(\w+)/)?.[1];
+  const ref=snapshot.split('\n').find(line=>line.includes('button "Cancel source link changes"')||line.includes('button "Clear source link"'))?.match(/\bref=(\w+)/)?.[1];
   if(!ref)throw Error('Clear source action is unavailable');
   await browser('focus','@'+ref);
-  const focused=await evaluate("(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),dialog=node.closest('[role=dialog]').getBoundingClientRect();return {name:node.textContent.trim(),rect:r.toJSON(),dialog:dialog.toJSON(),width:innerWidth,height:innerHeight}})()");
-  expect(focused.name).toBe('Clear source link'); expect(focused.rect.top).toBeGreaterThanOrEqual(Math.max(0,focused.dialog.top));
+  const focused=await evaluate("(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),dialog=node.closest('.document-step-settings').getBoundingClientRect();return {name:node.getAttribute('aria-label')||node.textContent.trim(),rect:r.toJSON(),dialog:dialog.toJSON(),width:innerWidth,height:innerHeight}})()");
+  expect(['Clear source link','Cancel source link changes']).toContain(focused.name); expect(focused.rect.top).toBeGreaterThanOrEqual(Math.max(0,focused.dialog.top));
   expect(focused.rect.bottom).toBeLessThanOrEqual(Math.min(focused.height,focused.dialog.bottom));
   expect(focused.rect.left).toBeGreaterThanOrEqual(0); expect(focused.rect.right).toBeLessThanOrEqual(width);
   await Bun.write(join(evidence,`${phase}-${width}-focus.json`),JSON.stringify(focused,null,2));
@@ -256,27 +254,27 @@ native('current Document source candidate survives narrow details then native Ap
     await browser('wait','--text','All changes saved'); await selectStep(s.step);
     const invalid='https://example.test/invalid150?private=local';
     await fillSource(invalid); await browser('press','Tab');
-    expect(await evaluate("document.querySelector('[role=dialog] .step-source-editor input').getAttribute('aria-invalid')")).toBe('true');
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(button=>button.textContent.trim()==='Apply source link').disabled")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-step-settings .step-source-editor input').getAttribute('aria-invalid')")).toBe('true');
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-step-settings button')).find(button=>button.getAttribute('aria-label')==='Save source link').disabled")).toBe(true);
     expect(await pin(s.id)).toEqual(before); expect(sourceValue(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.step)).toBe('https://example.test/original150');
     await sourceControls('invalid-source150',390);
     const literal='  https://example.test/applied150  ';
     await fillSource(literal);
     for(const [width,close] of [[390,'Close'],[320,'Escape']] as const) {
       await browser('set','viewport',String(width),'844');
-      if(close==='Escape')await browser('press','Escape'); else await done();
-      await browser('wait','--fn',"!document.querySelector('[role=dialog]')&&document.activeElement?.id==='draft-selected-heading'");
+      if(close==='Escape')await browser('press','Escape');else await done();
+      await browser('wait','--fn',"!document.querySelector('.document-step-settings')&&document.activeElement?.matches('[data-canvas-selected=true] .document-editor-inline-fields input')");
       expect(await pin(s.id)).toEqual(before);
       await selectStep(s.step);
-      expect(await evaluate("document.querySelector('[role=dialog] .step-source-editor input').value")).toBe(literal);
+      expect(await evaluate("document.querySelector('.document-step-settings .step-source-editor input').value")).toBe(literal);
       await sourceControls('retained-source150',width);
     }
-    await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Apply source link'&&!button.disabled)");
-    await click('Apply source link'); const applied=await savedSource(s,before.draft.revision+1,literal,peer);
-    expect(await evaluate("document.querySelector('[role=dialog] .step-source-current span').textContent")).toBe(literal);
+    await browser('wait','--fn',"Array.from(document.querySelectorAll('.document-step-settings button')).some(button=>button.getAttribute('aria-label')==='Save source link'&&!button.disabled)");
+    await click('Save source link'); const applied=await savedSource(s,before.draft.revision+1,literal,peer);
+    expect(await evaluate("document.querySelector('.document-step-settings .step-source-editor input').value")).toBe(literal);
     await sourceControls('applied-source150',320);
     await click('Clear source link'); const cleared=await savedSource(s,before.draft.revision+2,null,peer);
-    expect(await evaluate("document.querySelector('[role=dialog] .step-source-current span').textContent")).toBe('No source link');
+    expect(await evaluate("document.querySelector('.document-step-settings .step-source-editor input').value")).toBe('');
     await done(); await click('Undo'); const undone=await savedSource(s,before.draft.revision+3,literal,peer);
     for(const [state,writes,url] of [[applied,1,literal],[cleared,2,null],[undone,3,literal]] as const) {
       const projected=decodeDraft(new Uint8Array(state.draft.encoded_state));
@@ -373,22 +371,16 @@ async function nativeZoomAction(name: string, label: string, tabs = false, scope
   await focusedZoomAction(name, label); await browser('press', 'Enter');
 }
 async function zoomStepSettings(label:string) {
-  await nativeZoomAction('More actions for Step 1',`${label}-menu`,true);
-  const snapshot=await browser('snapshot','-i');
-  const ref=snapshot.split('\n').find(row=>row.includes('menuitem "Step settings"'))?.match(/ref=(\w+)/)?.[1];
-  if(!ref)throw Error('Native Step settings menuitem is unavailable');
-  await browser('focus','@'+ref);await focusedZoomAction('Step settings',label,'menuitem');await browser('press','Enter');
-  await browser('wait','--text','Source link to apply');
+  const review=await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Review source link'&&!b.disabled)");
+  await nativeZoomAction(review?'Review source link':'Step link and image description',label,true);
+  await browser('wait','--text','Source webpage');
 }
 async function zoomCloseSettings(label:string) {
-  const snapshot=await browser('snapshot','-i','-s','[role=dialog]');
-  const ref=snapshot.split('\n').filter(row=>row.includes('button "Close"')).at(-1)?.match(/ref=(\w+)/)?.[1];
-  if(!ref)throw Error('Native Step settings footer Close is unavailable');
-  await browser('focus','@'+ref);await focusedZoomAction('Close',label);await browser('press','Enter');
+  await nativeZoomAction('Close Step link and image description',label,true);
 }
 async function selectedZoomStep(s: Awaited<ReturnType<typeof capturedDocument>>, label: string) {
-  await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='draft-selected-heading'`);
-  const value = await evaluate(`(() => {const h=document.activeElement,r=h.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:h.getAttribute('aria-label'),rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,viewport:{width:innerWidth,height:innerHeight},selected:document.querySelector('[data-document-block-id="${s.step}"]')?.getAttribute('data-canvas-selected')};})()`);
+  await browser('wait', '--fn', `!document.querySelector('.document-step-settings')&&document.activeElement?.matches('[data-canvas-selected=true] .document-editor-inline-fields input')`);
+  const value = await evaluate(`(() => {const h=document.activeElement,r=h.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:h.closest('[data-document-block-id]')?.querySelector('[role=heading]')?.getAttribute('aria-label'),rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,viewport:{width:innerWidth,height:innerHeight},selected:document.querySelector('[data-document-block-id="${s.step}"]')?.getAttribute('data-canvas-selected')};})()`);
   await Bun.write(join(evidence, `${label}-selection.json`), JSON.stringify(value, null, 2));
   expect(value.name).toContain('Source Screen176'); expect(value.rect.top).toBeGreaterThanOrEqual(0);
   expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.footer, value.viewport.height));
@@ -457,16 +449,16 @@ native('six-theme Document source Apply Undo Redo remain usable at actual 200% b
       await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
       await zoomStepSettings(`${preset}-zoom176-details`);
       await fillSource('https://example.test/invalid176?local=private'); await browser('press', 'Tab');
-      await browser('wait', '--fn', `document.querySelector('[role=dialog] .step-source-editor input')?.getAttribute('aria-invalid')==='true'`);
-      expect(await evaluate(`Array.from(document.querySelectorAll('[role=dialog] button')).find(button=>button.textContent.trim()==='Apply source link').disabled`)).toBe(true);
+      await browser('wait', '--fn', `document.querySelector('.document-step-settings .step-source-editor input')?.getAttribute('aria-invalid')==='true'`);
+      expect(await evaluate(`Array.from(document.querySelectorAll('.document-step-settings button')).find(button=>button.getAttribute('aria-label')==='Save source link').disabled`)).toBe(true);
       expect(await pin(s.id)).toEqual(themeBefore); expect(sourceValue(decodeDraft(Y.encodeStateAsUpdate(peer.doc)), s.step)).toBe(prior);
       await browser('screenshot', join(evidence, `${preset}-zoom176-invalid.png`));
       const literal = `  https://example.test/zoom176/${index + 1}  `; await fillSource(literal);
-      await browser('press', 'Escape'); await selectedZoomStep(s, `${preset}-zoom176-candidate-closed`); expect(await pin(s.id)).toEqual(themeBefore);
+      await browser('press','Escape'); await selectedZoomStep(s, `${preset}-zoom176-candidate-closed`); expect(await pin(s.id)).toEqual(themeBefore);
       await zoomStepSettings(`${preset}-zoom176-candidate-reopen`);
-      expect(await evaluate(`document.querySelector('[role=dialog] .step-source-editor input').value`)).toBe(literal);
+      expect(await evaluate(`document.querySelector('.document-step-settings .step-source-editor input').value`)).toBe(literal);
       peer.checkpoint(`${preset}-before-apply`);
-      await nativeZoomAction('Apply source link', `${preset}-zoom176-apply`, true);
+      await nativeZoomAction('Save source link', `${preset}-zoom176-apply`, true);
       const applied = await savedSource(s, before.draft.revision + index * 3 + 1, literal, peer);
       await assertZoomTransition(s, before, applied, index * 3 + 1, literal);
       await zoomCloseSettings(`${preset}-zoom176-done`); await selectedZoomStep(s, `${preset}-zoom176-applied`);

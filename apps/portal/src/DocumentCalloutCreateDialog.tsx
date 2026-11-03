@@ -1,9 +1,8 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { DocumentDraft, DocumentBlockPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
-import {
-  Dialog, DialogContent, DialogTitle, DialogDescription,
-} from "@ossie/ui/components/dialog";
+import { DocumentCreationSurface } from "./DocumentCreationSurface";
+import { useRetainedCreationState, type RetainedCreationState } from "./useRetainedCreationState";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -17,9 +16,20 @@ function sectionSnapshot(draft: DocumentDraft, sectionId: string) {
     })),
   } : null;
 }
+export type DocumentCalloutCreationDraft = {
+  snapshot: ReturnType<typeof sectionSnapshot>;
+  reviewed: DocumentBlockPlacement;
+  error: string;
+};
+export function initialCalloutCreationDraft(draft: DocumentDraft, placement: DocumentBlockPlacement): DocumentCalloutCreationDraft {
+  return { snapshot: sectionSnapshot(draft, placement.sectionId), reviewed: { ...placement }, error: "" };
+}
 export function DocumentCalloutCreateDialog({
-  draft, type, placement, state, onCreate, onCheck, onReview, onClose,
+  inline = false, retained, externalError = "", draft, type, placement, state, onCreate, onCheck, onReview, onClose,
 }: {
+  inline?: boolean;
+  retained?: RetainedCreationState<DocumentCalloutCreationDraft>;
+  externalError?: string;
   draft: DocumentDraft;
   type: "tip" | "alert";
   placement: DocumentBlockPlacement;
@@ -29,9 +39,7 @@ export function DocumentCalloutCreateDialog({
   onReview: () => void;
   onClose: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState(() => sectionSnapshot(draft, placement.sectionId));
-  const [reviewed, setReviewed] = useState(() => ({ ...placement }));
-  const [error, setError] = useState("");
+  const [{ snapshot, reviewed, error }, update] = useRetainedCreationState(retained, () => initialCalloutCreationDraft(draft, placement));
   const confirmed = useRef(false);
   const trigger = useRef(document.activeElement as HTMLElement | null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -48,43 +56,29 @@ export function DocumentCalloutCreateDialog({
     if (!current || locked || anchorMissing) return;
     const position = placement.previousBlockId === null ? 0 :
       current.blocks.findIndex(block => block.id === placement.previousBlockId) + 1;
-    setSnapshot(current);
-    setReviewed({
+    update({ snapshot: current, reviewed: {
       sectionId: current.id,
       previousBlockId: current.blocks[position - 1]?.id ?? null,
       nextBlockId: current.blocks[position]?.id ?? null,
-    });
-    setError("");
+    }, error: "" });
     onReview();
   }
   function submit() {
     if (locked || changed || state.conflict || anchorMissing) return;
-    setError("");
+    update({ error: "" });
     void onCreate(reviewed).then(() => {
       confirmed.current = true;
       onClose();
-    }).catch(reason => setError(
-      reason instanceof Error ? reason.message : `The ${label} could not be added.`,
-    ));
+    }).catch(reason => update({ error: reason instanceof Error ? reason.message : `The ${label} could not be added.` }));
   }
   return (
-    <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-      <DialogContent
-        className="document-section-create-dialog"
-        initialFocus={title}
-        finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}
-        showCloseButton={!locked}
-      >
-        <DialogTitle ref={title} tabIndex={-1}>
-          Add {type === "alert" ? "an" : "a"} {label}
-        </DialogTitle>
-        <DialogDescription>
-          {state.unknown
-            ? "The result is not confirmed. Check this exact attempt before adding another block."
-            : type === "tip"
-              ? "Offer a helpful detail alongside the instructions. Write its body after it is saved."
-              : "Explain a caution readers should see before continuing. Write its body after it is saved."}
-        </DialogDescription>
+    <DocumentCreationSurface inline={inline} locked={locked} title={`Add ${type === "alert" ? "an" : "a"} ${label}`}
+      description={state.unknown
+        ? "The result is not confirmed. Check this exact attempt before adding another block."
+        : type === "tip"
+          ? "Offer a helpful detail alongside the instructions. Write its body after it is saved."
+          : "Explain a caution readers should see before continuing. Write its body after it is saved."}
+      importantDescription={state.unknown} initialFocus={title} headingRef={title} trigger={trigger} confirmed={confirmed} onClose={onClose}>
         <p className="content-note" role="status">
           Proposed {label} in “{snapshot?.title || "the reviewed Section"}”,{" "}
           {previous ? `after “${previous.title}”` : "at the start"}
@@ -100,7 +94,7 @@ export function DocumentCalloutCreateDialog({
             The selected position is no longer available. Cancel and choose another position.
           </p>
         )}
-        {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+        {(error || state.error || externalError) && <p className="form-error" role="alert">{error || state.error || externalError}</p>}
         {(changed || state.conflict) && (
           <Button variant="neutral" disabled={locked || anchorMissing} onClick={reviewPosition}>
             Review current position
@@ -117,7 +111,6 @@ export function DocumentCalloutCreateDialog({
             {state.pending ? `Adding ${label}…` : `Add ${label}`}
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+    </DocumentCreationSurface>
   );
 }
