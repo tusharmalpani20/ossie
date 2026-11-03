@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { documentStepImageDescription } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
@@ -59,7 +60,7 @@ export function DraftScreenshotPanel({
           {!imageFailed ? (
             <DocumentAnnotatedImage
               className="content-image"
-              altText={group.altText || ""}
+              altText={document ? documentStepImageDescription({ title: group.fields.find(field => field.path.field === "title")?.value ?? group.title, altText: group.altText ?? "", decorative: group.decorative ? true : undefined }) : group.altText || ""}
               decorative={group.decorative}
               annotations={group.annotations ?? []}
               crop={group.crop}

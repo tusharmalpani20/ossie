@@ -662,3 +662,18 @@ test('Markdown includes an accessible cover and exact original without duplicate
   input.draft.cover={assetId:'missing-cover',altText:'Unavailable'};
   await expect(buildDocumentMarkdownArchive(input)).rejects.toThrow('media');
 });
+
+test('Markdown screenshot alternatives fall back to the Step instruction and retain decorative semantics', async () => {
+  const bytes=await sharp({create:{width:40,height:20,channels:4,background:'#3556be'}}).png().toBuffer();
+  const input=fixture(bytes),step=input.draft.sections[0]!.blocks.find(block=>block.type==='step');
+  if(!step||step.type!=='step')throw Error('Expected Step fixture');
+  step.altText='';step.title='Open account menu';
+  const original=structuredClone(input.draft);
+  const markdown=strFromU8(unzipSync((await buildDocumentMarkdownArchive(input)).bytes)['guide.md']!);
+  expect(markdown).toContain('![Open account menu](media/asset-1.png)');
+  expect(input.draft).toEqual(original);
+  step.decorative=true;
+  const decorative=strFromU8(unzipSync((await buildDocumentMarkdownArchive(input)).bytes)['guide.md']!);
+  expect(decorative).toContain('![](media/asset-1.png)');
+  expect(decorative).not.toContain('![Open account menu]');
+});

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { DocumentGif, DocumentStep } from '@ossie/shared';
+import { documentStepImageDescription, type DocumentGif, type DocumentStep } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { DocumentAnnotatedImage } from './DocumentAnnotatedImage';
@@ -22,9 +22,9 @@ export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMed
     const src=retryUrl(mediaUrl(step.assetId,'original'),retry);
     const failure=()=>{setFailed(true);setReady(false);changeZoom(false);void onMediaFailure(new Error('The protected screenshot could not be loaded.')).catch(()=>{});};
     return <div className="document-reader-screenshot" lang="en">
-        {failed ? <div className="document-reader-media-error" role="status"><h4 ref={errorHeading} tabIndex={-1}>Screenshot unavailable · <span lang={contentLanguage}>{step.title}</span></h4><p lang={step.decorative ? undefined : contentLanguage}>{step.decorative ? 'Decorative screenshot.' : step.altText}</p><p>The saved reference and instructions are retained.</p>
+        {failed ? <div className="document-reader-media-error" role="status"><h4 ref={errorHeading} tabIndex={-1}>Screenshot unavailable · <span lang={contentLanguage}>{step.title}</span></h4><p lang={step.decorative ? undefined : contentLanguage}>{step.decorative ? 'Decorative screenshot.' : documentStepImageDescription(step)}</p><p>The saved reference and instructions are retained.</p>
             <Button variant="neutral" onClick={()=>{setFailed(false);setReady(false);setRetry(value=>value+1);}}>Retry screenshot</Button></div>
-            : <><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={step.altText} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} />
+            : <><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} />
                 {!ready && <p role="status">Loading screenshot…</p>}
                 <Button ref={trigger} variant="neutral" disabled={!ready} onClick={()=>changeZoom(true)}><span>Zoom screenshot: <span lang={contentLanguage}>{step.title}</span></span></Button></>}
         {zoom && presentationAvailable && <ScreenshotZoom step={step} contentLanguage={contentLanguage} src={src} onError={failure} onClose={()=>changeZoom(false)} finalFocus={()=>trigger.current??errorHeading.current} />}
@@ -74,8 +74,8 @@ function ScreenshotZoom({step,contentLanguage,src,onError,onClose,finalFocus}:{s
             onPointerMove={event=>{if(!drag.current||!event.currentTarget.hasPointerCapture(event.pointerId))return;event.currentTarget.scrollLeft=drag.current.left+drag.current.x-event.clientX;event.currentTarget.scrollTop=drag.current.top+drag.current.y-event.clientY;}}
             onPointerUp={event=>{drag.current=null;if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}}
             onPointerCancel={()=>{drag.current=null;}} onLostPointerCapture={()=>{drag.current=null;}}>
-            <div style={{width:base?`${base*scale/100}px`:'100%'}}><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={step.altText} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={event=>setDimensions({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onError={onError} /></div>
-        </div><p lang={step.decorative?undefined:contentLanguage}>{step.decorative?'Decorative screenshot.':step.altText}</p>
+            <div style={{width:base?`${base*scale/100}px`:'100%'}}><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={event=>setDimensions({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onError={onError} /></div>
+        </div><p lang={step.decorative?undefined:contentLanguage}>{step.decorative?'Decorative screenshot.':documentStepImageDescription(step)}</p>
     </DialogContent></Dialog>;
 }
 export function DocumentReaderGif({gif,contentLanguage,mediaUrl,onMediaFailure}:DocumentReaderMediaProps&{gif:DocumentGif}) {

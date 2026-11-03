@@ -1,5 +1,6 @@
 import { ulid } from "ulid";
 export * from "./draft-types";
+export { documentStepImageDescription } from "./document-step-image-description";
 export { documentBlockPlacement, moveDocumentBlock, DocumentMoveConflict, type DocumentBlockPlacement, type DocumentBlockMove } from "./document-ordering";
 export { documentSectionPlacement, moveDocumentSection, type DocumentSectionPlacement, type DocumentSectionMove } from "./document-section-ordering";
 export { createDocumentSection, removeDocumentSection, restoreDocumentSection, documentSectionRecords, type DocumentSectionRecord } from "./document-section-lifecycle";

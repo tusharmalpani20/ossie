@@ -393,3 +393,17 @@ test('HTML includes cover originals exactly once and renders fitted accessible l
   await expect(buildDocumentHtmlArchive({...fixture,assets:input.assets})).rejects.toThrow('media');
   expect(input.draft.cover).toBeNull();
 });
+
+test('HTML screenshot alternatives fall back to the Step instruction without rewriting stored content', async () => {
+  const fixture=structuredClone(input),step=fixture.draft.sections[0]!.blocks[0]!;
+  if(step.type!=='step')throw Error('Expected Step fixture');
+  step.altText='';step.title='Open <account> menu';
+  const original=structuredClone(fixture.draft);
+  const html=strFromU8(unzipSync((await buildDocumentHtmlArchive(fixture)).bytes)['index.html']!);
+  expect(html).toContain('alt="Open &lt;account&gt; menu"');
+  expect(fixture.draft).toEqual(original);
+  step.decorative=true;
+  const decorative=strFromU8(unzipSync((await buildDocumentHtmlArchive(fixture)).bytes)['index.html']!);
+  expect(decorative).toContain('alt=""');
+  expect(decorative).not.toContain('alt="Open &lt;account&gt; menu"');
+});

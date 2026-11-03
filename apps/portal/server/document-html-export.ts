@@ -4,6 +4,7 @@ import { zipSync, strToU8 } from "fflate";
 import { dirname, resolve } from "node:path";
 import {
   documentCropProjection,
+  documentStepImageDescription,
   displayedDocumentArrow,
   documentExportFilename,
   draftBodyLink,
@@ -157,7 +158,7 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
         return `<g data-mark="${i}" class="document-blur" clip-path="url(#clip-${number}-${i})"><image href="${src}" x="0" y="0" width="${asset.width}" height="${asset.height}" preserveAspectRatio="none" filter="url(#blur-${number})"/></g>`;
       return `<rect data-mark="${i}" class="${m.type === "box" ? "document-box" : "document-highlight"}" x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/>`;
     }).join("");
-    const source = `<div class="document-annotated-source" data-number="${number}" data-annotations="${escape(JSON.stringify(step.annotations))}"${projection ? ` style="position:absolute;width:${projection.width};height:${projection.height};left:${projection.left};top:${projection.top}"` : ""}><img src="${src}" width="${asset.width}" height="${asset.height}" alt="${escape(step.decorative ? "" : step.altText)}"><svg viewBox="0 0 ${asset.width} ${asset.height}" preserveAspectRatio="none" aria-hidden="true">${defs}${marks}</svg></div>`;
+    const source = `<div class="document-annotated-source" data-number="${number}" data-annotations="${escape(JSON.stringify(step.annotations))}"${projection ? ` style="position:absolute;width:${projection.width};height:${projection.height};left:${projection.left};top:${projection.top}"` : ""}><img src="${src}" width="${asset.width}" height="${asset.height}" alt="${escape(documentStepImageDescription(step))}"><svg viewBox="0 0 ${asset.width} ${asset.height}" preserveAspectRatio="none" aria-hidden="true">${defs}${marks}</svg></div>`;
     const captions = input.options.includeCaptions && step.annotations.length ? `<figcaption lang="en"><strong>Annotations:</strong>${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol>${step.annotations.map((m, i) => `<li>${m.type === "arrow" ? "Arrow" : m.type === "box" ? "Box" : m.type === "blur" ? "Blur" : "Highlight"} ${i + 1}: <span lang="${escape(input.draft.locale)}">${escape(m.label)}</span></li>`).join("")}</ol></figcaption>` : "";
     return `<figure>${projection ? `<div class="document-crop-viewport" style="aspect-ratio:${projection.aspectRatio}">${source}</div>` : source}${captions}</figure>`;
   }

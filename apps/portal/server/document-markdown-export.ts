@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { documentExportFilename, draftBodyLink, validateDraftSourceUrl, validateDocumentIcon, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
+import { documentStepImageDescription, documentExportFilename, draftBodyLink, validateDraftSourceUrl, validateDocumentIcon, type DraftBodyBlock, type DraftInline } from "@ossie/shared";
 import type { DocumentExportInput } from "./document-export-input";
 import { documentExportLimits, DocumentExportLimitError, type DocumentExportLimits } from "./document-export-limits";
 import { documentExportAnnotationColors } from "./document-export-theme";
@@ -117,7 +117,7 @@ export async function buildDocumentMarkdownArchive(
           path = `media/presentation-${++presentationNumber}.${presentation.extension}`;
           add(path, presentation.bytes);
         }
-        step.push(`![${text(block.decorative ? "" : block.altText)}](${path})`);
+        step.push(`![${text(documentStepImageDescription(block))}](${path})`);
         if (path !== originalPath) step.push(`[Original screenshot](${originalPath})`);
         if (input.options.includeCaptions && block.annotations.length) {
           const captions = block.annotations.map((mark, markIndex) => `${markIndex + 1}. ${mark.type === "arrow" ? "Arrow" : mark.type === "box" ? "Box" : mark.type === "blur" ? "Blur" : "Highlight"} ${markIndex + 1}: ${text(mark.label)}`).join("\n");
