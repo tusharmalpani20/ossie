@@ -131,8 +131,8 @@
   padding-block: 16px;
   text-align: center;
 }
-.document-first-text svg {
-  width: 180px;
+.document-first-text > svg {
+  width: 110px;
   max-width: 100%;
 }
 .draft-outline-toggle {

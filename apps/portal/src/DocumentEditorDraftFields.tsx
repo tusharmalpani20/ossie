@@ -6,6 +6,6 @@ import { DraftLabelFields } from "./DraftLabelFields";
 export function DocumentEditorDraftFields({ draft, ...fields }: ComponentProps<typeof DraftLabelFields> & { draft: DocumentDraft }) {
   return <div className="document-editor-draft-fields">
     <h2 className="sr-only" lang={draft.locale}>{draft.title || "Untitled Document"}</h2>
-    <DraftLabelFields {...fields} />
+    <DraftLabelFields {...fields} inlineDraft />
   </div>;
 }

@@ -5,7 +5,8 @@ import { Textarea } from "@ossie/ui/components/textarea";
 import { labelKey } from "./useDraftCollaboration";
 import type { Field } from "./draft-editor-fields";
 
-export function DraftLabelFields({ fields, proposals, errors, disabled, getValue, focus, edit }: {
+export function DraftLabelFields({ fields, proposals, errors, disabled, getValue, focus, edit, inlineDraft = false }: {
+  inlineDraft?: boolean;
   fields: Field[];
   proposals: Record<string, string>;
   errors: Record<string, string>;
@@ -19,6 +20,7 @@ export function DraftLabelFields({ fields, proposals, errors, disabled, getValue
     const value = proposals[key] ?? getValue(field.path) ?? field.value;
     const attributes = {
       disabled, id, value, maxLength: field.maximum,
+      placeholder: inlineDraft ? field.path.field === "title" ? "Untitled Document" : "Add a summary (optional)" : undefined,
       "aria-invalid": !!errors[key] || value.length > field.maximum || (!field.optional && !value.trim()),
       "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
       onFocus: () => focus(field.path), onBlur: () => focus(null),

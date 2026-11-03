@@ -1,5 +1,6 @@
 .document-draft-editor .draft-editor-layout {
-  grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-columns: minmax(150px, 190px) minmax(0, 860px);
+  justify-content: center;
 }
 .document-editor-inspector, .document-editor-inspector-fields { display: grid; gap: 16px; min-width: 0; }
 .document-editor-inspector { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow-y: auto; overflow-wrap: anywhere; }
@@ -7,11 +8,24 @@
 .document-editor-inspector button { white-space: normal; height: auto; min-height: 44px; max-width: 100%; }
 .document-editor-inspector .draft-metadata-editor { padding: 16px; min-width: 0; }
 .document-editor-narrow-actions { display: none; }
+.document-draft-editor .document-editor-narrow-actions:has(.document-selection-details) { display: flex; gap: 12px; grid-column: 1 / -1; }
+.document-draft-editor .document-editor-narrow-actions .draft-outline-toggle { display: none; }
+.document-editor-inspector-document .document-editor-inspector-fields {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
+}
+@media (min-width: 1050px) {
+  .document-editor-inspector-document[data-slot="dialog-content"] {
+    position: fixed; top: 0; right: 0; left: auto; bottom: 0;
+    width: min(440px, calc(100vw - 32px)); max-width: none; max-height: 100dvh;
+    transform: none; translate: none; border-radius: 0;
+    grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden;
+  }
+}
 @media (max-width: 1049px) {
   .document-draft-editor .draft-editor-layout { grid-template-columns: minmax(0, 1fr); }
   .document-draft-editor .draft-outline-desktop { display: none; }
   .document-editor-narrow-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .document-editor-narrow-actions .draft-outline-toggle { display: inline-flex; }
+  .document-draft-editor .document-editor-narrow-actions .draft-outline-toggle { display: inline-flex; }
   .document-editor-inspector-sheet[data-slot="dialog-content"] {
     position: fixed; top: auto; bottom: 0; left: 0; width: 100%; max-width: 100%;
     max-height: min(75dvh, calc(100dvh - 32px)); transform: none; translate: none;

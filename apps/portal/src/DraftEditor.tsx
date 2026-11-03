@@ -1,6 +1,7 @@
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { useDraftReconnectFocus } from "./draft-reconnect-focus";
 import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
+import { DocumentEditorPresence } from "./DocumentEditorPresence";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDraftTitleFocus } from "./useDraftTitleFocus";
@@ -39,6 +40,8 @@ import { DocumentSectionMoveDialog } from "./DocumentSectionMoveDialog";
 import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, SettingsActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DraftLabelFields } from "./DraftLabelFields";
 import { StepSourceLinkEditor } from "./StepSourceLinkEditor";
@@ -198,7 +201,7 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, state: collaboration.sectionCreation,
     stale: collaboration.stale, create: collaboration.createSection,
     check: collaboration.checkSectionCreation, review: collaboration.reviewSectionCreation,
-    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setInspectorOpen(true); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const sectionDeletion = useDraftSectionDeletion({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId,
@@ -211,13 +214,13 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, state: collaboration.step,
     stale: collaboration.stale, create: collaboration.createStep,
     check: collaboration.checkStep, review: collaboration.reviewStep,
-    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setInspectorOpen(true); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const headerCreation = useDraftHeaderCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.header,
     stale: collaboration.stale, create: collaboration.createHeader,
     check: collaboration.checkHeader, review: collaboration.reviewHeader,
-    onSelect: id => { selectDetails(id); setCreatedTitle(id); }, onNotice: setSectionNotice,
+    onSelect: id => { selectDetails(id); setInspectorOpen(true); setCreatedTitle(id); }, onNotice: setSectionNotice,
   });
   const dividerCreation = useDraftDividerCreation({
     draft: documentDraft, activeId: active?.id, state: collaboration.divider,
@@ -332,7 +335,7 @@ function DocumentDraftEditor({
   }
   function selectDetails(id: string) {
     collaboration.focus(null); setSelected(id); setFocusInserted(null); setCreatedTitle(null);
-    setOutlineOpen(false); setInspectorOpen(window.matchMedia("(max-width: 1049px)").matches);
+    setOutlineOpen(false); setInspectorOpen(id === "draft" || window.matchMedia("(max-width: 1049px)").matches);
   }
   useEffect(() => {
     if (stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen) setInspectorOpen(false);
@@ -451,7 +454,7 @@ function DocumentDraftEditor({
   if (publication.reader) return publication.reader;
   return (
     <section className="draft-editor document-draft-editor">
-      <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading} summary={status}
+      <DraftEditorHeader kind="document" title={documentDraft?.title ?? receipt.draft.title} heading={heading}
         status={<div className="draft-editor-status document-save-status" role="status" aria-live="polite">
           <strong>{status}</strong>
           {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
@@ -460,65 +463,20 @@ function DocumentDraftEditor({
             collaboration.retry();
           }}>Reconnect &amp; check</Button>}
         </div>}
-        presence={<div className="draft-editor-presence">
-          <span>
-            {collaboration.presence.length
-              ? collaboration.presence
-                .map(
-                  (person) =>
-                    `${person.name}${person.field ? (person.field.startsWith("body:") ? " · editing a body" : " · editing a label") : " · here"}`,
-                )
-                .join("; ")
-              : collaboration.connected && collaboration.synced
-                ? "No other editors connected"
-                : "Presence unavailable until connected"}
-          </span>
-          <div>
-            <Button
-              variant="neutral"
-              disabled={
-                moving ||
-                !ready ||
-                collaboration.stale ||
-                !collaboration.undo ||
-                Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
-              }
-              onClick={() => {
-                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-                setHistoryDirection("undo");
-                void runHistory("undo");
-              }}
-              data-history-direction="undo"
-            >
-              Undo
-            </Button>
-            <Button
-              variant="neutral"
-              disabled={
-                moving ||
-                !ready ||
-                collaboration.stale ||
-                !collaboration.redo ||
-                Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending
-              }
-              onClick={() => {
-                if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
-                setHistoryDirection("redo");
-                void runHistory("redo");
-              }}
-              data-history-direction="redo"
-            >
-              Redo
-            </Button>
-          </div>
-          <small>
-            Your Undo: {collaboration.undo}/100 grouped actions. Only your edits;
-            held in this browser's memory.
-          </small>
-        </div>}>
-        <Button variant="neutral" disabled={unresolved || publication.blocked} onClick={onBack}>
-          Back to saved Draft
-        </Button>
+        presence={<DocumentEditorPresence people={collaboration.presence} connected={collaboration.connected && collaboration.synced}
+          undo={collaboration.undo} redo={collaboration.redo}
+          blocked={moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending}
+          onUndo={() => {
+            if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            setHistoryDirection("undo"); void runHistory("undo");
+          }}
+          onRedo={() => {
+            if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            setHistoryDirection("redo"); void runHistory("redo");
+          }} />}>
+
+        <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked} onClick={onBack}><BackActionIcon /></IconButton>
+        <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><SettingsActionIcon /></IconButton>
         <DraftActionsMenu kind="document" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
           renameDisabled={renameDisabled} onRename={focusTitle}
           unavailable={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen}
@@ -735,7 +693,7 @@ function DocumentDraftEditor({
         <div className="draft-editor-layout">
           <div className="document-editor-narrow-actions">
             <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>
-            <Button ref={inspectorTrigger} variant="neutral" aria-haspopup="dialog" onClick={() => setInspectorOpen(true)}>Edit details</Button>
+            {active?.id !== "draft" && <Button className="document-selection-details" ref={inspectorTrigger} variant="neutral" aria-haspopup="dialog" onClick={() => setInspectorOpen(true)}>Edit details</Button>}
           </div>
           <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
             <h2>Contents</h2>

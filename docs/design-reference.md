@@ -1291,3 +1291,7 @@ the original target, failure explanation and actions, with shared semantic error
 and button treatments. These frames are design references, not HTTP, persistence
 or recovery evidence. Successful Return reuses the inspected031 attachment
 comparison pair `_a1ArCtvGD` / `HYXljb1788` and its explicit alt/purpose/Attach flow.
+
+## Document editor simplification reference
+
+The Scribe editor's document column, contextual insertion menu and optional customization controls informed the compact Document working editor. The relevant editor workflows were inspected read-only, including insertion, per-Step actions and image-edit choices; this was not a review of every Scribe product surface. [Scribe's official editing guide](https://support.scribehow.com/hc/en-us/articles/9008043510813-Basics-Editing-a-Scribe) supplies additional context. Ossie keeps its existing theme tokens, custom SVGs, shared control anatomy and guarded authoring/publication behavior. No AI tools or Scribe-specific features are added. Desktop and narrow implementation checks supplement existing Doop authoring references; creation and persistence acceptance remain separate from visual simplification.

@@ -89,3 +89,22 @@ export function ContentLibraryIcon({ kind }: { kind: 'document' | 'demo' }) {
     </>}
   </svg>;
 }
+
+export function PreviewActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
+  </svg>;
+}
+export function UndoActionIcon({ redo = false }: { redo?: boolean }) {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <g transform={redo ? 'translate(24 0) scale(-1 1)' : undefined}><path d="m8 4-5 5 5 5M3 9h10a7 7 0 0 1 0 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></g>
+  </svg>;
+}
+export function RedoActionIcon() { return <UndoActionIcon redo />; }
+export function SettingsActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
+    <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M8 3v6M16 9v6M9 15v6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+  </svg>;
+}

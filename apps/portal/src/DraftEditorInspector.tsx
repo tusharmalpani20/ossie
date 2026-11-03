@@ -19,7 +19,8 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
   keepMounted?: boolean;
   interactionActive?: boolean;
 }) {
-  const query = kind === "demo" ? "(max-width: 700px)" : "(max-width: 1049px)";
+  // Document settings are requested explicitly; they never occupy a permanent rail.
+  const query = kind === "demo" ? "(max-width: 700px)" : "(min-width: 0px)";
   const [desiredNarrow, setDesiredNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   const [narrow, setNarrow] = useState(desiredNarrow);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -53,7 +54,7 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
     <h2>{title}</h2>{children}
   </aside>;
   return <Dialog open={open && !suspended} onOpenChange={onOpenChange}>
-    <DialogContent className="document-editor-inspector document-editor-inspector-sheet" keepMounted={keepMounted}
+    <DialogContent className={`document-editor-inspector document-editor-inspector-sheet${kind === "document" ? " document-editor-inspector-document" : ""}`} keepMounted={keepMounted}
       role={open && !suspended ? "dialog" : undefined}
       onKeyDown={containTab}
       initialFocus={() => {
