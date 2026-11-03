@@ -111,7 +111,7 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
     await wait("Array.from(document.querySelectorAll('[data-slot=tooltip-content]')).some(e=>e.textContent==='Add content to this Document'&&e.checkVisibility())");
     await browser('press', 'Enter');
     await wait("!!document.querySelector('[role=menuitem]')");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Capture']);
     expect(await evaluate("!!document.querySelector('.document-insertion-palette [data-slot=menu-label]')")).toBe(false);
     await wait("document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent==='Step'");
     await browser('press', 'ArrowRight');
@@ -119,7 +119,7 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
     await browser('press', 'ArrowLeft');
     await wait("document.activeElement?.textContent==='Step'");
     expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).every(e=>{const icon=e.querySelector('svg')?.getBoundingClientRect(),node=Array.from(e.childNodes).find(n=>n.nodeType===3&&n.textContent.trim()),r=document.createRange();if(!node||!icon)return false;r.selectNode(node);const text=r.getBoundingClientRect(),item=e.getBoundingClientRect();return icon.bottom<=text.top+1&&Math.abs(icon.x+icon.width/2-text.x-text.width/2)<2&&item.left>=0&&item.right<=innerWidth})")).toBe(true);
-    expect(await evaluate("new Set(Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).map(e=>Math.round(e.getBoundingClientRect().left))).size")).toBe(width===1280?8:4);
+    expect(await evaluate("new Set(Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).map(e=>Math.round(e.getBoundingClientRect().left))).size")).toBe(width===1280?7:4);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot', `/tmp/ossie-document-insertion-palette-${width}.png`);
     expect(await evaluate('window.chromeChoices')).toEqual([]);
@@ -140,7 +140,7 @@ native('Document insertion menus preserve available types and disabled capture a
       continue;
     }
     await click(query.includes('populated') ? 'Add content after Step 1' : 'Add content to this Document'); await wait("!!document.querySelector('[role=menuitem]')");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Capture']);
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(e=>e.textContent==='Capture').getAttribute('aria-disabled')")).toBe(query.includes('captureDisabled')?'true':null);
     await focus('Text', 'menuitem'); await browser('press', 'Enter');
     await wait('window.chromeChoices.length===1');
@@ -260,8 +260,8 @@ native('Document Section insertion stays in the palette and preserves its review
   for (const width of [1280,700,390]) {
     await browser('set','viewport',String(width),'844'); await browser('open',server.url.href+'?section=1');
     await browser('wait','--text','Synthetic editor canvas'); await click('Add content to this Document');
-    await wait("document.querySelectorAll('[role=menuitem]').length===9");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Section','Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
+    await wait("document.querySelectorAll('[role=menuitem]').length===8");
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Section','Step','Text','Tip','Alert','Header','GIF','Capture']);
     expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})")).toBe(true);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     expect(await evaluate('window.chromeChoices')).toEqual([]);

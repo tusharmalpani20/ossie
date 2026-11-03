@@ -23,7 +23,7 @@ export function DocumentInsertionIcon({ kind }: { kind: InsertionKind }) {
 }
 
 /** Opening freezes this exact gap; creation still performs its native stale review. */
-export function DocumentInsertionMenu({ anchor, first = false, supportingOnly = false, disabled, name, onStep, onText, onGif, onDivider, onHeader, onCallout, onCapture, captureDisabled, onSection }: DocumentInsertionMenuProps) {
+export function DocumentInsertionMenu({ anchor, first = false, supportingOnly = false, disabled, name, onStep, onText, onGif, onHeader, onCallout, onCapture, captureDisabled, onSection }: DocumentInsertionMenuProps) {
   const reviewedAnchor = useRef({ ...anchor });
   const choose = (action: (gap: typeof anchor) => void) => {
     if (!disabled) action({ ...reviewedAnchor.current });
@@ -42,7 +42,6 @@ export function DocumentInsertionMenu({ anchor, first = false, supportingOnly = 
         <MenuItem disabled={disabled} onClick={() => choose(gap => onCallout("alert", gap))}><DocumentInsertionIcon kind="alert" />Alert</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(onHeader)}><DocumentInsertionIcon kind="header" />Header</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(onGif)}><DocumentInsertionIcon kind="gif" />GIF</MenuItem>
-        <MenuItem disabled={disabled} onClick={() => choose(onDivider)}><DocumentInsertionIcon kind="divider" />Divider</MenuItem>
         {!supportingOnly && <MenuItem disabled={disabled || captureDisabled} onClick={() => { if (!captureDisabled) choose(onCapture); }}><DocumentInsertionIcon kind="capture" />Capture</MenuItem>}
       </MenuGroup>
     </MenuContent>
