@@ -46,8 +46,8 @@ async function share(actor=owner.client) {
   await browser('wait','--text','Share document');
   // Opening the shared dialog animates its controls; wait for the observed
   // tab to be enabled and settled before resolving its native click target.
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=tab]')).some(e=>e.textContent==='Export'&&!e.disabled)`);
-  await settled();await click('tab','Export');
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=tab]')).some(e=>e.textContent==='Download'&&!e.disabled)`);
+  await settled();await click('tab','Download');
   await browser('wait','--text','Export a portable copy');
   await browser('wait','--fn',`!!document.querySelector('.document-export-panel [role=combobox]') && !document.querySelector('.document-export-panel [role=combobox]').disabled`);
 }
@@ -277,7 +277,7 @@ native('small export size stays nonzero with exact binary labels across ready fo
         await Bun.write(join(evidence, `small-export-${width}-tree.txt`), snapshot);
         await browser('focus', await ref('button', 'Download Markdown ZIP'));
         await browser('press', 'Tab');
-        expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Done');
+        expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Close');
         await browser('press', 'Shift+Tab');
         expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Download Markdown ZIP');
         await browser('screenshot', join(evidence, `small-export-${width}.png`));
@@ -325,8 +325,8 @@ native('native Markdown download keeps dialog focus and preserves a deliberate p
   await readyDownload(1024,768);holdDownloadCheck=true;const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});const checks=downloadChecks;
   await browser('press','Enter');const until=Date.now()+4000;while(!heldDownloadChecks.length&&Date.now()<until)await Bun.sleep(10);expect(heldDownloadChecks.length).toBe(1);
   expect(await evaluate("document.activeElement.getAttribute('aria-disabled')")).toBe('true');await browser('press','Enter');expect(downloadChecks).toBe(checks+1);expect(new Set(await readdir(downloads))).toEqual(before);
-  for(let n=0;n<5&&!(await evaluate("document.activeElement.textContent.trim()==='Done'"));n++)await browser('press','Tab');
-  expect(await evaluate(`(()=>{window.__downloadChosen=document.activeElement;return document.activeElement.textContent.trim()==='Done'&&!!document.activeElement.closest('[role=dialog]')})()`)).toBe(true);
+  for(let n=0;n<5&&!(await evaluate("document.activeElement.getAttribute('aria-label')==='Close'"));n++)await browser('press','Tab');
+  expect(await evaluate(`(()=>{window.__downloadChosen=document.activeElement;return document.activeElement.getAttribute('aria-label')==='Close'&&!!document.activeElement.closest('[role=dialog]')})()`)).toBe(true);
   holdDownloadCheck=false;for(const release of heldDownloadChecks.splice(0))release();const output=await completion;expect(Object.keys(unzipSync(output.bytes))).toContain('guide.md');await Bun.write(join(evidence,'native-focus-deliberate.zip'),output.bytes);
   const frames=await focusTrace();traces.push({case:'deliberate-pending-move',bytes:output.bytes.length,frames});await Bun.write(join(evidence,'native-download-focus.json'),JSON.stringify(traces,null,2));expect(frames.every((s:any)=>s.sameChosen&&s.inside&&s.windowFocused&&s.visible&&s.within)).toBe(true);expect(downloadChecks).toBe(checks+1);expect(await pin()).toEqual(baseline);
 },90000);

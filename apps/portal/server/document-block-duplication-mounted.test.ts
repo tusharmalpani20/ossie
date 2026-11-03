@@ -840,7 +840,7 @@ async function repairReview129(s:Awaited<ReturnType<typeof setup>>,id:string,cod
  expect(review.data.readiness.issues.some((issue:any)=>issue.code===code&&issue.location.field===field)).toBe(true);
  await click('Publish');await browser('wait','--fn',"document.querySelector('[aria-label=\"Publication issues\"]')!==null");
  const index=review.data.readiness.issues.findIndex((issue:any)=>issue.code===code&&issue.location.field===field);
- await click(field==='cover'?'Fix Document cover':`Fix issue ${index+1}`,true);
+ await click(code==='content-required'?'Add content':field==='cover'?'Fix Document cover':`Fix issue ${index+1}`,true);
  await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
 }
 async function repairFocus129(label:string,width:number,expectedDialogs:number,selector:string){

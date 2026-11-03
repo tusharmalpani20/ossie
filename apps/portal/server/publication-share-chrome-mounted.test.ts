@@ -1,0 +1,106 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { buildBlankDraft, createId, documentPublicationReadiness } from '@ossie/shared';
+import { build } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { runFreshSourceProcess } from './fresh-source-process';
+
+// Actual dialogs with domain-derived readiness and controlled read-only state.
+// Publishing, Link mutations and file preparation are not performed here.
+const native = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1' ? test : test.skip;
+const session = `ossie-publication-share-chrome-${crypto.randomUUID().slice(0,8)}`;
+let root: string, server: ReturnType<typeof Bun.serve>, started = false;
+const writes: string[] = [];
+async function browser(...args: string[]) {
+  started = true;
+  const result = await runFreshSourceProcess({command:['agent-browser','--session',session,...args],cwd:resolve('.'),env:{PATH:Bun.env.PATH??''},deadlineMs:30_000,maxBytes:1024*1024});
+  if(result.exit)throw Error(`${args[0]}: ${result.stderr||result.stdout}`);
+  return result.stdout.trim();
+}
+async function evaluate(code: string) {return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
+async function wait(code: string) {await browser('wait','--fn',code);}
+async function click(name: string) {await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');}
+beforeAll(async()=>{
+  if(Bun.env.OSSIE_BROWSER_ACCEPTANCE!=='1')return;
+  root=await mkdtemp('/tmp/ossie-publication-share-chrome-');await symlink(resolve('apps/portal/node_modules'),`${root}/node_modules`);
+  const empty=buildBlankDraft('document','Synthetic publication','').canonical;
+  if(empty.kind!=='document')throw Error('Expected Document');
+  const ready={...empty,sections:empty.sections.map((section,index)=>({...section,blocks:index===0?[{id:createId(),type:'text' as const,body:{type:'doc' as const,content:[{type:'paragraph' as const,content:[{type:'text' as const,text:'Synthetic saved instructions.'}]}]}}]:section.blocks}))};
+  const source={generation:1,revision:1,draftDigest:'a'.repeat(64)};
+  const review=(draft:typeof empty)=>({content:{id:'content',projectId:'project',kind:'document',title:draft.title,generation:1,revision:1},draft,source,readiness:documentPublicationReadiness(draft),canPublish:true,latestPublication:null,changedSincePublication:null});
+  await Bun.write(`${root}/fixture.tsx`, `import React,{useState}from'react';import{createRoot}from'react-dom/client';
+import{DocumentPublicationDialog}from'${resolve('apps/portal/src/DocumentPublicationDialog.tsx')}';
+import{ContentShareDialog}from'${resolve('apps/portal/src/ContentShareDialog.tsx')}';
+import'${resolve('packages/ui/src/styles/globals.css')}';
+const params=new URL(location.href).searchParams,mode=params.get('mode')||'empty',phase=['pending','unknown'].includes(mode)?mode:'review',noop=()=>{};window.chromeCallbacks=[];
+const emptyReview=${JSON.stringify(review(empty))},readyReview=${JSON.stringify(review(ready))},linkReview={links:[],canManage:true,publicBaseUrl:location.origin,organizationSlug:'fixture',projectSlug:'fixture',publication:null,publications:[]};
+function App(){const[open,setOpen]=useState(true),record=(name,value)=>window.chromeCallbacks.push({name,...(value===undefined?{}:{value})}),close=()=>{record('close');setOpen(false)};
+if(mode==='share'){const links={review:linkReview,view:{phase:'idle',proposal:null,operation:null,accessDenied:false,error:''},online:true,loading:false,busy:false,currentVerified:true,canManage:true,error:'',refresh:async()=>record('refresh'),dismiss:noop,check:async()=>record('check'),create:async()=>record('create'),revoke:async()=>record('revoke')};return <ContentShareDialog contentKind=\"document\" open={open} contentId=\"content\" projectId=\"project\" links={links} onClose={close} onAccessLost={noop} onAnalytics={()=>record('analytics')} finalFocus={()=>null}/>}
+return <DocumentPublicationDialog open={open} view={{phase,review:mode==='empty'?emptyReview:readyReview,operation:null,stale:params.has('stale'),publishDenied:params.has('readonly'),accessDenied:false,error:''}} preparing={false} online={!params.has('offline')} onClose={close} onReview={()=>record('review')} onPublish={()=>record('publish')} onCheck={()=>record('check')} onFix={issue=>record('fix',issue)} onPreview={()=>record('preview')} onRead={id=>record('read',id)} onShare={p=>record('share',p)} finalFocus={()=>null}/>}
+createRoot(document.getElementById('root')).render(<App/>);`);
+  await Bun.write(`${root}/index.html`,'<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
+  await build({configFile:false,root,logLevel:'warn',plugins:[react(),tailwindcss()],resolve:{alias:{react:resolve('apps/portal/node_modules/react'),'react-dom':resolve('apps/portal/node_modules/react-dom'),tailwindcss:resolve('apps/portal/node_modules/tailwindcss')}},build:{outDir:`${root}/dist`}});
+  server=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(request){const path=new URL(request.url).pathname;
+    if(request.method!=='GET'){writes.push(path);return new Response('Read-only fixture',{status:405});}
+    // Download configuration may read its source review; this fixture never
+    // fabricates an exportable source or prepares a file.
+    if(path.startsWith('/api/'))return Response.json({error:'Source review unavailable in read-only chrome fixture.'},{status:503});
+    const file=Bun.file(`${root}/dist${path==='/'?'/index.html':path}`);return await file.exists()?new Response(file):new Response('Not found',{status:404});
+  }});
+},60_000);
+afterAll(async()=>{if(Bun.env.OSSIE_BROWSER_ACCEPTANCE!=='1')return;try{if(started)await browser('close');}finally{server?.stop(true);if(root)await rm(root,{recursive:true,force:true});}});
+
+native('Document publication icon actions preserve empty-content routing and ready/pending/unknown gates',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=empty');
+    await browser('wait','--text','Add content before publishing');
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Publish Document\"]')")).toBe(false);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-publication-actions button')).every(e=>e.textContent===''&&!!e.querySelector('svg'))")).toBe(true);
+    await click('Add content');
+    expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'fix',value:{code:'content-required',location:{field:'sections'}}}]);
+    await click('Preview reviewed copy');await click('Review saved Document');
+    expect(await evaluate('window.chromeCallbacks.map(e=>e.name)')).toEqual(['fix','preview','review']);
+    await browser('screenshot',`/tmp/ossie-document-publication-empty-${width}.png`);
+    await browser('open',server.url.href+'?mode=ready');await browser('wait','--text','Ready to publish this Document');
+    expect(await evaluate("document.querySelector('button[aria-label=\"Publish Document\"]').disabled")).toBe(false);
+    await click('Publish Document');expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'publish'}]);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot',`/tmp/ossie-document-publication-ready-${width}.png`);
+    for(const phase of ['pending','unknown']){
+      await browser('open',server.url.href+'?mode='+phase);await browser('wait','[role=dialog]');
+      expect(await evaluate("!!document.querySelector('[data-slot=dialog-close],button[aria-label=\"Back to editor\"],button[aria-label=\"Publish Document\"]')")).toBe(false);
+      await browser('press','Escape');expect(await evaluate('window.chromeCallbacks')).toEqual([]);
+      if(phase==='unknown'){await click('Check publication status');expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'check'}]);}
+      else expect(await evaluate("document.querySelector('button[aria-label=\"Waiting for confirmation\"]').disabled")).toBe(true);
+    }
+  }
+  for(const flag of ['stale','readonly','offline']){
+    await browser('open',server.url.href+'?mode=ready&'+flag+'=1');await browser('wait','[role=dialog]');
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Publish Document\"]')")).toBe(false);
+  }
+  expect(writes).toEqual([]);
+},90_000);
+
+native('Document Share keeps Link Embed Download tabs and labelled footer icons without creating Links',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=share');
+    await browser('wait','--text','Publish this Document before creating a Link.');
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=tab]')).map(e=>e.textContent)")).toEqual(['Link','Embed','Download']);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-share-footer button')).map(e=>({label:e.getAttribute('aria-label'),icon:!!e.querySelector('svg'),text:e.textContent}))")).toEqual([{label:'Close',icon:true,text:''},{label:'Refresh Links',icon:true,text:''},{label:'Create Link',icon:true,text:''}]);
+    expect(await evaluate("document.querySelector('button[aria-label=\"Create Link\"]').disabled")).toBe(true);
+    await click('Refresh Links');expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'refresh'}]);
+    await browser('screenshot',`/tmp/ossie-document-share-link-${width}.png`);
+    await browser('snapshot','-i');await browser('find','role','tab','click','--name','Embed','--exact');
+    await browser('wait','--text','Place this Document on your website.');
+    expect(await evaluate("document.querySelector('.document-share-footer button[aria-label=\"Close\"]').textContent")).toBe('');
+    await browser('snapshot','-i');await browser('find','role','tab','click','--name','Download','--exact');
+    await browser('wait','--text','Download this Document as a file.');
+    expect(await evaluate("document.querySelector('[role=tab][aria-selected=true]').textContent")).toBe('Download');
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('click','.document-share-footer button[aria-label="Close"]');await wait("!document.querySelector('[role=dialog]')");
+    expect(await evaluate('window.chromeCallbacks.map(e=>e.name)')).toEqual(['refresh','close']);
+  }
+  expect(writes).toEqual([]);
+},90_000);
