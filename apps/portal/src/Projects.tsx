@@ -337,6 +337,7 @@ export function ProjectsLibrary({
                     items={result.items}
                     getKey={(p) => p.id}
                     label="Project results"
+                    rowGap={0}
                     hideKeyboardHelp
                     total={result.total}
                     offset={(result.page - 1) * result.pageSize}
@@ -346,12 +347,13 @@ export function ProjectsLibrary({
                         <div>
                           <button
                             className="project-name"
+                            title={project.name}
                             type="button"
                             onClick={() => onOpen(project)}
                           >
                             {project.name}
                           </button>
-                          <p>{project.description || "No description"}</p>
+                          <p title={project.description || undefined}>{project.description || "No description"}</p>
                         </div>
                         <span className="project-role-badge">
                           {project.role === "admin"

@@ -42,30 +42,32 @@
   display: grid;
   grid-template-columns:
     minmax(0, 2fr) minmax(120px, 1fr) minmax(110px, 0.8fr)
-    minmax(200px, 1.5fr);
+    minmax(104px, 0.7fr);
   gap: 16px;
   align-items: center;
 }
 .org-member-row-labels {
-  padding: 12px;
-  background: var(--secondary-background);
+  padding: 8px 12px;
+  min-height: 36px;
+  background: color-mix(in srgb, var(--secondary-background) 60%, var(--surface));
   border-radius: var(--radius);
   font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 10px;
+  line-height: 20px;
+  font-weight: 600;
+  margin: 0;
 }
 .org-member-row {
-  padding: 14px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  min-height: 96px;
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 22%, transparent);
+  min-height: 64px;
+  transition: background-color 140ms ease;
   font-size: 12px;
   background: var(--surface);
 }
 .org-member-person {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .org-member-person > div {
@@ -74,21 +76,26 @@
 .org-member-person strong,
 .org-member-person > div > span {
   display: block;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .org-member-person strong {
+  line-height: 20px;
   font-size: 14px;
 }
 .org-member-person > div > span {
-  margin-top: 4px;
+  margin-top: 2px;
+  line-height: 18px;
   color: var(--muted-ink);
 }
 .org-member-avatar {
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--secondary-background);
@@ -96,7 +103,7 @@
 }
 .org-member-meta {
   display: grid;
-  gap: 7px;
+  gap: 2px;
   font-size: 11px;
 }
 .org-member-meta > span:last-child {
@@ -111,10 +118,9 @@
 }
 .org-member-row-actions {
   display: flex;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
 }
-.org-member-row-actions > [data-slot="tooltip-trigger"] { flex: 0 0 44px; }
 .org-member-protected {
   margin: 0;
   line-height: 1.5;
@@ -228,7 +234,7 @@
   .org-member-row {
     grid-template-columns:
       minmax(0, 1.4fr) minmax(110px, 0.8fr) minmax(95px, 0.6fr)
-      minmax(140px, 1fr);
+      minmax(104px, 0.7fr);
     gap: 10px;
   }
 }
@@ -256,7 +262,7 @@
   .org-member-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
-    padding: 14px 10px;
+    padding: 10px 8px;
   }
   .org-member-person,
   .org-member-row-actions,
@@ -311,4 +317,10 @@
 }
 .org-owned-project-list [role="list"] {
   max-height: 28dvh !important;
+}
+
+.org-member-row:hover,
+.org-member-row:focus-within { background: color-mix(in srgb, var(--main) 6%, var(--surface)); }
+@media (prefers-reduced-motion: reduce) {
+  .org-member-row { transition: none; }
 }

@@ -95,42 +95,54 @@
   grid-template-columns:
     minmax(0, 3fr) minmax(80px, 1fr) minmax(80px, 1fr)
     minmax(100px, 1fr);
-  gap: 18px;
+  gap: 16px;
   align-items: center;
 }
 .project-row-labels {
-  background: var(--secondary-background);
+  background: color-mix(in srgb, var(--secondary-background) 60%, var(--surface));
   border-radius: var(--radius);
-  padding: 12px;
+  min-height: 36px;
+  padding: 8px 12px;
   font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 8px;
+  line-height: 20px;
+  font-weight: 600;
+  margin: 0;
 }
 .project-row {
-  padding: 16px 12px;
-  border-bottom: 1px solid var(--secondary-background);
-  min-height: 86px;
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 22%, transparent);
+  min-height: 64px;
+  transition: background-color 140ms ease;
   font-size: 13px;
 }
+.project-row > div { min-width: 0; }
+.project-row:hover,
+.project-row:focus-within { background: color-mix(in srgb, var(--main) 6%, var(--surface)); }
 .project-row p {
   margin: 4px 0 0;
   color: var(--muted-ink);
   font-size: 12px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 18px;
 }
 .project-name {
   font: inherit;
   text-align: left;
   border: 0;
-  padding: 4px 0;
+  padding: 0;
   background: transparent;
   color: var(--foreground);
   font-weight: 700;
   cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--secondary-background);
-  overflow-wrap: anywhere;
+  display: block;
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .project-role-badge {
   border: 1px solid var(--border);
@@ -213,7 +225,7 @@
   .project-row {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    padding: 18px 8px;
+    padding: 8px;
   }
   .project-row > div {
     grid-column: 1/-1;
@@ -254,4 +266,8 @@
 @media (max-width: 420px) {
   .project-search-controls.collection-toolbar,
   .project-search-controls.collection-toolbar.project-search-controls-embedded { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-row { transition: none; }
 }

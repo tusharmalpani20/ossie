@@ -363,6 +363,7 @@ export function ProjectMembers({
                   items={result.items}
                   getKey={(member) => member.userId}
                   label="Direct Project members"
+                  rowGap={0}
                   total={result.total}
                   offset={(result.page - 1) * result.pageSize}
                   resetKey={`${project.id}:${query}:${result.page}:${result.pageSize}`}
@@ -380,8 +381,8 @@ export function ProjectMembers({
                             .join("")}
                         </span>
                         <div>
-                          <strong>{member.name}</strong>
-                          <span>{member.email}</span>
+                          <strong title={member.name}>{member.name}</strong>
+                          <span title={member.email}>{member.email}</span>
                         </div>
                       </div>
                       <span
@@ -394,7 +395,8 @@ export function ProjectMembers({
                       </time>
                       {canManage ? (
                         <IconButton label={member.role === "owner" ? "Transfer ownership" : `Remove from Project: ${member.name}`}
-                          variant="neutral"
+                          density="compact"
+                          variant={member.role === "owner" ? "neutral" : "danger"}
                           disabled={busy || loading}
                           onClick={() =>
                             openAction(

@@ -449,6 +449,7 @@ export function OrganizationMembers({
                   items={result.items}
                   getKey={(member) => member.userId}
                   label="Organization members"
+                  rowGap={0}
                   hideKeyboardHelp
                   total={result.total}
                   offset={(result.page - 1) * result.pageSize}
@@ -464,13 +465,13 @@ export function OrganizationMembers({
                             .join("")}
                         </span>
                         <div>
-                          <strong>
+                          <strong title={member.name}>
                             {member.name}
                             {member.userId === result.actorUserId
                               ? " · You"
                               : ""}
                           </strong>
-                          <span>{member.email}</span>
+                          <span title={member.email}>{member.email}</span>
                         </div>
                       </div>
                       <div className="org-member-meta">
@@ -489,11 +490,11 @@ export function OrganizationMembers({
                         {member.ownedProjectCount === 1 ? "" : "s"} owned
                       </span>
                       <div className="org-member-row-actions">
-                        <IconButton label={`Manage role: ${member.name}`} variant="neutral"
+                        <IconButton label={`Manage role: ${member.name}`} density="compact" variant="neutral"
                           disabled={busy || loading} onClick={() => openAction("role", member)}>
                           <ManageRoleIcon />
                         </IconButton>
-                        <IconButton label={`${member.ownedProjectCount > 0 ? "Transfer before removal" : "Remove member"}: ${member.name}`} variant="neutral"
+                        <IconButton label={`${member.ownedProjectCount > 0 ? "Transfer before removal" : "Remove member"}: ${member.name}`} density="compact" variant="danger"
                           disabled={busy || loading} onClick={() => openAction("remove", member)}>
                           <RemoveMemberIcon />
                         </IconButton>
