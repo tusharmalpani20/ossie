@@ -1,6 +1,6 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useId, useRef, useState } from 'react';
-import { Search, RefreshCw, Plus, FileText, Play } from 'lucide-react';
+import { Search, RefreshCw, Plus, FileText, Play, Copy, ExternalLink, Settings2, ChartNoAxesColumn } from 'lucide-react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { publicLinkPath, type ProjectSharedLinksQuery, type ProjectSharedLinkItem } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -146,20 +146,24 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
      <Button variant="neutral" disabled={locked} onClick={()=>issue({...query,q:'',kind:'all',status:'all',page:1})}>Browse all Links</Button></div></div></div>
    : beyond ? <div className="shared-links-state"><div><h2>This page is no longer available</h2><p>{number(data.total)} Links match. Returning to the last available page when online.</p>
     <Button disabled={locked} onClick={()=>issue({...query,page:Math.max(1,Math.ceil(data.total/query.pageSize))},true)}>Go to last page</Button></div></div>
-   : <><VirtualList items={data.items} getKey={rowKey} label="Shared Links" total={data.total} offset={(query.page-1)*query.pageSize} resetKey={key}
+   : <><div className="shared-links-row-labels" aria-hidden="true"><span>Link</span><span>Published content</span><span>Status / expiry</span><span>Views</span><span>Actions</span></div>
+   <VirtualList rowGap={0} items={data.items} getKey={rowKey} label="Shared Links" total={data.total} offset={(query.page-1)*query.pageSize} resetKey={key}
     renderItem={item=>{
      const {link}=item, status=link.revokedAt?'Revoked':link.expiresAt&&Date.parse(link.expiresAt)<=Date.parse(data.asOf)?'Expired':'Active';
      const url=data.publicBaseUrl.replace(/\/$/,'')+publicLinkPath(link.path);
      const feedback=!searchPending && copy?.identity===identity && copy.row===rowKey(item)?copy:null;
      return <article className="shared-links-row" aria-label={`${link.name}, ${link.kind==='document'?'Document':'Demo'}, ${status}`}>
-      <div className="shared-links-row-identity"><h3>{link.name}</h3><p className="shared-links-slug">Slug: /{link.slug}</p><p className="shared-links-muted">Created {utc(link.createdAt)} · {link.createdBy.name}</p></div>
-      <div className="shared-links-row-publication"><p><strong>Current {link.kind==='document'?'Document':'Demo'}:</strong> {item.contentTitle}</p><p>Publication: {utc(item.publishedAt)}</p>
-       <p><span className="shared-links-badge">{status}</span> · {link.expiresAt?`Expires ${utc(link.expiresAt)}`:'No expiry'}</p><p>{number(item.views)} all-time {item.views===1?'view':'views'} · Estimate</p></div>
-      <div className="shared-links-row-actions"><Button variant="neutral" disabled={actionLocked} onClick={()=>void copyLink(item)}>Copy link</Button>
-       <Button variant="neutral" disabled={actionLocked} onClick={()=>{if(allowed(item))props.onAnalytics(item);}}>Analytics</Button>
-       <Button variant="neutral" disabled={actionLocked} onClick={event=>{if(allowed(item))props.onDetails(item,event.currentTarget);}}>{data.canManage?'Manage link':'Details'}</Button>
-       <Button variant="neutral" disabled={actionLocked} nativeButton={false} render={<a href={actionLocked?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}
-        onClick={event=>{if(!allowed(item))event.preventDefault();}}>Open ↗</Button></div>
+      <div className="shared-links-row-identity"><h3 title={link.name}>{link.name}</h3><p className="shared-links-slug" title={`/${link.slug}`}>/{link.slug}</p></div>
+      <div className="shared-links-row-publication"><details><summary title={item.contentTitle}>{item.contentTitle}</summary>
+       <p>Created {utc(link.createdAt)} · {link.createdBy.name}</p><p>Publication: {utc(item.publishedAt)}</p>{link.expiresAt && <p>Expires: {utc(link.expiresAt)}</p>}</details>
+       <p className="shared-links-muted">{link.kind==='document'?'Document':'Demo'}</p></div>
+      <div className="shared-links-row-status"><span className="shared-links-badge">{status}</span><p title={link.expiresAt?utc(link.expiresAt):undefined}>{link.expiresAt?`Expires ${new Date(link.expiresAt).toLocaleDateString('en-GB',{timeZone:'UTC'})}`:'No expiry'}</p></div>
+      <span className="shared-links-row-views" title="All-time views · Estimate">{number(item.views)}<span className="shared-links-row-views-label" aria-hidden="true"> views</span><span className="sr-only"> all-time {item.views===1?'view':'views'} · Estimate</span></span>
+      <div className="shared-links-row-actions"><IconButton density="compact" label={`Copy link: ${link.name}`} variant="neutral" disabled={actionLocked} onClick={()=>void copyLink(item)}><Copy aria-hidden="true" /></IconButton>
+       <IconButton density="compact" label={`Analytics: ${link.name}`} variant="neutral" disabled={actionLocked} onClick={()=>{if(allowed(item))props.onAnalytics(item);}}><ChartNoAxesColumn aria-hidden="true" /></IconButton>
+       <IconButton density="compact" label={`${data.canManage?'Manage link':'Details'}: ${link.name}`} variant="neutral" disabled={actionLocked} onClick={event=>{if(allowed(item))props.onDetails(item,event.currentTarget);}}><Settings2 aria-hidden="true" /></IconButton>
+       <IconButton density="compact" label={`Open link: ${link.name}`} variant="neutral" disabled={actionLocked} nativeButton={false} render={<a href={actionLocked?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}
+        onClick={event=>{if(!allowed(item))event.preventDefault();}}><ExternalLink aria-hidden="true" /></IconButton></div>
       {feedback && <div className="shared-links-copy"><p role="status">{feedback.message}</p><Field id={`${id}-${link.kind}-${link.id}-url`} label="Full public URL">
        <Textarea id={`${id}-${link.kind}-${link.id}-url`} readOnly value={feedback.url} onFocus={event=>event.currentTarget.select()} /></Field></div>}
      </article>;

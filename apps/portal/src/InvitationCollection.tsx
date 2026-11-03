@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { SearchActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
@@ -237,7 +237,11 @@ export function InvitationCollection({
             {loading || stale ? "Last confirmed: " : ""}
             {result.total} matching invitation{result.total === 1 ? "" : "s"}
           </p>
+          <div className="invitation-row-labels" aria-hidden="true">
+            <span>Invitation</span><span>Created by</span><span>Created</span><span>Expires</span><span>Status</span><span>Action</span>
+          </div>
           <VirtualList
+            rowGap={0}
             items={result.invitations}
             getKey={(row) => row.id}
             label="Invitation links"
@@ -246,27 +250,28 @@ export function InvitationCollection({
             resetKey={`${query}:${result.page}:${result.pageSize}`}
             renderItem={(row) => (
               <article className="invitation-row">
-                <div>
+                <div className="invitation-row-identity">
                   <strong>{invitationRole(row.role)} invitation</strong>
-                  <dl className="invitation-row-details">
-                    <div className="invitation-row-reference"><dt>Reference</dt><dd className="invitation-identity">{row.id}</dd></div>
-                    <div><dt>Created by</dt><dd>{row.creator.name}</dd></div>
-                    <div><dt>Created</dt><dd><time dateTime={row.createdAt}>{listDate(row.createdAt)}</time></dd></div>
-                    <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{listDate(row.expiresAt)}</time></dd></div>
-                  </dl>
+                  <dl className="invitation-row-reference"><dt className="sr-only">Reference</dt><dd className="invitation-identity" title={row.id}>{row.id}</dd></dl>
                 </div>
+                <dl className="invitation-row-details">
+                  <div><dt>Created by</dt><dd title={row.creator.name}>{row.creator.name}</dd></div>
+                  <div><dt>Created</dt><dd><time dateTime={row.createdAt}>{listDate(row.createdAt)}</time></dd></div>
+                  <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{listDate(row.expiresAt)}</time></dd></div>
+                </dl>
                 <span className="invitation-badge" data-status={row.status}>
                   {statusLabels[row.status]}
                 </span>
                 {row.status === "ready" && (
-                  <Button
-                    variant="neutral"
+                  <IconButton
+                    density="compact"
+                    variant="danger"
                     disabled={busy || unknown || loading}
                     onClick={(event) => openRevoke(row, event.currentTarget)}
-                    aria-label={`Revoke ${invitationRole(row.role)} invitation reference ${row.id} created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
+                    label={`Revoke ${invitationRole(row.role)} invitation reference ${row.id} created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
                   >
-                    Revoke invitation
-                  </Button>
+                    <DeleteActionIcon />
+                  </IconButton>
                 )}
               </article>
             )}

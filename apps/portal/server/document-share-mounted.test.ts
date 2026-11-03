@@ -42,7 +42,7 @@ async function click(role: string,name: string) { await browser('click',await re
 async function share(actor=owner.client) {
   auth=actor;await browser('open',`${server.url.origin}/__auth`);
   await browser('open',`${server.url.origin}/projects/${projectId}?view=links`);
-  await browser('wait','--text','Private reporting label');await click('button',actor===owner.client?'Manage link':'Details');
+  await browser('wait','--text','Private reporting label');await click('button',`${actor===owner.client?'Manage link':'Details'}: Private reporting label`);
   await browser('wait','--text','Share document');
   // Opening the shared dialog animates its controls; wait for the observed
   // tab to be enabled and settled before resolving its native click target.

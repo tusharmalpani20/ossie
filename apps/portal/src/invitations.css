@@ -61,25 +61,41 @@
   display: grid;
   gap: 12px;
 }
+.invitation-row-labels,
 .invitation-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) repeat(2, minmax(110px, 1fr)) minmax(110px, .8fr) 44px;
+  gap: 16px;
   align-items: center;
-  border: 2px solid var(--border);
+}
+.invitation-row-labels {
+  min-height: 36px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--secondary-background) 60%, var(--surface));
   border-radius: var(--radius);
-  padding: 18px;
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.invitation-row {
+  min-height: 64px;
+  padding: 8px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 22%, transparent);
   background: var(--surface);
+  font-size: 12px;
+  transition: background-color 140ms ease;
 }
-.invitation-row p {
-  margin: 6px 0 0;
-  font-size: 13px;
-}
-.invitation-row-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; margin: 12px 0 0; }
-.invitation-row-details dt { font-size: 11px; font-weight: 700; color: var(--muted-ink); }
-.invitation-row-details dd { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
-.invitation-row-reference { grid-column: 1 / -1; }
-@media (max-width: 640px) { .invitation-row-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } .invitation-row-details > :first-child { grid-column: 1 / -1; } }
+.invitation-row:hover,
+.invitation-row:focus-within { background: color-mix(in srgb, var(--main) 6%, var(--surface)); }
+.invitation-row-identity, .invitation-row-details > div { min-width: 0; }
+.invitation-row-identity strong { display: block; font-size: 14px; line-height: 20px; }
+.invitation-row-reference { margin: 2px 0 0; }
+.invitation-row-reference dd, .invitation-row-details dd { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.invitation-row-reference dd, .invitation-row-details > div:first-child dd { white-space: nowrap; }
+.invitation-row-reference dd { color: var(--muted-ink); font-size: 11px; line-height: 18px; }
+.invitation-row-details { display: contents; }
+.invitation-row-details dt { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.invitation-row-details dd { line-height: 18px; }
 .invitation-badge {
   display: inline-block;
   border: 1px solid var(--border);
@@ -153,15 +169,6 @@
   .invitation-card {
     padding: 18px;
   }
-  .invitation-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 16px;
-  }
-  .invitation-row > button {
-    grid-column: 1/-1;
-    width: 100%;
-  }
   .invitation-acceptance {
     margin: 20px 0;
   }
@@ -195,9 +202,6 @@
 }
 .invitation-dialog p {
   overflow-wrap: anywhere;
-}
-.invitation-row {
-  margin-bottom: 12px;
 }
 @media (max-width: 1200px) {
   .invitation-filters {
@@ -295,10 +299,6 @@
 .invitation-create-dialog [role="status"] { margin: 0; }
 
 .invitation-admin .invitation-card h2 { font-size: 20px; }
-@media (max-width: 640px) {
-  .invitation-row { grid-template-columns: minmax(0, 1fr); }
-  .invitation-row > .invitation-badge { justify-self: start; }
-}
 
 .invitation-account { overflow-wrap: anywhere; }
 
@@ -326,3 +326,14 @@
 .invitation-card > .invitation-filters { margin-top: 0; }
 
 .invitation-search-actions { display: flex; gap: 8px; align-self: end; }
+
+@media (max-width: 1100px) {
+  .invitation-row-labels { display: none; }
+  .invitation-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 8px; }
+  .invitation-row-identity { grid-column: 1 / -1; }
+  .invitation-row-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; grid-column: 1 / -1; margin: 0; }
+  .invitation-row-details dt { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: 11px; color: var(--muted-ink); }
+  .invitation-row-details > div:first-child dd { white-space: normal; overflow-wrap: anywhere; }
+  .invitation-row > .invitation-badge { justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { .invitation-row { transition: none; } }
