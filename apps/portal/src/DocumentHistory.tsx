@@ -435,9 +435,10 @@ export function DocumentHistory({
               ))}
             </div>
           ) : result?.items.length ? (
-            <>
+            <div className="document-history-roster">
             <div className="document-history-row-labels" aria-hidden="true"><span>Change</span><span>Person</span><span>Date</span></div>
             <VirtualList
+              rowGap={0}
               items={result.items}
               getKey={(event) => event.id}
               resetKey={confirmed}
@@ -453,16 +454,16 @@ export function DocumentHistory({
                     update({ historyEvent: event.id, historyPreview: null })
                   }
                 >
-                  <span className="document-history-change-summary">
-                    <strong>{event.label}</strong>
+                  <span className="document-history-change-summary" title={event.summary}>
+                    <strong title={event.label}>{event.label}</strong>
                     <HistoryEventSummary label={event.label} summary={event.summary} />
                   </span>
-                  <span className="document-history-person">{event.actor.name}</span>
+                  <span className="document-history-person" title={event.actor.name}>{event.actor.name}</span>
                   <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time>
                 </button>
               )}
             />
-            </>
+            </div>
           ) : (
             !loading &&
             !error && (

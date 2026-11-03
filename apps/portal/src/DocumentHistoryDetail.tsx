@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
+import { Eye, RotateCcw } from "lucide-react";
 import { api } from "./api";
 import { contentError } from "./content-types";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
@@ -143,15 +144,15 @@ export function DocumentHistoryDetail({
       className={`document-history-detail ${preview ? "document-history-detail-preview" : "workspace-card"}`}
     >
       <header className="history-version-header">
-        <IconButton variant="neutral" label={preview ? "Back to saved change" : "Back to saved changes"} onClick={onBack}><BackActionIcon /></IconButton>
+        <IconButton density="compact" variant="neutral" label={preview ? "Back to saved change" : "Back to saved changes"} onClick={onBack}><BackActionIcon /></IconButton>
         <div>
           <h2 ref={heading} tabIndex={-1}>{preview ? `Historical Draft · ${event.documentTitle}` : event.label}</h2>
           <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
           <p className="content-meta">Version {event.revision} · Read-only</p>
         </div>
         <div className="history-version-actions">
-          {!preview && <Button onClick={onPreview}>Preview version</Button>}
-          {onRestore && <Button variant="neutral" onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
+          {!preview && <IconButton density="compact" label="Preview version" onClick={onPreview}><Eye aria-hidden="true" /></IconButton>}
+          {onRestore && <IconButton density="compact" variant="neutral" label="Restore version" onClick={event => onRestore(event.currentTarget)}><RotateCcw aria-hidden="true" /></IconButton>}
         </div>
       </header>
       {preview ? (

@@ -3,6 +3,7 @@ import type { DemoHistoryDetail as Detail } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
+import { Eye, RotateCcw } from "lucide-react";
 import { api } from "./api";
 import { contentError } from "./content-types";
 import { demoHistoryChanges, type HistoryChange } from "./demo-history-diff";
@@ -69,7 +70,7 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   }, [loading, eventId]);
   if (!result) return (
     <article className="workspace-card document-history-detail" aria-busy={loading}>
-      <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
+      <IconButton density="compact" variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
       <h2 ref={heading} tabIndex={-1}>{loading ? "Loading saved change…" : "Saved change unavailable"}</h2>
       {loading ? <div className="content-skeleton" aria-hidden="true"><div /><div /><div /></div> : <>
         <p className="form-error" role="alert">{error}</p>
@@ -82,15 +83,15 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   return (
     <article className="workspace-card document-history-detail">
       <header className="history-version-header">
-        <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
+        <IconButton density="compact" variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
         <div>
           <h2 ref={heading} tabIndex={-1}>{event.label}</h2>
           <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
           <p className="content-meta">Version {event.revision} · Read-only</p>
         </div>
         <div className="history-version-actions">
-          <Button ref={previewTrigger} onClick={onPreview}>Preview version</Button>
-          {onRestore && <Button variant="neutral" onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
+          <IconButton density="compact" ref={previewTrigger} label="Preview version" onClick={onPreview}><Eye aria-hidden="true" /></IconButton>
+          {onRestore && <IconButton density="compact" variant="neutral" label="Restore version" onClick={event => onRestore(event.currentTarget)}><RotateCcw aria-hidden="true" /></IconButton>}
         </div>
       </header>
       <p>{event.summary}</p>

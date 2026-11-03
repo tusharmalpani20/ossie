@@ -179,7 +179,7 @@ native("Document and Demo saved version headers keep comparison details collapse
     await browser("open", `${server.url.origin}/projects/project?historyKind=${kind}&view=${kind === "demo" ? "demos" : "documents"}&history=1&historyEvent=creation&historyFixture=editing&canRestore=1`);
     await wait("!!document.querySelector('.history-version-header time[datetime]')");
     expect(await evaluate("document.querySelector('.history-heading h1').textContent")).toBe("Synthetic history");
-    expect(await evaluate("Array.from(document.querySelectorAll('.history-version-actions button')).map(e=>e.textContent)")).toEqual(["Preview version","Restore version"]);
+    expect(await evaluate("Array.from(document.querySelectorAll('.history-version-actions button')).map(e=>e.getAttribute('aria-label'))")).toEqual(["Preview version","Restore version"]);
     expect(await evaluate("document.querySelector('.history-version-changes summary').textContent")).toBe("View changes");
     expect(await evaluate("document.querySelector('.history-version-changes').open")).toBe(false);
     expect(await evaluate("document.querySelector('.history-version-changes [role=list]').checkVisibility()")).toBe(false);
