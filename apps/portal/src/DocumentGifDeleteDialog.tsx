@@ -1,11 +1,15 @@
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentGif as SavedGif } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DocumentGif } from "./DocumentGif";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-gif-delete.css";
+import "./document-delete-dialog.css";
+
 
 export type GifDeletionReview = { gifId: string; gif: SavedGif; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
 export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, trigger, onDelete, onRefresh, onCheck, onClose }: {
@@ -46,7 +50,7 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-section-create-dialog document-gif-delete-dialog"
+    <DialogContent className="document-delete-compact document-section-create-dialog document-gif-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
       <DialogTitle ref={title} tabIndex={-1}>
@@ -74,11 +78,10 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
       </p>}
       {!locked && needsReview && <Button variant="neutral" disabled={missing} onClick={refresh}>Review current position</Button>}
       {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
+      {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting GIF…" : "Reviewing position…" : "Delete GIF"}</p>}
       <div className="document-dialog-actions">
-        <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || missing || needsReview} onClick={submit}>
-          {state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting GIF…" : "Reviewing position…" : "Delete GIF"}
-        </Button>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
+        <IconButton label="Delete GIF" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>
     </DialogContent>
   </Dialog>;

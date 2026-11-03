@@ -1,0 +1,37 @@
+/* Scoped to Document block/Section confirmations; shared controls keep their press effect. */
+.document-delete-compact > details {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+  padding: 0 12px;
+  background: var(--secondary-background);
+}
+.document-delete-compact > details > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.document-delete-compact > details[open] {
+  max-height: min(50dvh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 12px;
+  scroll-padding-block: 12px;
+}
+.document-delete-compact > details[open] > summary { margin-bottom: 12px; }
+.document-delete-compact > details > .content-note { margin-bottom: 12px; }
+.document-delete-compact .document-step-delete-snapshots,
+.document-delete-compact .document-section-delete-snapshots { gap: 16px; }
+.document-delete-compact .document-section-delete-contents { max-height: none; overflow: visible; }
+.document-delete-compact .document-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.document-delete-compact .document-dialog-actions > span { flex: 0 0 44px; }
+.document-delete-compact .document-dialog-actions > span > button { width: 44px; height: 44px; }
+.document-delete-compact .document-dialog-actions > button { width: auto; }
+.document-delete-compact .document-delete-progress { color: var(--muted-ink); }

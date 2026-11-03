@@ -1,11 +1,15 @@
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentStep } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DocumentStepSnapshot } from "./DocumentStepSnapshot";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-step-delete.css";
+import "./document-delete-dialog.css";
+
 
 
 export type StepDeletionReview = { stepId: string; step: DocumentStep; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
@@ -43,7 +47,7 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current Step could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className={`document-section-create-dialog document-step-delete-dialog${needsReview ? " document-step-delete-comparing" : ""}`}
+    <DialogContent className={`document-delete-compact document-section-create-dialog document-step-delete-dialog${needsReview ? " document-step-delete-comparing" : ""}`}
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
       <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "Step deletion awaiting confirmation" : needsReview || missing ? "Step not deleted" : `Delete Step “${reviewed.step.title}”?`}</DialogTitle>
@@ -64,11 +68,12 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
       {!locked && missing && <p className="form-error" role="alert">This Step is no longer available. Cancel and choose another block.</p>}
       {!locked && changed && <p className="form-error" role="alert">This Step’s content or position changed. Review the current whole Step before confirming again.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{state.conflict ? "The Draft changed after your review. Review the current Step before confirming again." : error || state.error}</p>}
+      {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Step…" : "Reviewing Step…" : "Delete Step"}</p>}
       <div className="document-dialog-actions">
         {!locked && needsReview && <Button disabled={missing} onClick={refresh}>Review current Step</Button>}
         {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
-        <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || missing || needsReview} onClick={submit}>{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Step…" : "Reviewing Step…" : "Delete Step"}</Button>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
+        <IconButton label="Delete Step" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>
     </DialogContent>
   </Dialog>;

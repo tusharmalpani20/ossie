@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentText as SavedText } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-text-delete.css";
+import "./document-delete-dialog.css";
 
 function TextSnapshot({ block }: { block: SavedText }) {
   const empty = block.body.content.every(node => node.type === "paragraph" && node.content.length === 0);
@@ -13,6 +16,7 @@ function TextSnapshot({ block }: { block: SavedText }) {
     ? <p className="content-meta">Empty body</p>
     : <DocumentBodyRenderer body={block.body} />}</div>;
 }
+
 
 export type TextDeletionReview = { blockId: string; block: SavedText; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
 export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDelete, onRefresh, onCheck, onClose }: {
@@ -54,7 +58,7 @@ export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDe
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-section-create-dialog document-text-delete-dialog"
+    <DialogContent className="document-delete-compact document-section-create-dialog document-text-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
       <DialogTitle ref={title} tabIndex={-1}>
@@ -82,13 +86,12 @@ export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDe
       {(error || state.error) && <p className="form-error" role="alert">
         {state.conflict ? `The Draft changed after your review. Review the current ${label} before confirming again.` : error || state.error}
       </p>}
+      {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? `Deleting ${label}…` : "Reviewing position…" : `Delete ${label}`}</p>}
       <div className="document-dialog-actions">
         {!locked && needsReview && <Button disabled={missing} onClick={refresh}>Review current {label}</Button>}
         {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
-        <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || missing || needsReview} onClick={submit}>
-          {state.pending ? state.unknown ? "Checking deletion…" : submitting ? `Deleting ${label}…` : "Reviewing position…" : `Delete ${label}`}
-        </Button>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
+        <IconButton label={`Delete ${label}`} variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>
     </DialogContent>
   </Dialog>;

@@ -21,6 +21,11 @@ async function browser(...args: string[]) {
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function wait(code: string) { await browser('wait', '--fn', code); }
 async function click(name: string) { await browser('snapshot','-i'); await browser('find','role','button','click','--name',name,'--exact'); }
+async function buttonRef(name:string) {
+  const snapshot=await browser('snapshot','-i');
+  const ref=snapshot.split('\n').find(line=>line.includes(`button ${JSON.stringify(name)}`))?.match(/ref=(\w+)/)?.[1];
+  if(!ref)throw Error(`Missing current ${name} button`);return '@'+ref;
+}
 beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-delete-dialogs-'); await symlink(resolve('apps/portal/node_modules'),`${root}/node_modules`);
@@ -50,15 +55,24 @@ native('Document deletion stays concise with optional contents, Cancel then dang
   for(const width of [1280,390])for(const kind of kinds){
     await browser('set','viewport',String(width),'844');await open(kind);
     expect(await evaluate("document.querySelector('[role=dialog] details').open")).toBe(false);
-    expect(await evaluate("[...document.querySelectorAll('.document-dialog-actions button')].map(b=>b.textContent.trim())")).toEqual(['Cancel',`Delete ${label(kind)}`]);
-    expect(await evaluate("document.querySelector('.document-dialog-actions button:last-child').classList.contains('bg-error')")).toBe(true);
+    expect(await evaluate("[...document.querySelectorAll('.document-dialog-actions button')].map(b=>b.getAttribute('aria-label')||b.textContent.trim())")).toEqual(['Cancel',`Delete ${label(kind)}`]);
+    expect(await evaluate("!!document.querySelector('.document-dialog-actions button.bg-error[aria-label]')")).toBe(true);
     expect(await evaluate("document.querySelector('[role=dialog]').innerText.includes('Publications stay unchanged')")).toBe(false);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     if(kind==='Section')expect(await evaluate("document.querySelector('[data-slot=dialog-title]').textContent")).toBe('Delete “Example Section” and its 2 blocks?');
     await browser('snapshot','-i');await browser('click','summary');
     expect(await evaluate("document.querySelector('details').open")).toBe(true);
+    expect(await evaluate("(()=>{const d=document.querySelector('details'),s=d.querySelector('summary'),next=s.nextElementSibling;return d.clientHeight<=innerHeight*.5+1&&next.getBoundingClientRect().top-s.getBoundingClientRect().bottom>=10})()")).toBe(true);
+    if(kind==='Section')await browser('screenshot',`/tmp/${session}-section-expanded-${width}.png`);
     await browser('click','summary');
-    if(width===390&&kind==='Section')await browser('screenshot',`/tmp/${session}-section-390.png`);
+    if(kind==='Section')await browser('screenshot',`/tmp/${session}-section-${width}.png`);
+    if(kind==='Step'||kind==='Section'){
+      await browser('hover',await buttonRef(`Delete ${label(kind)}`));
+      await wait(`!![...document.querySelectorAll('[data-slot=tooltip-content]')].find(p=>p.textContent===${JSON.stringify(`Delete ${label(kind)}`)})`);
+      await browser('hover','[data-slot=dialog-title]');await browser('focus',await buttonRef('Cancel'));
+      await browser('press','Shift+Tab');await browser('press','Tab');
+      await wait("!![...document.querySelectorAll('[data-slot=tooltip-content]')].find(p=>p.textContent==='Cancel')");
+    }
     await click('Cancel');await wait("!document.querySelector('[role=dialog]')");expect(await evaluate('window.deleteEvents')).toEqual([['close']]);
     await open(kind);await click(`Delete ${label(kind)}`);await wait("!document.querySelector('[role=dialog]')");
     expect(await evaluate('window.deleteEvents')).toEqual([['delete',await evaluate('window.frozenReview')],['close']]);
@@ -67,15 +81,16 @@ native('Document deletion stays concise with optional contents, Cancel then dang
 native('stale reviews stay expanded and block deletion; unknown/pending lock dismissal; last Section stays protected',async()=>{
   for(const kind of kinds){
     await open(kind,'stale');expect(await evaluate("document.querySelector('details').open")).toBe(true);
-    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(`Delete ${label(kind)}`)}).disabled`)).toBe(true);
+    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')===${JSON.stringify(`Delete ${label(kind)}`)}).disabled`)).toBe(true);
     const review=await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Review current')).textContent");
     await click(review);expect(await evaluate('window.deleteEvents')).toEqual([['refresh']]);
     await open(kind,'unknown');await browser('press','Escape');expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(true);
-    expect(await evaluate("!document.querySelector('button[aria-label=Close]')&&[...document.querySelectorAll('button')].find(b=>b.textContent==='Cancel').disabled")).toBe(true);
+    expect(await evaluate("!document.querySelector('button[aria-label=Close]')&&[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Cancel').disabled")).toBe(true);
     await click('Check deletion status');expect(await evaluate('window.deleteEvents')).toEqual([['check']]);
     await open(kind,'pending');await browser('press','Escape');expect(await evaluate('window.deleteEvents')).toEqual([]);
-    expect(await evaluate("[...document.querySelectorAll('.document-dialog-actions button')].filter(b=>b.textContent==='Cancel'||b.classList.contains('bg-error')).every(b=>b.disabled)")).toBe(true);
+    expect(await evaluate("!![...document.querySelectorAll('[role=status]')].find(p=>p.textContent.includes('Reviewing'))")).toBe(true);
+    expect(await evaluate("[...document.querySelectorAll('.document-dialog-actions button')].filter(b=>b.getAttribute('aria-label')==='Cancel'||b.classList.contains('bg-error')).every(b=>b.disabled)")).toBe(true);
   }
-  await open('Section','last');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Delete Section').disabled")).toBe(true);
+  await open('Section','last');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Delete Section').disabled")).toBe(true);
   expect(await evaluate("document.querySelector('[role=alert]').textContent")).toContain('At least one Section must remain');
 },120_000);
