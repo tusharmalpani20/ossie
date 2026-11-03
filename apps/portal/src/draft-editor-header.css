@@ -14,7 +14,7 @@
 .draft-editor-header-context .draft-editor-presence > span { font-size: 12px; overflow-wrap: anywhere; }
 .draft-editor-header-context .draft-editor-presence small { font-size: 12px; }
 @media (min-width: 1050px) {
-  .draft-editor-header { position: sticky; top: 0; z-index: 20; padding-block: 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .draft-editor-header { position: sticky; top: var(--draft-editor-sticky-top, 0px); z-index: 20; padding-block: 12px; background: var(--background); border-bottom: 1px solid var(--border); }
   html:has(.draft-editor-header) { scroll-padding-top: var(--draft-editor-top-clearance, 0px); }
 }
 @media (max-width: 1049px) {

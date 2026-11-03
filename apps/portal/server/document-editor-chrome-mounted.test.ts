@@ -66,7 +66,8 @@ const canvasDraft=populated?{...draft,sections:draft.sections.map((section,index
 const flow=useDocumentPublicationFlow({contentId:'content',projectId:'project',generation:1,draft,editorHeading:heading,connected:!locked,savedSafe:()=>!locked,currentDraft:()=>draft,onAccessLost:noop,onSelect:noop,boundary:noop});
 const choose=type=>gap=>window.chromeChoices.push({type,anchor:gap}),props={anchor,first:!populated,disabled:locked,captureDisabled,onCapture:choose('Capture'),onStep:choose('Step'),onText:choose('Text'),onGif:choose('GIF'),onDivider:choose('Divider'),onHeader:choose('Header'),onCallout:(type,gap)=>choose(type)(gap),...(params.has('section')?{onSection:choose('Section')}:{})};
 return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<DocumentContents open={contents} onOpenChange={setContents} disabled={locked}><button onClick={()=>setContents(false)}>Step 1: Synthetic Step</button></DocumentContents><IconButton ref={trigger} label="Document settings" onClick={()=>setOpen(true)}><DocumentSettingsActionIcon/></IconButton></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{params.has('canvas')?<DocumentEditorCanvas draft={canvasDraft} selectedId="draft" projectId="project" activeContent={null} emptyContent={<h2>Add your first Step</h2>} renderInsertion={()=>null} onSelect={noop} onMediaFailure={async()=>false} resetKey="fixture"/>:populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
-createRoot(document.getElementById('root')).render(new URL(location.href).searchParams.has('metadata')?<MetadataFixture/>:new URL(location.href).searchParams.has('icon')?<IconFixture/>:new URL(location.href).searchParams.has('cover')?<CoverFixture/>:<App/>);`);
+function StickyFixture(){const[tall,setTall]=useState(false);return <div className="workspace-shell workspace-compact"><style>{'.workspace-shell .draft-editor { min-height:220vh; align-content:start; }'}</style><header className="workspace-header workspace-compact-header" style={{height:tall?96:64}}><button onClick={()=>setTall(!tall)}>Resize navigation</button></header><div style={{padding:30,minHeight:'240vh'}}><App/></div></div>}
+createRoot(document.getElementById('root')).render(new URL(location.href).searchParams.has('sticky')?<StickyFixture/>:new URL(location.href).searchParams.has('metadata')?<MetadataFixture/>:new URL(location.href).searchParams.has('icon')?<IconFixture/>:new URL(location.href).searchParams.has('cover')?<CoverFixture/>:<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss'),
@@ -333,3 +334,25 @@ native('Document Contents opens on demand and closes without occupying the canva
   }
   expect(writes).toEqual([]);
 }, 45000);
+
+
+native('editor header matches the page and stays below resized navigation when scrolling', async () => {
+  for (const width of [1280,1126]) {
+    await browser('set','viewport',String(width),'844'); await browser('open',server.url.href+'?sticky');
+    await browser('wait','--text','Synthetic editor canvas');
+    await browser('scroll','down','600');
+    for (const height of [64,96]) {
+      if (height===96) await click('Resize navigation');
+      await wait(`Math.round(document.querySelector('.draft-editor-header').getBoundingClientRect().top)===${height}`);
+      const layout=await evaluate("(()=>{const h=document.querySelector('.draft-editor-header'),n=document.querySelector('.workspace-header'),r=h.getBoundingClientRect();return {top:r.top,navBottom:n.getBoundingClientRect().bottom,color:getComputedStyle(h).backgroundColor,page:getComputedStyle(document.documentElement).backgroundColor,clearance:parseFloat(document.documentElement.style.getPropertyValue('--draft-editor-top-clearance')),bottom:r.bottom,overflow:document.documentElement.scrollWidth>innerWidth}})()");
+      expect(layout.top).toBeGreaterThanOrEqual(layout.navBottom);
+      expect(layout.color).toBe(layout.page);
+      expect(layout.clearance).toBeGreaterThan(layout.bottom);
+      expect(layout.overflow).toBe(false);
+    }
+  }
+  await browser('set','viewport','390','844'); await browser('open',server.url.href+'?sticky');
+  await browser('wait','--text','Synthetic editor canvas');
+  expect(await evaluate("getComputedStyle(document.querySelector('.draft-editor-header')).position")).not.toBe('sticky');
+  expect(writes).toEqual([]);
+},45000);

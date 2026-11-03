@@ -19,18 +19,25 @@ export function useDraftHeaderClearance(header: RefObject<HTMLElement | null>) {
       },
     };
     owner = current;
+    const navigation = element.closest('.workspace-shell')?.querySelector<HTMLElement>('.workspace-header');
     const desktop = window.matchMedia('(min-width: 1050px)');
     const update = () => {
       if (owner !== current) return;
-      const height = desktop.matches ? Math.ceil(element.getBoundingClientRect().height) + 16 : 0;
+      // Stack below the shell's sticky navigation, including font/zoom resizing.
+      const navigationTop = navigation && ['sticky', 'fixed'].includes(getComputedStyle(navigation).position)
+        ? Math.ceil(navigation.getBoundingClientRect().height) : 0;
+      element.style.setProperty('--draft-editor-sticky-top', `${navigationTop}px`);
+      const height = desktop.matches ? navigationTop + Math.ceil(element.getBoundingClientRect().height) + 16 : 0;
       root.style.setProperty(property, `${height}px`);
     };
     const observer = new ResizeObserver(update);
     observer.observe(element);
+    if (navigation) observer.observe(navigation);
     desktop.addEventListener('change', update);
     update();
     return () => {
       observer.disconnect();
+      element.style.removeProperty('--draft-editor-sticky-top');
       desktop.removeEventListener('change', update);
       if (owner !== current) return;
       owner = null;

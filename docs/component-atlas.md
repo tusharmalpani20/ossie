@@ -282,3 +282,7 @@ Selected-word formatting and paragraph-level styles retain their native semantic
 Insertion and block badges share theme-aware custom SVGs. Delete confirmations
 keep optional reviewed contents in a spaced, bounded disclosure and show labeled
 Cancel/Delete icons with hover and keyboard-focus tooltips.
+
+The desktop working editor header uses the page background token and sticks below
+the measured main navigation height. Its scroll clearance includes both bars and
+updates when either bar resizes. Narrow layouts retain the non-sticky editor header.
