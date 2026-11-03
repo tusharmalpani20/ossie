@@ -1,3 +1,4 @@
+import { MarkdownTextField } from './MarkdownTextField';
 import { overlappingDemoCtas } from "./demo-cta-overlap";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
@@ -765,9 +766,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onFocus: () => collaboration.focus(field.path), onBlur: () => collaboration.focus(null),
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value) };
             return <div className="draft-label-field" key={key}><label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
-              {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
+              {field.path.type === "guide" && field.path.field === "body" ? <MarkdownTextField {...attributes} onValueChange={value => edit(field,value)} /> : field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
               <small id={`${id}-help`}>{preparingBody ? "Waiting for the body editor to connect…" : `${(noteName ? Array.from(value).length : value.length).toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. ${errors[key] ? "Local text; not saved. Your text is retained for correction." : !collaboration.connected || !collaboration.synced ? "Local text; save not confirmed. Keep this editor open while reconnecting." : "Changes save automatically."}`}
-                {field.path.type === "guide" && field.path.field === "body" && " Keep instructions short. Plain text; line breaks are retained."}</small>
+                {field.path.type === "guide" && field.path.field === "body" && " Markdown supported."}</small>
               {errors[key] && <p className="form-error" role="alert" id={`${id}-error`}>{errors[key]}</p>}</div>;
           })}
           {screen && 'cardKind' in screen && active?.id === screen.id && (cardBody ? <DemoCardBodyEditor

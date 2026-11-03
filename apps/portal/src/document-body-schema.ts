@@ -1,4 +1,5 @@
 import { draftBodyLink } from "@ossie/shared";
+import { Node } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
 import Text from "@tiptap/extension-text";
@@ -61,9 +62,17 @@ const BodyLink = Link.extend({
     };
   },
 });
+/** One shared plain-text source node; Markdown parsing is presentation only. */
+const MarkdownSource = Node.create({
+  name: 'markdown', priority: 1000, group: 'block', content: 'text*', marks: '', code: true,
+  whitespace: 'pre', defining: true,
+  parseHTML: () => [{ tag: 'pre[data-markdown-source]' }],
+  renderHTML: () => ['pre', { 'data-markdown-source': '', class: 'markdown-source' }, ['code', {}, 0]],
+});
 export function documentBodyExtensions() {
   return [
     Document,
+    MarkdownSource,
     Paragraph,
     Text,
     BodyHeading,

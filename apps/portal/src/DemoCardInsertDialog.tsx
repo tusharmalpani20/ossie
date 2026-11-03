@@ -21,7 +21,7 @@ import './demo-card-insert-dialog.css';
 
 const reviewKey = (draft: DemoDraft) => JSON.stringify(draft.chapters);
 const sameGap = (a: DemoScreenPlacement, b: DemoScreenPlacement) => a.chapterId === b.chapterId && a.previousScreenId === b.previousScreenId && a.nextScreenId === b.nextScreenId;
-const emptyBody: DraftBody = { type: 'doc', content: [{ type: 'paragraph', content: [] }] };
+const emptyBody: DraftBody = { type: 'doc', content: [{ type: 'markdown', text: '' }] };
 function currentGap(draft: DemoDraft, placement: DemoScreenPlacement): DemoScreenPlacement | null {
   const chapter = draft.chapters.find(chapter => chapter.id === placement.chapterId);
   if (!chapter) return null;
@@ -41,7 +41,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
 }) {
   const [local] = useState(() => {
     const doc = new Y.Doc(), fragment = doc.getXmlFragment('body');
-    fragment.insert(0, [new Y.XmlElement('paragraph')]);
+    fragment.insert(0, [new Y.XmlElement('markdown')]);
     const manager = new Y.UndoManager(fragment);
     // ProseMirror applies authored body transactions with this origin.
     manager.addTrackedOrigin(ySyncPluginKey);
@@ -81,7 +81,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     alive.current = true;
     const update = () => {
       try { setBody(materializeDraftBody(local.fragment)); setBodyError(''); }
-      catch { setBodyError('Use supported paragraphs, headings, lists and links within the body limits.'); }
+      catch { setBodyError('Keep Markdown within the body limits.'); }
     };
     local.fragment.observeDeep(update); update();
     return () => {

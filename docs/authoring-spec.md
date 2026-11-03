@@ -342,3 +342,22 @@ settings. This retirement requires no destructive database migration.
 Step screenshots use an explicit image description when supplied, otherwise the
 Step title. Decorative screenshots retain empty alternative text. This rendering
 fallback does not rewrite saved descriptions or immutable canonical content.
+
+## Markdown body authoring — accepted 2026-11-04
+
+Document Step, Text, Tip and Alert bodies, Demo welcome/finish card bodies, Text
+notes and Guide instructions use Markdown source editing. Titles, Section and
+Chapter names, summaries, tags, labels and URL fields remain plain short fields.
+Click a body to edit literal Markdown; click outside to read its rendered result.
+The contextual custom icon toolbar inserts Markdown into selected words or lines.
+Enter inserts a source newline; headings/paragraphs, lists, emphasis, links, fenced
+code and GitHub-style tables are supported. Raw source remains intact on reopening.
+
+New rich-body edits persist as one bounded Markdown source node in the existing
+body fragment. Guide instructions retain their existing shared plain-text container.
+Existing development rich bodies convert when opened for editing; immutable old
+copies remain readable. This supersedes the earlier Paragraph/H2/H3 dropdown UX
+and rich-format body-writing guidance. Existing body limits, saving status and
+permission gates still apply. Source HTML is not executed; external Markdown image
+syntax displays its alt text, while screenshots and other media continue through
+Ossie's Project media controls.

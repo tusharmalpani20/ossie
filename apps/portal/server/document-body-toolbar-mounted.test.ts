@@ -27,11 +27,11 @@ beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-body-toolbar-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
   await Bun.write(`${root}/fixture.tsx`, `import React from 'react';import{createRoot}from'react-dom/client';import*as Y from'yjs';import{ySyncPluginKey}from'@tiptap/y-tiptap';
-import{DocumentBodyEditor}from'${resolve('apps/portal/src/DocumentBodyEditor.tsx')}';
+import{Dialog,DialogContent,DialogTitle,DialogDescription}from'${resolve('packages/ui/src/components/ui/dialog.tsx')}';import{MarkdownTextField}from'${resolve('apps/portal/src/MarkdownTextField.tsx')}';import{DocumentBodyEditor}from'${resolve('apps/portal/src/DocumentBodyEditor.tsx')}';import{materializeDraftBody,draftBodyToMarkdown}from'${resolve('packages/shared/src/index.ts')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';import'${resolve('apps/portal/src/document-editor-canvas.css')}';
-const doc=new Y.Doc(),fragment=doc.getXmlFragment('body'),paragraph=new Y.XmlElement('paragraph'),text=new Y.XmlText();text.insert(0,'alpha middle omega');paragraph.insert(0,[text]);const params=new URL(location.href).searchParams;if(params.has('boundaries')){const extra=new Y.XmlText();extra.insert(0,'second visible line');if(params.has('soft')){paragraph.insert(1,[new Y.XmlElement('hardBreak'),extra]);fragment.insert(0,[paragraph])}else{const second=new Y.XmlElement('paragraph');second.insert(0,[extra]);fragment.insert(0,[paragraph,second])}}else fragment.insert(0,[paragraph]);
-const manager=new Y.UndoManager(fragment,{trackedOrigins:new Set([ySyncPluginKey])}),noop=()=>{};window.bodyXML=()=>fragment.toString();window.bodyInteractions=[];
-createRoot(document.getElementById('root')).render(<main className="document-draft-editor" style={{padding:20,paddingTop:160,maxWidth:760}}><DocumentBodyEditor fragment={fragment} awareness={null} blockId="fixture-body" caretsEnabled={false} manager={manager} disabled={false} focusInitially={false} onBoundary={()=>manager.stopCapturing()} onFocus={noop} onUndo={()=>manager.undo()} onRedo={()=>manager.redo()} onViewInteractionChange={value=>window.bodyInteractions.push(value)}/></main>);`);
+const doc=new Y.Doc(),fragment=doc.getXmlFragment('body'),source=new Y.XmlElement('markdown'),text=new Y.XmlText();text.insert(0,'alpha middle omega\\n\\nsecond paragraph');source.insert(0,[text]);fragment.insert(0,[source]);
+const manager=new Y.UndoManager(fragment,{trackedOrigins:new Set([ySyncPluginKey])}),noop=()=>{};window.bodyXML=()=>fragment.toString();window.bodyText=()=>draftBodyToMarkdown(materializeDraftBody(fragment));window.bodyInteractions=[];const guide=new URL(location.href).searchParams.has('guide'),modal=new URL(location.href).searchParams.has('modal')||guide;function GuideFixture(){const[value,setValue]=React.useState('Guide instructions');window.guideText=()=>value;return <MarkdownTextField aria-label="Guide body source" value={value} onValueChange={setValue}/>;}
+const fixture=<main className="document-draft-editor" style={{padding:20,paddingTop:modal?20:80,maxWidth:760}}><button id="outside">Outside editor</button>{guide?<GuideFixture/>:<DocumentBodyEditor fragment={fragment} awareness={null} blockId="fixture-body" caretsEnabled={false} manager={manager} disabled={false} focusInitially={!modal} onBoundary={()=>manager.stopCapturing()} onFocus={noop} onUndo={()=>manager.undo()} onRedo={()=>manager.redo()} onViewInteractionChange={value=>window.bodyInteractions.push(value)}/>}</main>;createRoot(document.getElementById('root')).render(modal?<Dialog open><DialogContent><DialogTitle>Markdown dialog</DialogTitle><DialogDescription>Edit a body without leaving the dialog.</DialogDescription><input aria-label="Other modal field"/>{fixture}</DialogContent></Dialog>:fixture);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss'),
@@ -45,92 +45,136 @@ afterAll(async () => {
   if (!enabled) return;
   try { if (started) await browser('close'); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); }
 });
-async function selectMiddle() {
+const initial = 'alpha middle omega\n\nsecond paragraph';
+async function source() { return evaluate('window.bodyText()'); }
+async function focusBody() {
   const snapshot = await browser('snapshot', '-i');
   const ref = snapshot.split('\n').find(line => line.includes('textbox "Document block body"'))?.match(/ref=(\w+)/)?.[1];
-  expect(ref).toBeDefined(); await browser('focus', `@${ref}`); await browser('press', 'Control+Home');
-  for (let i = 0; i < 6; i++) await browser('press', 'ArrowRight');
-  for (let i = 0; i < 6; i++) await browser('press', 'Shift+ArrowRight');
+  expect(ref).toBeDefined(); await browser('focus', `@${ref}`);
+}
+async function selectMiddle() {
+  await focusBody(); await browser('press', 'Control+Home');
+  for (let i=0;i<6;i++) await browser('press', 'ArrowRight');
+  for (let i=0;i<6;i++) await browser('press', 'Shift+ArrowRight');
   expect(await evaluate('getSelection().toString()')).toBe('middle');
 }
-async function marks() {
-  return evaluate(`(()=>{const p=document.querySelector('.document-rich-body p');return{text:p.textContent,html:p.innerHTML,bold:[...p.querySelectorAll('strong')].map(n=>n.textContent),italic:[...p.querySelectorAll('em')].map(n=>n.textContent),xml:window.bodyXML()}})()`);
+async function open(width:number) {
+  await browser('set','viewport',String(width),'844'); await browser('open',server.url.href);
+  await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='source'");
+  expect(await source()).toBe(initial);
 }
-native('pointer toolbar formats only selected characters and actor Undo/Redo keeps adjacent prose', async () => {
-  for (const [width, height] of [[1280, 800], [390, 844]]) {
-    await browser('set', 'viewport', String(width), String(height)); await browser('open', server.url.href);
-    await wait("document.querySelector('.document-rich-body')?.textContent==='alpha middle omega'");
-    await selectMiddle(); await click('Bold');
-    expect(await marks()).toMatchObject({ text: 'alpha middle omega', bold: ['middle'], italic: [] });
-    await browser('press', 'Control+z'); expect(await marks()).toMatchObject({ bold: [], italic: [] });
-    await browser('press', 'Control+Shift+z'); expect(await marks()).toMatchObject({ bold: ['middle'], italic: [] });
-    await selectMiddle(); await click('Italic');
-    expect(await marks()).toMatchObject({ text: 'alpha middle omega', bold: ['middle'], italic: ['middle'] });
-    await browser('press', 'Control+z'); expect(await marks()).toMatchObject({ bold: ['middle'], italic: [] });
-    await browser('press', 'Control+Shift+z'); expect(await marks()).toMatchObject({ bold: ['middle'], italic: ['middle'] });
+async function preview() {
+  await click('Outside editor');
+  await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='preview'");
+}
+async function reopen() {
+  await browser('snapshot','-i');
+  await browser('find','role','group','click','--name','Edit Document block body','--exact');
+  await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='source'");
+}
+native('Markdown toolbar inserts source around selected words; preview, reopening and actor Undo/Redo retain prose', async () => {
+  for (const width of [1280,390]) {
+    await open(width); await selectMiddle(); await click('Bold');
+    const bold='alpha **middle** omega\n\nsecond paragraph';
+    expect(await source()).toBe(bold);
+    await click('Bold'); expect(await source()).toBe(initial);
+    await click('Bold'); expect(await source()).toBe(bold);
+    expect(await evaluate("document.querySelector('.document-markdown-source').querySelector('strong')===null")).toBe(true);
+    await browser('press','Control+z'); expect(await source()).toBe(initial);
+    await browser('press','Control+Shift+z'); expect(await source()).toBe(bold);
+    await preview();
+    expect(await evaluate("[...document.querySelectorAll('.markdown-body-preview strong')].map(n=>n.textContent)")).toEqual(['middle']);
+    expect(await evaluate("[...document.querySelectorAll('.markdown-body-preview p')].map(n=>n.textContent)")).toEqual(['alpha middle omega','second paragraph']);
+    await reopen(); expect(await source()).toBe(bold);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-    const buttons = await evaluate("[...document.querySelectorAll('[aria-label=\"Body formatting\"] button:not([data-body-style])')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent.trim(),svg:!!b.querySelector('svg'),width:b.querySelector('svg')?.getBoundingClientRect().width,height:b.querySelector('svg')?.getBoundingClientRect().height}))");
-    expect(buttons).toHaveLength(5); expect(buttons.every((b: any) => b.label && !b.text && b.svg && b.width===20 && b.height===20)).toBe(true);
-    await browser('screenshot', `/tmp/${session}-${width}.png`, '--full');
+    expect(await evaluate("document.querySelector('[data-body-style]')===null")).toBe(true);
+    await browser('screenshot',`/tmp/${session}-source-${width}.png`,'--full');
   }
-}, 120_000);
+},120_000);
 
-async function chooseStyle(label:string,keyboard=false){
- const selector='[data-body-style]';
- if(keyboard){await browser('focus',selector);await browser('press','ArrowDown')}
- else await browser('click',selector);
- await wait('!!document.querySelector("[aria-expanded=true]")');
- expect(await evaluate('window.bodyInteractions.at(-1)')).toBe(true);
- // Exercise production focus-hiding CSS while focus is inside the portaled listbox.
- const geometry=await evaluate(`(()=>{const t=document.querySelector('[data-body-style]').getBoundingClientRect(),p=document.querySelector('[role=listbox]').getBoundingClientRect();return{triggerWidth:t.width,popupWidth:p.width,dx:Math.abs(t.left-p.left),dy:Math.min(Math.abs(t.bottom-p.top),Math.abs(p.bottom-t.top)),inside:p.left>=0&&p.right<=innerWidth}})()`);
- expect(geometry.triggerWidth).toBeGreaterThan(0);
- expect(geometry.popupWidth).toBeGreaterThan(0);
- expect(geometry.dx).toBeLessThan(150);
- expect(geometry.dy).toBeLessThan(30);
- expect(geometry.inside).toBe(true);
- if(keyboard){
-  await browser('press','Home');
-  for(let i=0;i<['Paragraph','Heading 2','Heading 3'].indexOf(label);i++)await browser('press','ArrowDown');
-  await browser('press','Enter');
- }else{await browser('snapshot','-i');await browser('find','role','option','click','--name',label,'--exact')}
- await wait('!document.querySelector("[aria-expanded=true]")');
-}
-native('text style Select retains selected words for later marks and preserves separate vs soft-break paragraph boundaries',async()=>{
- for(const width of [1280,390])for(const soft of [false,true]){
-  await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?boundaries'+(soft?'&soft':''));
-  await wait("document.querySelector('.document-rich-body')?.textContent==='alpha middle omegasecond visible line'");
-  await selectMiddle();
-  if(width===1280&&!soft){
-   const original=await evaluate('window.bodyXML()');await browser('focus','[data-body-style]');await browser('press','ArrowDown');
-   await wait('!!document.querySelector("[aria-expanded=true]")');await browser('press','Escape');
-   expect(await evaluate('window.bodyXML()')).toBe(original);
+native('heading buttons affect only the current Markdown line and are reachable by keyboard', async () => {
+  for (const width of [1280,390]) {
+    await open(width); await focusBody(); await browser('press','Control+Home');
+    await click('Heading 2'); expect(await source()).toBe('## alpha middle omega\n\nsecond paragraph');
+    await preview();
+    expect(await evaluate("document.querySelector('.markdown-body-preview h2').textContent")).toBe('alpha middle omega');
+    expect(await evaluate("document.querySelector('.markdown-body-preview p').textContent")).toBe('second paragraph');
+    await reopen(); await focusBody(); await browser('press','Control+Home');
+    await browser('focus','button[aria-label="Heading 3"]'); await browser('press','Enter');
+    expect(await source()).toBe('### alpha middle omega\n\nsecond paragraph');
+    await click('Paragraph'); expect(await source()).toBe(initial);
+    await focusBody(); await browser('press','Control+End'); await browser('press','Enter');
+    await browser('keyboard','inserttext','new line');
+    expect(await source()).toBe(initial+'\nnew line');
+    expect(await evaluate("document.querySelectorAll('.document-markdown-source [data-markdown-source]').length")).toBe(1);
+    await browser('press','Control+a'); await browser('press','Backspace'); await browser('keyboard','inserttext','## Fresh source');
+    expect(await source()).toBe('## Fresh source');
+    await preview(); expect(await evaluate("document.querySelector('.markdown-body-preview h2').textContent")).toBe('Fresh source');
   }
-  await chooseStyle('Heading 2');
-  const affected=soft?'alpha middle omegasecond visible line':'alpha middle omega';
-  expect(await evaluate("document.querySelector('.document-rich-body h2').textContent")).toBe(affected);
-  expect(await evaluate("[...document.querySelectorAll('.document-rich-body p')].map(e=>e.textContent)")).toEqual(soft?[]:['second visible line']);
-  expect(await evaluate('getSelection().toString()')).toBe('middle');
-  if(width===1280&&!soft){
-   await browser('press','Control+z');expect(await evaluate("document.querySelectorAll('.document-rich-body h2').length")).toBe(0);
-   await browser('press','Control+Shift+z');expect(await evaluate("document.querySelector('.document-rich-body h2').textContent")).toBe(affected);
-   // Actor Undo restores content; begin the next formatting action with an explicit selection.
-   await selectMiddle();
+},120_000);
+
+native('pasted Markdown stays literal while editing and renders mixed headings, table, lists, code and links on blur', async () => {
+  const markdown = '# Main heading\n\nNormal **bold** and *italic*.\n\n## Second heading\n\n### Third heading\n\n- first\n- second\n\n1. numbered\n2. next\n\n| Name | Value |\n| --- | --- |\n| Alpha | One |\n\n```js\nconst value = 1;\n```\n\n[Read more](https://example.test/guide)';
+  for (const width of [1280,390]) {
+    await open(width); await focusBody(); await browser('press','Control+a');
+    await browser('clipboard','write',markdown); await focusBody(); await browser('press','Control+a'); await browser('press','Control+v');
+    await wait(`window.bodyText()===${JSON.stringify(markdown)}`);
+    expect(await source()).toBe(markdown);
+    await preview();
+    const rendered=await evaluate(`(()=>{const p=document.querySelector('.markdown-body-preview');return{h1:p.querySelector('h1')?.textContent,h2:p.querySelector('h2')?.textContent,h3:p.querySelector('h3')?.textContent,strong:p.querySelector('strong')?.textContent,em:p.querySelector('em')?.textContent,table:p.querySelector('td')?.textContent,code:p.querySelector('pre code')?.textContent,link:p.querySelector('a')?.getAttribute('href'),ul:p.querySelectorAll('ul li').length,ol:p.querySelectorAll('ol li').length}})()`);
+    expect(rendered).toEqual({h1:'Main heading',h2:'Second heading',h3:'Third heading',strong:'bold',em:'italic',table:'Alpha',code:'const value = 1;\n',link:'https://example.test/guide',ul:2,ol:2});
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot',`/tmp/${session}-preview-${width}.png`,'--full');
+    await reopen(); expect(await source()).toBe(markdown);
+    await browser('press','Control+z'); expect(await source()).toBe(initial);
+    await browser('press','Control+Shift+z'); expect(await source()).toBe(markdown);
   }
-  await click('Bold');expect(await evaluate("[...document.querySelectorAll('.document-rich-body strong')].map(e=>e.textContent)")).toEqual(['middle']);
-  await chooseStyle('Heading 3',true);
-  expect(await evaluate("document.querySelector('.document-rich-body h3').textContent")).toBe(affected);
-  expect(await evaluate('getSelection().toString()')).toBe('middle');
-  await click('Italic');expect(await evaluate("[...document.querySelectorAll('.document-rich-body em')].map(e=>e.textContent)")).toEqual(['middle']);
-  await chooseStyle('Paragraph',true);
-  expect(await evaluate("document.querySelectorAll('.document-rich-body h2,.document-rich-body h3').length")).toBe(0);
-  expect(await evaluate("[...document.querySelectorAll('.document-rich-body p')].map(e=>e.textContent)")).toEqual(soft?[affected]:['alpha middle omega','second visible line']);
-  expect(await evaluate('getSelection().toString()')).toBe('middle');
-  if(width===390){await browser('focus','button[aria-label="Link"]');await browser('press','Enter')}else await click('Link');
-  await browser('fill','#document-body-link','https://example.test/selected');await click('Apply link');
-  expect(await evaluate("[...document.querySelectorAll('.document-rich-body a')].map(e=>[e.textContent,e.getAttribute('href')])")).toEqual([['middle','https://example.test/selected']]);
-  await browser('press','Control+z');expect(await evaluate("document.querySelectorAll('.document-rich-body a').length")).toBe(0);
-  await click('Bullet list');expect(await evaluate("document.querySelector('.document-rich-body ul>li').textContent")).toBe(affected);
-  await click('Numbered list');expect(await evaluate("document.querySelector('.document-rich-body ol>li').textContent")).toBe(affected);
+},120_000);
+
+native('a reading body opens and keeps source focus inside the shared dialog, then previews and reopens by keyboard', async () => {
+  for (const width of [1280,390]) {
+    await browser('set','viewport',String(width),'844'); await browser('open',server.url.href+'?modal');
+    await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='preview'");
+    await reopen();
+    await wait("document.activeElement?.getAttribute('aria-label')==='Document block body'");
+    await browser('press','Control+Home'); await browser('keyboard','inserttext','## ');
+    const markdown='## '+initial;
+    expect(await source()).toBe(markdown);
+    await browser('snapshot','-i');
+    await browser('find','role','textbox','click','--name','Other modal field','--exact');
+    await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='preview'");
+    expect(await evaluate("document.querySelector('.markdown-body-preview h2')?.textContent")).toBe('alpha middle omega');
+    expect(await evaluate("document.querySelector('.markdown-body-preview p')?.textContent")).toBe('second paragraph');
+    await browser('focus','[role="group"][aria-label="Edit Document block body"]'); await browser('press','Enter');
+    await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='source'&&document.activeElement?.getAttribute('aria-label')==='Document block body'");
+    expect(await source()).toBe(markdown);
+    await browser('press','Control+End'); await browser('press','Enter'); await browser('keyboard','inserttext','more text');
+    expect(await source()).toBe(markdown+'\nmore text');
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot',`/tmp/${session}-modal-${width}.png`,'--full');
+  }
+},120_000);
+
+native('Guide Markdown field opens inside a dialog, formats selected text and renders on blur at narrow width', async () => {
+  await browser('set','viewport','390','844'); await browser('open',server.url.href+'?guide');
+  await wait("document.querySelector('.document-markdown-editor')?.dataset.mode==='preview'");
+  await browser('snapshot','-i'); await browser('find','role','group','click','--name','Edit Guide body','--exact');
+  await wait("document.activeElement?.getAttribute('aria-label')==='Guide body source'");
+  const markdown='## Guide heading\n\nalpha middle omega';
+  await browser('press','Control+a'); await browser('keyboard','inserttext',markdown);
+  expect(await evaluate('window.guideText()')).toBe(markdown);
+  await browser('press','Control+End');
+  for(let i=0;i<6;i++)await browser('press','ArrowLeft');
+  for(let i=0;i<6;i++)await browser('press','Shift+ArrowLeft');
+  await click('Bold');
+  const formatted='## Guide heading\n\nalpha **middle** omega';
+  expect(await evaluate('window.guideText()')).toBe(formatted);
+  await preview();
+  expect(await evaluate("document.querySelector('.markdown-body-preview h2')?.textContent")).toBe('Guide heading');
+  expect(await evaluate("document.querySelector('.markdown-body-preview strong')?.textContent")).toBe('middle');
+  await browser('focus','[role="group"][aria-label="Edit Guide body"]'); await browser('press','Enter');
+  await wait("document.activeElement?.getAttribute('aria-label')==='Guide body source'");
+  expect(await evaluate("document.querySelector('textarea').value")).toBe(formatted);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
- }
+  await browser('screenshot',`/tmp/${session}-guide-390.png`,'--full');
 },120_000);

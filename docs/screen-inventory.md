@@ -284,3 +284,22 @@ Desktop/narrow frames and root inspection are indexed in
 The final attachment remains the existing031 explicit alt/purpose review and
 Attach operation. Static references do not establish shipped one-shot behavior;
 [plan160](../plans/160-empty-step-screenshot-capture.md) records remaining work.
+
+## Markdown body review — 2026-11-04
+
+Check literal source, mixed heading levels and normal paragraphs, selected-word
+formatting, keyboard entry, plain-text paste, rendered blur, source reopening,
+blank bodies, save/reopen, and narrow wrapping/table scrolling across Document
+Step/Text/Tip/Alert and shared Demo bodies. Existing editor Doop frames predate
+this interaction. The local Doop service on port4300 was unavailable during this
+change, so no new frame comparison or design-canvas acceptance is claimed.
+
+Verified in the live development app: Document Text, Step, Tip and Alert bodies,
+mixed Markdown paste, selected-word Bold and Undo, source reopening, saved Draft
+preview, and a new Markdown-native Text insertion with confirmed saved status.
+The real Demo card dialog was checked for source entry and rendered blur;
+persisted Demo cards and Guide flows were not manually verified end to end.
+Mounted Chromium checks cover source/preview and Dialog/Guide focus at desktop
+and390px. Legacy bodies convert on first edit; concurrent first conversion of
+the same legacy development body is not supported by this change. New bodies
+start in Markdown and have a two-peer first-typing convergence regression test.

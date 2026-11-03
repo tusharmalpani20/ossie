@@ -273,11 +273,14 @@ Routine placement explanations are visually hidden while errors remain visible.
 The optional Image description entry appears inside the screenshot menu when an
 image exists. It opens beside the Step; there is no separate source webpage control.
 
-The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
-plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
-Selected-word formatting and paragraph-level styles retain their native semantics.
-The toolbar stays visible while its portaled formatting controls are open,
-keeping the dropdown anchored. Dismissing Text style returns focus to the prose.
+Body editing now uses literal Markdown source with custom labeled toolbar buttons,
+including paragraph/headings, emphasis, lists, links, inline code and tables. There
+is no Text style dropdown. Clicking outside renders the body; clicking the rendered
+body or pressing Enter/Space reopens its source. Toolbar controls stay within the
+editing interaction and wrap at narrow widths. A focused source uses a monospace
+field; the reading view uses Organization typography and semantic theme tokens.
+Headings apply to the current/selected source lines, emphasis to selected words.
+Tables scroll inside their own bounded region rather than widening the page.
 Insertion and block badges share theme-aware custom SVGs. Delete confirmations
 keep optional reviewed contents in a spaced, bounded disclosure and show labeled
 Cancel/Delete icons with hover and keyboard-focus tooltips.

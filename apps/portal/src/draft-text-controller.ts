@@ -106,7 +106,7 @@ export class DraftTextController {
       copied = copiedDocumentBlock(source, operation.blockId, []) as DocumentText;
     }
     const expectedDigest = attempt.expectedDigest ?? await digest(JSON.stringify(copied?.body ?? (proposal.action === "delete"
-      ? attempt.reviewedBody : { type: "doc", content: [{ type: "paragraph", content: [] }] })));
+      ? attempt.reviewedBody : { type: "doc", content: [{ type: "markdown", text: "" }] })));
     if (!this.active || this.attempt !== attempt) return;
     if (operation.bodyDigest !== expectedDigest ||
       (value.content.generation === this.generation && value.content.revision < operation.revision))
