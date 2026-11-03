@@ -60,6 +60,7 @@ async function arm(){await click('Retake Step');await wait('Start retake');await
 nativeTest('actual Review retains edited input and requires one explicit screenshot choice at420/320',async()=>{
  for(const width of [420,320]){
   await browser('set','viewport',String(width),'844');await reset();
+  expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
   await browser('find','label','Instruction','fill','Edited Website redesign instruction');
   await browser('find','label','Screenshot description','fill','Original screenshot description');
   await click('Retake Step');await wait('Start retake');expect(await evaluate("fixture.log.filter(m=>m.action==='captureArmRetake').length")).toBe(0);
@@ -77,11 +78,21 @@ nativeTest('actual Review retains edited input and requires one explicit screens
   }
   expect(await evaluate("(()=>{const b=[...document.querySelectorAll('button')].filter(b=>['Use retake','Keep original'].includes(b.textContent));return b.every(x=>x.getBoundingClientRect().height>=44)})()")).toBe(true);
   await browser('screenshot',`${evidence}/comparison-${width}.png`);await click('Use retake');await wait('Screenshot description');
-  expect(await evaluate('fixture.choices[0].replacement.altText')).toBe('');expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('');
+  expect(await evaluate('fixture.choices[0].replacement.altText')).toBe('');expect(await evaluate('fixture.choices[0].replacement.includeSourceLink')).toBe(false);expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('');
   expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Edited Website redesign instruction');
   expect(await evaluate('fixture.state.retake.review.actions.length')).toBe(1);
  }
 },60000);
+nativeTest('new Document finish does not offer or include a Step source link',async()=>{
+ await reset();await browser('find','label','New Document title','fill','Captured Document');
+ await browser('find','label','Screenshot description','fill','Captured page screenshot');
+ expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
+ expect(await evaluate("document.body.textContent.includes('Captured page: Your projects')")).toBe(true);
+ await click('Finish new Draft');await wait('Create this new Draft?');
+ expect(await evaluate("document.body.textContent.includes('Source links included')")).toBe(false);
+ await click('Create reviewed Draft');
+ expect(await evaluate('fixture.finish.actions[0].includeSourceLink')).toBe(false);
+},30000);
 nativeTest('exact Check confirms pending candidate without automatic selection; Keep original retains description',async()=>{
  await reset();await browser('find','label','Screenshot description','fill','Keep this original description');await arm();await evaluate('fixture.pending()');await wait('Check retake outcome');
  expect(await evaluate("fixture.log.filter(m=>m.action==='captureCheck').length")).toBe(0);expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Cancel retake')")).toBe(false);

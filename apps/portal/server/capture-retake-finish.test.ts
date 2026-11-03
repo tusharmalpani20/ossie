@@ -72,7 +72,10 @@ for(const kind of ['document','demo'] as const) for(const mode of ['new','existi
  const contentId=finished.data.content.id as string,result=(await fixture.request(`/api/contents/${contentId}`,actor.client)).data.draft as Draft;
  const inserted=units(result).slice(mode==='existing'?1:0);expect(inserted).toHaveLength(2);expect(inserted.map(unit=>'assetId' in unit?unit.assetId:null)).toEqual([selected.asset.id,following.asset.id]);
  expect(inserted[0]).toMatchObject({title:'Edited instruction retained',altText:'Reviewed selected screenshot'});
- if(result.kind==='document') expect(inserted[0]).toMatchObject({sourceUrl:null,annotations:[]});
+ if(result.kind==='document') {
+  expect(inserted[0]).toMatchObject({sourceUrl:null,annotations:[]});
+  expect(inserted[1]).toMatchObject({sourceUrl:null});
+ }
  else {const screen=inserted[0];if(!screen||!('overlays' in screen))throw Error('Screenshot required');expect(screen).toMatchObject({width:choice==='candidate'?48:32,height:choice==='candidate'?30:20});expect(screen.overlays[0]).toMatchObject({type:'guide',point:choice==='candidate'?{x:.7,y:.2}:{x:.25,y:.75},destination:{type:'next'}});}
  if(initial){expect(units(result)[0]).toEqual(units(initial)[0]);expect(result.title).toBe(initial.title);expect(result.summary).toBe(initial.summary);}
  const committed=await pins(projectId,contentId,sessionId);expect(committed.actions).toEqual(beforeActions);expect(committed.assets).toEqual(beforeAssets);

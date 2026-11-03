@@ -5,7 +5,6 @@ import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
-import { Checkbox } from "@ossie/ui/components/checkbox";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import {
@@ -313,12 +312,12 @@ export function CaptureReview({
     setProposalContext(finishContext);
     setProposal({
       ...(existing && reviewedDestination ? { destination: structuredClone(reviewedDestination.destination) } : { title: title.trim(), summary: summary.trim() }),
-      actions: items.map(({ actionId, instruction, altText, includeSourceLink, annotations, redactionOperationId, source }) => ({
+      actions: items.map(({ actionId, instruction, altText, annotations, redactionOperationId }) => ({
         actionId,
         instruction: instruction.trim(),
         altText: altText.trim(),
         ...(redactionOperationId ? { redactionOperationId } : {}),
-        ...(capture.scope.kind === "document" ? { includeSourceLink: !!source.sourceUrl && includeSourceLink !== false } : {}),
+        ...(capture.scope.kind === "document" ? { includeSourceLink: false } : {}),
         ...(capture.scope.kind === "document" && annotations !== undefined ? { annotations: structuredClone(annotations) } : {}),
       })),
     });
@@ -619,28 +618,6 @@ export function CaptureReview({
                 Captured page: {active.source.pageTitle}
                 {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
               </p>
-              {capture.scope.kind === "document" && (
-                <>
-                  <label className="capture-source-choice">
-                    <Checkbox
-                      checked={!!active.source.sourceUrl && active.includeSourceLink !== false}
-                      disabled={reviewLocked || !active.source.sourceUrl}
-                      aria-describedby="capture-source-help"
-                      onCheckedChange={(checked) => {
-                        if (reviewLocked || !active.source.sourceUrl) return;
-                        setItems((rows) => rows.map((row) => row.actionId === active.actionId
-                          ? { ...row, includeSourceLink: checked === true } : row));
-                      }}
-                    />
-                    Include source link
-                  </label>
-                  <p id="capture-source-help" className="field-help">
-                    {active.source.sourceUrl
-                      ? "Include this captured page link in the Document Step. The saved capture keeps its original URL."
-                      : "No source link is available for this captured action."}
-                  </p>
-                </>
-              )}
             </div>
           )}
           {removed.length > 0 && (
@@ -723,9 +700,6 @@ export function CaptureReview({
               <span>{reviewedDestination.review.gap.next ? `Before “${reviewedDestination.review.gap.next.title ?? reviewedDestination.review.gap.next.type}”` : "At the end"}</span>
               <p>Existing title, summary and publications stay unchanged.</p>
             </div>}
-            {capture.scope.kind === "document" && <p>
-              Source links included for {proposal.actions.filter(action => action.includeSourceLink === true).length} of {proposal.actions.length} Steps.
-            </p>}
             {capture.scope.kind === "document" && <p>
               {proposal.actions.reduce((count, action) => count + (action.annotations?.length ?? 0), 0)} reviewed screenshot marks included.
               Original Project images stay unchanged.

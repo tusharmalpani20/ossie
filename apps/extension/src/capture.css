@@ -207,12 +207,6 @@
   overflow-wrap: anywhere;
   color: var(--muted-ink);
 }
-.capture-source-choice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
 .capture-review-footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import {ApiError} from './core';
 import {mediaStorageConfig,newStorageKey,writeMediaFile,readMediaFile} from './media-storage';
 import {readCaptureFinishInputs} from './capture-finish-inputs';
-import {buildCaptureDraft,decodeDraft} from '@ossie/shared';
+import {buildCaptureDraft,decodeDraft,prepareDocumentCaptureInsertion,prepareDemoCaptureInsertion} from '@ossie/shared';
 import {finishProposal,reviewedCaptureActions} from './content-validation';
 import {existingCaptureFinishProposal} from './capture-existing-validation';
 const id=(n:number)=>'01M42KX1QWGDZ4426A3X'+String(n).padStart(6,'0');
@@ -92,7 +92,7 @@ test('reviewed Document marks survive verified original inputs and native Finish
   if(draft.kind!=='document')throw Error('Document required');
   const first=draft.sections[0]!.blocks[0]!;if(first.type!=='step')throw Error('Step required');
   expect(first.annotations).toEqual([{...marks[0]!,label:'  Choose <Workspace> 🐙  '},...marks.slice(1)]);
-  expect(first.assetId).toBe(id(3));expect(first.sourceUrl).toBe('https://example.test/action-6');
+  expect(first.assetId).toBe(id(3));expect(first.sourceUrl).toBeNull();
   expect(draft.sections[0]!.blocks[1]).toMatchObject({annotations:[]});
   expect(decodeDraft(result.state)).toEqual(result.canonical);
   expect(JSON.stringify([...f.actions])).toBe(original);expect(await readMediaFile(f.storage,f.key,f.bytes.length)).toEqual(f.bytes);
@@ -115,16 +115,43 @@ test('invalid reviewed marks reject before screenshot reads rather than being si
   }
  }finally{await f.close();}
 });
-test('source-link inclusion changes only the saved Document source, preserving immutable capture and legacy proposals',async()=>{
+test('legacy source choices never create new Step links and preserve immutable capture and proposal shapes',async()=>{
  const f=await fixture();try{
   const rows=JSON.stringify([...f.actions]),input=reviewed().map((row,index)=>({...row,includeSourceLink:index===1}));
   const inputs=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,input,new AbortController().signal);
-  expect(inputs.map(row=>row.sourceUrl)).toEqual([null,'https://example.test/action-4']);
+  expect(inputs.map(row=>row.sourceUrl)).toEqual([null,null]);
+  const legacy=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,reviewed(),new AbortController().signal);
+  expect(legacy.map(row=>row.sourceUrl)).toEqual([null,null]);
   const draft=decodeDraft(buildCaptureDraft('document','Reviewed','',inputs).state);
   if(draft.kind!=='document')throw Error('Document required');
-  expect(draft.sections[0]!.blocks.map(block=>block.type==='step'?block.sourceUrl:undefined)).toEqual([null,'https://example.test/action-4']);
+  expect(draft.sections[0]!.blocks.map(block=>block.type==='step'?block.sourceUrl:undefined)).toEqual([null,null]);
+  const existing=buildCaptureDraft('document','Existing','',[{...inputs[0]!,sourceUrl:'https://example.test/existing'}]);
+  if(existing.canonical.kind!=='document')throw Error('Document required');
+  const section=existing.canonical.sections[0]!,original=section.blocks[0]!;
+  const inserted=prepareDocumentCaptureInsertion(existing.state,inputs,{sectionId:section.id,previousBlockId:original.id,nextBlockId:null}).canonical;
+  if(inserted.kind!=='document')throw Error('Document required');
+  expect(inserted.sections[0]!.blocks.map(block=>block.type==='step'?block.sourceUrl:undefined)).toEqual(['https://example.test/existing',null,null]);
   expect(JSON.stringify([...f.actions])).toBe(rows);expect(await readMediaFile(f.storage,f.key,f.bytes.length)).toEqual(f.bytes);
   expect(reviewedCaptureActions(reviewed())).toEqual([6,4].map(n=>({actionId:id(n),instruction:'Reviewed '+n,altText:'Accessible '+n})));
+ }finally{await f.close();}
+});
+
+test('capture source retirement preserves Demo Guide positions and next/finish navigation',async()=>{
+ const f=await fixture();try{
+  const inputs=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,reviewed(),new AbortController().signal);
+  const fresh=buildCaptureDraft('demo','Demo','',inputs).canonical;
+  if(fresh.kind!=='demo')throw Error('Demo required');
+  const guides=fresh.chapters[0]!.screens.map(screen=>screen.overlays[0]);
+  expect(guides.map(guide=>guide?.type==='guide'&&guide.destination)).toEqual([{type:'next'},{type:'finish'}]);
+  expect(guides.map(guide=>guide?.type==='guide'&&guide.point)).toEqual([{x:.6,y:.75},{x:.4,y:.75}]);
+  const original=buildCaptureDraft('demo','Existing','',[{...inputs[0]!,sourceUrl:'https://example.test/capture'}]);
+  if(original.canonical.kind!=='demo')throw Error('Demo required');
+  const chapter=original.canonical.chapters[0]!,next=chapter.screens[0]!;
+  const result=prepareDemoCaptureInsertion(original.state,inputs,{chapterId:chapter.id,previousScreenId:null,nextScreenId:next.id}).canonical;
+  if(result.kind!=='demo')throw Error('Demo required');
+  const screens=result.chapters[0]!.screens;
+  expect(screens.slice(0,2).map(screen=>screen.overlays[0]?.type==='guide'&&screen.overlays[0].destination)).toEqual([{type:'next'},{type:'next'}]);
+  expect(screens[2]).toEqual(next);
  }finally{await f.close();}
 });
 
@@ -147,12 +174,12 @@ async function rejects(work:()=>Promise<unknown>,status:number){
  try{await work();throw new Error('Expected rejection');}catch(error){expect(error).toBeInstanceOf(ApiError);expect((error as ApiError).status).toBe(status);expect((error as ApiError).data).toBeUndefined();expect(String(error)).not.toMatch(/Private image|Private file|ossie-capture-original-check/);}
 }
 
-test('selected action order and reviewed labels survive while trusted source/click/images come from verified immutable originals',async()=>{
+test('selected action order and reviewed labels survive while clicks/images come from verified immutable originals',async()=>{
  const f=await fixture();try{
   const input=reviewed(),before=JSON.stringify(input),rows=JSON.stringify([...f.actions]);
   const result=await readCaptureFinishInputs(f.tx,f.storage,projectId,sessionId,input,new AbortController().signal);
   expect(result).toEqual([6,4].map(n=>({assetId:id(3),width:20,height:12,instruction:'Reviewed '+n,altText:'Accessible '+n,
-   sourceUrl:'https://example.test/action-'+n,click:{x:n/10,y:.75}})));
+   sourceUrl:null,click:{x:n/10,y:.75}})));
   expect(f.originals).toEqual([id(3)]);expect(JSON.stringify(input)).toBe(before);expect(JSON.stringify([...f.actions])).toBe(rows);
   expect(await readMediaFile(f.storage,f.key,f.bytes.length)).toEqual(f.bytes);
  }finally{await f.close();}

@@ -13,7 +13,7 @@ export async function readCaptureFinishInputs(tx:TransactionSQL,storage:MediaSto
  captureReadNotAborted(signal);
  for(const reviewed of actions){
   // Capture actions are immutable while the locked live session retains its claim.
-  const row=(await tx`SELECT a.asset_id::text,a.source_url,a.click_x,a.click_y,m.width,m.height
+  const row=(await tx`SELECT a.asset_id::text,a.click_x,a.click_y,m.width,m.height
    FROM capture_actions a JOIN media_assets m ON m.id=a.asset_id AND m.project_id=a.project_id
    WHERE a.id=${reviewed.actionId} AND a.session_id=${sessionId} AND a.project_id=${projectId}
     AND EXISTS(SELECT 1 FROM media_references r WHERE r.asset_id=m.id AND r.project_id=${projectId}
@@ -39,7 +39,8 @@ export async function readCaptureFinishInputs(tx:TransactionSQL,storage:MediaSto
     throw new ApiError(422,'Review a confirmed redacted copy for this original capture action.');
    assetId=derivative.id;
   }
-  inputs.push({assetId,width:row.width,height:row.height,sourceUrl:reviewed.includeSourceLink===false?null:row.source_url,
+  // Retain source choices in the proposal for receipt matching, but do not create new Step source links.
+  inputs.push({assetId,width:row.width,height:row.height,sourceUrl:null,
    click:{x:row.click_x,y:row.click_y},instruction:reviewed.instruction,altText:reviewed.altText,
    ...(Object.hasOwn(reviewed,'annotations')?{annotations:reviewed.annotations!}:{})});
  }
