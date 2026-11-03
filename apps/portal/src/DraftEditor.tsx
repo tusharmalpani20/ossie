@@ -4,7 +4,6 @@ import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn
 import { DocumentEditorPresence } from "./DocumentEditorPresence";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
-import { useDraftTitleFocus } from "./useDraftTitleFocus";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DraftEditorInspector } from "./DraftEditorInspector";
@@ -19,7 +18,6 @@ import { DraftMetadataEditor } from "./DraftMetadataEditor";
 import { useDraftMetadata } from "./useDraftMetadata";
 import { useDraftStepSource } from "./useDraftStepSource";
 import { documentBlockKindName } from "./document-block-duplication-review";
-import { DraftActionsMenu } from "./DraftActionsMenu";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
 import { DraftSelectedBlockPreview } from "./DraftSelectedBlockPreview";
@@ -41,7 +39,7 @@ import { DocumentMoveDialog } from "./DocumentMoveDialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { BackActionIcon, SettingsActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { BackActionIcon, DocumentSettingsActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DraftLabelFields } from "./DraftLabelFields";
 import { StepSourceLinkEditor } from "./StepSourceLinkEditor";
@@ -74,7 +72,7 @@ function DocumentDraftEditor({
   receipt, actorUserId,
   onBack,
   onAccessLost,
-  onHistory, onDelete, onDuplicate, lifecycleOpen = false, screenshotCaptureReturn,
+  lifecycleOpen = false, screenshotCaptureReturn,
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
   const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
@@ -263,15 +261,9 @@ function DocumentDraftEditor({
   const captureReturnView = useStepScreenshotCaptureReturn({ request: screenshotCaptureReturn, receipt, actorUserId, collaboration, flow: screenshotFlow, allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && collaboration.sourceReady && !collaboration.error,
     canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), onSelect: setSelected, onAccessLost });
   const stagedDialog = otherStagedDialog || captureHandoff.isOpen || screenshotCapture.isOpen;
-  const deleteDisabled = !ready || unresolved || publication.blocked || publication.overlayOpen || stagedDialog ||
-    screenshotFlow.preparing || !collaboration.connected || !collaboration.synced || !!collaboration.error;
-  const deleteReady = useRef(false); deleteReady.current = !deleteDisabled;
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const orderingUnavailable = unresolved || !ready || !collaboration.connected || !collaboration.synced ||
     !!collaboration.error || publication.blocked || publication.overlayOpen || screenshotFlow.preparing || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals());
-  const renameDisabled = !ready || moving || collaboration.stale;
-  const focusTitle = useDraftTitleFocus(`${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`,
-    "draft-label-draft--title", renameDisabled || stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen);
   const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
   const beginOrdering = () => {
     collaboration.boundary();
@@ -477,27 +469,7 @@ function DocumentDraftEditor({
           }} />}>
 
         <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked} onClick={onBack}><BackActionIcon /></IconButton>
-        <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><SettingsActionIcon /></IconButton>
-        <DraftActionsMenu kind="document" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
-          renameDisabled={renameDisabled} onRename={focusTitle}
-          unavailable={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen}
-          deleteDisabled={deleteDisabled}
-          duplicateDisabled={deleteDisabled || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()}
-          historyDisabled={publication.blocked || metadata.pending || cover.pending || icon.pending}
-          onHistory={onHistory && (() => {
-            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return false;
-            onHistory(); return true;
-          })}
-          onDuplicate={onDuplicate && (invoker => {
-            collaboration.boundary();
-            if (!deleteReady.current || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals() || screenshotFlow.isPreparing() || collaboration.hasUnconfirmedChanges()) return false;
-            onDuplicate(invoker); return true;
-          })}
-          onDelete={onDelete && (invoker => {
-            collaboration.boundary();
-            if (!deleteReady.current || source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals() || screenshotFlow.isPreparing() || collaboration.hasUnconfirmedChanges()) return false;
-            onDelete(invoker); return true;
-          })} />
+        <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><DocumentSettingsActionIcon /></IconButton>
         {publication.toolbar}
       </DraftEditorHeader>
       {publication.dialog}

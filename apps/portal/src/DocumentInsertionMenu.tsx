@@ -1,5 +1,5 @@
 import { useRef, type ComponentProps } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Menu, MenuTrigger, MenuContent, MenuGroup, MenuItem } from "@ossie/ui/components/menu";
 import type { DocumentInsertionActions } from "./DocumentInsertionActions";
 import "./document-insertion-menu.css";
@@ -29,9 +29,9 @@ export function DocumentInsertionMenu({ anchor, first = false, supportingOnly = 
     if (!disabled) action({ ...reviewedAnchor.current });
   };
   return <Menu orientation="horizontal" onOpenChange={open => { if (open) reviewedAnchor.current = { ...anchor }; }}>
-    <MenuTrigger disabled={disabled} render={<Button variant="neutral" />} aria-label={`Add content ${name}`}
+    <MenuTrigger disabled={disabled} render={<IconButton variant="neutral" label={`Add content ${name}`} />} aria-label={`Add content ${name}`}
       data-first-document-text={first ? "" : undefined}>
-      <DocumentInsertionIcon kind="add" />Add content
+      <DocumentInsertionIcon kind="add" />
     </MenuTrigger>
     <MenuContent className="document-insertion-palette" align="center" aria-label={`Add content ${name}`}>
       <MenuGroup>

@@ -102,9 +102,19 @@ export function UndoActionIcon({ redo = false }: { redo?: boolean }) {
   </svg>;
 }
 export function RedoActionIcon() { return <UndoActionIcon redo />; }
-export function SettingsActionIcon() {
-  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false">
-    <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M8 3v6M16 9v6M9 15v6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+export function DocumentSettingsActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M11 21H4V3h10l5 5v3M14 3v5h5M7 8h3M7 12h4M7 16h3" />
+    <circle cx="17" cy="17" r="3" /><path d="M17 12v2M17 20v2M12 17h2M20 17h2M13.5 13.5l1.4 1.4M19.1 19.1l1.4 1.4M13.5 20.5l1.4-1.4M19.1 14.9l1.4-1.4" />
+  </svg>;
+}
+export function PublishActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6" />
+  </svg>;
+}
+export function ShareActionIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true" focusable="false" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="5" cy="12" r="3" /><circle cx="19" cy="5" r="3" /><circle cx="19" cy="19" r="3" /><path d="m8 10.5 8-4M8 13.5l8 4" />
   </svg>;
 }

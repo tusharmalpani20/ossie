@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { validateDocumentPublicationOperation, type DocumentDraft, type DocumentPublication, type DocumentPublicationDetail, type DocumentPublicationReviewIssue, type Draft } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { PreviewActionIcon, PublishActionIcon, ShareActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { api, ApiError } from "./api";
 import { contentError } from "./content-types";
 import { DocumentPublicationDialog } from "./DocumentPublicationDialog";
@@ -165,8 +165,8 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const blocked = publication.blocked || reading || shareBusy;
   const toolbar = <div className="document-publication-editor-actions">
     <IconButton ref={previewTrigger} label="Preview Document" variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}><PreviewActionIcon /></IconButton>
-    <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}>Review &amp; publish</Button>
-    <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Document</Button>
+    <IconButton ref={trigger} label="Publish" disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}><PublishActionIcon /></IconButton>
+    <IconButton ref={shareTrigger} label="Share Document" variant="neutral" disabled={blocked} onClick={() => share()}><ShareActionIcon /></IconButton>
     {!open && publication.view.review && <Button variant="neutral" onClick={() => { repairFocus.current = null; setOpen(true); }}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
