@@ -37,6 +37,9 @@ beforeAll(async () => {
   await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
 import{DraftEditorHeader}from'${resolve('apps/portal/src/DraftEditorHeader.tsx')}';
 import{DocumentEditorPresence}from'${resolve('apps/portal/src/DocumentEditorPresence.tsx')}';
+import{DraftMetadataEditor}from'${resolve('apps/portal/src/DraftMetadataEditor.tsx')}';
+import{useDraftMetadata,sameMetadataReview}from'${resolve('apps/portal/src/useDraftMetadata.ts')}';
+import{Button}from'@ossie/ui/components/button';
 import{DraftEditorInspector}from'${resolve('apps/portal/src/DraftEditorInspector.tsx')}';
 import{DocumentInsertionActions}from'${resolve('apps/portal/src/DocumentInsertionActions.tsx')}';
 import{DocumentEditorCanvas}from'${resolve('apps/portal/src/DocumentEditorCanvas.tsx')}';
@@ -45,13 +48,16 @@ import{useDocumentPublicationFlow}from'${resolve('apps/portal/src/useDocumentPub
 import{IconButton}from'@ossie/ui/components/icon-button';
 import{DocumentSettingsActionIcon}from'@ossie/ui/components/ossie-action-icons';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/workspace.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
-const draft=${JSON.stringify(draft)},noop=()=>{},anchor={sectionId:'section',previousBlockId:null,nextBlockId:null};window.chromeChoices=[];window.chromeHistory=[];
+const draft=${JSON.stringify(draft)},noop=()=>{},anchor={sectionId:'section',previousBlockId:null,nextBlockId:null};window.chromeChoices=[];window.chromeHistory=[];window.metadataSaves=[];
+function MetadataFixture(){const initial={contentId:'metadata',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}},[saved,setSaved]=useState(initial),[open,setOpen]=useState(true),current=useRef(saved),trigger=useRef(null);current.current=saved;
+const metadata=useDraftMetadata({getMetadata:()=>current.current,editMetadata:(review,value)=>{if(!sameMetadataReview(review,current.current))return false;window.metadataSaves.push(value);const next={...current.current,value};current.current=next;setSaved(next);return true}});window.metadataProposal=metadata.proposal;window.metadataSaved=saved.value;
+return <main><Button ref={trigger} onClick={()=>setOpen(true)}>Open metadata settings</Button><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><DraftMetadataEditor saved={saved} metadata={metadata} disabled={false} compact/><Button id="model-peer-metadata" onClick={()=>{const next={...current.current,value:{locale:'en',tags:['Peer tag']}};current.current=next;setSaved(next)}}>Model peer metadata update</Button></DraftEditorInspector></main>}
 function App(){const params=new URL(location.href).searchParams,locked=params.has('locked'),captureDisabled=params.has('captureDisabled'),populated=params.has('populated'),[open,setOpen]=useState(false),heading=useRef(null),trigger=useRef(null);
 const canvasDraft=populated?{...draft,sections:draft.sections.map((section,index)=>({...section,blocks:index===0?[{id:'fixture-divider',type:'divider'}]:section.blocks}))}:draft;
 const flow=useDocumentPublicationFlow({contentId:'content',projectId:'project',generation:1,draft,editorHeading:heading,connected:!locked,savedSafe:()=>!locked,currentDraft:()=>draft,onAccessLost:noop,onSelect:noop,boundary:noop});
-const choose=type=>gap=>window.chromeChoices.push({type,anchor:gap}),props={anchor,first:!populated,disabled:locked,captureDisabled,onCapture:choose('Capture'),onStep:choose('Step'),onText:choose('Text'),onGif:choose('GIF'),onDivider:choose('Divider'),onHeader:choose('Header'),onCallout:(type,gap)=>choose(type)(gap)};
+const choose=type=>gap=>window.chromeChoices.push({type,anchor:gap}),props={anchor,first:!populated,disabled:locked,captureDisabled,onCapture:choose('Capture'),onStep:choose('Step'),onText:choose('Text'),onGif:choose('GIF'),onDivider:choose('Divider'),onHeader:choose('Header'),onCallout:(type,gap)=>choose(type)(gap),...(params.has('section')?{onSection:choose('Section')}:{})};
 return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<IconButton ref={trigger} label="Document settings" onClick={()=>setOpen(true)}><DocumentSettingsActionIcon/></IconButton></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{params.has('canvas')?<DocumentEditorCanvas draft={canvasDraft} selectedId="draft" projectId="project" activeContent={null} emptyContent={<h2>Add your first Step</h2>} renderInsertion={()=>null} onSelect={noop} onMediaFailure={async()=>false} resetKey="fixture"/>:populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
-createRoot(document.getElementById('root')).render(<App/>);`);
+createRoot(document.getElementById('root')).render(new URL(location.href).searchParams.has('metadata')?<MetadataFixture/>:<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss'),
@@ -160,6 +166,92 @@ native('Document canvas omits blank Section controls while populated content ret
     expect(await evaluate("document.querySelector('.document-editor-canvas').textContent.includes('Add your first Step')")).toBe(!populated);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot', `/tmp/ossie-document-canvas-${populated?'populated':'empty'}-${width}.png`);
+  }
+  expect(writes).toEqual([]);
+}, 60_000);
+
+
+native('Compact Document tags remain literal local proposals until explicit Save details', async () => {
+  async function add(raw: string) {
+    await click('Add tag'); await browser('wait', 'input[aria-label="New tag"]');
+    await browser('fill', 'input[aria-label="New tag"]', raw);
+  }
+  for (const width of [1280,390]) {
+    await browser('set', 'viewport', String(width), '844'); await browser('open', server.url.href+'?metadata=1');
+    await browser('wait', '--text', 'Language & tags');
+    expect(await evaluate("Array.from(document.querySelectorAll('button')).find(e=>e.textContent==='Save details').disabled")).toBe(true);
+    await add('Café 🌟');
+    expect(await evaluate('window.metadataSaves')).toEqual([]);
+    expect(await evaluate('window.metadataProposal.tagsText')).toBe('Café 🌟');
+    await browser('press', 'Enter');
+    await wait("!!document.querySelector('button[aria-label=\"Remove tag: Café 🌟\"]')");
+    expect(await evaluate('window.metadataSaves')).toEqual([]);
+    await browser('screenshot', `/tmp/ossie-document-metadata-chips-${width}.png`);
+    await browser('click', '.document-editor-inspector > button:not([data-slot="dialog-close"])');
+    await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
+    await click('Open metadata settings'); await browser('wait', 'button[aria-label="Remove tag: Café 🌟"]');
+    expect(await evaluate('window.metadataSaves')).toEqual([]);
+    await click('Save details');
+    await wait('window.metadataSaves.length===1');
+    expect(await evaluate('window.metadataSaves')).toEqual([{locale:'en',tags:['Café 🌟']}]);
+    await add(' temporary '); await browser('press', 'Escape');
+    await wait("!document.querySelector('input[aria-label=\"New tag\"]')");
+    expect(await evaluate('window.metadataSaved')).toEqual({locale:'en',tags:['Café 🌟']});
+    expect(await evaluate('window.metadataProposal')).toBeNull();
+    await add(' spaced '); await browser('press', 'Enter');
+    await browser('wait', '--text', 'Use a unique tag of 1–80 characters, without surrounding spaces.');
+    expect(await evaluate('window.metadataSaves.length')).toBe(1);
+    expect(await evaluate("document.querySelector('input[aria-label=\"New tag\"]').getAttribute('aria-invalid')")).toBe('true');
+    await browser('click', '.document-editor-inspector > button:not([data-slot="dialog-close"])');
+    await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
+    await click('Open metadata settings'); await browser('wait','button[aria-label="Add tag"]');
+    await click('Save details');
+    await wait("document.activeElement?.getAttribute('aria-label')==='Add tag'&&document.activeElement.getAttribute('aria-invalid')==='true'");
+    expect(await evaluate("document.activeElement.getAttribute('aria-describedby').split(' ').some(id=>document.getElementById(id)?.textContent.includes('Remove blank lines, surrounding spaces'))")).toBe(true);
+    expect(await evaluate('window.metadataSaves.length')).toBe(1);
+    await click('Discard changes');
+    await add('Temporary candidate');
+    await click('Remove tag: Café 🌟');
+    await browser('focus', 'input[aria-label="New tag"]'); await browser('press', 'Escape');
+    await wait("!document.querySelector('input[aria-label=\"New tag\"]')");
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Remove tag: Café 🌟\"]')")).toBe(false);
+    expect(await evaluate('window.metadataProposal.tagsText')).toBe('');
+    expect(await evaluate('window.metadataSaved')).toEqual({locale:'en',tags:['Café 🌟']});
+    expect(await evaluate('window.metadataSaves.length')).toBe(1);
+    await click('Save details'); await wait('window.metadataSaves.length===2');
+    expect(await evaluate('window.metadataSaves[1]')).toEqual({locale:'en',tags:[]});
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+  expect(writes).toEqual([]);
+}, 90_000);
+
+native('Compact Document tag proposals require explicit review after peer metadata changes', async () => {
+  await browser('open', server.url.href+'?metadata=1'); await browser('wait', '--text', 'Language & tags');
+  await click('Add tag'); await browser('fill', 'input[aria-label="New tag"]', 'Local tag'); await browser('press', 'Enter');
+  await click('Model peer metadata update'); await browser('wait', '--text', 'Current metadata changed');
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(e=>e.textContent==='Save details').disabled")).toBe(true);
+  expect(await evaluate('window.metadataSaves')).toEqual([]);
+  expect(await evaluate('window.metadataProposal.tagsText')).toBe('Local tag');
+  await click('Review current metadata');
+  await click('Save details'); await wait('window.metadataSaves.length===1');
+  expect(await evaluate('window.metadataSaves')).toEqual([{locale:'en',tags:['Local tag']}]);
+  expect(writes).toEqual([]);
+}, 45_000);
+
+
+native('Document Section insertion stays in the palette and preserves its reviewed gap at responsive widths', async () => {
+  for (const width of [1280,700,390]) {
+    await browser('set','viewport',String(width),'844'); await browser('open',server.url.href+'?section=1');
+    await browser('wait','--text','Synthetic editor canvas'); await click('Add content to this Document');
+    await wait("document.querySelectorAll('[role=menuitem]').length===9");
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Section','Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})")).toBe(true);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    expect(await evaluate('window.chromeChoices')).toEqual([]);
+    await browser('screenshot',`/tmp/ossie-document-insertion-section-${width}.png`);
+    await focus('Section','menuitem'); await browser('press','Enter');
+    await wait('window.chromeChoices.length===1');
+    expect(await evaluate('window.chromeChoices')).toEqual([{type:'Section',anchor:{sectionId:'section',previousBlockId:null,nextBlockId:null}}]);
   }
   expect(writes).toEqual([]);
 }, 60_000);

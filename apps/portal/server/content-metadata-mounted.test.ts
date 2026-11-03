@@ -158,14 +158,23 @@ async function setup(kind: 'document' | 'demo') {
     return { actor, peer, id, projectId, asset, bytes };
 }
 async function click(name: string) {
+    if (['Choose cover from Library','Remove cover'].includes(name) && await evaluate("!!document.querySelector('.document-draft-editor')&&!document.querySelector('[role=dialog]')")) await click('Document settings');
     const outsideSettings = await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog].document-editor-inspector-document');return !!dialog&&!Array.from(dialog.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)})})()`);
-    if (outsideSettings) { await browser('find', 'role', 'button', 'click', '--name', 'Done editing', '--exact'); await browser('wait', '--fn', "!document.querySelector('[role=dialog]')"); }
+    if (outsideSettings) {
+        const lines=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n');
+        const footer=lines.filter(line=>line.includes('button \"Close\"')).at(-1), ref=footer?.match(/\bref=(\w+)/)?.[1];
+        if(!ref)throw Error('Document settings footer Close is missing');
+        await browser('click',`@${ref}`); await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+    }
     await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
 }
 async function fill(label: string, value: string) {
-    const hiddenDocumentSettings = await evaluate(`!!document.querySelector('.document-draft-editor')&&!Array.from(document.querySelectorAll('label')).some(element=>element.textContent.trim()===${JSON.stringify(label)}&&element.getClientRects().length)`);
+    const hiddenDocumentSettings = await evaluate(`!!document.querySelector('.document-draft-editor')&&!Array.from(document.querySelectorAll('label,[aria-label]')).some(element=>(element.getAttribute('aria-label')||element.textContent.trim())===${JSON.stringify(label)}&&element.getClientRects().length)`);
     if (hiddenDocumentSettings) await click('Document settings');
     await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
+}
+async function addTag(value: string) {
+    await click('Add tag'); await fill('New tag',value); await browser('press','Enter');
 }
 async function saved() { await browser('wait', '--text', 'All changes saved'); }
 async function durable(id: string) { const row = (await fixture.db`SELECT encoded_state,projection,revision FROM content_drafts WHERE content_id=${id}`)[0]; return { draft: decodeDraft(new Uint8Array(row.encoded_state)), row }; }
@@ -187,21 +196,22 @@ for (const kind of ['document', 'demo'] as const)
                 await click('Draft details');
             if (kind === 'document') {
                 await fill('Language', 'bad_language');
-                await fill('Tags', 'duplicate\nduplicate');
-                await click('Apply metadata');
+                // Compact tags validate each chip separately; invalid language still blocks Save.
+                await addTag('duplicate');
+                await click('Save details');
                 await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-invalid')==='true'");
                 expect(await evaluate("document.activeElement.value")).toBe('bad_language');
                 await widths(kind, 'invalid');
-                await click('Discard metadata proposal');
+                await click('Discard changes');
                 await browser('wait', '--fn', "document.activeElement?.value==='en'");
                 await fill('Language', 'hi-IN');
-                await fill('Tags', 'भारत\nLiteral <tag>');
+                await addTag('भारत'); await addTag('Literal <tag>');
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'en', tags: [] });
                 expect(await evaluate("document.querySelector('button[aria-label=\"Undo\"]').disabled")).toBe(true);
                 expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
                 expect(await evaluate("document.querySelector('button[aria-label=\"Back to saved Draft\"]').disabled")).toBe(true);
                 await widths(kind, 'local');
-                await click('Apply metadata');
+                await click('Save details');
                 await saved();
                 await waitFor(() => canonical(peer.doc).kind === 'document' && (canonical(peer.doc) as any).locale === 'hi-IN', 'metadata peer ACK');
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'hi-IN', tags: ['भारत', 'Literal <tag>'] });
@@ -216,16 +226,16 @@ for (const kind of ['document', 'demo'] as const)
                 peer.provider.flushPendingUpdates();
                 await waitFor(() => !peer.provider.hasUnsyncedChanges, 'peer locale ACK');
                 await browser('wait', '--text', 'Current metadata changed');
-                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply metadata').disabled")).toBe(true);
+                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Save details').disabled")).toBe(true);
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'de' });
                 await widths(kind, 'stale');
                 await click('Review current metadata');
-                await click('Apply metadata');
+                await click('Save details');
                 await saved();
                 await waitFor(() => (canonical(peer.doc) as any).locale === 'fr', 'reviewed metadata ACK');
                 await fill('Icon emoji', '👩🏽‍💻');
                 expect((await durable(s.id)).draft).toMatchObject({ icon: null });
-                await click('Apply icon');
+                await click('Save icon');
                 await saved();
                 await waitFor(() => (canonical(peer.doc) as any).icon === '👩🏽‍💻', 'icon peer ACK');
                 await click('Undo');
@@ -237,7 +247,7 @@ for (const kind of ['document', 'demo'] as const)
             }
             for (const [w, h] of [[1280, 800], [390, 844]]) {
                 await browser('set', 'viewport', String(w), String(h));
-                if(kind==='document'&&w===390)await click('Edit details');
+                if(kind==='document')await click('Document settings');
                 await click('Choose cover from Library');
                 await browser('wait', '--text', 'Choose this image');
                 const cancelLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Cancel image selection"'));
@@ -254,18 +264,18 @@ for (const kind of ['document', 'demo'] as const)
             const originalRoute = `${server.url.origin}/api/projects/${s.projectId}/media/${s.asset.id}/original*`;
             await browser('network', 'route', originalRoute, '--abort');
             await browser('find', 'role', 'button', 'click', '--name', 'metadata-cover.png');
-            await browser('wait', '--text', 'Unapplied cover · Not saved');
+            await browser('wait', '--text', kind==='document'?'Unsaved cover changes':'Unapplied cover · Not saved');
             await fill('Cover description', 'Purple original cover');
             expect((await durable(s.id)).draft.cover).toBeNull();
             await browser('wait', '--text', 'Cover image unavailable. Your proposal is retained.');
-            expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply cover').disabled")).toBe(true);
+            expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(kind==='document'?'Save cover':'Apply cover')}).disabled`)).toBe(true);
             await widths(kind, 'cover-failed');
             await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Retry cover image'&&!button.disabled)");
             await browser('network', 'unroute', originalRoute);
             await click('Retry cover image');
             await widths(kind, 'cover-local');
-            await browser('wait', '--fn', "!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply cover').disabled");
-            await click('Apply cover');
+            await browser('wait', '--fn', `!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(kind==='document'?'Save cover':'Apply cover')}).disabled`);
+            await click(kind==='document'?'Save cover':'Apply cover');
             await saved();
             await waitFor(() => canonical(peer.doc).cover?.altText === 'Purple original cover', 'cover peer ACK');
             expect((await durable(s.id)).draft.cover).toEqual({ assetId: s.asset.id, altText: 'Purple original cover' });
@@ -281,9 +291,9 @@ for (const kind of ['document', 'demo'] as const)
             await click('Redo');
             await saved();
             await waitFor(() => canonical(peer.doc).cover?.assetId === s.asset.id, 'cover Redo');
-            await click('Clear cover');
+            await click(kind==='document'?'Remove cover':'Clear cover');
             expect((await durable(s.id)).draft.cover?.assetId).toBe(s.asset.id);
-            await click('Apply cover');
+            await click(kind==='document'?'Save cover':'Apply cover');
             await saved();
             await waitFor(() => canonical(peer.doc).cover === null, 'cover Clear ACK');
             const clearedReferences = await fixture.db`SELECT reference_kind FROM media_references WHERE asset_id=${s.asset.id}`;

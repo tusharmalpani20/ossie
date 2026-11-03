@@ -245,15 +245,18 @@ async function pin(id:string,projectId:string) {
   audit:(await fixture.db`SELECT id FROM audit_events WHERE target_id=${id}`).length};
 }
 async function closeDetails128() {
- const open=await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Done editing')");
+ const open=await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))");
  if(!open)return;
- await browser('snapshot','-i','-s','[role=dialog]');
- await browser('find','role','button','click','--name','Done editing','--exact');
+ const lines=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n');
+ const footer=lines.filter(line=>line.includes('button \"Close\"')||line.includes('button \"Done editing\"')).at(-1), ref=footer?.match(/\bref=(\w+)/)?.[1];
+ if(!ref)throw Error('Details footer close control is missing');
+ await browser('click',`@${ref}`);
  await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
 }
 async function click(name:string,dialog=false) {
+ if(name==='Done editing'&&!dialog){await closeDetails128();return;}
  if(!dialog&&name!=='Done editing'){
-  const outsideSheet=await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return !!dialog&&Array.from(dialog.querySelectorAll('button')).some(button=>button.textContent.trim()==='Done editing')&&!Array.from(dialog.querySelectorAll('button')).some(button=>button.textContent.trim()===${JSON.stringify(name)})})()`);
+  const outsideSheet=await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return !!dialog&&Array.from(dialog.querySelectorAll('button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))&&!Array.from(dialog.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)})})()`);
   if(outsideSheet)await closeDetails128();
  }
  await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
@@ -269,6 +272,7 @@ async function click(name:string,dialog=false) {
 }
 async function saved(){await browser('wait','--text','All changes saved');}
 async function selectSource(source:DocumentBlock) {
+ await closeDetails128();
  if(await evaluate('innerWidth<768'))await click('Open Contents');
  const name=source.type==='step'?`Step 1: ${source.title}`:source.type==='header'?`Header: ${source.title}`:source.type==='gif'?'GIF block':source.type==='divider'?'Divider block':source.type==='tip'?'Tip block':source.type==='alert'?'Alert block':'Text block';
  const normalized=name.replace(/\s+/g,' ').trim();
@@ -458,13 +462,13 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
  const initialPin = await pin(s.id, s.projectId);
  const noMetadataForm = "document.querySelector('.draft-metadata-editor')===null&&!Array.from(document.querySelectorAll('label')).some(label=>['Language','Tags'].includes(label.textContent.trim()))";
  async function details() {
-  if (await evaluate('innerWidth<768')) await click('Open Contents');
-  await click('Draft details');
+  await click('Document settings');
   await browser('wait', '--fn', "document.querySelector('input[id$=\"-locale\"]')!==null");
  }
  async function field(label: string, value: string) {
   await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
  }
+ async function addTag(value:string) { await click('Add tag'); await field('New tag',value); await browser('press','Enter'); }
  async function reviewByKeyboard() {
   await closeDetails128();
   const line = (await browser('snapshot', '-i')).split('\n').find(value => value.includes('button "Review metadata proposal"'));
@@ -474,7 +478,7 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   await browser('wait', '--fn', "document.activeElement?.matches('input[id$=\"-locale\"]')===true");
   expect(await evaluate('document.activeElement.labels[0].textContent.trim()')).toBe('Language');
   expect(await evaluate('document.activeElement.value')).toBe('hi-IN');
-  expect(await evaluate("document.querySelector('.draft-metadata-editor textarea').value")).toBe('भारत\nLiteral <tag>');
+  expect(await evaluate("Array.from(document.querySelectorAll('.draft-tag-chips li > span')).map(tag=>tag.textContent).join('\\n')")).toBe('भारत\nLiteral <tag>');
   expect(await evaluate("(()=>{const r=document.activeElement.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()")).toBe(true);
  }
  try {
@@ -484,7 +488,7 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   // Keep initial selection unchanged; test the ordinary native block choice.
   await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
   await capture('metadata-step-pristine'); await details();
-  await field('Language', 'hi-IN'); await field('Tags', 'भारत\nLiteral <tag>');
+  await field('Language', 'hi-IN'); await addTag('भारत'); await addTag('Literal <tag>');
   expect(await conserved(s.id, s.projectId)).toEqual(before);
   await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true);
   await browser('wait', '--text', 'Unapplied metadata · Not saved');
@@ -495,7 +499,7 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   await browser('set', 'viewport', '390', '844'); await selectSource(source);
   expect(await evaluate(noMetadataForm)).toBe(true); await reviewByKeyboard();
   expect(await conserved(s.id, s.projectId)).toEqual(before);
-  await click('Apply metadata'); await saved();
+  await click('Save details'); await saved();
   await waitFor(() => (canonical(peer.doc) as DocumentDraft).locale === 'hi-IN', 'contextual metadata Apply fanout');
   const applied = await pin(s.id, s.projectId);
   expect(applied).toEqual({ revision: initialPin.revision + 1, project: initialPin.project + 1, history: initialPin.history + 1, audit: initialPin.audit + 1 });
@@ -509,13 +513,13 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
   expect((await durable(s.id)).draft).toMatchObject({ locale: 'hi-IN', tags: ['भारत', 'Literal <tag>'] });
   expect(await pin(s.id, s.projectId)).toEqual({ revision: applied.revision + 2, project: applied.project + 2, history: applied.history + 2, audit: applied.audit + 2 });
   const beforeDiscard = await conserved(s.id, s.projectId);
-  await details(); await field('Language', 'fr'); await field('Tags', 'Unapplied only');
+  await details(); await field('Language', 'fr'); await addTag('Unapplied only');
   await selectSource(source); expect(await evaluate(noMetadataForm)).toBe(true); await click('Discard metadata proposal');
   await browser('wait', '--fn', "!document.body.innerText.includes('Unapplied metadata · Not saved')");
   await browser('wait', '--fn', "document.activeElement?.id==='draft-selected-heading'");
   expect(await evaluate(noMetadataForm)).toBe(true); expect(await conserved(s.id, s.projectId)).toEqual(beforeDiscard);
   await details(); expect(await evaluate("document.querySelector('input[id$=\"-locale\"]').value")).toBe('hi-IN');
-  expect(await evaluate("document.querySelector('.draft-metadata-editor textarea').value")).toBe('भारत\nLiteral <tag>');
+  expect(await evaluate("Array.from(document.querySelectorAll('.draft-tag-chips li > span')).map(tag=>tag.textContent).join('\\n')")).toBe('भारत\nLiteral <tag>');
   await capture('metadata-details-saved');
   expect((await durable(s.id)).draft.sections[0]!.blocks[0]).toEqual(source);
   expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(peer.prematureCloses()).toBe(0);
@@ -689,7 +693,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   await browser('set','viewport','390','844');
   expect(await evaluate("document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[contenteditable=true]')===window.documentCanvasBody128")).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-  await click('Edit details');await browser('wait','--text','Done editing');
+  await click('Edit details');await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null");
   expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[role=dialog]').querySelectorAll('[contenteditable=true]').length===0&&document.querySelectorAll('[contenteditable=true]').length===1")).toBe(true);
   await browser('screenshot',`${evidence}/document-canvas-128-narrow-inspector.png`);
   await click('Done editing');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
