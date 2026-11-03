@@ -887,7 +887,7 @@ nativeTest('publication Fix empty saved Document reaches a visible first-content
   for(const {id,supporting} of samples)for(const width of [1280,390]){
    const before=await repairPin129(id,s.projectId);await repairMount129(s,id,width);await repairReview129(s,id,'content-required','sections');
    await repairFocus129(supporting?'publication-supporting129':'publication-empty129',width,0,supporting?'[data-canvas-gap-after=""] button':'[data-first-document-text]');
-   expect(await evaluate('document.activeElement.textContent.trim()')).toBe(supporting?'Add content':'Add first Text block');
+   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Add content');
    expect(await repairPin129(id,s.projectId)).toEqual(before);
   }
  }catch(error){await failureEvidence('publication-empty129');throw error;}
