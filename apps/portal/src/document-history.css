@@ -175,10 +175,10 @@
   column-gap: 14px;
   align-items: start;
 }
-.history-heading > div > span { grid-row: 1; }
+.history-heading > div > span { grid-row: 1; margin-top: 0; }
 .history-heading > div > p { grid-column: 2; }
 .history-title-group { min-width: 0; }
-.history-heading .history-context-label { color: var(--muted-ink); font-size: 14px; margin: 0 0 6px; }
+.history-heading .history-context-label { color: var(--muted-ink); font-size: 14px; margin: 6px 0 0; }
 .history-heading .history-title-group h1 { margin: 0; }
 .document-history-list { display: flex; flex-direction: column; gap: 16px; container-type: inline-size; }
 @container (max-width: 700px) {

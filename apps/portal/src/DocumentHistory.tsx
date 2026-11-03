@@ -343,8 +343,8 @@ export function DocumentHistory({
         <div>
           <IconButton variant="neutral" label="Back to saved Draft" onClick={onBack}><BackActionIcon /></IconButton>
           <div className="history-title-group">
-            <p className="history-context-label">{preview ? "Historical Draft" : "Document history"}</p>
             <h1 ref={heading} tabIndex={-1}>{result?.content.title ?? "Document history"}</h1>
+            <p className="history-context-label">{preview ? "Historical Draft" : "Document history"}</p>
           </div>
         </div>
         {preview && <span className="content-note">Historical Draft · Read-only</span>}
