@@ -10,3 +10,11 @@
   color: var(--main-foreground);
 }
 .document-body-toolbar-compact svg { flex: none; }
+
+.document-body-toolbar-compact .document-body-style {
+  width: 152px;
+  flex: 0 1 152px;
+  font-weight: 500;
+}
+
+.document-body-toolbar-compact button:not([data-body-style]) svg { width: 20px; height: 20px; }

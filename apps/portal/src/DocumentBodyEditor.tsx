@@ -8,6 +8,7 @@ import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import "./document-body-toolbar.css";
 import { Input } from "@ossie/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import {
   Dialog,
   DialogContent,
@@ -17,18 +18,16 @@ import {
 import { documentBodyExtensions, safeBodyLink } from "./document-body-schema";
 import { bodyCollaboration } from "./document-body-undo";
 
-type BodyFormat = "paragraph" | "heading2" | "heading3" | "bold" | "italic" | "bullets" | "numbers" | "link";
+type BodyFormat = "bold" | "italic" | "bullets" | "numbers" | "link";
+const bodyStyles = [{value:"paragraph",label:"Paragraph"},{value:"heading2",label:"Heading 2"},{value:"heading3",label:"Heading 3"}];
 /** Original line icons follow the editor's current foreground/theme. */
 function BodyFormatIcon({ format }: { format: BodyFormat }) {
   const paths = {
-    paragraph: <><path d="M13 20V4h5M17 20V4M13 4H9a4 4 0 0 0 0 8h4" /></>,
-    heading2: <><path d="M3 5v14M12 5v14M3 12h9M16 10c0-3 5-3 5 0 0 2-5 4-5 7h5" /></>,
-    heading3: <><path d="M3 5v14M12 5v14M3 12h9M16 8c6-2 6 5 2 4 5-1 5 6-2 5" /></>,
     bold: <><path d="M7 4h6a4 4 0 0 1 0 8H7V4Zm0 8h7a4 4 0 0 1 0 8H7v-8Z" /></>,
     italic: <><path d="M10 4h8M6 20h8M14 4 10 20" /></>,
-    bullets: <><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>,
-    numbers: <><path d="M10 6h11M10 12h11M10 18h11M3 3h1v5M2 8h4M2 14c0-3 4-3 4-1 0 1-4 3-4 5h4" /></>,
-    link: <><path d="m10 13 4-4M8 15l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 9l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 -1) scale(.9)" /></>,
+    bullets: <><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="3.5" cy="6" r="1.2" fill="currentColor" stroke="none" /><circle cx="3.5" cy="12" r="1.2" fill="currentColor" stroke="none" /><circle cx="3.5" cy="18" r="1.2" fill="currentColor" stroke="none" /></>,
+    numbers: <><path d="M10 5h11M10 12h11M10 19h11M3 2h1v5M2.5 7h3M2.5 11c0-2 3-2 3-.5 0 1-3 2-3 3.5h3M2.5 17c3-1 4 2 1 2 3 0 2 3-1 2" /></>,
+    link: <><path d="M9 8H7a4 4 0 0 0 0 8h2M15 8h2a4 4 0 0 1 0 8h-2M8 12h8" /></>,
   };
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[format]}</svg>;
 }
@@ -64,6 +63,7 @@ export function DocumentBodyEditor({
   onFocus: (focused: boolean) => void;
   onViewInteractionChange?: (active: boolean) => void;
 }) {
+  const [styleOpen, setStyleOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false),
     [href, setHref] = useState(""),
     [error, setError] = useState("");
@@ -139,8 +139,8 @@ export function DocumentBodyEditor({
     linkField.current?.scrollIntoView({ block: "center", inline: "nearest" });
   }, [linkFocusRequest, linkOpen, disabled, editor, fragment, blockId, href, error]);
   useEffect(() => {
-    onViewInteractionChange?.(linkOpen || composing);
-  }, [linkOpen, composing, onViewInteractionChange]);
+    onViewInteractionChange?.(linkOpen || styleOpen || composing);
+  }, [linkOpen, styleOpen, composing, onViewInteractionChange]);
   useEffect(() => () => {
     onViewInteractionChange?.(false);
   }, [onViewInteractionChange]);
@@ -184,39 +184,28 @@ export function DocumentBodyEditor({
         onPointerDown={event => {
           // Pointer focus would hide the selected text before formatting. Keep
           // the editor selection; keyboard users still focus every control.
-          if (event.button === 0 && (event.target as Element).closest("button")) event.preventDefault();
+          if (event.button === 0 && (event.target as Element).closest("button:not([data-body-style])")) event.preventDefault();
         }}
         role="toolbar"
         aria-label="Body formatting"
       >
-        <IconButton label="Paragraph"
-          variant="neutral"
-          disabled={!editor || disabled}
-          aria-pressed={editor?.isActive("paragraph") ?? false}
-          onClick={() =>
+        <Select items={bodyStyles}
+          value={editor?.isActive("heading", {level:2}) ? "heading2" : editor?.isActive("heading", {level:3}) ? "heading3" : "paragraph"}
+          disabled={!editor || disabled} open={styleOpen}
+          onOpenChange={open => { if (open) onViewInteractionChange?.(true); setStyleOpen(open); }}
+          onValueChange={value => {
+            if (!editor || disabled || !value) return;
+            // ProseMirror retains and maps the selection while the Select owns
+            // focus. Restoring numeric DOM offsets would lose peer edits.
             act(() => {
-              editor?.chain().focus().setParagraph().run();
-            })
-          }
-        >
-          <BodyFormatIcon format="paragraph" />
-        </IconButton>
-        {([2, 3] as const).map((level) => (
-          <IconButton
-            label={`Heading ${level}`}
-            key={level}
-            variant="neutral"
-            disabled={!editor || disabled}
-            aria-pressed={editor?.isActive("heading", { level }) ?? false}
-            onClick={() =>
-              act(() => {
-                editor?.chain().focus().toggleHeading({ level }).run();
-              })
-            }
-          >
-            <BodyFormatIcon format={level === 2 ? "heading2" : "heading3"} />
-          </IconButton>
-        ))}
+              const chain = editor.chain().focus();
+              if (value === "paragraph") chain.setParagraph().run();
+              else chain.setHeading({level:value === "heading2" ? 2 : 3}).run();
+            });
+          }}>
+          <SelectTrigger data-body-style="" className="document-body-style" aria-label="Text style"><SelectValue /></SelectTrigger>
+          <SelectContent>{bodyStyles.map(style => <SelectItem key={style.value} value={style.value}>{style.label}</SelectItem>)}</SelectContent>
+        </Select>
         <IconButton label="Bold"
           variant="neutral"
           disabled={!editor || disabled}
