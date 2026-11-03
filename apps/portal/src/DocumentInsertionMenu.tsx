@@ -14,7 +14,7 @@ export function DocumentInsertionIcon({ kind }: { kind: InsertionKind }) {
       : kind === "step" ? <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="m8 9 2-1v8M14 9h3M14 13h3" /></>
       : kind === "text" ? <><path d="M4 5h16M12 5v14M8 19h8M4 8V5M20 8V5" /></>
       : kind === "tip" ? <><path d="M9 16c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7M9 16h6M9 19h6M11 22h2M12 12v4" /></>
-      : kind === "alert" ? <><path d="M12 3 22 21H2L12 3ZM12 9v5" /><circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none" /></>
+      : kind === "alert" ? <><path d="M10.6 5.2a1.6 1.6 0 0 1 2.8 0l7 12.6a1.5 1.5 0 0 1-1.3 2.2H4.9a1.5 1.5 0 0 1-1.3-2.2l7-12.6Z" /><path d="M12 9v5" /><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none" /></>
       : kind === "capture" ? <><path d="M8 5H4v4M16 5h4v4M4 15v4h4M20 15v4h-4" /><rect x="7" y="8" width="10" height="8" rx="2" /><circle cx="12" cy="12" r="2" /></>
       : kind === "header" ? <><path d="M5 4v12M15 4v12M5 10h10M4 21h16" /></>
       : kind === "gif" ? <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M8 9H5v6h3v-3H7M11 9v6M15 15V9h4M15 12h3" /></>
