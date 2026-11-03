@@ -6,9 +6,9 @@ import { DocumentInsertionIcon } from './DocumentInsertionMenu';
 
 export type DocumentScreenshotAction = 'attach' | 'capture' | 'annotate' | 'replace' | 'remove';
 /** A single top-level screenshot entry owns existing image/capture workflows. */
-export function DocumentScreenshotActions({ name, hasImage, disabled, captureDisabled, imageFailed, onOpen, onAction, triggerRef }: {
+export function DocumentScreenshotActions({ name, hasImage, disabled, captureDisabled, imageFailed, onOpen, onAction, onDescribe, triggerRef }: {
   name: string; hasImage: boolean; disabled: boolean; captureDisabled: boolean; imageFailed: boolean;
-  onOpen(): void; onAction(action: DocumentScreenshotAction): void; triggerRef?: Ref<HTMLButtonElement>;
+  onDescribe?(): void; onOpen(): void; onAction(action: DocumentScreenshotAction): void; triggerRef?: Ref<HTMLButtonElement>;
 }) {
   return <Menu onOpenChange={open => { if (open) onOpen(); }}>
     <MenuTrigger disabled={disabled} render={<IconButton ref={triggerRef} variant="neutral" label={`Screenshot for ${name}`} />}>
@@ -18,6 +18,7 @@ export function DocumentScreenshotActions({ name, hasImage, disabled, captureDis
       {hasImage ? <>
         <MenuItem disabled={disabled || imageFailed} onClick={() => onAction('annotate')}>Annotate</MenuItem>
         <MenuItem disabled={disabled} onClick={() => onAction('replace')}>Replace screenshot</MenuItem>
+        {onDescribe && <MenuItem disabled={disabled} onClick={onDescribe}>Image description</MenuItem>}
         <MenuItem variant="danger" disabled={disabled} onClick={() => onAction('remove')}>Remove screenshot</MenuItem>
       </> : <>
         <MenuItem disabled={disabled} onClick={() => onAction('attach')}><DocumentBlockActionIcon kind="image" />Select from Library</MenuItem>

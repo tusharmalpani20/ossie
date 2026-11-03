@@ -198,10 +198,8 @@ The working Document toolbar has one publication-review entry: the Publish icon.
 ## Contextual Document blocks and Sections
 
 Document canvas cards expose theme-aware screenshot (Steps), red Delete and
-More icons with shared hover/focus labels. More contains Duplicate, Move up/down
-and a compact destination picker. Titles are native inline inputs; clicking a
-reading body selects its single inline editor. The Step link and image description
-icon opens optional fields inline. Step numbers are derived
+More icons with shared hover/focus labels. More contains Duplicate and Move to Section, with consistent icons. Titles are native inline inputs; clicking a
+reading body selects its single inline editor. Image descriptions are available only inside the screenshot menu when an image exists. Step numbers are derived
 from order; Tips, Alerts and supporting blocks use distinct custom SVG badges.
 Sections, including an empty default Section, expose Move and red Delete.
 The last Section cannot be deleted or moved. Existing Section deletion reviews
@@ -241,7 +239,7 @@ is no longer offered in the insertion palette; already-authored Dividers remain
 readable and removable without changing saved content automatically.
 
 Step, Header and Section titles are inline text fields without Edit icons.
-The Step link and image description icon opens optional fields inline; Document settings retains its separate sheet.
+Image description opens from the screenshot menu only when an image exists; Document settings retains its separate sheet.
 Screenshot operations use one top image menu: Select from Library/Capture for an
 empty Step, or Annotate/Replace/Remove for an existing image. The compact canvas
 image panel has no second action row; loading failures still expose Retry.
@@ -256,7 +254,8 @@ visible on no-hover/coarse-pointer/narrow layouts. Screen-reader names, visible
 validation, and keyboard body entry remain available even when routine help is
 visually hidden. Rich-body formatting is contextual to the focused editor.
 
-Structural menus offer Move up/down and a compact exact destination picker.
+The six-dot block handle offers Move up/down by keyboard; More keeps Duplicate
+and Move to Section. Section Move retains its compact exact destination picker.
 Deletion confirmations name the target and, for populated Sections, the contained
 block count; complete reviewed contents are optional except during stale review.
 Keep the labeled Cancel icon before the red Delete icon and preserve pending/unknown dismissal locks.
@@ -271,10 +270,8 @@ their dedicated selection flows. Frozen placement, stale review and uncertain-sa
 recovery remain authoritative; an interrupted creation retains its proposal.
 Routine placement explanations are visually hidden while errors remain visible.
 
-The Step link and image description control shows only optional source webpage
-and screenshot description fields beside the Step.
-Closing retains an unapplied source proposal, which can be reopened from its status
-action. Source validation and conflict checks remain unchanged.
+The optional Image description entry appears inside the screenshot menu when an
+image exists. It opens beside the Step; there is no separate source webpage control.
 
 The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
 plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
@@ -286,3 +283,19 @@ Cancel/Delete icons with hover and keyboard-focus tooltips.
 The desktop working editor header uses the page background token and sticks below
 the measured main navigation height. Its scroll clearance includes both bars and
 updates when either bar resizes. Narrow layouts retain the non-sticky editor header.
+
+### Retiring separate Document Step source links
+
+Links in body text remain supported. The separate Step source-link editor and its
+local proposal/write commands are removed. New Capture Finish/retake choices do
+not attach source URLs to Document Steps, even for older inclusion flags. Captured
+page provenance remains capture data; Demo navigation is unchanged.
+
+Schema-v1 source fields, old reader/export support and exact operation receipt
+hashes remain for compatibility. Do not drop `capture_actions.source_url` or
+rewrite immutable Draft history/Publications: those are not disposable editor
+settings. This retirement requires no destructive database migration.
+
+Step screenshots use an explicit image description when supplied, otherwise the
+Step title. Decorative screenshots retain empty alternative text. This rendering
+fallback does not rewrite saved descriptions or immutable canonical content.

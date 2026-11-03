@@ -53,3 +53,8 @@ Document-only Project→Document→Link reporting is implemented locally in slic
 The [self-hosting contract](self-hosting-spec.md) records deployment configuration and later operational preparation. No operator UI or built-in backup workflow is part of the initial product.
 
 One deployment can configure public base URL, database URL, and local media root. The accepted authentication direction uses opaque server-side sessions with independent random cookie credentials, rather than a ULID or a signing key as the session secret. Configure a stable environment key only if another signed payload needs one. Document installation and operator-managed backup/restore procedures before claiming production readiness; built-in backup, proxy/TLS setup, and upgrade/rollback UI are deferred. Organization records remain isolated on all server queries and media paths. The extension connects to one selected instance at a time and discovers its capabilities; no hard-coded Ossie cloud endpoint. Generated link/embed URLs use that instance's configured public base URL. Local file storage is the first implementation; no cloud account is required.
+
+Document Step screenshot exports use explicit alternative text when present, or
+the Step title when it is blank. Decorative screenshots remain silent. Legacy
+captured source links remain exportable for existing immutable Publications; new
+captured Document Steps no longer acquire that separate source-link field.

@@ -6,7 +6,8 @@ import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
 import { documentBlockPlacement } from "@ossie/shared";
-import { DocumentBlockActions, DocumentBlockActionIcon, DocumentSectionActions } from "./DocumentBlockActions";
+import { DocumentBlockActions, DocumentSectionActions } from "./DocumentBlockActions";
+import { DocumentBlockMoveHandle } from "./DocumentBlockMoveHandle";
 import { DocumentScreenshotActions, type DocumentScreenshotAction } from "./DocumentScreenshotActions";
 import { DocumentCanvasLabel } from "./DocumentCanvasLabel";
 import { adjacentBlockMove, adjacentSectionMove } from "./document-move-targets";
@@ -23,7 +24,6 @@ import { useDraftIcon } from "./useDraftIcon";
 import { useDraftCover } from "./useDraftCover";
 import { DraftMetadataEditor } from "./DraftMetadataEditor";
 import { useDraftMetadata } from "./useDraftMetadata";
-import { useDraftStepSource } from "./useDraftStepSource";
 import { documentBlockKindName } from "./document-block-duplication-review";
 import { useDraftBlockDeletions } from "./useDraftBlockDeletions";
 import { DraftSelectedBodyEditor } from "./DraftSelectedBodyEditor";
@@ -50,7 +50,6 @@ import { BackActionIcon, DocumentSettingsActionIcon } from "@ossie/ui/components
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { DraftLabelFields } from "./DraftLabelFields";
 import { DocumentStepSettings } from "./DocumentStepSettings";
-import { StepSourceLinkEditor } from "./StepSourceLinkEditor";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { beforeNavigateEvent } from "./navigation";
 import type { ContentReceipt } from "./content-types";
@@ -84,7 +83,6 @@ function DocumentDraftEditor({
 }: DraftEditorProps) {
   const collaboration = useDraftCollaboration(receipt, onAccessLost, actorUserId);
   const mediaFailure = useDraftMediaFailure({ actorUserId, content: receipt.content, onAccessLost });
-  const source = useDraftStepSource(collaboration);
   const metadata = useDraftMetadata(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const cover = useDraftCover(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
   const icon = useDraftIcon(collaboration, { scopeKey: `${actorUserId}:${receipt.content.projectId}` });
@@ -154,7 +152,7 @@ function DocumentDraftEditor({
   } = screenshotFlow;
   const unresolved =
     moving ||
-    source.pending || metadata.pending || cover.pending || icon.pending ||
+    metadata.pending || cover.pending || icon.pending ||
     Object.keys(proposals).length > 0 ||
     collaboration.pending > 0 ||
     collaboration.stale ||
@@ -166,7 +164,7 @@ function DocumentDraftEditor({
     const guard = (event: Event) => {
       if (lifecycleOpenRef.current) return;
       collaboration.boundary();
-      if (guarded.current || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) || collaboration.hasUnconfirmedChanges()) {
+      if (guarded.current || (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice(
           "Your changes are not confirmed. Correct incomplete content and reconnect before leaving.",
@@ -175,7 +173,7 @@ function DocumentDraftEditor({
     };
     const unload = (event: BeforeUnloadEvent) => {
       if (lifecycleOpenRef.current) return;
-      if (guarded.current || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) || collaboration.hasUnconfirmedChanges()) {
+      if (guarded.current || (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -201,7 +199,7 @@ function DocumentDraftEditor({
     contentId: receipt.content.id, projectId: receipt.content.projectId, editorHeading: heading,
     generation: receipt.content.generation, draft: documentDraft,
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
-    savedSafe: () => !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
+    savedSafe: () => !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
     onAccessLost, onSelect: (id, issue) => { if (id === "draft" && issue?.code !== "content-required" && issue?.code !== "title-required") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
   });
@@ -268,17 +266,17 @@ function DocumentDraftEditor({
     scope: { origin: window.location.origin, projectId: receipt.content.projectId, contentId: receipt.content.id, generation: receipt.content.generation },
     scopeKey: `${actorUserId}:${receipt.content.projectId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`, draft: documentDraft,
     allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && !screenshotFlow.preparing && collaboration.sourceReady && !collaboration.error,
-    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), boundary: collaboration.boundary, onAccessLost });
+    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), boundary: collaboration.boundary, onAccessLost });
   const captureReturnView = useStepScreenshotCaptureReturn({ request: screenshotCaptureReturn, receipt, actorUserId, collaboration, flow: screenshotFlow, allowed: ready && !unresolved && !otherStagedDialog && !publication.overlayOpen && !publication.blocked && collaboration.sourceReady && !collaboration.error,
-    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), onSelect: setSelected, onAccessLost });
+    canPrepare: () => collaboration.sourceReady && !collaboration.hasUnconfirmedChanges() && !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()), onSelect: setSelected, onAccessLost });
   const stagedDialog = otherStagedDialog || captureHandoff.isOpen || screenshotCapture.isOpen;
   const insertionDisabled = unresolved || !collaboration.connected || !collaboration.synced;
   const orderingUnavailable = unresolved || !ready || !collaboration.connected || !collaboration.synced ||
-    !!collaboration.error || publication.blocked || publication.overlayOpen || screenshotFlow.preparing || (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals());
+    !!collaboration.error || publication.blocked || publication.overlayOpen || screenshotFlow.preparing || (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals());
   const orderingReady = useRef(false); orderingReady.current = !orderingUnavailable;
   const beginOrdering = () => {
     collaboration.boundary();
-    return orderingReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !collaboration.hasUnconfirmedChanges();
+    return orderingReady.current && !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !collaboration.hasUnconfirmedChanges();
   };
   const canvasDrag = useDocumentCanvasDrag({ draft: documentDraft, disabled: orderingUnavailable || stagedDialog || lifecycleOpen,
     scopeKey: `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`, onGestureStart: beginOrdering,
@@ -293,12 +291,12 @@ function DocumentDraftEditor({
   });
   const selectedBlock = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.blockId);
   const selectedStep = selectedBlock?.type === "step" ? selectedBlock : undefined;
-  const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
+  const detailsDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
     Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
     stagedDialog || publication.overlayOpen || publication.blocked || screenshotFlow.preparing;
-  const coverBlocked = sourceDisabled || source.pending || metadata.pending || icon.pending;
-  const iconBlocked = sourceDisabled || source.pending || metadata.pending || cover.pending;
-  const metadataBlocked = sourceDisabled || source.pending || cover.pending || icon.pending;
+  const coverBlocked = detailsDisabled || metadata.pending || icon.pending;
+  const iconBlocked = detailsDisabled || metadata.pending || cover.pending;
+  const metadataBlocked = detailsDisabled || cover.pending || icon.pending;
   const addSection = (anchor: DocumentBlockPlacement) => {
     if (!beginOrdering()) return;
     setInsertionAnchor({ ...anchor }); sectionCreation.open(anchor.sectionId);
@@ -472,7 +470,6 @@ function DocumentDraftEditor({
         : icon.pending ? "Unapplied icon · Not saved"
         : cover.pending ? "Unapplied cover · Not saved"
         : metadata.pending ? "Unapplied Document metadata · Not saved"
-        : source.pending ? "Unapplied source link · Not saved"
         : Object.keys(proposals).length
           ? "Incomplete labels · Not saved"
           : collaboration.error
@@ -532,13 +529,13 @@ function DocumentDraftEditor({
         </div>}
         presence={<DocumentEditorPresence people={collaboration.presence} connected={collaboration.connected && collaboration.synced}
           undo={collaboration.undo} redo={collaboration.redo}
-          blocked={moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || source.pending || metadata.pending || cover.pending || icon.pending}
+          blocked={moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || metadata.pending || cover.pending || icon.pending}
           onUndo={() => {
-            if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
             setHistoryDirection("undo"); void runHistory("undo");
           }}
           onRedo={() => {
-            if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
             setHistoryDirection("redo"); void runHistory("redo");
           }} />}>
 
@@ -721,11 +718,6 @@ function DocumentDraftEditor({
           do not reload before saving.
         </p>
       )}
-      {source.pending && <div className="draft-editor-status" role="status">
-        <p>Unsaved Step link.</p>
-        <Button variant="neutral" onClick={() => { const id = Object.keys(source.proposals)[0]; if (id) { setSelected(id); setStepSettingsId(id); setInspectorOpen(false); setFocusInserted(null); } }}>Review source link</Button>
-        <Button variant="neutral" onClick={source.discard}>Discard unapplied source links</Button>
-      </div>}
       {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
       {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
       {metadata.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status">
@@ -745,9 +737,11 @@ function DocumentDraftEditor({
             headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             onSelect={selectCanvas}
             dropTarget={canvasDrag.dropTarget}
-            renderHandle={item => <IconButton className="document-editor-block-grip" variant="neutral" label={`Drag ${documentBlockKindName(item.block.type)}${item.stepNumber ? ` ${item.stepNumber}` : ""} to move; press Enter for move controls`}
-              disabled={orderingUnavailable || stagedDialog || lifecycleOpen} {...canvasDrag.handleProps(item.id)}
-              onClick={event => { if (event.detail === 0) moveCanvasBlock(item.id); }}><DocumentBlockActionIcon kind="grip" /></IconButton>}
+            renderHandle={item => <DocumentBlockMoveHandle name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
+              disabled={orderingUnavailable || stagedDialog || lifecycleOpen} dragProps={canvasDrag.handleProps(item.id)}
+              onMoveUp={adjacentBlockMove(documentDraft, item.id, -1) ? () => moveAdjacent(item.id, -1) : undefined}
+              onMoveDown={adjacentBlockMove(documentDraft, item.id, 1) ? () => moveAdjacent(item.id, 1) : undefined}
+              onMove={() => moveCanvasBlock(item.id)} />}
             renderTitle={item => item.block.type === "step" || item.block.type === "header" ? canvasLabel(item.id) : undefined}
             renderSectionTitle={section => canvasLabel(section.id)}
             renderSectionActions={section => <DocumentSectionActions name={section.title} disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
@@ -759,12 +753,10 @@ function DocumentDraftEditor({
             renderActions={item => <DocumentBlockActions block={item.block} name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
               disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
               moveDisabled={orderingUnavailable || stagedDialog}
-              onMoveUp={adjacentBlockMove(documentDraft, item.id, -1) ? () => moveAdjacent(item.id, -1) : undefined}
-              onMoveDown={adjacentBlockMove(documentDraft, item.id, 1) ? () => moveAdjacent(item.id, 1) : undefined}
-              onDetails={item.block.type === "step" ? () => { selectCanvas(item.id, false); setStepSettingsId(item.id); } : undefined}
               screenshotActions={item.block.type === "step" && <DocumentScreenshotActions name={`Step ${item.stepNumber}`} hasImage={!!item.block.assetId}
                 disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
                 captureDisabled={!screenshotCapture.canOpen} imageFailed={active?.id === item.id && imageFailed}
+                onDescribe={() => { selectCanvas(item.id, false); setStepSettingsId(item.id); }}
                 onOpen={() => selectCanvas(item.id, false)} onAction={action => { selectCanvas(item.id, false); setImageRequest({id: item.id, action}); }}
                 triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; annotationTrigger.current = node; replacementTrigger.current = node; removalTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
               onImage={() => { selectCanvas(item.id, false); setImageRequest({id: item.id, action: item.block.type === "step" && item.block.assetId ? "annotate" : "attach"}); }}
@@ -784,12 +776,12 @@ function DocumentDraftEditor({
                 disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
                 onBoundary={collaboration.boundary}
                 onUndo={() => {
-                  if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("undo");
                   if (!Object.keys(proposals).length) void runHistory("undo");
                 }}
                 onRedo={() => {
-                  if (source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("redo");
                   if (!Object.keys(proposals).length) void runHistory("redo");
                 }}
@@ -826,13 +818,7 @@ function DocumentDraftEditor({
                   onRemove={() => screenshotFlow.open(active, unresolved, "remove")}
                 />
               )}
-              {selectedStep && stepSettingsId === selectedStep.id && <DocumentStepSettings onClose={() => setStepSettingsId(null)}>
-            {selectedStep?.type === "step" && <StepSourceLinkEditor compact key={selectedStep.id} stepId={selectedStep.id}
-              current={collaboration.getStepSource(selectedStep.id)} savedValue={selectedStep.sourceUrl}
-              proposal={source.proposals[selectedStep.id]} disabled={sourceDisabled || cover.pending || icon.pending} writeReady={collaboration.sourceReady}
-              unavailableReason="Finish the current action and reconnect until the Draft is saved before editing its source link."
-              onChange={value => source.change(selectedStep.id, value)} onBlur={() => source.validate(selectedStep.id)}
-              onApply={clear => !sourceDisabled && !cover.pending && !icon.pending && collaboration.sourceReady && source.apply(selectedStep.id, clear)} onReset={() => source.reset(selectedStep.id)} />}
+              {selectedStep?.assetId && stepSettingsId === selectedStep.id && <DocumentStepSettings onClose={() => setStepSettingsId(null)}>
             {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
               </DocumentStepSettings>}
@@ -932,7 +918,7 @@ function DocumentDraftEditor({
             disabled={moving}
             onClick={() => {
               if (moving) return;
-              source.discard(); metadata.discard(); cover.discard(); icon.discard();
+              metadata.discard(); cover.discard(); icon.discard();
               guarded.current = false;
               onBack();
             }}

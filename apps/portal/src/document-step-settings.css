@@ -3,9 +3,3 @@
 .document-step-settings-heading h4 { font-weight: 600; }
 .document-step-settings .draft-label-field { display: grid; gap: 8px; }
 .document-step-settings .draft-label-field small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
-.step-source-editor-compact { border-top: 0; padding-top: 0; gap: 12px; }
-.step-source-editor-compact .step-source-actions { justify-content: flex-end; }
-.step-source-editor-compact .step-source-actions > span { flex: none; }
-
-.document-editor-canvas-gap:has(.document-inline-creation)::before,
-.document-editor-canvas-gap:has(.document-inline-creation)::after { display: none; }

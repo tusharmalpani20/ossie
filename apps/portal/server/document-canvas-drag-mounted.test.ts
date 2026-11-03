@@ -25,7 +25,7 @@ async function point(selector: string) {
   return await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
 }
 async function move(position: { x: number; y: number }) { if(!Number.isFinite(position.x)||!Number.isFinite(position.y))throw Error('Invalid pointer coordinates: '+JSON.stringify(position)); await browser('mouse', 'move', String(Math.round(position.x)), String(Math.round(position.y))); }
-async function start(id = 'a') { await move(await point(`[aria-label="Move ${id}"]`)); await browser('mouse', 'down', 'left'); }
+async function start(id = 'a') { await move(await point(`[aria-label="Drag ${id} to move; press Enter for move controls"]`)); await browser('mouse', 'down', 'left'); }
 async function drop(selector: string) { await move(await point(selector)); await browser('mouse', 'up', 'left'); }
 async function open(width = 1280, query = '') {
   await browser('set', 'viewport', String(width), '844'); await browser('open', server.url.href + query); await browser('wait', '--text', 'Canvas drag fixture');
@@ -35,12 +35,13 @@ beforeAll(async () => {
   root = await mkdtemp('/tmp/ossie-canvas-drag-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
   const draft = buildBlankDraft('document', 'Synthetic drag Document', '').canonical;
   await Bun.write(`${root}/fixture.tsx`, `import React,{useState}from'react';import{createRoot}from'react-dom/client';
+import{DocumentBlockMoveHandle}from'${resolve('apps/portal/src/DocumentBlockMoveHandle.tsx')}';
 import{useDocumentCanvasDrag}from'${resolve('apps/portal/src/DocumentCanvasDrag.tsx')}';
 const A='0000000000000000000000000A',B='0000000000000000000000000B',C='0000000000000000000000000C';const initial={...${JSON.stringify(draft)},sections:[{id:'first',title:'First',blocks:[A,B,C].map(id=>({id,type:'divider'}))},{id:'second',title:'Second',blocks:[]}]};window.choices=[];window.starts=0;window.clicks=0;
 function App(){const[draft,setDraft]=useState(new URL(location.href).searchParams.has('null')?null:initial),[disabled,setDisabled]=useState(new URL(location.href).searchParams.has('disabled')),[scope,setScope]=useState('one');
 const drag=useDocumentCanvasDrag({draft,disabled,scopeKey:scope,onGestureStart:()=>{window.starts++;return !window.rejectGesture},onChoose:(id,snapshot,destination)=>window.choices.push({id,destination,frozen:Object.isFrozen(snapshot)&&Object.isFrozen(snapshot.sections)&&Object.isFrozen(snapshot.sections[0].blocks[0]),ids:snapshot.sections[0].blocks.map(b=>b.id)})});
 window.retire=kind=>kind==='disabled'?setDisabled(true):kind==='scope'?setScope('two'):setDraft({...draft,sections:draft.sections.map((s,i)=>i? s:{...s,blocks:[...s.blocks].reverse()})});
-return <main className={new URL(location.href).searchParams.has('long')?'long':''}><h1>Canvas drag fixture</h1><div className="document-editor-canvas">{(draft??initial).sections.map(section=><section key={section.id}><h2>{section.title}</h2><div className="gap" data-canvas-gap-section={section.id} data-canvas-gap-after=""/>{section.blocks.map(block=><React.Fragment key={block.id}><article data-document-block-id={block.id}><button aria-label={'Move '+block.id.slice(-1).toLowerCase()} {...drag.handleProps(block.id)} onClick={()=>window.clicks++}>⠿</button>{block.id}</article><div className="gap" data-canvas-gap-section={section.id} data-canvas-gap-after={block.id}/></React.Fragment>)}</section>)}<div style={{display:'none'}} data-canvas-gap-section="second" data-canvas-gap-after=""/></div><output data-dragging={drag.draggingId??''} data-target={JSON.stringify(drag.dropTarget)}>{drag.announcement}</output></main>}
+return <main className={new URL(location.href).searchParams.has('long')?'long':''}><h1>Canvas drag fixture</h1><div className="document-editor-canvas">{(draft??initial).sections.map(section=><section key={section.id}><h2>{section.title}</h2><div className="gap" data-canvas-gap-section={section.id} data-canvas-gap-after=""/>{section.blocks.map(block=><React.Fragment key={block.id}><article data-document-block-id={block.id}><DocumentBlockMoveHandle name={block.id.slice(-1).toLowerCase()} disabled={disabled} dragProps={drag.handleProps(block.id)} onMove={()=>window.clicks++}/>{block.id}</article><div className="gap" data-canvas-gap-section={section.id} data-canvas-gap-after={block.id}/></React.Fragment>)}</section>)}<div style={{display:'none'}} data-canvas-gap-section="second" data-canvas-gap-after=""/></div><output data-dragging={drag.draggingId??''} data-target={JSON.stringify(drag.dropTarget)}>{drag.announcement}</output></main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><style>body{margin:0;font-family:sans-serif}main{margin:20px auto;width:min(700px,calc(100% - 40px))}h1{font-size:22px}h2{font-size:16px}.document-editor-canvas{border:1px solid;padding:12px}.long article{height:320px}.gap{height:20px}article{height:60px;background:#eee;display:flex;align-items:center;gap:20px}button{width:40px;height:40px;margin-left:10px}</style></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react()], resolve: { alias: {
@@ -77,7 +78,7 @@ native('canvas drag ignores short gestures, original neighboring gaps, cancellat
     expect(await evaluate('window.starts')).toBe(0); expect(await evaluate('window.choices.length')).toBe(0);
   }
   await open();
-  const origin = await point('[aria-label="Move a"]'); await start(); await move({ x: origin.x + 5, y: origin.y }); await browser('mouse', 'up', 'left');
+  const origin = await point('[aria-label="Drag a to move; press Enter for move controls"]'); await start(); await move({ x: origin.x + 5, y: origin.y }); await browser('mouse', 'up', 'left');
   expect(await evaluate('window.starts')).toBe(0);
   for (const gap of ['[data-canvas-gap-section="first"][data-canvas-gap-after=""]', '[data-canvas-gap-after$="A"]']) { await start(); await drop(gap); }
   expect(await evaluate('window.choices.length')).toBe(0);

@@ -245,10 +245,6 @@ async function pin(id:string,projectId:string) {
   audit:(await fixture.db`SELECT id FROM audit_events WHERE target_id=${id}`).length};
 }
 async function closeDetails128() {
- if(await evaluate("!!document.querySelector('.document-step-settings')")) {
-  await browser('snapshot','-i');await browser('find','role','button','click','--name','Close Step link and image description','--exact');
-  await browser('wait','--fn',"!document.querySelector('.document-step-settings')");return;
- }
  const open=await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))");
  if(!open)return;
  const lines=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n');
@@ -300,17 +296,6 @@ async function selectCanvasBody128(id:string) {
  if(!await evaluate(`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`))
   await browser('click',`${card} .document-editor-block-reading`);
  await browser('wait','--fn',`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`);
-}
-async function openStepSettings(stepId:string) {
- await closeDetails128();
- if(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Review source link'&&!b.disabled)")) {
-  await browser('snapshot','-i');await browser('find','role','button','click','--name','Review source link','--exact');
-  await browser('wait','--text','Source webpage');return;
- }
- const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${stepId}"]`);
- const ref=snapshot.split('\n').find(line=>line.includes('button "Step link and image description"'))?.match(/\bref=(\w+)/)?.[1];
- if(!ref)throw Error('Step link/image entry is unavailable');
- await browser('click',`@${ref}`);await browser('wait','--text','Source webpage');
 }
 async function openBlockDuplicate(source:DocumentBlock) {
  await closeDetails128();
@@ -699,7 +684,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
  finally { if(serviceStopped) await restoreService(); }
 },90000);
 
-nativeTest('Document canvas keeps all seven ordered blocks with inline Step settings and one live body owner', async () => {
+nativeTest('Document canvas keeps all seven ordered blocks with inline title editing and one live body owner', async () => {
  const s = await setup('document-canvas-128'), peer = connect(s.peer.client, s.id);
  const before = await conserved(s.id, s.projectId), original = (await durable(s.id)).draft;
  try {
@@ -734,33 +719,12 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline Step sett
   await browser('set','viewport','390','844');
   expect(await evaluate("document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[contenteditable=true]')===window.documentCanvasBody128")).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-  await openStepSettings(step.id);await browser('wait','--fn',"document.querySelector('.document-step-settings')!==null");
-  expect(await evaluate("document.querySelectorAll('[role=dialog]').length===0&&document.querySelector('.document-step-settings').querySelectorAll('[contenteditable=true]').length===0&&document.querySelectorAll('[contenteditable=true]').length===1")).toBe(true);
-  await browser('screenshot',`${evidence}/document-canvas-128-narrow-inspector.png`);
-  await click('Close Step link and image description');await browser('wait','--fn',"!document.querySelector('.document-step-settings')");
-  expect(await evaluate("document.activeElement.matches('[data-canvas-selected=\"true\"] .document-editor-inline-fields input')")).toBe(true);
   await focusCanvasTitle128(step.id);
-  const literalTitle='  Literal Step title128  ',literalSource='  https://example.test/unapplied128  ';
+  const literalTitle='  Literal Step title128  ';
   await browser('snapshot','-i');await browser('find','label','Step title','fill',literalTitle);await saved();
-  await openStepSettings(step.id);
-  const labelBase=await conserved(s.id,s.projectId);
-  await browser('snapshot','-i');await browser('find','label','Source webpage','fill',literalSource);
-  for(const close of ['Close','Escape'] as const){
-   if(close==='Escape')await browser('press','Escape');else await click('Close Step link and image description');
-   await browser('wait','--fn',"!document.querySelector('.document-step-settings')");
-   await browser('wait','--fn',"document.activeElement?.matches('[data-canvas-selected=true] .document-editor-inline-fields input')");
-   const focus=await evaluate("(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {id:node.id,name:node.closest('[data-document-block-id]')?.querySelector('[role=heading]')?.getAttribute('aria-label'),rect:rect.toJSON(),visible:node.matches('.document-editor-inline-fields input')&&node.labels?.[0]?.textContent.trim()==='Step title'&&rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight}})()");
-   expect(focus.visible).toBe(true);expect(focus.name).toBe(`Step 1: ${literalTitle}`);await Bun.write(`${evidence}/document-canvas-128-${close.replaceAll(' ','-')}-focus.json`,JSON.stringify(focus));
-   expect(await conserved(s.id,s.projectId)).toEqual(labelBase);
-   await openStepSettings(step.id);
-   expect(await evaluate("document.querySelector('[data-canvas-selected=true] .document-editor-inline-fields input').value")).toBe(literalTitle);
-   expect(await evaluate("Array.from(document.querySelectorAll('.document-step-settings input')).find(input=>input.labels?.[0]?.textContent==='Source webpage').value")).toBe(literalSource);
-  }
+  expect(await evaluate("document.querySelector('[data-canvas-selected=true] .document-editor-inline-fields input').value")).toBe(literalTitle);
   await browser('set','viewport','1280','800');
-  expect(await evaluate("document.querySelectorAll('.document-step-settings').length")).toBe(1);
-  expect(await evaluate("Array.from(document.querySelectorAll('.document-step-settings input')).find(input=>input.labels?.[0]?.textContent==='Source webpage').value")).toBe(literalSource);
-  expect(await conserved(s.id,s.projectId)).toEqual(labelBase);
-  await click('Cancel source link changes');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'literal label Undo restored');
+  await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'literal label Undo restored');
   const insertionBase=await pin(s.id,s.projectId);
   const gap=`[data-canvas-gap-after="${step.id}"]`;
   const gapSnapshot=await browser('snapshot','-i','-s',gap),gapRef=gapSnapshot.split('\n').find(line=>line.includes('button "Add content '))?.match(/\bref=(\w+)/)?.[1];

@@ -269,7 +269,7 @@ their headings align with populated cards. Section Move is represented by paired
 vertical arrows; its operation and protected final Section are unchanged.
 
 Document canvas titles edit directly in Step, Header and Section fields. The
-Step link and image description icon opens optional fields inline in the Step, without repeating its title.
+Image descriptions are optional screenshot settings; the separate Step source-link editor is retired.
 Screenshot commands are consolidated into the card's top image menu, preserving
 the existing attachment/capture/annotation/replacement/removal flows and return
 focus. Canvas Tip/Alert labels occur once; reader labeling is unchanged. Divider
@@ -288,7 +288,8 @@ buttons. Character counts and routine autosave instructions remain visually hidd
 while invalid, pending and failed states stay visible. Only the selected body has
 a native rich editor, and its formatting toolbar appears while editing it.
 
-Block More and Section Move menus provide guarded Move up/down shortcuts. Longer
+The six-dot block handle opens guarded Move up/down shortcuts with Enter or Space;
+Block More keeps Duplicate and Move to Section. Section Move retains its shortcuts. Longer
 moves use compact Section/position selectors, without a second draggable list or
 repeated position summaries. Both paths retain exact source-excluded neighbors,
 stale review, actor Undo and uncertain-result recovery. The Section actions appear
@@ -316,10 +317,8 @@ their dedicated selection flows. Frozen placement, stale review and uncertain-sa
 recovery remain authoritative; an interrupted creation retains its proposal.
 Routine placement explanations are visually hidden while errors remain visible.
 
-The Step link and image description control shows only optional source webpage
-and screenshot description fields beside the Step.
-Closing retains an unapplied source proposal, which can be reopened from its status
-action. Source validation and conflict checks remain unchanged.
+The optional Image description entry appears inside the screenshot menu when an
+image exists. It opens beside the Step; there is no separate source webpage control.
 
 The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
 plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
@@ -327,3 +326,19 @@ Selected-word formatting and paragraph-level styles retain their native semantic
 Insertion and block badges share theme-aware custom SVGs. Delete confirmations
 keep optional reviewed contents in a spaced, bounded disclosure and show labeled
 Cancel/Delete icons with hover and keyboard-focus tooltips.
+
+### Retiring separate Document Step source links
+
+Links in body text remain supported. The separate Step source-link editor and its
+local proposal/write commands are removed. New Capture Finish/retake choices do
+not attach source URLs to Document Steps, even for older inclusion flags. Captured
+page provenance remains capture data; Demo navigation is unchanged.
+
+Schema-v1 source fields, old reader/export support and exact operation receipt
+hashes remain for compatibility. Do not drop `capture_actions.source_url` or
+rewrite immutable Draft history/Publications: those are not disposable editor
+settings. This retirement requires no destructive database migration.
+
+Step screenshots use an explicit image description when supplied, otherwise the
+Step title. Decorative screenshots retain empty alternative text. This rendering
+fallback does not rewrite saved descriptions or immutable canonical content.

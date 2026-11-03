@@ -31,3 +31,6 @@
   white-space: nowrap;
   border: 0;
 }
+
+.document-editor-canvas-gap:has(.document-inline-creation)::before,
+.document-editor-canvas-gap:has(.document-inline-creation)::after { display: none; }

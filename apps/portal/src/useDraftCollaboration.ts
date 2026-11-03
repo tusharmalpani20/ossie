@@ -22,7 +22,6 @@ import {createDraftDemoSettingsControllers} from "./draft-demo-settings-controll
 import { DraftDemoCtaController } from "./draft-demo-cta-controller";
 import { createDraftDemoCtaActions } from "./draft-demo-cta-actions";
 import { DraftDemoScreenReplacementController } from "./draft-demo-screen-replacement-controller";
-import { createDraftStepSourceActions } from "./draft-step-source-actions";
 import { createDraftCoverActions } from "./draft-cover-actions";
 import { createDraftIconActions } from "./draft-icon-actions";
 import { createDraftMetadataActions } from "./draft-metadata-actions";
@@ -765,7 +764,6 @@ export function useDraftCollaboration(
       }
     },
     ...createDraftCreationActions(() => runtime.current),
-    ...createDraftStepSourceActions(() => runtime.current),
     ...metadataActions,
     ...coverActions,
     ...iconActions,
