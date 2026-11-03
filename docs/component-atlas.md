@@ -1,5 +1,11 @@
 # Ossie component and form-state atlas
 
+Document editor Contents uses compact icon rows rather than large cards. Section
+names carry a Section label; Steps show their number and title. Document details
+navigates to the title and summary without opening settings. Keep focus outlines
+inside the list gutter, reserve scrollbar space, and retain keyboard navigation
+through the shared VirtualList, including the first and last items.
+
 This is the **single visual/behavior reference for agents building controls**. It is a design contract, not a claim that every control exists in code. Review it with `themes.md` and the matching Doop atlas frames before implementation. Reuse `packages/ui` first; then install from Neobrutalism shadcn or official shadcn into `packages/ui`; create a custom primitive only for an unmet Ossie interaction. Portal, editor, reader, and extension must import the same control implementations. Change a Button or Select once and every surface follows.
 
 ## Shared foundations

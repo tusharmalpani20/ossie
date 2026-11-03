@@ -11,7 +11,7 @@ import { DocumentBlockMoveHandle } from "./DocumentBlockMoveHandle";
 import { DocumentScreenshotActions, type DocumentScreenshotAction } from "./DocumentScreenshotActions";
 import { DocumentCanvasLabel } from "./DocumentCanvasLabel";
 import { adjacentBlockMove, adjacentSectionMove } from "./document-move-targets";
-import { DocumentContents } from "./DocumentContents";
+import { DocumentContents, DocumentContentsLabel } from "./DocumentContents";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DraftEditorInspector } from "./DraftEditorInspector";
@@ -408,19 +408,23 @@ function DocumentDraftEditor({
       resetKey={receipt.content.id}
       label="Draft contents"
       total={all.length}
+      rowGap={4}
       renderItem={(group) => (
         <button
           className="content-outline-item"
+          aria-label={group.id === "draft" ? "Document details" : group.title}
           aria-current={group.id === active?.id ? "true" : undefined}
           onClick={() => {
             selectDetails(group.id);
+            // Contents navigates the canvas; settings keep their own header action.
+            setInspectorOpen(false);
             requestAnimationFrame(() => {
               const selector = group.id === "draft" ? '.document-editor-canvas-header' : `[data-document-block-id="${CSS.escape(group.id)}"], [data-canvas-section="${CSS.escape(group.id)}"]`;
               document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" });
             });
           }}
         >
-          {group.title}
+          <DocumentContentsLabel group={group} />
         </button>
       )}
     />
