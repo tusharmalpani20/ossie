@@ -276,6 +276,8 @@ image exists. It opens beside the Step; there is no separate source webpage cont
 The contextual body toolbar uses a Text style dropdown for Paragraph and headings,
 plus Bold, Italic, three-line bullet/numbered lists and a clear chain-link icon.
 Selected-word formatting and paragraph-level styles retain their native semantics.
+The toolbar stays visible while its portaled formatting controls are open,
+keeping the dropdown anchored. Dismissing Text style returns focus to the prose.
 Insertion and block badges share theme-aware custom SVGs. Delete confirmations
 keep optional reviewed contents in a spaced, bounded disclosure and show labeled
 Cancel/Delete icons with hover and keyboard-focus tooltips.

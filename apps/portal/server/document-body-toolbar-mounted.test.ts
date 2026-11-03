@@ -19,7 +19,7 @@ async function browser(...args: string[]) {
   return result.stdout.trim();
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
-async function wait(code: string) { await browser('wait', '--fn', code); }
+async function wait(code: string) { try { await browser('wait', '--fn', code); } catch (error) { throw new Error(`Waiting for ${code}`, { cause: error }); } }
 async function click(label: string) {
   await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', label, '--exact');
 }
@@ -28,10 +28,10 @@ beforeAll(async () => {
   root = await mkdtemp('/tmp/ossie-body-toolbar-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
   await Bun.write(`${root}/fixture.tsx`, `import React from 'react';import{createRoot}from'react-dom/client';import*as Y from'yjs';import{ySyncPluginKey}from'@tiptap/y-tiptap';
 import{DocumentBodyEditor}from'${resolve('apps/portal/src/DocumentBodyEditor.tsx')}';
-import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
+import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';import'${resolve('apps/portal/src/document-editor-canvas.css')}';
 const doc=new Y.Doc(),fragment=doc.getXmlFragment('body'),paragraph=new Y.XmlElement('paragraph'),text=new Y.XmlText();text.insert(0,'alpha middle omega');paragraph.insert(0,[text]);const params=new URL(location.href).searchParams;if(params.has('boundaries')){const extra=new Y.XmlText();extra.insert(0,'second visible line');if(params.has('soft')){paragraph.insert(1,[new Y.XmlElement('hardBreak'),extra]);fragment.insert(0,[paragraph])}else{const second=new Y.XmlElement('paragraph');second.insert(0,[extra]);fragment.insert(0,[paragraph,second])}}else fragment.insert(0,[paragraph]);
 const manager=new Y.UndoManager(fragment,{trackedOrigins:new Set([ySyncPluginKey])}),noop=()=>{};window.bodyXML=()=>fragment.toString();window.bodyInteractions=[];
-createRoot(document.getElementById('root')).render(<main style={{padding:20,maxWidth:760}}><DocumentBodyEditor fragment={fragment} awareness={null} blockId="fixture-body" caretsEnabled={false} manager={manager} disabled={false} focusInitially={false} onBoundary={()=>manager.stopCapturing()} onFocus={noop} onUndo={()=>manager.undo()} onRedo={()=>manager.redo()} onViewInteractionChange={value=>window.bodyInteractions.push(value)}/></main>);`);
+createRoot(document.getElementById('root')).render(<main className="document-draft-editor" style={{padding:20,paddingTop:160,maxWidth:760}}><DocumentBodyEditor fragment={fragment} awareness={null} blockId="fixture-body" caretsEnabled={false} manager={manager} disabled={false} focusInitially={false} onBoundary={()=>manager.stopCapturing()} onFocus={noop} onUndo={()=>manager.undo()} onRedo={()=>manager.redo()} onViewInteractionChange={value=>window.bodyInteractions.push(value)}/></main>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss'),
@@ -81,6 +81,13 @@ async function chooseStyle(label:string,keyboard=false){
  else await browser('click',selector);
  await wait('!!document.querySelector("[aria-expanded=true]")');
  expect(await evaluate('window.bodyInteractions.at(-1)')).toBe(true);
+ // Exercise production focus-hiding CSS while focus is inside the portaled listbox.
+ const geometry=await evaluate(`(()=>{const t=document.querySelector('[data-body-style]').getBoundingClientRect(),p=document.querySelector('[role=listbox]').getBoundingClientRect();return{triggerWidth:t.width,popupWidth:p.width,dx:Math.abs(t.left-p.left),dy:Math.min(Math.abs(t.bottom-p.top),Math.abs(p.bottom-t.top)),inside:p.left>=0&&p.right<=innerWidth}})()`);
+ expect(geometry.triggerWidth).toBeGreaterThan(0);
+ expect(geometry.popupWidth).toBeGreaterThan(0);
+ expect(geometry.dx).toBeLessThan(150);
+ expect(geometry.dy).toBeLessThan(30);
+ expect(geometry.inside).toBe(true);
  if(keyboard){
   await browser('press','Home');
   for(let i=0;i<['Paragraph','Heading 2','Heading 3'].indexOf(label);i++)await browser('press','ArrowDown');

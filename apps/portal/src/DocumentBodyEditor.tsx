@@ -165,6 +165,7 @@ export function DocumentBodyEditor({
   };
   return (
     <div className="document-body-editor"
+      data-formatting-open={styleOpen || linkOpen ? "true" : undefined}
       onCompositionStartCapture={onViewInteractionChange ? event => {
         if (!editor?.view.dom.contains(event.target as Node)) return;
         compositionEnding.current = false;
@@ -204,7 +205,8 @@ export function DocumentBodyEditor({
             });
           }}>
           <SelectTrigger data-body-style="" className="document-body-style" aria-label="Text style"><SelectValue /></SelectTrigger>
-          <SelectContent>{bodyStyles.map(style => <SelectItem key={style.value} value={style.value}>{style.label}</SelectItem>)}</SelectContent>
+          {/* Return to prose: the contextual trigger may hide during popup dismissal. */}
+          <SelectContent finalFocus={() => editor?.view.dom ?? false}>{bodyStyles.map(style => <SelectItem key={style.value} value={style.value}>{style.label}</SelectItem>)}</SelectContent>
         </Select>
         <IconButton label="Bold"
           variant="neutral"

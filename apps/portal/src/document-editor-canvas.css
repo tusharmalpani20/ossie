@@ -152,4 +152,5 @@
   .document-editor-section-actions, .document-editor-canvas .document-editor-inline-fields input { transition: none; }
 }
 /* Formatting belongs to the text being edited; title focus keeps the canvas quiet. */
-.document-draft-editor .document-body-editor:not(:focus-within) > .document-body-toolbar { display: none; }
+/* Portaled formatting controls move focus outside the editor; retain their anchor. */
+.document-draft-editor .document-body-editor:not(:focus-within):not([data-formatting-open="true"]) > .document-body-toolbar { display: none; }
