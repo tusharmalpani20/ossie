@@ -7,8 +7,8 @@ import type { DraftIconReview } from './draft-icon-actions';
 import { sameIconReview, type useDraftIcon } from './useDraftIcon';
 import './draft-metadata.css';
 
-export function DraftIconEditor({ saved, icon, disabled, readiness }: {
-  saved: DraftIconReview | null; icon: ReturnType<typeof useDraftIcon>; disabled: boolean; readiness?: DraftControlReadiness;
+export function DraftIconEditor({ saved, icon, disabled, readiness, compact = false }: {
+  saved: DraftIconReview | null; icon: ReturnType<typeof useDraftIcon>; disabled: boolean; readiness?: DraftControlReadiness; compact?: boolean;
 }) {
   const id = useId(), input = useRef<HTMLInputElement>(null), heading = useRef<HTMLHeadingElement>(null);
   const currentScope = useRef('');
@@ -18,7 +18,7 @@ export function DraftIconEditor({ saved, icon, disabled, readiness }: {
   const value = proposal ? proposal.value : saved.value;
   const stale = !!proposal && !sameIconReview(proposal.review, saved);
   const retired = !!proposal && (proposal.review.generation !== saved.generation || proposal.review.roomIdentity !== saved.roomIdentity);
-  const help = 'Paste one complete emoji, such as 🐙 or 👩🏽‍💻, using your device’s emoji input. Spaces and additional text are not allowed. Apply saves it; Clear removes it.';
+  const help = compact ? 'One emoji, e.g. 🐙.' : 'Paste one complete emoji, such as 🐙 or 👩🏽‍💻, using your device’s emoji input. Spaces and additional text are not allowed. Apply saves it; Clear removes it.';
   function current() { return scope === currentScope.current && icon.isCurrentScope(); }
   function focusInput() {
     requestAnimationFrame(() => {
@@ -34,8 +34,8 @@ export function DraftIconEditor({ saved, icon, disabled, readiness }: {
     if (!icon.apply()) focusInput();
   }}>
     <h2 ref={heading} tabIndex={-1}>Document icon</h2>
-    <p>{proposal ? 'Unapplied icon · Not saved' : 'Optional emoji displayed beside the Document title.'}</p>
-    {proposal && <div className="draft-metadata-current" role="status">
+    {(!compact || proposal) && <p role={compact ? 'status' : undefined}>{proposal ? (compact ? 'Unsaved icon changes' : 'Unapplied icon · Not saved') : 'Optional emoji displayed beside the Document title.'}</p>}
+    {proposal && (!compact || stale || retired) && <div className="draft-metadata-current" role="status">
       <strong>{retired ? 'Draft room or generation changed' : stale ? 'Current icon changed' : 'Current Draft icon'}</strong>
       <p>{retired ? 'Your proposal is retained. Discard it and reopen the current Draft before applying.' : stale ? 'Your proposal remains below. Review the current icon before replacing it.' : 'Apply replaces this saved icon with your proposal.'}</p>
       <p>Current icon: {saved.value ?? 'No icon'}</p>
@@ -47,11 +47,11 @@ export function DraftIconEditor({ saved, icon, disabled, readiness }: {
         maxLength={64} autoComplete="off" spellCheck={false} aria-invalid={!!proposal?.error}
         aria-describedby={fieldDescription(`${id}-icon`, help, proposal?.error)} onChange={event => icon.change(event.target.value)} />
     </Field>
-    {proposal && value === null && <p>Your proposal removes the icon. Apply to confirm.</p>}
+    {proposal && value === null && <p>{compact ? 'Save to remove the icon.' : 'Your proposal removes the icon. Apply to confirm.'}</p>}
     {proposal?.notice && <p className="error-banner" role="status">{proposal.notice}</p>}
     <div className="draft-metadata-actions">
-      <Button type="submit" disabled={disabled || retired || stale || !proposal}>Apply icon</Button>
-      {value !== null && <Button type="button" variant="neutral" disabled={disabled || retired} onClick={icon.clear}>Clear icon</Button>}
+      <Button type="submit" disabled={disabled || retired || stale || !proposal}>{compact ? 'Save icon' : 'Apply icon'}</Button>
+      {value !== null && <Button type="button" variant="neutral" disabled={disabled || retired} onClick={icon.clear}>{compact ? 'Remove icon' : 'Clear icon'}</Button>}
       {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard icon proposal</Button>}
     </div>
     {disabled && <p role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("icon", readiness)}</p>}

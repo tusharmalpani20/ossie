@@ -73,9 +73,9 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
         return target;
       }}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
-      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
+      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
       <div className="document-editor-inspector-fields">{children}</div>
-      <Button variant="neutral" onClick={() => onOpenChange(false)}>Done editing</Button>
+      <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" ? "Close" : "Done editing"}</Button>
     </DialogContent>
   </Dialog>;
 }

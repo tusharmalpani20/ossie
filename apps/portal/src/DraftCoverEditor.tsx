@@ -12,9 +12,9 @@ import { sameCoverReview, type useDraftCover } from './useDraftCover';
 import './draft-metadata.css';
 import './screenshot-replacement.css';
 
-export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,contentLanguage,readiness}: {
+export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,contentLanguage,readiness,compact=false}: {
   saved:DraftCoverReview|null;cover:ReturnType<typeof useDraftCover>;projectId:string;disabled:boolean;
-  onFailure:(reason:unknown)=>Promise<boolean>;contentLanguage?:string;readiness?:DraftControlReadiness;
+  onFailure:(reason:unknown)=>Promise<boolean>;contentLanguage?:string;readiness?:DraftControlReadiness;compact?:boolean;
 }){
   const id=useId(),description=useRef<HTMLTextAreaElement>(null),chooser=useRef<HTMLButtonElement>(null);
   const [picker,setPicker]=useState<string|null>(null),[candidate,setCandidate]=useState<{scope:string;asset:MediaAsset}|null>(null);
@@ -28,6 +28,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
   const stale=!!proposal&&!sameCoverReview(proposal.review,saved);
   const retired=!!proposal&&(proposal.review.generation!==saved.generation||proposal.review.roomIdentity!==saved.roomIdentity);
   const locked=disabled||retired;
+  const descriptionHelp=compact?'Describe the image. Up to 1,000 characters.':'Describe the full image. Maximum 1,000 characters. Your literal text is retained.';
   const imageKey=JSON.stringify([scope,value?.assetId,retry]),imageReady=loaded===imageKey,imageFailed=failed===imageKey;
   currentImage.current=imageKey;
   const original=(assetId:string)=>`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/original`;
@@ -36,8 +37,8 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
   function current(){return currentScope.current===scope&&cover.isCurrentScope();}
   function discard(){if(!current())return;cover.discard();requestAnimationFrame(()=>{if(current())chooser.current?.focus();});}
   return <section className="draft-metadata-editor workspace-card" aria-label="Draft cover">
-    <h2>Cover</h2><p>{proposal?'Unapplied cover · Not saved':'Optional full image from this Project’s Media Library. No crop.'}</p>
-    {proposal&&<div className="draft-metadata-current" role="status">
+    <h2>Cover</h2>{(!compact||proposal)&&<p role={compact?'status':undefined}>{proposal?(compact?'Unsaved cover changes':'Unapplied cover · Not saved'):'Optional full image from this Project’s Media Library. No crop.'}</p>}
+    {proposal&&(!compact||stale||retired)&&<div className="draft-metadata-current" role="status">
       <strong>{retired?'Draft room or generation changed':stale?'Current cover changed':'Current Draft cover'}</strong>
       <p>{retired?'Your proposal is retained. Discard it and reopen the current Draft before applying.':stale?'Your proposal is retained below. Review the current cover before replacing it.':'Apply replaces this saved cover with your proposal.'}</p>
       <p>{saved.value?`${saved.value.decorative?'Decorative cover':'Informative cover'} · ${saved.value.altText||'No description'}`:'No cover'}</p>
@@ -47,7 +48,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
     </div>}
     <div className="draft-metadata-actions">
       <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>Choose cover from Library</Button>
-      {value&&<Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>Clear cover</Button>}
+      {value&&<Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>{compact?'Remove cover':'Clear cover'}</Button>}
     </div>
     {value?<>
       {!imageFailed&&<div className="replacement-image" aria-busy={!imageReady}>
@@ -58,25 +59,25 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       {!imageReady&&<div role={imageFailed?'alert':'status'}><p>{imageFailed?'Cover image unavailable. Your proposal is retained.':'Loading original cover image…'}</p>
         {imageFailed&&<Button type="button" variant="neutral" disabled={locked} onClick={()=>{if(current()&&!locked)setRetry(n=>n+1);}}>Retry cover image</Button>}</div>}
       {chosen&&<p>Selected image: {chosen.title} · {chosen.width} × {chosen.height}</p>}
-      <Field id={`${id}-purpose`} label="Image purpose" help="Mark decorative only when the cover conveys no information.">
+      <Field id={`${id}-purpose`} label="Image purpose" help={compact?'Use decorative only if the image adds no information.':'Mark decorative only when the cover conveys no information.'}>
         <Select items={purpose} value={value.decorative?'decorative':'informative'} disabled={locked} onValueChange={next=>cover.changeDecorative(next==='decorative')}>
           <SelectTrigger id={`${id}-purpose`}><SelectValue/></SelectTrigger><SelectContent>{purpose.map(option=><SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
         </Select>
       </Field>
-      <Field id={`${id}-description`} label={value.decorative?'Cover description (optional)':'Cover description'} help="Describe the full image. Maximum 1,000 characters. Your literal text is retained." error={proposal?.error}>
+      <Field id={`${id}-description`} label={value.decorative?'Cover description (optional)':'Cover description'} help={descriptionHelp} error={proposal?.error}>
         <Textarea ref={description} id={`${id}-description`} value={value.altText} maxLength={1000} rows={3} disabled={locked}
-          aria-invalid={!!proposal?.error} aria-describedby={fieldDescription(`${id}-description`,'Describe the full image. Maximum 1,000 characters. Your literal text is retained.',proposal?.error)} onChange={event=>cover.changeAltText(event.target.value)}/>
+          aria-invalid={!!proposal?.error} aria-describedby={fieldDescription(`${id}-description`,descriptionHelp,proposal?.error)} onChange={event=>cover.changeAltText(event.target.value)}/>
       </Field>
       {chosen?.altText&&chosen.altText!==value.altText&&<div><p>Library description: {chosen.altText}</p><Button type="button" variant="neutral" disabled={locked} onClick={()=>cover.changeAltText(chosen.altText)}>Use Library description</Button></div>}
-    </>:<p>{proposal?'Your proposal removes the cover. Apply to confirm.':'No cover selected.'}</p>}
+    </>:<p>{proposal?(compact?'Save to remove the cover.':'Your proposal removes the cover. Apply to confirm.'):'No cover selected.'}</p>}
     {proposal?.notice&&<p className="error-banner" role="status">{proposal.notice}</p>}
     <div className="draft-metadata-actions"><Button type="button" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={()=>{
       if(!current()||locked)return;
       if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
-    }}>Apply cover</Button>{proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</div>
+    }}>{compact?'Save cover':'Apply cover'}</Button>{proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</div>
     {disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
     <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
-      <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>Selection is a local proposal. Review the original image and its description before applying.</DialogDescription>
+      <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>{compact?'Choose an image, review its description, then save the cover.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription>
         <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
           onChoose={asset=>{if(!current()||locked||asset.projectId!==projectId||!['image/png','image/jpeg','image/webp','image/gif'].includes(asset.mimeType))return;
             setCandidate({scope,asset});cover.selectAsset(asset.id);chosenFocus.current=true;setPicker(null);}}/>

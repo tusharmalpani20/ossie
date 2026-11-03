@@ -12,3 +12,15 @@
 
 .draft-metadata-errors ul { list-style: disc; padding-inline-start: 24px; }
 .draft-metadata-errors a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; overflow-wrap: anywhere; }
+
+.draft-tags { display: grid; gap: 12px; min-width: 0; }
+.draft-tags > button { justify-self: start; }
+.draft-tag-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.draft-tag-chips li { display: flex; align-items: center; gap: 8px; padding-inline-start: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--highlight); color: var(--highlight-foreground); max-width: 100%; }
+.draft-tag-chips li > span { overflow-wrap: anywhere; min-width: 0; }
+.draft-tag-chips li > button { flex: 0 0 44px; width: 44px; padding: 8px; border-color: transparent; box-shadow: none; background: transparent; }
+.draft-tag-entry { display: flex; align-items: start; gap: 8px; min-width: 0; }
+.draft-tag-entry input { min-width: 0; }
+.draft-tag-entry button { flex: 0 0 auto; }
+.document-editor-inspector-document .draft-metadata-editor { margin-block: 0; gap: 12px; }
+.document-editor-inspector-document .draft-metadata-editor h2 { font-size: 1.125rem; }

@@ -277,6 +277,10 @@ function DocumentDraftEditor({
   const coverBlocked = sourceDisabled || source.pending || metadata.pending || icon.pending;
   const iconBlocked = sourceDisabled || source.pending || metadata.pending || cover.pending;
   const metadataBlocked = sourceDisabled || source.pending || cover.pending || icon.pending;
+  const addSection = (anchor: DocumentBlockPlacement) => {
+    if (!beginOrdering()) return;
+    sectionCreation.open(anchor.sectionId);
+  };
   const openStep = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); stepCreation.open(anchor); };
   const openGif = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); gifCreation.open(anchor); };
   const openDivider = (anchor: DocumentBlockPlacement) => { collaboration.boundary(); dividerCreation.open(anchor); };
@@ -737,17 +741,17 @@ function DocumentDraftEditor({
               <h3>Add your first Step</h3>
               <DocumentInsertionActions first disabled={insertionDisabled}
                 anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
-                captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />
+                captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} onSection={addSection} />
             </div>}
             renderInsertion={anchor => <DocumentInsertionMenu key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`} anchor={anchor} disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
               name={anchor.previousBlockId ? `after ${all.find(group => group.id === anchor.previousBlockId)?.title ?? "this block"}` : `at start of ${documentDraft.sections.find(section => section.id === anchor.sectionId)?.title ?? "this Section"}`}
-              captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />} />}
-          <DraftEditorInspector title={active?.id === "draft" ? "Draft details" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
+              captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} onSection={addSection} />} />}
+          <DraftEditorInspector title={active?.id === "draft" ? "Document settings" : selectedStep ? "Step details" : selectedBlock ? `${documentBlockKindName(selectedBlock.type)} details` : "Section details"}
             open={inspectorOpen} onOpenChange={setInspectorOpen} trigger={inspectorTrigger} focusMetadata={active?.id === "draft" && metadata.pending} focusCreatedTitle={createdTitle === active?.id}
             suspended={stagedDialog || publication.overlayOpen || screenshotFlow.preparing || lifecycleOpen} connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
-            {ready && active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked }} onFailure={mediaFailure} />}
-            {ready && active?.id === "draft" && <DraftIconEditor saved={collaboration.getIcon()} icon={icon} disabled={iconBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: iconBlocked }} />}
-            {ready && active?.id === "draft" && <DraftMetadataEditor saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={metadataBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: metadataBlocked }} />}
+            {ready && active?.id === "draft" && <DraftCoverEditor compact saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked }} onFailure={mediaFailure} />}
+            {ready && active?.id === "draft" && <DraftIconEditor compact saved={collaboration.getIcon()} icon={icon} disabled={iconBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: iconBlocked }} />}
+            {ready && active?.id === "draft" && <DraftMetadataEditor compact saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={metadataBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: metadataBlocked }} />}
             {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
             {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
             {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}
@@ -801,10 +805,7 @@ function DocumentDraftEditor({
                 </>
               )}
             {documentDraft &&
-              (active?.id === "draft" ||
-                documentDraft.sections.some(
-                  (section) => section.id === active?.id,
-                )) && (
+              documentDraft.sections.some(section => section.id === active?.id) && (
                 <Button
                   variant="neutral"
                   disabled={

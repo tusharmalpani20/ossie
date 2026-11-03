@@ -1,14 +1,15 @@
 /* Keep insertion choices together as a compact icon-and-label palette. */
 .document-insertion-palette { width: max-content; }
 .document-insertion-palette [data-slot="menu-group"] {
-  display: grid; grid-template-columns: repeat(8, 68px); gap: 4px; padding: 4px;
+  display: grid; grid-template-columns: repeat(var(--insertion-columns, 8), 68px); gap: 4px; padding: 4px;
 }
 .document-insertion-palette [data-slot="menu-item"] {
   flex-direction: column; justify-content: center; gap: 8px;
   min-height: 72px; padding: 8px 4px; text-align: center;
 }
 .document-insertion-palette [data-slot="menu-item"] svg { width: 22px; height: 22px; }
-@media (max-width: 640px) {
+.document-insertion-palette-with-section { --insertion-columns: 9; }
+@media (max-width: 740px) {
   .document-insertion-palette [data-slot="menu-group"] { grid-template-columns: repeat(4, 64px); }
 }
 @media (max-width: 350px) {
