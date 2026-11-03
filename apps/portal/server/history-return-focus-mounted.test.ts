@@ -67,7 +67,7 @@ import{DocumentHistory}from'${resolve("apps/portal/src/DocumentHistory.tsx")}';
 import{DemoHistory}from'${resolve("apps/portal/src/DemoHistory.tsx")}';
 import'${resolve("packages/ui/src/styles/globals.css")}';import'${resolve("apps/portal/src/workspace.css")}';
 const noop=()=>{},History=new URL(location.href).searchParams.get('historyKind')==='demo'?DemoHistory:DocumentHistory;createRoot(document.getElementById('root')).render(<main><button id="shell-action">Shell action</button>
-<History contentId="content" projectId="project" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>true}/></main>);`);
+<History contentId="content" projectId="project" actorUserId="actor" canRestore={new URL(location.href).searchParams.get('canRestore')==='1'} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>true}/></main>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: "warn", plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve("apps/portal/node_modules/react"), "react-dom": resolve("apps/portal/node_modules/react-dom"), tailwindcss: resolve("apps/portal/node_modules/tailwindcss"),
@@ -80,10 +80,12 @@ const noop=()=>{},History=new URL(location.href).searchParams.get('historyKind')
   server = Bun.serve({ hostname: "127.0.0.1", port: 0, async fetch(req) {
     const url = new URL(req.url);
     if (req.method !== "GET") { writes.push(url.pathname); return new Response("Read-only fixture", { status: 405 }); }
-    const demo = new URL(req.headers.get("referer") ?? server.url.origin).searchParams.get("historyKind") === "demo";
-    if (url.pathname === "/api/contents/content/history") return Response.json({ content:demo?demoContent:content, items: [demo?demoEvent:event], total: 100, totalAll: 100,
+    const fixture = new URL(req.headers.get("referer") ?? server.url.origin).searchParams, demo = fixture.get("historyKind") === "demo", editing = fixture.get("historyFixture") === "editing";
+    const savedEvent = editing ? {...(demo?demoEvent:event),type:"editing",operation:"content.labels",label:demo?"Demo edited":"Document edited",summary:"Updated the summary."} : demo?demoEvent:event;
+    const savedAfter = demo?demoAfter:after;
+    if (url.pathname === "/api/contents/content/history") return Response.json({ content:demo?demoContent:content, items: [savedEvent], total: 100, totalAll: 100,
       page: Number(url.searchParams.get("page")), pageSize: Number(url.searchParams.get("pageSize")) });
-    if (url.pathname === "/api/contents/content/history/creation") return Response.json({ content:demo?demoContent:content,event:demo?demoEvent:event,before:null,after:demo?demoAfter:after });
+    if (url.pathname === "/api/contents/content/history/creation") return Response.json({ content:demo?demoContent:content,event:savedEvent,before:editing?{...savedAfter,summary:"Earlier summary"}:null,after:savedAfter });
     const file = Bun.file(`${root}/dist${url.pathname.startsWith("/assets/") ? url.pathname : "/index.html"}`);
     return await file.exists() ? new Response(file) : new Response("Not found", { status: 404 });
   } });
@@ -107,7 +109,7 @@ native("creation detail Back returns visible local History focus without changin
     await wait("!new URLSearchParams(location.search).has('historyEvent')&&!document.querySelector('.document-history-detail')");
     for (const delay of [0, 300, 700]) {
       if (delay) await browser("wait", String(delay));
-      expect(await evaluate(focus)).toMatchObject({ tag: "H1", text: "Document history", focusVisible: true, hasFocus: true, inside: true });
+      expect(await evaluate(focus)).toMatchObject({ tag: "H1", text: "Synthetic history", focusVisible: true, hasFocus: true, inside: true });
     }
     expect(await evaluate("Object.fromEntries([...new URLSearchParams(location.search)].filter(([key])=>key.startsWith('history')&&key!=='history'))")).toEqual(filters);
     await browser("press", "Tab"); expect(await evaluate("document.activeElement.id")).toBe("history-search");
@@ -131,6 +133,8 @@ native("Document and Demo History use a fullwidth list and preserve filters when
     await browser("set", "viewport", String(width), "844");
     await browser("open", `${server.url.origin}/projects/project?historyKind=${kind}&view=${kind === "demo" ? "demos" : "documents"}&history=1`);
     await wait("!!document.querySelector('.document-history-event')&&document.querySelector('.document-history-list').getAttribute('aria-busy')==='false'");
+    expect(await evaluate("document.querySelector('.history-heading h1').textContent")).toBe("Synthetic history");
+    expect(await evaluate("document.querySelector('.history-context-label').textContent")).toBe(kind === "demo" ? "Demo history" : "Document history");
     expect(await evaluate("!!document.querySelector('.document-history-intro')")).toBe(false);
     expect(await evaluate("(()=>{const list=document.querySelector('.document-history-list').getBoundingClientRect(),layout=document.querySelector('.document-history-layout').getBoundingClientRect();return list.width>=layout.width-2})()")).toBe(true);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
@@ -150,6 +154,11 @@ native("Document and Demo History use a fullwidth list and preserve filters when
     await wait("!!document.querySelector('.document-history-detail time[datetime]')");
     expect(await evaluate("!!document.querySelector('.document-history-list,.document-history-intro')")).toBe(false);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    expect(await evaluate("!!document.querySelector('.document-history-detail section[aria-label=\"What was created\"]')")).toBe(true);
+    expect(await evaluate("!!document.querySelector('.history-version-changes')")).toBe(false);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-history-detail strong')).some(e=>e.textContent==='Before')")).toBe(false);
+    expect(await evaluate("document.querySelector('.document-history-detail').textContent.includes('Not present')")).toBe(false);
+    expect(await evaluate("document.querySelectorAll('.document-history-detail [data-virtual-row]').length")).toBe(0);
     await browser("screenshot", `/tmp/ossie-${kind}-history-detail-${width}.png`);
     await click("Back to saved changes");
     await wait("!!document.querySelector('.document-history-list')&&!document.querySelector('.document-history-detail')");
@@ -162,3 +171,27 @@ native("Document and Demo History use a fullwidth list and preserve filters when
   }
   expect(writes).toEqual([]);
 }, 120_000);
+
+
+native("Document and Demo saved version headers keep comparison details collapsed until requested", async () => {
+  for (const kind of ["document", "demo"]) for (const width of [1440,390]) {
+    await browser("set", "viewport", String(width), "844");
+    await browser("open", `${server.url.origin}/projects/project?historyKind=${kind}&view=${kind === "demo" ? "demos" : "documents"}&history=1&historyEvent=creation&historyFixture=editing&canRestore=1`);
+    await wait("!!document.querySelector('.history-version-header time[datetime]')");
+    expect(await evaluate("document.querySelector('.history-heading h1').textContent")).toBe("Synthetic history");
+    expect(await evaluate("Array.from(document.querySelectorAll('.history-version-actions button')).map(e=>e.textContent)")).toEqual(["Preview version","Restore version"]);
+    expect(await evaluate("document.querySelector('.history-version-changes summary').textContent")).toBe("View changes");
+    expect(await evaluate("document.querySelector('.history-version-changes').open")).toBe(false);
+    expect(await evaluate("document.querySelector('.history-version-changes [role=list]').checkVisibility()")).toBe(false);
+    expect(await evaluate("document.querySelectorAll('.document-history-detail [data-virtual-row]').length")).toBe(0);
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    await browser("screenshot", `/tmp/ossie-${kind}-history-comparison-closed-${width}.png`);
+    await browser("click", ".history-version-changes summary");
+    await wait("document.querySelector('.history-version-changes').open");
+    expect(await evaluate("document.querySelector('.history-version-changes [role=list]').textContent.includes('Earlier summary')")).toBe(true);
+    expect(await evaluate("Array.from(document.querySelectorAll('.history-version-changes strong')).map(e=>e.textContent)")).toEqual(["Before","After"]);
+    expect(await evaluate("document.querySelectorAll('.history-version-changes [role=listitem]').length")).toBe(1);
+    await browser("screenshot", `/tmp/ossie-${kind}-history-comparison-open-${width}.png`);
+  }
+  expect(writes).toEqual([]);
+}, 90_000);

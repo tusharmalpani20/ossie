@@ -3,7 +3,6 @@ import type { DemoHistoryDetail as Detail } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
-import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { api } from "./api";
 import { contentError } from "./content-types";
 import { demoHistoryChanges, type HistoryChange } from "./demo-history-diff";
@@ -80,31 +79,38 @@ export function DemoHistoryDetail({ contentId, projectId, eventId, onBack, onFai
   );
   const { event, before, after } = result;
   const changes = demoHistoryChanges(before, after).map((change, index) => ({ ...change, key: String(index) }));
-  const screens = after.chapters.flatMap(chapter => chapter.screens);
   return (
     <article className="workspace-card document-history-detail">
-      <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
-      <h2 ref={heading} tabIndex={-1}>{event.label}</h2>
-      <p className="document-history-text">{event.contentTitle}</p>
-      <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
-      <p className="content-meta">Saved revision {event.revision} · Generation {event.generation} · Read-only record</p>
+      <header className="history-version-header">
+        <IconButton variant="neutral" label="Back to saved changes" onClick={onBack}><BackActionIcon /></IconButton>
+        <div>
+          <h2 ref={heading} tabIndex={-1}>{event.label}</h2>
+          <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
+          <p className="content-meta">Version {event.revision} · Read-only</p>
+        </div>
+        <div className="history-version-actions">
+          <Button ref={previewTrigger} onClick={onPreview}>Preview version</Button>
+          {onRestore && <Button variant="neutral" onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
+        </div>
+      </header>
       <p>{event.summary}</p>
-      <Button ref={previewTrigger} onClick={onPreview}>Preview version</Button>
-      {onRestore && <Button onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
-      {before === null && <p className="content-note">This creation has no previous saved Draft.</p>}
-      {changes.length ? <VirtualList hideKeyboardHelp
-        items={changes} getKey={change => change.key} resetKey={eventId}
-        label="Saved before and after Demo changes" total={changes.length}
-        renderItem={change => <section className="document-history-change">
-          <h3>{change.label}</h3>
-          <div className="document-history-values">
-            <div><strong>Before</strong>{value(change, "before")}</div>
-            <div><strong>After</strong>{value(change, "after")}</div>
-          </div>
-        </section>}
-      /> : <p className="content-note">No visible field, membership or order differences in the retained snapshots. The saved event summary is shown above.</p>}
-      <p className="content-note">Draft at this point: {after.chapters.length} Chapters · {screens.length} Screens · {screens.reduce((count, screen) => count + screen.overlays.length, 0)} Guides.</p>
-      <p className="content-note">Recorded screenshots are identified in text. Open the historical Preview to inspect its recorded screenshots and Guide actions.</p>
+      {changes.length ? before === null ? <section className="history-created-fields" aria-label="What was created">
+        <h3>What was created</h3>
+        {changes.map(change => <section className="document-history-change" key={change.key}>
+          <h4>{change.label}</h4>{value(change, "after")}
+        </section>)}
+      </section> : <details className="history-version-changes" key={eventId}>
+        <summary>View changes</summary>
+        <div role="list" aria-label="Saved before and after Demo changes">
+          {changes.map(change => <section role="listitem" className="document-history-change" key={change.key}>
+            <h3>{change.label}</h3>
+            <div className="document-history-values">
+              <div><strong>Before</strong>{value(change, "before")}</div>
+              <div><strong>After</strong>{value(change, "after")}</div>
+            </div>
+          </section>)}
+        </div>
+      </details> : <p>No visible changes in this version.</p>}
     </article>
   );
 }

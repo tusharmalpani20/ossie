@@ -330,10 +330,10 @@ export function DemoHistory({
       {!preview && <div className="collection-heading history-heading">
         <div>
           <IconButton variant="neutral" label="Back to saved Draft" onClick={onBack}><BackActionIcon /></IconButton>
-          <h1 ref={heading} tabIndex={-1}>
-            Demo history
-          </h1>
-          <p className="history-content-title">{result?.content.title ?? "Saved Demo changes"}</p>
+          <div className="history-title-group">
+            <p className="history-context-label">Demo history</p>
+            <h1 ref={heading} tabIndex={-1}>{result?.content.title ?? "Demo history"}</h1>
+          </div>
         </div>
         <IconButton variant="neutral" label="Open current editor" onClick={onEditor}><EditActionIcon /></IconButton>
       </div>}

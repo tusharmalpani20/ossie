@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
-import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { api } from "./api";
 import { contentError } from "./content-types";
 import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
@@ -143,25 +142,18 @@ export function DocumentHistoryDetail({
     <article
       className={`document-history-detail ${preview ? "document-history-detail-preview" : "workspace-card"}`}
     >
-      <IconButton variant="neutral" label={preview ? "Back to saved change" : "Back to saved changes"} onClick={onBack}><BackActionIcon /></IconButton>
-      <h2 ref={heading} tabIndex={-1}>
-        {preview ? `Historical Draft · ${event.documentTitle}` : event.label}
-      </h2>
-      <p>
-        {event.actor.name} ·{" "}
-        <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time>
-      </p>
-      <p className="content-meta">
-        Saved revision {event.revision} · Read-only record
-      </p>
-      {onRestore && (
-        <Button
-          variant="neutral"
-          onClick={(event) => onRestore(event.currentTarget)}
-        >
-          Restore version
-        </Button>
-      )}
+      <header className="history-version-header">
+        <IconButton variant="neutral" label={preview ? "Back to saved change" : "Back to saved changes"} onClick={onBack}><BackActionIcon /></IconButton>
+        <div>
+          <h2 ref={heading} tabIndex={-1}>{preview ? `Historical Draft · ${event.documentTitle}` : event.label}</h2>
+          <p>{event.actor.name} · <time dateTime={event.createdAt}>{historyTime(event.createdAt)}</time></p>
+          <p className="content-meta">Version {event.revision} · Read-only</p>
+        </div>
+        <div className="history-version-actions">
+          {!preview && <Button onClick={onPreview}>Preview version</Button>}
+          {onRestore && <Button variant="neutral" onClick={event => onRestore(event.currentTarget)}>Restore version</Button>}
+        </div>
+      </header>
       {preview ? (
         <DocumentHistoryPreview
           draft={after}
@@ -172,49 +164,24 @@ export function DocumentHistoryDetail({
       ) : (
         <>
           <p>{event.summary}</p>
-          {before === null && (
-            <p className="content-note">
-              This creation has no previous saved Draft.
-            </p>
-          )}
-          {changes.length ? (
-            <VirtualList hideKeyboardHelp
-              items={changes}
-              getKey={(change) => change.key}
-              resetKey={eventId}
-              label="Saved before and after changes"
-              total={changes.length}
-              renderItem={(change) => (
-                <section className="document-history-change">
-                  <h3>{change.label}</h3>
-                  <div className="document-history-values">
-                    <div>
-                      <strong>Before</strong>
-                      {value(change, "before")}
-                    </div>
-                    <div>
-                      <strong>After</strong>
-                      {value(change, "after")}
-                    </div>
-                  </div>
-                </section>
-              )}
-            />
-          ) : (
-            <p className="content-note">
-              No visible field or order differences in the retained snapshots.
-              The saved event summary is shown above.
-            </p>
-          )}
-          <p className="content-note">
-            Draft at this point: {after.sections.length} Sections ·{" "}
-            {after.sections.reduce(
-              (count, section) => count + section.blocks.length,
-              0,
-            )}{" "}
-            blocks.
-          </p>
-          <Button onClick={onPreview}>Preview version</Button>
+          {changes.length ? before === null ? <section className="history-created-fields" aria-label="What was created">
+            <h3>What was created</h3>
+            {changes.map(change => <section className="document-history-change" key={change.key}>
+              <h4>{change.label}</h4>
+              {value(change, "after")}
+            </section>)}
+          </section> : <details className="history-version-changes" key={eventId}>
+            <summary>View changes</summary>
+            <div role="list" aria-label="Saved before and after changes">
+              {changes.map(change => <section role="listitem" className="document-history-change" key={change.key}>
+                <h3>{change.label}</h3>
+                <div className="document-history-values">
+                  <div><strong>Before</strong>{value(change, "before")}</div>
+                  <div><strong>After</strong>{value(change, "after")}</div>
+                </div>
+              </section>)}
+            </div>
+          </details> : <p>No visible changes in this version.</p>}
         </>
       )}
     </article>
