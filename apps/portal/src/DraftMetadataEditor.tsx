@@ -2,6 +2,8 @@ import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { SaveChangesActionIcon, CancelChangesActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -46,10 +48,7 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
       if (!metadata.isCurrentScope()) return;
       const invalid = language.current?.getAttribute("aria-invalid") === "true" ? language.current :
         tagInput.current?.getAttribute("aria-invalid") === "true" ? tagInput.current : tags.current?.getAttribute("aria-invalid") === "true" ? tags.current : language.current;
-      if (compact && document.getElementById(`${id}-tags-error`) && language.current?.getAttribute("aria-invalid") !== "true" && !tagInput.current) {
-        const addTag = document.getElementById(`${id}-tags`);
-        if (metadata.isCurrentScope() && addTag?.isConnected) focusFieldContext(addTag);
-      } else focusCurrent(invalid, true);
+      focusCurrent(invalid, true);
     });
   }}>
     <h2>{compact ? "Language & tags" : "Document metadata"}</h2>
@@ -77,9 +76,14 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
     </div>
     {proposal?.notice && <p className="error-banner" role="status">{proposal.notice}</p>}
     <div className="draft-metadata-actions">
-      <Button type="submit" disabled={disabled || stale || !proposal}>{compact ? "Save details" : "Apply metadata"}</Button>
-      {proposal && <Button type="button" variant="neutral" onClick={discard}>{compact ? "Discard changes" : "Discard metadata proposal"}</Button>}
+      {compact ? <>
+        <IconButton label="Cancel details changes" type="button" variant="neutral" disabled={!proposal} onClick={discard}><CancelChangesActionIcon /></IconButton>
+        <IconButton label="Save details" type="submit" disabled={disabled || stale || !proposal}><SaveChangesActionIcon /></IconButton>
+      </> : <>
+        <Button type="submit" disabled={disabled || stale || !proposal}>Apply metadata</Button>
+        {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard metadata proposal</Button>}
+      </>}
     </div>
-    {disabled && <p className="content-note" role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("metadata", readiness)}</p>}
+    {!compact && disabled && <p className="content-note" role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("metadata", readiness)}</p>}
   </form>;
 }

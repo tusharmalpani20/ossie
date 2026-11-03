@@ -1,6 +1,8 @@
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useId, useRef } from 'react';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { SaveChangesActionIcon, CancelChangesActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import type { DraftIconReview } from './draft-icon-actions';
@@ -42,18 +44,23 @@ export function DraftIconEditor({ saved, icon, disabled, readiness, compact = fa
       {stale && !retired && <Button type="button" variant="neutral" disabled={disabled} onClick={icon.reviewCurrent}>Review current icon</Button>}
       <Button type="button" variant="neutral" onClick={discard}>Use current icon</Button>
     </div>}
-    <Field id={`${id}-icon`} label="Icon emoji" help={help} error={proposal?.error}>
+    <Field id={`${id}-icon`} label="Icon emoji" help={help} error={compact ? proposal?.error?.replace('Use Clear icon for no icon.', 'Leave empty to remove the icon.') : proposal?.error}>
       <Input ref={input} id={`${id}-icon`} data-icon-control="input" value={value ?? ''} disabled={disabled || retired}
         maxLength={64} autoComplete="off" spellCheck={false} aria-invalid={!!proposal?.error}
-        aria-describedby={fieldDescription(`${id}-icon`, help, proposal?.error)} onChange={event => icon.change(event.target.value)} />
+        aria-describedby={fieldDescription(`${id}-icon`, help, proposal?.error)} onChange={event => compact && event.target.value === '' ? icon.clear() : icon.change(event.target.value)} />
     </Field>
     {proposal && value === null && <p>{compact ? 'Save to remove the icon.' : 'Your proposal removes the icon. Apply to confirm.'}</p>}
     {proposal?.notice && <p className="error-banner" role="status">{proposal.notice}</p>}
     <div className="draft-metadata-actions">
-      <Button type="submit" disabled={disabled || retired || stale || !proposal}>{compact ? 'Save icon' : 'Apply icon'}</Button>
-      {value !== null && <Button type="button" variant="neutral" disabled={disabled || retired} onClick={icon.clear}>{compact ? 'Remove icon' : 'Clear icon'}</Button>}
-      {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard icon proposal</Button>}
+      {compact ? <>
+        <IconButton label="Cancel icon changes" type="button" variant="neutral" disabled={!proposal} onClick={discard}><CancelChangesActionIcon /></IconButton>
+        <IconButton label="Save icon" type="submit" disabled={disabled || retired || stale || !proposal}><SaveChangesActionIcon /></IconButton>
+      </> : <>
+        <Button type="submit" disabled={disabled || retired || stale || !proposal}>Apply icon</Button>
+        {value !== null && <Button type="button" variant="neutral" disabled={disabled || retired} onClick={icon.clear}>Clear icon</Button>}
+        {proposal && <Button type="button" variant="neutral" onClick={discard}>Discard icon proposal</Button>}
+      </>}
     </div>
-    {disabled && <p role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("icon", readiness)}</p>}
+    {!compact && disabled && <p role={readiness?.checking ? "status" : undefined}>{draftControlReadinessMessage("icon", readiness)}</p>}
   </form>;
 }

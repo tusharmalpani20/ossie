@@ -1,6 +1,8 @@
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useId, useRef, useState } from 'react';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { SaveChangesActionIcon, CancelChangesActionIcon, DeleteActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Textarea } from '@ossie/ui/components/textarea';
@@ -35,6 +37,10 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
   const chosen=candidate?.scope===scope&&candidate.asset.id===value?.assetId?candidate.asset:null;
   const purpose=[{value:'informative',label:'Informative cover'},{value:'decorative',label:'Decorative cover'}];
   function current(){return currentScope.current===scope&&cover.isCurrentScope();}
+  function save(){
+    if(!current()||locked)return;
+    if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
+  }
   function discard(){if(!current())return;cover.discard();requestAnimationFrame(()=>{if(current())chooser.current?.focus();});}
   return <section className="draft-metadata-editor workspace-card" aria-label="Draft cover">
     <h2>Cover</h2>{(!compact||proposal)&&<p role={compact?'status':undefined}>{proposal?(compact?'Unsaved cover changes':'Unapplied cover · Not saved'):'Optional full image from this Project’s Media Library. No crop.'}</p>}
@@ -48,7 +54,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
     </div>}
     <div className="draft-metadata-actions">
       <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>Choose cover from Library</Button>
-      {value&&<Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>{compact?'Remove cover':'Clear cover'}</Button>}
+      {value&&(compact ? <IconButton type="button" label="Remove cover" variant="neutral" disabled={locked} onClick={cover.clear}><DeleteActionIcon /></IconButton> : <Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>Clear cover</Button>)}
     </div>
     {value?<>
       {!imageFailed&&<div className="replacement-image" aria-busy={!imageReady}>
@@ -71,11 +77,12 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       {chosen?.altText&&chosen.altText!==value.altText&&<div><p>Library description: {chosen.altText}</p><Button type="button" variant="neutral" disabled={locked} onClick={()=>cover.changeAltText(chosen.altText)}>Use Library description</Button></div>}
     </>:<p>{proposal?(compact?'Save to remove the cover.':'Your proposal removes the cover. Apply to confirm.'):'No cover selected.'}</p>}
     {proposal?.notice&&<p className="error-banner" role="status">{proposal.notice}</p>}
-    <div className="draft-metadata-actions"><Button type="button" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={()=>{
-      if(!current()||locked)return;
-      if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
-    }}>{compact?'Save cover':'Apply cover'}</Button>{proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</div>
-    {disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
+    <div className="draft-metadata-actions">{compact ? <>
+      <IconButton type="button" label="Cancel cover changes" variant="neutral" disabled={!proposal} onClick={discard}><CancelChangesActionIcon /></IconButton>
+      <IconButton type="button" label="Save cover" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={save}><SaveChangesActionIcon /></IconButton>
+    </> : <><Button type="button" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={save}>Apply cover</Button>
+      {proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</>}</div>
+    {!compact&&disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
     <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
       <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>{compact?'Choose an image, review its description, then save the cover.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription>
         <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
