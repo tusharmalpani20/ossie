@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { validateDocumentPublicationOperation, type DocumentDraft, type DocumentPublication, type DocumentPublicationDetail, type DocumentPublicationReviewIssue, type Draft } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { PreviewActionIcon, PublishActionIcon, ShareActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { api, ApiError } from "./api";
@@ -167,7 +166,6 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
     <IconButton ref={previewTrigger} label="Preview Document" variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}><PreviewActionIcon /></IconButton>
     <IconButton ref={trigger} label="Publish" disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}><PublishActionIcon /></IconButton>
     <IconButton ref={shareTrigger} label="Share Document" variant="neutral" disabled={blocked} onClick={() => share()}><ShareActionIcon /></IconButton>
-    {!open && publication.view.review && <Button variant="neutral" onClick={() => { repairFocus.current = null; setOpen(true); }}>Return to publication review · {publication.view.review.readiness.issues.length} issues</Button>}
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
   const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error}
