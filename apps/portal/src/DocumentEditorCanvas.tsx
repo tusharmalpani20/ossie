@@ -90,24 +90,24 @@ export function DocumentEditorCanvas({
       {renderInsertion(anchor, first)}
     </div>;
   }
-  return <div className="document-editor-canvas" role="region" aria-label="Document canvas">
+  return <div className={`document-editor-canvas${globalEmpty && draft.sections.length === 1 ? " document-editor-canvas-blank" : ""}`} role="region" aria-label="Document canvas">
     <header className="document-editor-canvas-header">
       <div className="document-editor-canvas-title">
         {draft.icon && <span className="document-editor-canvas-icon" aria-hidden="true">{draft.icon}</span>}
         {headerFields ?? <h2 lang={draft.locale}>{draft.title}</h2>}
       </div>
       {!headerFields && draft.summary && <p className="document-editor-canvas-summary" lang={draft.locale}>{draft.summary}</p>}
-      <Button variant="neutral" aria-pressed={selectedId === 'draft'} onClick={() => onSelect('draft')}>Edit Draft details</Button>
+      {!globalEmpty && <Button variant="neutral" aria-pressed={selectedId === 'draft'} onClick={() => onSelect('draft')}>Edit Draft details</Button>}
       <DraftCoverImage key={resetKey} cover={draft.cover ?? null} contentLanguage={draft.locale}
         mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     </header>
     {draft.sections.map(section => <section key={section.id}
       className="document-editor-canvas-section" data-canvas-section={section.id}>
-      <h3 className="document-editor-canvas-section-heading">
+      {!(globalEmpty && draft.sections.length === 1) && <h3 className="document-editor-canvas-section-heading">
         <Button variant="neutral" aria-pressed={selectedId === section.id} onClick={() => onSelect(section.id)}>
           Section: <span lang={draft.locale}>{section.title}</span>
         </Button>
-      </h3>
+      </h3>}
       {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :
         gap({ sectionId: section.id, previousBlockId: null, nextBlockId: section.blocks[0]?.id ?? null }, !section.blocks.length)}
       {!section.blocks.length && !(globalEmpty && section.id === emptySectionId) && <p className="document-editor-canvas-empty-note">This Section has no blocks yet.</p>}

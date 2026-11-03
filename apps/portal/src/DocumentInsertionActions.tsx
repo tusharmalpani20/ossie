@@ -16,6 +16,11 @@ export function DocumentInsertionActions({ anchor, first = false, disabled, onTe
   onHeader: (anchor: DocumentBlockPlacement) => void;
   onCallout: (type: "tip" | "alert", anchor: DocumentBlockPlacement) => void;
 }) {
+  if (first) return <div className="document-insertion-actions">
+    <DocumentInsertionMenu anchor={anchor} first disabled={disabled} name="to this Document"
+      captureDisabled={captureDisabled} onCapture={onCapture} onStep={onStep} onText={onText} onGif={onGif}
+      onDivider={onDivider} onHeader={onHeader} onCallout={onCallout} />
+  </div>;
   const suffix = first ? "" : anchor.previousBlockId ? " after this block" : " at start of Section";
   return <div className="document-insertion-actions">
     <Button disabled={disabled} onClick={() => onStep(anchor)}><DocumentInsertionIcon kind="step" />{first ? "Add first Step" : `Add Step${suffix}`}</Button>

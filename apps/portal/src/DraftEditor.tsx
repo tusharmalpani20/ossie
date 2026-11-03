@@ -292,6 +292,7 @@ function DocumentDraftEditor({
   const openCallout = (type: "tip" | "alert", anchor: DocumentBlockPlacement) => {
     collaboration.boundary(); calloutCreation.open(type, anchor);
   };
+  const emptyDocument = !!documentDraft && documentDraft.sections.every(section => !section.blocks.length);
   const blankSection =
     documentDraft?.sections.find(
       (section) => section.id === active?.id && !section.blocks.length,
@@ -690,15 +691,15 @@ function DocumentDraftEditor({
           <div className="content-skeleton" />
         </div>
       ) : (
-        <div className="draft-editor-layout">
+        <div className={`draft-editor-layout${emptyDocument ? " draft-editor-layout-empty" : ""}`}>
           <div className="document-editor-narrow-actions">
-            <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>
+            {!emptyDocument && <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>}
             {active?.id !== "draft" && <Button className="document-selection-details" ref={inspectorTrigger} variant="neutral" aria-haspopup="dialog" onClick={() => setInspectorOpen(true)}>Edit details</Button>}
           </div>
-          <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
+          {!emptyDocument && <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
             <h2>Contents</h2>
             {outline}
-          </aside>
+          </aside>}
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
             headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             onSelect={selectDetails} onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
@@ -761,7 +762,7 @@ function DocumentDraftEditor({
               )}
               </>}
             emptyContent={blankSection && <div className="document-first-text">
-              <EmptyStateIllustration kind="documents" /><h3>Start writing your Document</h3>
+              <h3>Add your first Step</h3>
               <DocumentInsertionActions first disabled={insertionDisabled}
                 anchor={{ sectionId: blankSection.id, previousBlockId: null, nextBlockId: null }}
                 captureDisabled={!captureHandoff.canOpen} onCapture={captureHandoff.open} onText={addText} onGif={openGif} onDivider={openDivider} onHeader={openHeader} onStep={openStep} onCallout={openCallout} />

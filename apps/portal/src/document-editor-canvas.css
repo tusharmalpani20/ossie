@@ -78,3 +78,15 @@
   .document-editor-canvas { gap: 16px; }
   .document-editor-canvas-block { padding: 16px; }
 }
+
+/* An empty Document needs an invitation to write, not empty navigation chrome. */
+.document-draft-editor .draft-editor-layout.draft-editor-layout-empty {
+  grid-template-columns: minmax(0, 860px);
+  min-height: max(400px, calc(100dvh - 260px));
+}
+.document-editor-canvas-blank { grid-template-rows: auto minmax(260px, 1fr); }
+.document-editor-canvas-blank .document-editor-canvas-empty { display: grid; place-items: center; }
+.document-editor-canvas-blank .document-first-text { justify-items: center; gap: 24px; }
+.document-editor-canvas-blank .document-first-text h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; }
+
+.document-draft-editor .document-editor-narrow-actions:empty { display: none; }
