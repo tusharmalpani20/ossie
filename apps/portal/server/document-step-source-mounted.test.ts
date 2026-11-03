@@ -190,16 +190,20 @@ function peerRoom(client: { cookie: string }, id: string, diagnostic = false) {
 }
 async function selectStep(step: string) {
   const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${step}"]`);
-  const ref=snapshot.split('\n').find(line=>line.includes('button "Edit Step '))?.match(/\bref=(\w+)/)?.[1];
-  if(!ref)throw Error('Actual captured canvas Step is unavailable');
-  await browser('click','@'+ref); await browser('wait','--text','Source link to apply');
+  const ref=snapshot.split('\n').find(line=>line.includes('button "More actions for Step '))?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error('Actual captured Step settings menu is unavailable');
+  await browser('click','@'+ref);await browser('snapshot','-i');
+  await browser('find','role','menuitem','click','--name','Step settings','--exact');
+  await browser('wait','--text','Source link to apply');
 }
 async function fillSource(value: string) {
   await browser('snapshot','-i'); await browser('find','label','Source link to apply','fill',value);
 }
 async function done() {
-  await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>{const r=button.getBoundingClientRect();return button.textContent.trim()==='Done editing'&&!button.disabled&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button})");
-  await click('Done editing'); await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+  const snapshot=await browser('snapshot','-i','-s','[role=dialog]');
+  const ref=snapshot.split('\n').filter(line=>line.includes('button "Close"')).at(-1)?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error('Step settings footer Close is unavailable');
+  await browser('click','@'+ref);await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
 }
 async function sourceControls(phase: string, width: number) {
   const controls=await evaluate("Array.from(document.querySelectorAll('[role=dialog] .step-source-editor input,[role=dialog] .step-source-actions button')).map(node=>{const r=node.getBoundingClientRect();return {name:node.labels?.[0]?.textContent||node.textContent.trim(),value:node.value,disabled:node.disabled,invalid:node.getAttribute('aria-invalid'),rect:r.toJSON()}})");
@@ -258,12 +262,12 @@ native('current Document source candidate survives narrow details then native Ap
     await sourceControls('invalid-source150',390);
     const literal='  https://example.test/applied150  ';
     await fillSource(literal);
-    for(const [width,close] of [[390,'Done editing'],[320,'Escape']] as const) {
+    for(const [width,close] of [[390,'Close'],[320,'Escape']] as const) {
       await browser('set','viewport',String(width),'844');
       if(close==='Escape')await browser('press','Escape'); else await done();
       await browser('wait','--fn',"!document.querySelector('[role=dialog]')&&document.activeElement?.id==='draft-selected-heading'");
       expect(await pin(s.id)).toEqual(before);
-      await click('Edit details'); await browser('wait','--text','Source link to apply');
+      await selectStep(s.step);
       expect(await evaluate("document.querySelector('[role=dialog] .step-source-editor input').value")).toBe(literal);
       await sourceControls('retained-source150',width);
     }
@@ -338,10 +342,10 @@ async function zoomFonts(preset: AppearancePresetId) {
   await evaluate('document.fonts.ready.then(()=>true)'); const pair = appearanceFontPairs[preset];
   expect(await evaluate(`document.fonts.status==='loaded'&&document.fonts.check(${JSON.stringify(`16px "${pair.display.family}"`)})&&document.fonts.check(${JSON.stringify(`16px "${pair.body.family}"`)})`)).toBe(true);
 }
-async function focusedZoomAction(name: string, label: string) {
+async function focusedZoomAction(name: string, label: string, role = "button") {
   const value = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),modal=b.closest('[role=dialog]'),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
-    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;
-    return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled,rect:r.toJSON(),modal:modal?.getBoundingClientRect().toJSON(),
+    const hit=(x,y)=>document.elementFromPoint(x,y)?.closest(${JSON.stringify(role==='menuitem'?'[role=menuitem]':'button')})===b;
+    return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:!!b.disabled||b.getAttribute('aria-disabled')==='true',rect:r.toJSON(),modal:modal?.getBoundingClientRect().toJSON(),
       viewport:{width:innerWidth,height:innerHeight},footer:footer?.height>0?footer.top:innerHeight,scrollY,
       fieldScroll:document.querySelector('.document-editor-inspector-fields')?.scrollTop,
       hit:hit(r.left+r.width/2,r.top+r.height/2),edges:[hit(r.left+r.width/2,r.top+1),hit(r.left+r.width/2,r.bottom-1),hit(r.left+1,r.top+r.height/2),hit(r.right-1,r.top+r.height/2)],overflow:document.documentElement.scrollWidth>innerWidth};})()`);
@@ -368,9 +372,23 @@ async function nativeZoomAction(name: string, label: string, tabs = false, scope
   }
   await focusedZoomAction(name, label); await browser('press', 'Enter');
 }
+async function zoomStepSettings(label:string) {
+  await nativeZoomAction('More actions for Step 1',`${label}-menu`,true);
+  const snapshot=await browser('snapshot','-i');
+  const ref=snapshot.split('\n').find(row=>row.includes('menuitem "Step settings"'))?.match(/ref=(\w+)/)?.[1];
+  if(!ref)throw Error('Native Step settings menuitem is unavailable');
+  await browser('focus','@'+ref);await focusedZoomAction('Step settings',label,'menuitem');await browser('press','Enter');
+  await browser('wait','--text','Source link to apply');
+}
+async function zoomCloseSettings(label:string) {
+  const snapshot=await browser('snapshot','-i','-s','[role=dialog]');
+  const ref=snapshot.split('\n').filter(row=>row.includes('button "Close"')).at(-1)?.match(/ref=(\w+)/)?.[1];
+  if(!ref)throw Error('Native Step settings footer Close is unavailable');
+  await browser('focus','@'+ref);await focusedZoomAction('Close',label);await browser('press','Enter');
+}
 async function selectedZoomStep(s: Awaited<ReturnType<typeof capturedDocument>>, label: string) {
   await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='draft-selected-heading'`);
-  const value = await evaluate(`(() => {const h=document.activeElement,r=h.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:h.textContent,rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,viewport:{width:innerWidth,height:innerHeight},selected:document.querySelector('[data-document-block-id="${s.step}"]')?.getAttribute('data-selected')};})()`);
+  const value = await evaluate(`(() => {const h=document.activeElement,r=h.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:h.getAttribute('aria-label'),rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,viewport:{width:innerWidth,height:innerHeight},selected:document.querySelector('[data-document-block-id="${s.step}"]')?.getAttribute('data-canvas-selected')};})()`);
   await Bun.write(join(evidence, `${label}-selection.json`), JSON.stringify(value, null, 2));
   expect(value.name).toContain('Source Screen176'); expect(value.rect.top).toBeGreaterThanOrEqual(0);
   expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.footer, value.viewport.height));
@@ -436,9 +454,8 @@ native('six-theme Document source Apply Undo Redo remain usable at actual 200% b
       await nativeZoomAction('Contents', `${preset}-zoom176-contents`);
       await browser('wait', '--fn', `!!document.querySelector('[role=dialog] .content-outline-item')`);
       await nativeZoomAction('Step 1: Source Screen176', `${preset}-zoom176-outline-step`, false, '[role=dialog]');
-      await browser('wait', '--text', 'Source link to apply');
-      await nativeZoomAction('Done editing', `${preset}-zoom176-initial-done`, true); await selectedZoomStep(s, `${preset}-zoom176-initial`);
-      await nativeZoomAction('Edit details', `${preset}-zoom176-details`, true); await browser('wait', '--text', 'Source link to apply');
+      await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+      await zoomStepSettings(`${preset}-zoom176-details`);
       await fillSource('https://example.test/invalid176?local=private'); await browser('press', 'Tab');
       await browser('wait', '--fn', `document.querySelector('[role=dialog] .step-source-editor input')?.getAttribute('aria-invalid')==='true'`);
       expect(await evaluate(`Array.from(document.querySelectorAll('[role=dialog] button')).find(button=>button.textContent.trim()==='Apply source link').disabled`)).toBe(true);
@@ -446,13 +463,13 @@ native('six-theme Document source Apply Undo Redo remain usable at actual 200% b
       await browser('screenshot', join(evidence, `${preset}-zoom176-invalid.png`));
       const literal = `  https://example.test/zoom176/${index + 1}  `; await fillSource(literal);
       await browser('press', 'Escape'); await selectedZoomStep(s, `${preset}-zoom176-candidate-closed`); expect(await pin(s.id)).toEqual(themeBefore);
-      await nativeZoomAction('Edit details', `${preset}-zoom176-candidate-reopen`, true); await browser('wait', '--text', 'Source link to apply');
+      await zoomStepSettings(`${preset}-zoom176-candidate-reopen`);
       expect(await evaluate(`document.querySelector('[role=dialog] .step-source-editor input').value`)).toBe(literal);
       peer.checkpoint(`${preset}-before-apply`);
       await nativeZoomAction('Apply source link', `${preset}-zoom176-apply`, true);
       const applied = await savedSource(s, before.draft.revision + index * 3 + 1, literal, peer);
       await assertZoomTransition(s, before, applied, index * 3 + 1, literal);
-      await nativeZoomAction('Done editing', `${preset}-zoom176-done`, true); await selectedZoomStep(s, `${preset}-zoom176-applied`);
+      await zoomCloseSettings(`${preset}-zoom176-done`); await selectedZoomStep(s, `${preset}-zoom176-applied`);
       await nativeZoomAction('Undo', `${preset}-zoom176-undo`); const undone = await savedSource(s, before.draft.revision + index * 3 + 2, prior, peer);
       await assertZoomTransition(s, before, undone, index * 3 + 2, prior);
       await nativeZoomAction('Redo', `${preset}-zoom176-redo`); const redone = await savedSource(s, before.draft.revision + index * 3 + 3, literal, peer);
@@ -461,7 +478,7 @@ native('six-theme Document source Apply Undo Redo remain usable at actual 200% b
       await measureBrowserZoom({ browser, evaluate }, evidence, `${preset}-zoom176-private-preview`, 640);
       await readerLink('[role=dialog]', literal, `${preset}-zoom176-private-preview`);
       await nativeZoomAction('Back to editor', `${preset}-zoom176-preview-back`, true); await browser('wait', '--text', 'All changes saved');
-      expect(await evaluate(`document.querySelector('#draft-selected-heading')?.textContent`)).toContain('Source Screen176');
+      expect(await evaluate(`document.querySelector('#draft-selected-heading')?.getAttribute('aria-label')`)).toContain('Source Screen176');
       expect(await pin(s.id)).toEqual(redone); peer.checkpoint(`${preset}-after-preview`);
       const immutable = await request('/api/public/links/source150-organization/source150-project/original-source176'); expect(immutable.status).toBe(200); expect(immutable.data.draft).toEqual(canonical);
       expect(await fixture.db`SELECT * FROM document_link_visits WHERE content_id=${s.id}`).toEqual(visitsBefore); expect(await fixture.db`SELECT * FROM document_link_events WHERE content_id=${s.id}`).toEqual(eventsBefore);

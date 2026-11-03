@@ -20,6 +20,7 @@ export type DocumentEditorCanvasProps = {
   activeContent: ReactNode;
   headerFields?: ReactNode;
   activeTitle?: ReactNode;
+  renderSectionTitle?: (section: DocumentDraft['sections'][number]) => ReactNode;
   renderSectionActions?: (section: DocumentDraft['sections'][number]) => ReactNode;
   renderActions?: (item: DocumentReaderItem) => ReactNode;
   renderHandle?: (item: DocumentReaderItem) => ReactNode;
@@ -56,7 +57,7 @@ function CanvasScreenshot({ step, selectedId, unavailable, ...media }: DocumentR
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
   draft, selectedId, projectId, activeContent, emptyContent, onSelect,
-  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderSectionActions, renderActions, renderHandle, dropTarget,
+  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
 }: DocumentEditorCanvasProps) {
   const items = useMemo(() => documentReaderItems(draft), [draft]);
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
@@ -85,7 +86,7 @@ export function DocumentEditorCanvas({
     if (block.type === 'divider') return <DocumentDivider />;
     if (block.type === 'gif') return <DocumentGif projectId={projectId} gif={block}
       resetKey={mediaReset} previewOnly={unavailable} onImageFailure={failedGif} />;
-    return <DocumentCallout type={block.type === 'text' ? undefined : block.type}>
+    return <DocumentCallout type={block.type === 'text' ? undefined : block.type} showLabel={false}>
       <DocumentBodyRenderer body={block.body} lang={draft.locale} />
     </DocumentCallout>;
   }
@@ -110,9 +111,9 @@ export function DocumentEditorCanvas({
     {draft.sections.map(section => <section key={section.id}
       className="document-editor-canvas-section" data-canvas-section={section.id}>
       {<div className="document-editor-section-topline"><h3 className="document-editor-canvas-section-heading">
-        <Button variant="neutral" aria-pressed={selectedId === section.id} onClick={() => onSelect(section.id)}>
+        {renderSectionTitle?.(section) ?? <Button variant="neutral" aria-pressed={selectedId === section.id} onClick={() => onSelect(section.id)}>
           Section: <span lang={draft.locale}>{section.title}</span>
-        </Button>
+        </Button>}
       </h3>{renderSectionActions?.(section)}</div>}
       {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :
         gap({ sectionId: section.id, previousBlockId: null, nextBlockId: section.blocks[0]?.id ?? null }, !section.blocks.length)}

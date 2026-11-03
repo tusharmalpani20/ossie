@@ -321,8 +321,9 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     // Narrow authoring exposes the outline through the real Contents dialog.
     await click('Contents');
     await click('Step 1: Stable existing Step160');
-    if(dark){await click('Done editing');await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>(a.playState==='running'||a.pending)&&Number.isFinite(a.effect?.getComputedTiming().endTime))`);}
-    await click('Capture');
+    await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>(a.playState==='running'||a.pending)&&Number.isFinite(a.effect?.getComputedTiming().endTime))`);
+    await click('Screenshot for Step 1');await browser('snapshot','-i');
+    await browser('find','role','menuitem','click','--name','Capture','--exact');
     await browser('wait','--fn',`document.querySelectorAll('script[type="application/json"][data-ossie-step-screenshot-capture-hint]').length===1`);
     observed=await evaluate(`(()=>{const n=document.querySelector('script[type="application/json"][data-ossie-step-screenshot-capture-hint]');return {href:location.href,text:n.textContent}})()`);
     const hint=parseStepScreenshotCaptureHint(observed!.text,{origin:scope.origin,projectId:project,actorUserId:owner.userId,organizationId:org,contentId:s.id});expect(hint?.target.stepId).toBe(s.stepId);

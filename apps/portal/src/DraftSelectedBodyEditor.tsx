@@ -10,7 +10,7 @@ export function DraftSelectedBodyEditor({ body, calloutType, ...editor }: {
   body: BodyBinding;
   calloutType?: "tip" | "alert";
 } & Omit<BodyEditorProps, keyof BodyBinding>) {
-  return <DocumentCallout type={calloutType}>
+  return <DocumentCallout type={calloutType} showLabel={false}>
     <DocumentBodyEditor key={editor.blockId} {...editor}
       fragment={body.fragment} awareness={body.awareness} manager={body.manager} />
   </DocumentCallout>;

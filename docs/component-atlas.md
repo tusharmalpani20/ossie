@@ -234,3 +234,17 @@ align with the card edge, including empty Sections. An empty Section keeps only
 its insertion plus; the repeated “This Section has no blocks yet” note is omitted.
 Section Move uses paired vertical up/down arrows and retains its hover/focus
 label, existing position chooser and last-Section guards.
+
+The editor shows Tip/Alert labels once, in each card heading; inner callout
+surfaces retain their theme tint without repeating the label. Readers retain
+ordinary callout labels. Fixed block previews omit duplicate captions. Divider
+is no longer offered in the insertion palette; already-authored Dividers remain
+readable and removable without changing saved content automatically.
+
+Step and Section Edit icons now focus inline title/body fields without opening a
+sheet. Advanced source/alt controls remain explicitly under More → Step settings.
+Screenshot operations use one top image menu: Select from Library/Capture for an
+empty Step, or Annotate/Replace/Remove for an existing image. The compact canvas
+image panel has no second action row; loading failures still expose Retry.
+Both Move entries use paired up/down arrows, with their existing review and
+keyboard behavior. Shared tooltip/press styling and save/Undo guards remain.

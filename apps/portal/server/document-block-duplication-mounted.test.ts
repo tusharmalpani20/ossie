@@ -283,6 +283,15 @@ async function selectSource(source:DocumentBlock) {
  const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing current outline control for ${source.type}`);
  await browser('click',`@${ref}`);
 }
+async function openStepSettings(stepId:string) {
+ await closeDetails128();
+ const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${stepId}"]`);
+ const ref=snapshot.split('\n').find(line=>line.includes('button "More actions for Step '))?.match(/\bref=(\w+)/)?.[1];
+ if(!ref)throw Error('Step settings entry is unavailable');
+ await browser('click',`@${ref}`);await browser('snapshot','-i');
+ await browser('find','role','menuitem','click','--name','Step settings','--exact');
+ await browser('wait','--text','Source link to apply');
+}
 async function openBlockDuplicate(source:DocumentBlock) {
  await closeDetails128();
  const snapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${source.id}"]`);
@@ -705,15 +714,16 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
   await browser('set','viewport','390','844');
   expect(await evaluate("document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[contenteditable=true]')===window.documentCanvasBody128")).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-  await click('Edit Text');await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null");
+  await openStepSettings(step.id);await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null");
   expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[role=dialog]').querySelectorAll('[contenteditable=true]').length===0&&document.querySelectorAll('[contenteditable=true]').length===1")).toBe(true);
   await browser('screenshot',`${evidence}/document-canvas-128-narrow-inspector.png`);
   await click('Close');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
   expect(await evaluate("document.activeElement.id")).toBe('draft-selected-heading');
   const stepSnapshot=await browser('snapshot','-i','-s',`[data-document-block-id="${step.id}"]`),stepRef=stepSnapshot.split('\n').find(line=>line.includes('button "Edit Step '))?.match(/\bref=(\w+)/)?.[1];
-  if(!stepRef)throw Error('Original Step canvas selection is unavailable');await browser('click',`@${stepRef}`);await browser('wait','--text','Source link to apply');
+  if(!stepRef)throw Error('Original Step canvas selection is unavailable');await browser('click',`@${stepRef}`);await browser('wait','--fn',"document.querySelector('[data-canvas-selected=\"true\"] input[id$=\"-title\"]')!==null");
   const literalTitle='  Literal Step title128  ',literalSource='  https://example.test/unapplied128  ';
   await browser('snapshot','-i');await browser('find','label','Step title','fill',literalTitle);await saved();
+  await openStepSettings(step.id);
   const labelBase=await conserved(s.id,s.projectId);
   await browser('snapshot','-i');await browser('find','label','Source link to apply','fill',literalSource);
   for(const close of ['Close','Escape'] as const){
@@ -723,7 +733,7 @@ nativeTest('Document canvas keeps all seven ordered blocks beside a contextual i
    const focus=await evaluate("(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {id:node.id,name:node.getAttribute('aria-label'),rect:rect.toJSON(),visible:node.id==='draft-selected-heading'&&node.getAttribute('role')==='heading'&&node.getAttribute('aria-level')==='3'&&rect.width>0&&rect.height>0&&rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight}})()");
    expect(focus.visible).toBe(true);expect(focus.name).toBe(`Step 1: ${literalTitle}`);await Bun.write(`${evidence}/document-canvas-128-${close.replaceAll(' ','-')}-focus.json`,JSON.stringify(focus));
    expect(await conserved(s.id,s.projectId)).toEqual(labelBase);
-   await click('Edit Step 1');await browser('wait','--text','Source link to apply');
+   await openStepSettings(step.id);
    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).find(input=>input.labels?.[0]?.textContent==='Step title').value")).toBe(literalTitle);
    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] input')).find(input=>input.labels?.[0]?.textContent==='Source link to apply').value")).toBe(literalSource);
   }
@@ -885,8 +895,8 @@ nativeTest('publication Fix missing Step original reaches visible Replace screen
  try{
   for(const width of [1280,390]){
    const before=await repairPin129(s.id,s.projectId);await repairMount129(s,s.id,width);await repairReview129(s,s.id,'media-unavailable','image');
-   await repairFocus129('publication-step129',width,0,'.draft-screenshot-panel button');
-   expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Replace screenshot');
+   await repairFocus129('publication-step129',width,0,'button[aria-label="Screenshot for Step 1"]');
+   expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Screenshot for Step 1');
    expect(await repairPin129(s.id,s.projectId)).toEqual(before);
   }
  }catch(error){await failureEvidence('publication-step129');throw error;}

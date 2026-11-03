@@ -7,6 +7,7 @@ import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
 import { documentBlockPlacement } from "@ossie/shared";
 import { DocumentBlockActions, DocumentBlockActionIcon, DocumentSectionActions } from "./DocumentBlockActions";
+import { DocumentScreenshotActions, type DocumentScreenshotAction } from "./DocumentScreenshotActions";
 import { DocumentContents } from "./DocumentContents";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
@@ -88,7 +89,7 @@ function DocumentDraftEditor({
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
-  const [imageRequest, setImageRequest] = useState<string | null>(null);
+  const [imageRequest, setImageRequest] = useState<{ id: string; action: DocumentScreenshotAction } | null>(null);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">(
     "undo",
   );
@@ -346,9 +347,16 @@ function DocumentDraftEditor({
       })
       .finally(() => setInsertionProposal(null));
   }
-  function selectCanvas(id: string) {
-    collaboration.focus(null); setSelected(id); setFocusInserted(id); setCreatedTitle(null);
+  function selectCanvas(id: string, focusBody = true) {
+    collaboration.focus(null); setSelected(id); setFocusInserted(focusBody ? id : null); setCreatedTitle(null);
     setOutlineOpen(false); setInspectorOpen(false);
+  }
+  function editCanvas(id: string) {
+    selectCanvas(id, false);
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLInputElement>(`[data-document-block-id="${CSS.escape(id)}"] .document-editor-inline-fields input, [data-canvas-section="${CSS.escape(id)}"] .document-editor-section-topline input`);
+      (target ?? document.querySelector<HTMLElement>(`[data-document-block-id="${CSS.escape(id)}"] .document-rich-body`))?.focus();
+    });
   }
   function deleteCanvasBlock(block: import("@ossie/shared").DocumentBlock) {
     if (insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen) return;
@@ -363,10 +371,11 @@ function DocumentDraftEditor({
     collaboration.reviewMove(); setMoveBlock(id);
   }
   useEffect(() => {
-    if (!imageRequest || active?.id !== imageRequest) return;
+    if (!imageRequest || active?.id !== imageRequest.id) return;
     setImageRequest(null);
     if (insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen) return;
-    screenshotFlow.open(active, unresolved, active.assetId ? "annotate" : "attach");
+    if (imageRequest.action === "capture") screenshotCapture.open();
+    else screenshotFlow.open(active, unresolved, imageRequest.action);
   }, [imageRequest, active?.id]);
   function selectDetails(id: string) {
     collaboration.focus(null); setSelected(id); setFocusInserted(null); setCreatedTitle(null);
@@ -720,15 +729,22 @@ function DocumentDraftEditor({
               disabled={orderingUnavailable || stagedDialog || lifecycleOpen} {...canvasDrag.handleProps(item.id)}
               onClick={event => { if (event.detail === 0) moveCanvasBlock(item.id); }}><DocumentBlockActionIcon kind="grip" /></IconButton>}
             activeTitle={!inspectorOpen && active?.fields.some(field => field.path.field === "title") && <div className="document-editor-inline-fields"><DraftLabelFields fields={active.fields.filter(field => field.path.field === "title")} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} /></div>}
+            renderSectionTitle={section => active?.id === section.id && !inspectorOpen ? <div className="document-editor-inline-fields"><DraftLabelFields fields={active.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} /></div> : null}
             renderSectionActions={section => <DocumentSectionActions name={section.title} disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
               lastSection={documentDraft.sections.length === 1} moveDisabled={orderingUnavailable || stagedDialog}
-              onEdit={() => { selectDetails(section.id); setInspectorOpen(true); }}
+              onEdit={() => editCanvas(section.id)}
               onMove={() => { if (stagedDialog || !beginOrdering()) return; setSectionNotice(""); setMoveSection(section.id); }}
               onDelete={() => { collaboration.boundary(); void sectionDeletion.open(section.id); }} />}
             renderActions={item => <DocumentBlockActions block={item.block} name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
               disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
-              moveDisabled={orderingUnavailable || stagedDialog} onEdit={() => { selectDetails(item.id); setInspectorOpen(true); }}
-              onImage={() => { selectCanvas(item.id); setImageRequest(item.id); }}
+              moveDisabled={orderingUnavailable || stagedDialog} onEdit={() => editCanvas(item.id)}
+              onDetails={item.block.type === "step" ? () => { selectDetails(item.id); setInspectorOpen(true); } : undefined}
+              screenshotActions={item.block.type === "step" && <DocumentScreenshotActions name={`Step ${item.stepNumber}`} hasImage={!!item.block.assetId}
+                disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
+                captureDisabled={!screenshotCapture.canOpen} imageFailed={active?.id === item.id && imageFailed}
+                onOpen={() => selectCanvas(item.id, false)} onAction={action => { selectCanvas(item.id, false); setImageRequest({id: item.id, action}); }}
+                triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; annotationTrigger.current = node; replacementTrigger.current = node; removalTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
+              onImage={() => { selectCanvas(item.id, false); setImageRequest({id: item.id, action: item.block.type === "step" && item.block.assetId ? "annotate" : "attach"}); }}
               onDelete={() => deleteCanvasBlock(item.block)} onDuplicate={() => blockDuplication.open(item.block)} onMove={() => moveCanvasBlock(item.id)} />}
             onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
             activeContent={<>

@@ -267,3 +267,12 @@ retains the existing selection/details behavior and scrolls to that Section or
 block. Empty Sections retain the insertion plus without a separate empty note;
 their headings align with populated cards. Section Move is represented by paired
 vertical arrows; its operation and protected final Section are unchanged.
+
+Document canvas Edit now focuses existing inline Step or Section fields. The
+explicit More → Step settings entry retains advanced source/alt proposals.
+Screenshot commands are consolidated into the card's top image menu, preserving
+the existing attachment/capture/annotation/replacement/removal flows and return
+focus. Canvas Tip/Alert labels occur once; reader labeling is unchanged. Divider
+creation is hidden from the insertion palette, while existing authored Dividers
+remain supported by reading, movement, duplication, deletion and Undo. No saved
+blocks are removed by this presentation cleanup.

@@ -1,7 +1,4 @@
 import type { RefObject } from "react";
-import { IconButton } from "@ossie/ui/components/icon-button";
-import { DocumentBlockActionIcon } from "./DocumentBlockActions";
-import { DocumentInsertionIcon } from "./DocumentInsertionMenu";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
@@ -51,16 +48,10 @@ export function DraftScreenshotPanel({
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   if (group.assetId === undefined) return null;
-  if (compact && !group.assetId) return <section className="draft-screenshot-panel draft-screenshot-compact">
-    <h3 ref={heading} tabIndex={-1} className="sr-only">Screenshot</h3>
-    <div className="draft-screenshot-actions">
-      <IconButton ref={attachmentTrigger} variant="neutral" label="Add screenshot" disabled={disabled} onClick={onAttach}><DocumentBlockActionIcon kind="image" /></IconButton>
-      <IconButton ref={captureTrigger} variant="neutral" label="Capture screenshot" disabled={captureDisabled} onClick={onCapture}><DocumentInsertionIcon kind="capture" /></IconButton>
-    </div>
-  </section>;
+  if (compact && !group.assetId) return null;
   return (
     <section className="draft-screenshot-panel">
-      <h3 ref={heading} tabIndex={-1}>
+      <h3 ref={heading} tabIndex={-1} className={compact ? "sr-only" : undefined}>
         {group.assetId ? "Screenshot" : "This Step has no screenshot"}
       </h3>
       {group.assetId ? (
@@ -83,7 +74,7 @@ export function DraftScreenshotPanel({
               </Button>
             </div>
           )}
-          {document && (
+          {document && !compact && (
             <div className="draft-screenshot-actions">
               <Button
                 ref={annotationTrigger}
@@ -116,7 +107,7 @@ export function DraftScreenshotPanel({
         <div className="draft-screenshot-empty">
           <EmptyStateIllustration kind="media" />
           <p>Keep editing this Step’s instruction.</p>
-          {document && (
+          {document && !compact && (
             <div className="draft-screenshot-actions"><Button ref={captureTrigger} disabled={captureDisabled} onClick={onCapture}>Capture</Button>
             <Button ref={attachmentTrigger} disabled={disabled} onClick={onAttach}>Select from Library</Button></div>
           )}
