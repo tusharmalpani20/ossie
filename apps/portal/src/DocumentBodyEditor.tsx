@@ -5,6 +5,8 @@ import type { Awareness } from "y-protocols/awareness";
 import { yCursorPluginKey } from "@tiptap/y-tiptap";
 import { documentCarets } from "./document-body-carets";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import "./document-body-toolbar.css";
 import { Input } from "@ossie/ui/components/input";
 import {
   Dialog,
@@ -14,6 +16,22 @@ import {
 } from "@ossie/ui/components/dialog";
 import { documentBodyExtensions, safeBodyLink } from "./document-body-schema";
 import { bodyCollaboration } from "./document-body-undo";
+
+type BodyFormat = "paragraph" | "heading2" | "heading3" | "bold" | "italic" | "bullets" | "numbers" | "link";
+/** Original line icons follow the editor's current foreground/theme. */
+function BodyFormatIcon({ format }: { format: BodyFormat }) {
+  const paths = {
+    paragraph: <><path d="M13 20V4h5M17 20V4M13 4H9a4 4 0 0 0 0 8h4" /></>,
+    heading2: <><path d="M3 5v14M12 5v14M3 12h9M16 10c0-3 5-3 5 0 0 2-5 4-5 7h5" /></>,
+    heading3: <><path d="M3 5v14M12 5v14M3 12h9M16 8c6-2 6 5 2 4 5-1 5 6-2 5" /></>,
+    bold: <><path d="M7 4h6a4 4 0 0 1 0 8H7V4Zm0 8h7a4 4 0 0 1 0 8H7v-8Z" /></>,
+    italic: <><path d="M10 4h8M6 20h8M14 4 10 20" /></>,
+    bullets: <><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>,
+    numbers: <><path d="M10 6h11M10 12h11M10 18h11M3 3h1v5M2 8h4M2 14c0-3 4-3 4-1 0 1-4 3-4 5h4" /></>,
+    link: <><path d="m10 13 4-4M8 15l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0M16 9l1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 -1) scale(.9)" /></>,
+  };
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{paths[format]}</svg>;
+}
 
 export function DocumentBodyEditor({
   fragment,
@@ -162,11 +180,16 @@ export function DocumentBodyEditor({
       } : undefined}>
       <h3>Body</h3>
       <div
-        className="document-body-toolbar"
+        className="document-body-toolbar document-body-toolbar-compact"
+        onPointerDown={event => {
+          // Pointer focus would hide the selected text before formatting. Keep
+          // the editor selection; keyboard users still focus every control.
+          if (event.button === 0 && (event.target as Element).closest("button")) event.preventDefault();
+        }}
         role="toolbar"
         aria-label="Body formatting"
       >
-        <Button
+        <IconButton label="Paragraph"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("paragraph") ?? false}
@@ -176,10 +199,11 @@ export function DocumentBodyEditor({
             })
           }
         >
-          Paragraph
-        </Button>
+          <BodyFormatIcon format="paragraph" />
+        </IconButton>
         {([2, 3] as const).map((level) => (
-          <Button
+          <IconButton
+            label={`Heading ${level}`}
             key={level}
             variant="neutral"
             disabled={!editor || disabled}
@@ -190,10 +214,10 @@ export function DocumentBodyEditor({
               })
             }
           >
-            Heading {level}
-          </Button>
+            <BodyFormatIcon format={level === 2 ? "heading2" : "heading3"} />
+          </IconButton>
         ))}
-        <Button
+        <IconButton label="Bold"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("bold") ?? false}
@@ -203,9 +227,9 @@ export function DocumentBodyEditor({
             })
           }
         >
-          Bold
-        </Button>
-        <Button
+          <BodyFormatIcon format="bold" />
+        </IconButton>
+        <IconButton label="Italic"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("italic") ?? false}
@@ -215,9 +239,9 @@ export function DocumentBodyEditor({
             })
           }
         >
-          Italic
-        </Button>
-        <Button
+          <BodyFormatIcon format="italic" />
+        </IconButton>
+        <IconButton label="Bullet list"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("bulletList") ?? false}
@@ -227,9 +251,9 @@ export function DocumentBodyEditor({
             })
           }
         >
-          Bullet list
-        </Button>
-        <Button
+          <BodyFormatIcon format="bullets" />
+        </IconButton>
+        <IconButton label="Numbered list"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("orderedList") ?? false}
@@ -239,9 +263,9 @@ export function DocumentBodyEditor({
             })
           }
         >
-          Numbered list
-        </Button>
-        <Button
+          <BodyFormatIcon format="numbers" />
+        </IconButton>
+        <IconButton label="Link"
           variant="neutral"
           disabled={!editor || disabled}
           aria-pressed={editor?.isActive("link") ?? false}
@@ -252,8 +276,8 @@ export function DocumentBodyEditor({
             setLinkOpen(true);
           }}
         >
-          Link
-        </Button>
+          <BodyFormatIcon format="link" />
+        </IconButton>
       </div>
       <EditorContent editor={editor} />
       <small>{helpText}</small>

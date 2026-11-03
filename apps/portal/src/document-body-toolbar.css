@@ -1,0 +1,12 @@
+/* Compact formatting controls retain shared tooltip and press behavior. */
+.document-body-toolbar-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+.document-body-toolbar-compact button[aria-pressed="true"] {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.document-body-toolbar-compact svg { flex: none; }
