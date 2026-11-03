@@ -39,6 +39,7 @@ import{DraftEditorHeader}from'${resolve('apps/portal/src/DraftEditorHeader.tsx')
 import{DocumentEditorPresence}from'${resolve('apps/portal/src/DocumentEditorPresence.tsx')}';
 import{DraftEditorInspector}from'${resolve('apps/portal/src/DraftEditorInspector.tsx')}';
 import{DocumentInsertionActions}from'${resolve('apps/portal/src/DocumentInsertionActions.tsx')}';
+import{DocumentEditorCanvas}from'${resolve('apps/portal/src/DocumentEditorCanvas.tsx')}';
 import{DocumentInsertionMenu}from'${resolve('apps/portal/src/DocumentInsertionMenu.tsx')}';
 import{DraftActionsMenu}from'${resolve('apps/portal/src/DraftActionsMenu.tsx')}';
 import{useDocumentPublicationFlow}from'${resolve('apps/portal/src/useDocumentPublicationFlow.tsx')}';
@@ -46,9 +47,10 @@ import{Button}from'@ossie/ui/components/button';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/workspace.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
 const draft=${JSON.stringify(draft)},noop=()=>{},anchor={sectionId:'section',previousBlockId:null,nextBlockId:null};window.chromeChoices=[];window.chromeHistory=[];
 function App(){const params=new URL(location.href).searchParams,locked=params.has('locked'),captureDisabled=params.has('captureDisabled'),populated=params.has('populated'),[open,setOpen]=useState(false),heading=useRef(null),trigger=useRef(null);
+const canvasDraft=populated?{...draft,sections:draft.sections.map((section,index)=>({...section,blocks:index===0?[{id:'fixture-divider',type:'divider'}]:section.blocks}))}:draft;
 const flow=useDocumentPublicationFlow({contentId:'content',projectId:'project',generation:1,draft,editorHeading:heading,connected:!locked,savedSafe:()=>!locked,currentDraft:()=>draft,onAccessLost:noop,onSelect:noop,boundary:noop});
 const choose=type=>gap=>window.chromeChoices.push({type,anchor:gap}),props={anchor,first:!populated,disabled:locked,captureDisabled,onCapture:choose('Capture'),onStep:choose('Step'),onText:choose('Text'),onGif:choose('GIF'),onDivider:choose('Divider'),onHeader:choose('Header'),onCallout:(type,gap)=>choose(type)(gap)};
-return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<DraftActionsMenu kind="document" unavailable={locked} historyDisabled={locked} duplicateDisabled={locked} deleteDisabled={locked} onHistory={()=>true} onDuplicate={()=>true} onDelete={()=>true}/><Button ref={trigger} onClick={()=>setOpen(true)}>Document settings</Button></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
+return <main className="draft-editor document-draft-editor"><DraftEditorHeader kind="document" title={draft.title} summary={draft.summary} heading={heading} status={<p role="status">All changes saved</p>} presence={<DocumentEditorPresence people={[]} connected={!locked} undo={params.has('hasHistory')?1:0} redo={params.has('hasHistory')?1:0} blocked={locked} onUndo={()=>window.chromeHistory.push('undo')} onRedo={()=>window.chromeHistory.push('redo')}/>}>{flow.toolbar}<DraftActionsMenu kind="document" unavailable={locked} historyDisabled={locked} duplicateDisabled={locked} deleteDisabled={locked} onHistory={()=>true} onDuplicate={()=>true} onDelete={()=>true}/><Button ref={trigger} onClick={()=>setOpen(true)}>Document settings</Button></DraftEditorHeader><section className="draft-editor-layout"><article><h2 id="draft-selected-heading" tabIndex={-1}>${'Synthetic editor canvas'}</h2>{params.has('canvas')?<DocumentEditorCanvas draft={canvasDraft} selectedId="draft" projectId="project" activeContent={null} emptyContent={<h2>Add your first Step</h2>} renderInsertion={()=>null} onSelect={noop} onMediaFailure={async()=>false} resetKey="fixture"/>:populated?<DocumentInsertionMenu {...props} name="after Step 1"/>:<DocumentInsertionActions {...props}/>}</article><DraftEditorInspector title="Document settings" open={open} suspended={false} onOpenChange={setOpen} trigger={trigger}><label>Document title<input defaultValue={draft.title}/></label></DraftEditorInspector></section>{flow.dialog}</main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
@@ -73,7 +75,7 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
     expect(await evaluate("document.body.textContent.split('All changes saved').length-1")).toBe(1);
     expect(await evaluate("Array.from(document.querySelectorAll('[data-history-direction]')).map(e=>({label:e.getAttribute('aria-label'),disabled:e.disabled,icon:!!e.querySelector('svg')}))")).toEqual([{label:'Undo',disabled:true,icon:true},{label:'Redo',disabled:true,icon:true}]);
     expect(await evaluate("!!document.querySelector('.document-editor-inspector')&&document.querySelector('.document-editor-inspector').checkVisibility()")).toBe(false);
-    expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-actions > button')).map(e=>e.textContent)")).toEqual(['Add first Step', 'Capture', 'Add content']);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-actions > button')).map(e=>e.textContent)")).toEqual(['Add content']);
     expect(await evaluate("!!document.querySelector('button[aria-label=\"Preview Document\"] svg')")).toBe(true);
     expect(await evaluate("Array.from(document.querySelectorAll('.document-publication-editor-actions button')).filter(e=>['Review & publish','Share Document'].includes(e.textContent)).length")).toBe(2);
     await click('Document settings');
@@ -83,7 +85,17 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
     await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
     await focus('Add content to this Document'); await browser('press', 'Enter');
     await wait("!!document.querySelector('[role=menuitem]')");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Text','Tip','Alert','Header','GIF','Divider']);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
+    expect(await evaluate("!!document.querySelector('.document-insertion-palette [data-slot=menu-label]')")).toBe(false);
+    await wait("document.activeElement?.getAttribute('role')==='menuitem'&&document.activeElement.textContent==='Step'");
+    await browser('press', 'ArrowRight');
+    await wait("document.activeElement?.textContent==='Text'");
+    await browser('press', 'ArrowLeft');
+    await wait("document.activeElement?.textContent==='Step'");
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).every(e=>{const icon=e.querySelector('svg')?.getBoundingClientRect(),node=Array.from(e.childNodes).find(n=>n.nodeType===3&&n.textContent.trim()),r=document.createRange();if(!node||!icon)return false;r.selectNode(node);const text=r.getBoundingClientRect(),item=e.getBoundingClientRect();return icon.bottom<=text.top+1&&Math.abs(icon.x+icon.width/2-text.x-text.width/2)<2&&item.left>=0&&item.right<=innerWidth})")).toBe(true);
+    expect(await evaluate("new Set(Array.from(document.querySelectorAll('.document-insertion-palette [role=menuitem]')).map(e=>Math.round(e.getBoundingClientRect().left))).size")).toBe(width===1280?8:4);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot', `/tmp/ossie-document-insertion-palette-${width}.png`);
     expect(await evaluate('window.chromeChoices')).toEqual([]);
     await browser('press', 'Escape');
     expect(await evaluate('window.chromeChoices')).toEqual([]);
@@ -94,14 +106,14 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
 }, 90_000);
 
 native('Document insertion menus preserve available types and disabled capture and connection guards', async () => {
-  for (const query of ['?populated=1', '?populated=1&captureDisabled=1', '?locked=1']) {
+  for (const query of ['?captureDisabled=1', '?populated=1', '?populated=1&captureDisabled=1', '?locked=1']) {
     await browser('open', server.url.href + query); await browser('wait', '--text', 'Synthetic editor canvas');
     if (query.includes('locked')) {
       expect(await evaluate("Array.from(document.querySelectorAll('.document-insertion-actions button')).every(e=>e.disabled)")).toBe(true);
       expect(await evaluate("document.querySelector('button[aria-label=\"Preview Document\"]').disabled")).toBe(true);
       continue;
     }
-    await click('Add content after Step 1'); await wait("!!document.querySelector('[role=menuitem]')");
+    await click(query.includes('populated') ? 'Add content after Step 1' : 'Add content to this Document'); await wait("!!document.querySelector('[role=menuitem]')");
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Divider','Capture']);
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(e=>e.textContent==='Capture').getAttribute('aria-disabled')")).toBe(query.includes('captureDisabled')?'true':null);
     await focus('Text', 'menuitem'); await browser('press', 'Enter');
@@ -125,3 +137,18 @@ native('Document Undo and Redo remain disabled without eligible history and invo
   }
   expect(writes).toEqual([]);
 }, 45_000);
+
+
+native('Document canvas omits blank Section controls while populated content retains them', async () => {
+  for (const width of [1280,390]) for (const populated of [false,true]) {
+    await browser('set', 'viewport', String(width), '844');
+    await browser('open', server.url.href + '?canvas=1' + (populated?'&populated=1':''));
+    await browser('wait', '--text', 'Synthetic editor canvas');
+    expect(await evaluate("!!document.querySelector('.document-editor-canvas-section-heading')")).toBe(populated);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-editor-canvas button')).some(e=>e.textContent==='Edit Draft details')")).toBe(populated);
+    expect(await evaluate("document.querySelector('.document-editor-canvas').textContent.includes('Add your first Step')")).toBe(!populated);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot', `/tmp/ossie-document-canvas-${populated?'populated':'empty'}-${width}.png`);
+  }
+  expect(writes).toEqual([]);
+}, 60_000);

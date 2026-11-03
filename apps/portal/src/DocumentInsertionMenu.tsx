@@ -1,7 +1,8 @@
 import { useRef, type ComponentProps } from "react";
 import { Button } from "@ossie/ui/components/button";
-import { Menu, MenuTrigger, MenuContent, MenuGroup, MenuLabel, MenuItem } from "@ossie/ui/components/menu";
+import { Menu, MenuTrigger, MenuContent, MenuGroup, MenuItem } from "@ossie/ui/components/menu";
 import type { DocumentInsertionActions } from "./DocumentInsertionActions";
+import "./document-insertion-menu.css";
 
 export type DocumentInsertionMenuProps = ComponentProps<typeof DocumentInsertionActions> & { name: string; supportingOnly?: boolean };
 type InsertionKind = "add" | "step" | "text" | "tip" | "alert" | "capture" | "header" | "gif" | "divider";
@@ -27,14 +28,13 @@ export function DocumentInsertionMenu({ anchor, first = false, supportingOnly = 
   const choose = (action: (gap: typeof anchor) => void) => {
     if (!disabled) action({ ...reviewedAnchor.current });
   };
-  return <Menu onOpenChange={open => { if (open) reviewedAnchor.current = { ...anchor }; }}>
+  return <Menu orientation="horizontal" onOpenChange={open => { if (open) reviewedAnchor.current = { ...anchor }; }}>
     <MenuTrigger disabled={disabled} render={<Button variant="neutral" />} aria-label={`Add content ${name}`}
       data-first-document-text={first ? "" : undefined}>
       <DocumentInsertionIcon kind="add" />Add content
     </MenuTrigger>
-    <MenuContent aria-label={`Add content ${name}`}>
+    <MenuContent className="document-insertion-palette" align="center" aria-label={`Add content ${name}`}>
       <MenuGroup>
-        <MenuLabel>{first ? "Add to your Document" : "Insert at this position"}</MenuLabel>
         {!supportingOnly && <MenuItem disabled={disabled} onClick={() => choose(onStep)}><DocumentInsertionIcon kind="step" />Step</MenuItem>}
         <MenuItem disabled={disabled} onClick={() => choose(onText)}><DocumentInsertionIcon kind="text" />Text</MenuItem>
         <MenuItem disabled={disabled} onClick={() => choose(gap => onCallout("tip", gap))}><DocumentInsertionIcon kind="tip" />Tip</MenuItem>
