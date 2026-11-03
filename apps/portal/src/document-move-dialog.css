@@ -1,0 +1,15 @@
+/* The exact destination selectors replace the larger reviewed-order canvas. */
+.document-move-dialog.document-move-dialog-compact[data-slot="dialog-content"] {
+  top: 50%; bottom: auto; left: 50%;
+  width: min(440px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  translate: -50% -50%; transform: none;
+  padding: 24px; border-radius: var(--radius-base);
+}
+.document-move-dialog-compact .document-move-heading { padding-right: 32px; }
+.document-move-dialog-compact .document-move-review { gap: 16px; }
+.document-move-dialog-compact .document-move-actions { justify-content: flex-end; }
+@media (max-width: 639px) {
+  .document-move-dialog.document-move-dialog-compact[data-slot="dialog-content"] { padding: 20px 16px; }
+}

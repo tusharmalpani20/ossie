@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ossie/ui/components/select";
-import { DocumentOrderList } from "./DocumentOrderList";
+import "./document-move-dialog.css";
 import type { MoveView } from "./draft-move-controller";
 
 export function DocumentMoveDialog({
@@ -32,8 +32,6 @@ export function DocumentMoveDialog({
   onReview,
   onClose,
   disabled = false,
-  onGestureStart,
-  scopeKey = "",
 }: {
   draft: DocumentDraft;
   blockId: string;
@@ -73,10 +71,10 @@ export function DocumentMoveDialog({
     value: String(i),
     label:
       i === 0
-        ? "At the start"
+        ? "1 · At the start"
         : i === blocks.length
-          ? "At the end"
-          : `Before ${documentBlockName(blocks[i]!)}`,
+          ? `${i + 1} · At the end`
+          : `${i + 1} · Before ${documentBlockName(blocks[i]!)}`,
   }));
   const destination = {
     sectionId,
@@ -97,27 +95,14 @@ export function DocumentMoveDialog({
         if (!open && !locked) onClose();
       }}
     >
-      <DialogContent className="document-move-dialog">
+      <DialogContent className="document-move-dialog document-move-dialog-compact" showCloseButton={!locked}>
         <div className="document-move-heading">
         <DialogTitle>Move {name}</DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="sr-only">
           Move this block; its content and screenshot stay attached.
         </DialogDescription>
         </div>
         <div className="document-move-review">
-        <p className="content-note document-move-origin">
-          Current position{" "}
-          {snapshot.sections
-            .find((section) => section.id === reviewed.sectionId)!
-            .blocks.findIndex((block) => block.id === blockId) + 1}{" "}
-          in{" "}
-          {
-            snapshot.sections.find(
-              (section) => section.id === reviewed.sectionId,
-            )!.title
-          }
-          .
-        </p>
         <label>
           Destination Section
           <Select
@@ -169,59 +154,9 @@ export function DocumentMoveDialog({
             </SelectContent>
           </Select>
         </label>
-        <div className="document-move-buttons">
-          <Button
-            variant="neutral"
-            disabled={unavailable || orderChanged || state.conflict || index === 0}
-            onClick={() => {
-              change();
-              setPosition(index - 1);
-            }}
-          >
-            Move up
-          </Button>
-          <Button
-            variant="neutral"
-            disabled={
-              unavailable ||
-              orderChanged ||
-              state.conflict ||
-              index === blocks.length
-            }
-            onClick={() => {
-              change();
-              setPosition(index + 1);
-            }}
-          >
-            Move down
-          </Button>
-        </div>
-        {(index === 0 || index === blocks.length) && (
-          <small>
-            {blocks.length === 0
-              ? "This Section is empty; the block will be its first item."
-              : index === 0
-                ? "First position: Move up is unavailable."
-                : "Last position: Move down is unavailable."}
-          </small>
-        )}
-        <p className="content-note" role="status">
-          Proposed position {index + 1} of {blocks.length + 1} in{" "}
-          {section?.title ?? "unavailable Section"}.
-        </p>
-        <DocumentOrderList
-          rows={[...blocks.slice(0, index), { id: blockId, label: name }, ...blocks.slice(index)]
-            .map(block => ({ id: block.id, label: "label" in block ? block.label : documentBlockName(block) }))}
-          movingId={blockId}
-          disabled={unavailable || orderChanged || state.conflict}
-          contextKey={`${scopeKey}:${sectionId}:${orderKey(draft)}`}
-          onGestureStart={onGestureStart}
-          onChoose={(next) => { change(); setPosition(next); }}
-        />
         {orderChanged && (
           <p className="form-error" role="alert">
-            The block order changed. Your reviewed destination is retained.
-            Review the current positions before submitting.
+            The block order changed. Review its current position.
           </p>
         )}
         {(error || state.error) && (
@@ -247,7 +182,7 @@ export function DocumentMoveDialog({
               setError("");
             }}
           >
-            Review current position and choose again
+            Review current position
           </Button>
         )}
         {state.unknown && (
@@ -277,7 +212,7 @@ export function DocumentMoveDialog({
                 );
             }}
           >
-            {state.pending ? "Saving move…" : `Move to ${index + 1}`}
+            {state.pending ? "Moving…" : "Move"}
           </Button>
         </div>
       </DialogContent>
