@@ -174,7 +174,8 @@ async function fill(label: string, value: string) {
     await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
 }
 async function addTag(value: string) {
-    await click('Add tag'); await fill('New tag',value); await browser('press','Enter');
+    await fill('New tag',value); await browser('press','Enter');
+    expect(await evaluate("document.activeElement?.getAttribute('aria-label')==='New tag'&&document.activeElement.value===''")).toBe(true);
 }
 async function saved() { await browser('wait', '--text', 'All changes saved'); }
 async function durable(id: string) { const row = (await fixture.db`SELECT encoded_state,projection,revision FROM content_drafts WHERE content_id=${id}`)[0]; return { draft: decodeDraft(new Uint8Array(row.encoded_state)), row }; }
@@ -202,7 +203,7 @@ for (const kind of ['document', 'demo'] as const)
                 await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-invalid')==='true'");
                 expect(await evaluate("document.activeElement.value")).toBe('bad_language');
                 await widths(kind, 'invalid');
-                await click('Discard changes');
+                await click('Cancel details changes');
                 await browser('wait', '--fn', "document.activeElement?.value==='en'");
                 await fill('Language', 'hi-IN');
                 await addTag('भारत'); await addTag('Literal <tag>');
@@ -226,7 +227,7 @@ for (const kind of ['document', 'demo'] as const)
                 peer.provider.flushPendingUpdates();
                 await waitFor(() => !peer.provider.hasUnsyncedChanges, 'peer locale ACK');
                 await browser('wait', '--text', 'Current metadata changed');
-                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Save details').disabled")).toBe(true);
+                expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')==='Save details').disabled")).toBe(true);
                 expect((await durable(s.id)).draft).toMatchObject({ locale: 'de' });
                 await widths(kind, 'stale');
                 await click('Review current metadata');

@@ -468,7 +468,10 @@ nativeTest('Document metadata follows Draft details and retained proposals survi
  async function field(label: string, value: string) {
   await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value);
  }
- async function addTag(value:string) { await click('Add tag'); await field('New tag',value); await browser('press','Enter'); }
+ async function addTag(value:string) {
+  await field('New tag',value); await browser('press','Enter');
+  expect(await evaluate("document.activeElement?.getAttribute('aria-label')==='New tag'&&document.activeElement.value===''")).toBe(true);
+ }
  async function reviewByKeyboard() {
   await closeDetails128();
   const line = (await browser('snapshot', '-i')).split('\n').find(value => value.includes('button "Review metadata proposal"'));
