@@ -194,3 +194,35 @@ Document Publish review and Share dialogs use matching tinted action footers wit
 Document Share keeps clearly named Link, Embed and Download tabs, with one short explanation of the selected choice. Analytics sits beside these choices as a labeled icon. Close comes first, Refresh follows, and the primary creation/check/revoke action comes last. Fixed footer scrolling and narrow square hit areas remain; tab values, public-Link creation confirmation, permission/expiry/revocation handling and export preparation are unchanged. Empty Link creation still requires a published version. These presentation changes do not publish or share the editor's Draft automatically.
 
 The working Document toolbar has one publication-review entry: the Publish icon. The redundant “Return to publication review” button and retained issue counter are omitted after closing review. Publish keeps its existing fresh-review flow; pending/unknown publication recovery and dismissal guards are unchanged.
+
+## Contextual Document blocks and Sections
+
+Document canvas cards expose theme-aware Edit, screenshot (Steps), red Delete and
+More icons with shared hover/focus labels. More contains Duplicate and Move;
+these reuse the existing guarded reviews. Clicking a block title or reading body
+selects its single inline editor without opening the details sheet. Step and
+Header titles edit inline; Edit opens advanced details. Step numbers are derived
+from order; Tips, Alerts and supporting blocks use distinct custom SVG badges.
+Sections, including an empty default Section, expose Edit, Move and red Delete.
+The last Section cannot be deleted or moved. Existing Section deletion reviews
+still include its contents. Repeated inspector action buttons are omitted.
+
+A six-dot handle sits left of each desktop card and inside the narrow card.
+Dragging proposes the highlighted dotted insertion gap and releases through the
+existing atomic block-move controller, without a routine confirmation dialog.
+It freezes the source order, cancels on scope/order/access changes or Escape,
+and preserves source-excluded exact neighbors, actor Undo and unknown-result
+checking. Enter on the handle and More → Move retain keyboard positioning.
+No bulk-selection checkboxes or Guide Me features are introduced.
+
+Body formatting uses compact custom icons. Pointer activation preserves the
+selected text; Bold/Italic affect selected characters, while paragraph styles and
+lists affect paragraphs. Keyboard focus and shared tooltips remain available.
+The shared body editor also gives Demo bodies this same toolbar. Empty Step
+screenshots use small Add screenshot/Capture icons instead of an illustration
+panel. Insertion remains the centered plus on a dotted separator.
+
+Isolated native tests cover selected-word marks and actor Undo/Redo, contextual
+callbacks/Section guards, drag gaps/cancellation and desktop/narrow layouts.
+They do not replace live two-account persistence acceptance or the pending
+first-Step end-to-end audit.

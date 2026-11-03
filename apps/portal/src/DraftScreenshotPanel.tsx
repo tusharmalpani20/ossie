@@ -1,4 +1,7 @@
 import type { RefObject } from "react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { DocumentBlockActionIcon } from "./DocumentBlockActions";
+import { DocumentInsertionIcon } from "./DocumentInsertionMenu";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
@@ -25,7 +28,9 @@ export function DraftScreenshotPanel({
   removalTrigger,
   attachmentTrigger,
   heading,
+  compact = false,
 }: {
+  compact?: boolean;
   group: Group;
   projectId: string;
   document: boolean;
@@ -46,6 +51,13 @@ export function DraftScreenshotPanel({
   heading: RefObject<HTMLHeadingElement | null>;
 }) {
   if (group.assetId === undefined) return null;
+  if (compact && !group.assetId) return <section className="draft-screenshot-panel draft-screenshot-compact">
+    <h3 ref={heading} tabIndex={-1} className="sr-only">Screenshot</h3>
+    <div className="draft-screenshot-actions">
+      <IconButton ref={attachmentTrigger} variant="neutral" label="Add screenshot" disabled={disabled} onClick={onAttach}><DocumentBlockActionIcon kind="image" /></IconButton>
+      <IconButton ref={captureTrigger} variant="neutral" label="Capture screenshot" disabled={captureDisabled} onClick={onCapture}><DocumentInsertionIcon kind="capture" /></IconButton>
+    </div>
+  </section>;
   return (
     <section className="draft-screenshot-panel">
       <h3 ref={heading} tabIndex={-1}>

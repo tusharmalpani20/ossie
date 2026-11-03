@@ -164,13 +164,13 @@ native('Document Undo and Redo remain disabled without eligible history and invo
 }, 45_000);
 
 
-native('Document canvas omits blank Section controls while populated content retains them', async () => {
+native('Document canvas keeps Section controls reachable in blank and populated content', async () => {
   for (const width of [1280,390]) for (const populated of [false,true]) {
     await browser('set', 'viewport', String(width), '844');
     await browser('open', server.url.href + '?canvas=1' + (populated?'&populated=1':''));
     await browser('wait', '--text', 'Synthetic editor canvas');
-    expect(await evaluate("!!document.querySelector('.document-editor-canvas-section-heading')")).toBe(populated);
-    expect(await evaluate("Array.from(document.querySelectorAll('.document-editor-canvas button')).some(e=>e.textContent==='Edit Draft details')")).toBe(populated);
+    expect(await evaluate("!!document.querySelector('.document-editor-canvas-section-heading')")).toBe(true);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-editor-canvas button')).some(e=>e.textContent==='Edit Draft details')")).toBe(false);
     expect(await evaluate("document.querySelector('.document-editor-canvas').textContent.includes('Add your first Step')")).toBe(!populated);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot', `/tmp/ossie-document-canvas-${populated?'populated':'empty'}-${width}.png`);

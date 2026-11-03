@@ -90,3 +90,43 @@
 .document-editor-canvas-blank .document-first-text h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; }
 
 .document-draft-editor .document-editor-narrow-actions:empty { display: none; }
+
+/* Quiet reading cards reveal actions on hover/focus; touch keeps them visible. */
+.document-editor-block-topline { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.document-editor-canvas-block-heading { flex: 1 1 160px; min-width: 0; }
+.document-editor-block-actions { display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 120ms ease; }
+.document-editor-canvas-block:is(:hover,:focus-within,.document-editor-canvas-block-selected) .document-editor-block-actions { opacity: 1; }
+.document-editor-canvas .document-editor-inline-title { border: 0; background: transparent; box-shadow: none; transform: none; padding: 4px 0; justify-content: start; text-align: left; font-weight: 600; }
+.document-editor-inline-fields .draft-label-field { min-width: 0; }
+.document-editor-inline-fields .draft-label-field label,
+.document-editor-inline-fields .draft-label-field small { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.document-editor-inline-fields input { font-weight: 600; min-width: 0; }
+.document-editor-inline-fields input:not(:focus):not(:hover):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
+.document-editor-canvas-step-number { border-radius: 50%; flex-shrink: 0; }
+.document-editor-badge-alert { background: var(--error); color: var(--error-foreground); }
+.document-editor-badge-tip { background: var(--main); color: var(--main-foreground); }
+.document-editor-block-reading { cursor: text; }
+.document-editor-canvas-gap { position: relative; align-items: center; gap: 12px; padding-block: 4px; }
+.document-editor-canvas-gap::before,.document-editor-canvas-gap::after { content: ''; flex: 1; border-top: 1px dashed var(--border); opacity: .3; }
+.document-editor-canvas-drop { outline: 2px dashed var(--main); outline-offset: 4px; border-radius: var(--radius); }
+.document-editor-block-grip { touch-action: none; cursor: grab; }
+.document-editor-block-grip:active { cursor: grabbing; }
+.document-editor-canvas .document-body-editor > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+@media (hover: none), (pointer: coarse), (max-width: 700px) { .document-editor-block-actions { opacity: 1; } }
+@media (max-width: 700px) {
+  .document-editor-block-actions { flex-basis: 100%; justify-content: flex-end; }
+  .document-editor-block-topline { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .document-editor-block-actions { transition: none; } }
+.document-editor-section-topline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.document-editor-section-topline h3 { flex: 1 1 160px; }
+.document-editor-section-actions { display: flex; gap: 8px; }
+.document-editor-canvas-section-heading > button { background: transparent; box-shadow: none; border-color: transparent; transform: none; padding-inline: 0; }
+.document-editor-canvas .document-editor-block-grip button { background: transparent; border-color: transparent; box-shadow: none; transform: none; cursor: grab; }
+.document-editor-canvas .document-editor-block-grip button:active { cursor: grabbing; }
+.document-editor-canvas-block { position: relative; }
+@media (min-width: 701px) {
+  .document-editor-canvas-unit { padding-inline-start: 48px; }
+  .document-editor-canvas .document-editor-block-grip { position: absolute; left: -48px; top: 16px; }
+}
+.document-editor-canvas .document-body-editor > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }

@@ -242,3 +242,21 @@ exact source/receipt/Audit/media claims and earlier immutable rows preserved.
 That case uses an API Crop setup; native Crop Save is covered separately. Broader
 native integration and final release gates remain. No deployed or remote-pushed
 behavior is claimed.
+
+### Contextual Document canvas controls
+
+Document blocks now expose Edit, screenshot, Delete and a Duplicate/Move menu on
+their own cards; Sections expose Edit/Move/Delete beside their headings. Ordinary
+reading/title clicks select the inline editor rather than opening the inspector.
+Empty default Sections retain these controls; the last Section remains protected.
+Existing delete/duplicate reviews, metadata proposals and screenshot workflows
+remain the authority for those operations.
+
+The canvas six-dot handle submits exact-gap moves through the existing semantic
+move controller on drop. It retains a frozen source snapshot, cancels stale
+order/scope gestures, supports Escape, and keeps keyboard Move controls and actor
+Undo. Pending/unknown operations use existing blocking and status checks; a drag
+never writes raw shared arrays. Formatting icons preserve selected-word ranges
+on pointer use; paragraph/list actions continue to change their containing nodes.
+Isolated native browser coverage establishes these local interactions at desktop
+and narrow widths; live persistence and two-account acceptance remain separate.

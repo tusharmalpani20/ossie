@@ -4,6 +4,9 @@ import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn
 import { DocumentEditorPresence } from "./DocumentEditorPresence";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
+import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
+import { documentBlockPlacement } from "@ossie/shared";
+import { DocumentBlockActions, DocumentBlockActionIcon, DocumentSectionActions } from "./DocumentBlockActions";
 import { DocumentEditorCanvas } from "./DocumentEditorCanvas";
 import { DocumentEditorDraftFields } from "./DocumentEditorDraftFields";
 import { DraftEditorInspector } from "./DraftEditorInspector";
@@ -84,6 +87,7 @@ function DocumentDraftEditor({
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
+  const [imageRequest, setImageRequest] = useState<string | null>(null);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">(
     "undo",
   );
@@ -269,6 +273,17 @@ function DocumentDraftEditor({
     collaboration.boundary();
     return orderingReady.current && !(source.hasProposals() || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !collaboration.hasUnconfirmedChanges();
   };
+  const canvasDrag = useDocumentCanvasDrag({ draft: documentDraft, disabled: orderingUnavailable || stagedDialog || lifecycleOpen,
+    scopeKey: `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`, onGestureStart: beginOrdering,
+    onChoose: (blockId, snapshot, destination) => {
+      if (!beginOrdering() || stagedDialog) return;
+      collaboration.reviewMove();
+      setSectionNotice("");
+      void collaboration.moveBlock({ blockId, source: documentBlockPlacement(snapshot, blockId), destination })
+        .then(() => setSectionNotice("Block moved. Your Undo can restore its position."))
+        .catch(reason => setSectionNotice(reason instanceof Error ? reason.message : "The block could not be moved."));
+    },
+  });
   const selectedBlock = documentDraft?.sections.flatMap(section => section.blocks).find(block => block.id === active?.blockId);
   const selectedStep = selectedBlock?.type === "step" ? selectedBlock : undefined;
   const sourceDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
@@ -330,6 +345,28 @@ function DocumentDraftEditor({
       })
       .finally(() => setInsertionProposal(null));
   }
+  function selectCanvas(id: string) {
+    collaboration.focus(null); setSelected(id); setFocusInserted(id); setCreatedTitle(null);
+    setOutlineOpen(false); setInspectorOpen(false);
+  }
+  function deleteCanvasBlock(block: import("@ossie/shared").DocumentBlock) {
+    if (insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen) return;
+    collaboration.boundary();
+    const flow = block.type === "step" ? stepDeletion : block.type === "text" ? textDeletion :
+      block.type === "header" ? headerDeletion : block.type === "divider" ? dividerDeletion :
+      block.type === "gif" ? gifDeletion : calloutDeletion;
+    void flow.open(block.id);
+  }
+  function moveCanvasBlock(id: string) {
+    if (stagedDialog || !beginOrdering()) return;
+    collaboration.reviewMove(); setMoveBlock(id);
+  }
+  useEffect(() => {
+    if (!imageRequest || active?.id !== imageRequest) return;
+    setImageRequest(null);
+    if (insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen) return;
+    screenshotFlow.open(active, unresolved, active.assetId ? "annotate" : "attach");
+  }, [imageRequest, active?.id]);
   function selectDetails(id: string) {
     collaboration.focus(null); setSelected(id); setFocusInserted(null); setCreatedTitle(null);
     setOutlineOpen(false); setInspectorOpen(id === "draft" || window.matchMedia("(max-width: 1049px)").matches);
@@ -670,24 +707,39 @@ function DocumentDraftEditor({
         <div className={`draft-editor-layout${emptyDocument ? " draft-editor-layout-empty" : ""}`}>
           <div className="document-editor-narrow-actions">
             {!emptyDocument && <Button className="draft-outline-toggle" variant="neutral" onClick={() => setOutlineOpen(true)}>Open Contents</Button>}
-            {active?.id !== "draft" && <Button className="document-selection-details" ref={inspectorTrigger} variant="neutral" aria-haspopup="dialog" onClick={() => setInspectorOpen(true)}>Edit details</Button>}
           </div>
           {!emptyDocument && <aside className="workspace-card draft-outline-desktop" aria-label="Document outline">
             <h2>Contents</h2>
             {outline}
           </aside>}
+          <p className="sr-only" role="status">{canvasDrag.announcement}</p>
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
             headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
-            onSelect={selectDetails} onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
+            onSelect={selectCanvas}
+            dropTarget={canvasDrag.dropTarget}
+            renderHandle={item => <IconButton className="document-editor-block-grip" variant="neutral" label={`Drag ${documentBlockKindName(item.block.type)}${item.stepNumber ? ` ${item.stepNumber}` : ""} to move; press Enter for move controls`}
+              disabled={orderingUnavailable || stagedDialog || lifecycleOpen} {...canvasDrag.handleProps(item.id)}
+              onClick={event => { if (event.detail === 0) moveCanvasBlock(item.id); }}><DocumentBlockActionIcon kind="grip" /></IconButton>}
+            activeTitle={!inspectorOpen && active?.fields.some(field => field.path.field === "title") && <div className="document-editor-inline-fields"><DraftLabelFields fields={active.fields.filter(field => field.path.field === "title")} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} /></div>}
+            renderSectionActions={section => <DocumentSectionActions name={section.title} disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
+              lastSection={documentDraft.sections.length === 1} moveDisabled={orderingUnavailable || stagedDialog}
+              onEdit={() => { selectDetails(section.id); setInspectorOpen(true); }}
+              onMove={() => { if (stagedDialog || !beginOrdering()) return; setSectionNotice(""); setMoveSection(section.id); }}
+              onDelete={() => { collaboration.boundary(); void sectionDeletion.open(section.id); }} />}
+            renderActions={item => <DocumentBlockActions block={item.block} name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
+              disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
+              moveDisabled={orderingUnavailable || stagedDialog} onEdit={() => { selectDetails(item.id); setInspectorOpen(true); }}
+              onImage={() => { selectCanvas(item.id); setImageRequest(item.id); }}
+              onDelete={() => deleteCanvasBlock(item.block)} onDuplicate={() => blockDuplication.open(item.block)} onMove={() => moveCanvasBlock(item.id)} />}
+            onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
             activeContent={<>
-              <h2 id="draft-selected-heading" tabIndex={-1}>{active?.title}</h2>
-              <DraftSelectedBlockPreview showActions={false} group={active} projectId={receipt.content.projectId}
+              {active?.headerTitle === undefined && <DraftSelectedBlockPreview showActions={false} group={active} projectId={receipt.content.projectId}
                 disabled={insertionDisabled}
                 gifResetKey={`editor:${receipt.content.generation}:${active?.id}:${collaboration.stale}:${gifDeletion.isOpen}:${gifDeletion.preparing}`}
                 onImageFailure={() => collaboration.retry()}
                 onDeleteGif={() => { collaboration.boundary(); void gifDeletion.open(active!.id); }}
                 onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
-                onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />
+                onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />}
               {body && <DraftSelectedBodyEditor
                 body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
                 caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
@@ -705,7 +757,7 @@ function DocumentDraftEditor({
                 }}
                 onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
               {active && (
-                <DraftScreenshotPanel
+                <DraftScreenshotPanel compact
                   group={active}
                   projectId={receipt.content.projectId}
                   document={!!documentDraft}
@@ -752,58 +804,6 @@ function DocumentDraftEditor({
             {ready && active?.id === "draft" && <DraftCoverEditor compact saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} contentLanguage={documentDraft?.locale} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked }} onFailure={mediaFailure} />}
             {ready && active?.id === "draft" && <DraftIconEditor compact saved={collaboration.getIcon()} icon={icon} disabled={iconBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: iconBlocked }} />}
             {ready && active?.id === "draft" && <DraftMetadataEditor compact saved={collaboration.getMetadata()} metadata={metadata} focusInitially={metadata.pending} disabled={metadataBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: metadataBlocked }} />}
-            {active?.gif && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void gifDeletion.open(active.id); }}>Delete GIF</Button>}
-            {active?.divider && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void dividerDeletion.open(active.id); }}>Delete Divider</Button>}
-            {active?.headerTitle !== undefined && <Button variant="danger" disabled={insertionDisabled} onClick={() => { collaboration.boundary(); void headerDeletion.open(active.id); }}>Delete Header</Button>}
-            {documentDraft && active?.blockId && (
-              <Button
-                variant="neutral"
-                disabled={orderingUnavailable || stagedDialog}
-                onClick={() => {
-                  if (!beginOrdering()) return;
-                  collaboration.reviewMove();
-                  setMoveBlock(active.blockId!);
-                }}
-              >
-                Move this block
-              </Button>
-            )}
-            {active?.blockId && documentDraft && (() => {
-              const block = documentDraft.sections.flatMap(section => section.blocks).find(block => block.id === active.blockId);
-              return block && <Button variant="neutral" disabled={insertionDisabled || stagedDialog || publication.overlayOpen || publication.blocked}
-                onClick={() => blockDuplication.open(block)}>Duplicate {documentBlockKindName(block.type)}</Button>;
-            })()}
-            {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "text")) && <Button variant="danger" disabled={insertionDisabled || textDeletion.preparing}
-              onClick={() => { collaboration.boundary(); void textDeletion.open(active.id); }}>Delete Text</Button>}
-            {active && documentDraft?.sections.some(section => section.blocks.some(block => block.id === active.id && block.type === "step")) && <Button variant="danger" disabled={insertionDisabled || stepDeletion.preparing}
-              onClick={() => { collaboration.boundary(); void stepDeletion.open(active.id); }}>Delete Step</Button>}
-            {active?.calloutType && <Button variant="danger" disabled={insertionDisabled}
-              onClick={() => { collaboration.boundary(); void calloutDeletion.open(active.id); }}>Delete {active.calloutType === "tip" ? "Tip" : "Alert"}</Button>}
-            {documentDraft?.sections.some(
-              (section) => section.id === active?.id,
-            ) && (
-                <>
-                  <Button
-                    variant="neutral"
-                    disabled={orderingUnavailable || stagedDialog || documentDraft.sections.length === 1}
-                    onClick={() => {
-                      if (!beginOrdering()) return;
-                      setSectionNotice("");
-                      setMoveSection(active!.id);
-                    }}
-                  >
-                    Move this Section
-                  </Button>
-                  <Button variant="danger" disabled={insertionDisabled || sectionDeletion.preparing || documentDraft.sections.length === 1}
-                    onClick={() => { collaboration.boundary(); void sectionDeletion.open(active!.id); }}>Delete Section</Button>
-                  {documentDraft.sections.length === 1 && <small>At least one Section must remain. Add another Section before deleting this one.</small>}
-                  {documentDraft.sections.length === 1 && (
-                    <small>
-                      This Document has one Section; there is no other position.
-                    </small>
-                  )}
-                </>
-              )}
             {documentDraft &&
               documentDraft.sections.some(section => section.id === active?.id) && (
                 <Button

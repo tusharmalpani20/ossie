@@ -1295,3 +1295,11 @@ comparison pair `_a1ArCtvGD` / `HYXljb1788` and its explicit alt/purpose/Attach 
 ## Document editor simplification reference
 
 The Scribe editor's document column, contextual insertion menu and optional customization controls informed the compact Document working editor. The relevant editor workflows were inspected read-only, including insertion, per-Step actions and image-edit choices; this was not a review of every Scribe product surface. [Scribe's official editing guide](https://support.scribehow.com/hc/en-us/articles/9008043510813-Basics-Editing-a-Scribe) supplies additional context. Ossie keeps its existing theme tokens, custom SVGs, shared control anatomy and guarded authoring/publication behavior. No AI tools or Scribe-specific features are added. Desktop and narrow implementation checks supplement existing Doop authoring references; creation and persistence acceptance remain separate from visual simplification.
+
+The follow-up contextual-card pass uses Scribe's observed six-dot handle,
+per-Step screenshot/Delete/More controls, numbered instruction badges, dotted
+insertion lines and selection formatting as interaction references. Ossie keeps
+its own semantic colors, custom SVGs and shared controls. Section actions are
+explicit, and keyboard Move remains available. Native synthetic browser fixtures
+cover desktop/narrow visual and interaction checks; old Doop artifact PNGs were
+unavailable locally for this pass, so no new Doop comparison is claimed.
