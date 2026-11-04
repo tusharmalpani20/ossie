@@ -340,3 +340,7 @@ settings. This retirement requires no destructive database migration.
 Step screenshots use an explicit image description when supplied, otherwise the
 Step title. Decorative screenshots retain empty alternative text. This rendering
 fallback does not rewrite saved descriptions or immutable canonical content.
+
+Download starts with Version and Format. PDF and inclusion settings are collapsed under Options. One Download action prepares the file and rechecks access before releasing it; the prepared file can be downloaded again. Published confirmation emphasizes the document title, publisher and local date, without internal content counts.
+
+Link sharing uses a short public-access explanation, a readable published date, and an Expires selector (Never, 24 hours, 7/10/30 days, Custom date). Custom date retains an explicit UTC label. The compact image info note distinguishes visual Crop/Blur from a True Redaction derivative; it does not promise deletion of originals or history.

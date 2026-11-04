@@ -64,7 +64,7 @@ Any website may embed the public reader route; the host website's origin does no
 
 ## Export options and jobs
 
-Export defaults to the selected Publication and shows its timestamp. An editor can choose Draft only through a visibly separate unpublished option. The first release offers PDF, packaged HTML, and packaged Markdown. PDF options include page size, orientation, cover/Contents, screenshot captions, source links, publication-theme colors/backgrounds, and output filename preview. HTML/Markdown package their referenced media and explain the resulting file/folder format. DOCX is later. Demo link/embed are primary; video/audio/GIF export is deferred and Remotion is not a core dependency.
+Download defaults to the selected Publication and shows its timestamp. Version and Format are visible; advanced settings are collapsed under Options. One Download action prepares the file and rechecks access before releasing it. An editor can choose Draft only through a visibly separate unpublished option. The first release offers PDF, packaged HTML, and packaged Markdown. PDF options include page size, orientation, cover/Contents, screenshot captions, source links, publication-theme colors/backgrounds, and output filename preview. HTML/Markdown package their referenced media and explain the resulting file/folder format. DOCX is later. Demo link/embed are primary; video/audio/GIF export is deferred and Remotion is not a core dependency.
 
 | Export state | Required display | Action |
 | --- | --- | --- |

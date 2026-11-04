@@ -48,7 +48,7 @@ async function share(actor=owner.client) {
   // tab to be enabled and settled before resolving its native click target.
   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=tab]')).some(e=>e.textContent==='Download'&&!e.disabled)`);
   await settled();await click('tab','Download');
-  await browser('wait','--text','Export a portable copy');
+  await browser('wait','.document-export-panel');
   await browser('wait','--fn',`!!document.querySelector('.document-export-panel [role=combobox]') && !document.querySelector('.document-export-panel [role=combobox]').disabled`);
 }
 async function settled() { await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>true)'); }
@@ -59,7 +59,7 @@ async function capture(label: string) {
     await browser('screenshot',join(evidence,`${label}-${width}.png`));
     const structure=await evaluate(`(() => {const selectors={dialog:'.document-share-dialog',body:'.document-share-body',footer:'.document-share-footer'};return Object.fromEntries(Object.entries(selectors).map(([name,selector])=>{const e=document.querySelector(selector);if(!e)return[name,null];const c=getComputedStyle(e);return[name,{bounds:e.getBoundingClientRect().toJSON(),position:c.position,top:c.top,bottom:c.bottom,height:c.height,maxHeight:c.maxHeight,overflow:c.overflow,transform:c.transform,scrollTop:e.scrollTop,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}]}));})()`);
     await Bun.write(join(evidence,`${label}-${width}-structure.json`),JSON.stringify(structure,null,2));
-    const target=await evaluate(`Array.from(document.querySelectorAll('.document-export-panel button')).find(e=>!e.disabled&&/^(Download|Prepare)/.test(e.textContent))?.textContent??Array.from(document.querySelectorAll('.document-export-panel button')).find(e=>!e.disabled&&e.textContent==='Refresh source review')?.textContent??null`);
+    const target=await evaluate(`Array.from(document.querySelectorAll('.document-export-panel button')).find(e=>!e.disabled&&/^(Download|Prepare)/.test(e.textContent))?.textContent??Array.from(document.querySelectorAll('.document-export-panel button')).find(e=>!e.disabled&&e.textContent==='Try again')?.textContent??null`);
     if(target) {
       // Initialize at the observed modal heading; all traversal thereafter is
       // actual trusted native Tab input, with no scrolling or focus correction.
@@ -173,14 +173,14 @@ async function format(name: 'PDF'|'HTML'|'Markdown') {
   const line=snapshot.split('\n').find(line=>line.includes(`radio "${name}`));
   const target=line?.match(/ref=(\w+)/)?.[1];if(!target)throw Error(`Format missing: ${snapshot}`);
   await browser('click',`@${target}`);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Prepare ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
 async function sourceDraft() {
-  await click('combobox','Export source');await browser('wait','--text','Unpublished saved Draft');await click('option','Unpublished saved Draft');
-  await browser('wait','--text','Unsaved browser edits are excluded.');
+  await click('combobox','Version');await browser('wait','--text','Saved draft');await click('option','Saved draft');
+  await browser('wait','--text','Includes saved changes only.');
 }
 async function prepare(name: 'PDF'|'HTML'|'Markdown') {
-  await click('button',`Prepare ${name==='PDF'?'PDF':name+' ZIP'}`);
+  await browser('download',await ref('button',`Download ${name==='PDF'?'PDF':name+' ZIP'}`),join(evidence,`prepared-${crypto.randomUUID()}.${name==='PDF'?'pdf':'zip'}`));
   await browser('wait','--text',`Your ${name} file is ready`,'--timeout','60000');
   await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
@@ -202,20 +202,20 @@ async function artifact(path: string, retained: boolean, kind: 'pdf'|'html'|'mar
 }
 native('actual Member Share export preserves retained Publication and explicitly reviewed saved Draft; preparation never downloads',async()=>{
   await share(member.client);await capture('member-export-default');
-  expect(await evaluate('document.querySelector(".document-export-panel [role=combobox]").textContent')).toContain('Published procedure');
+  expect(await evaluate('document.querySelector(".document-export-panel [role=combobox]").textContent')).toContain('Published');
   const baseline=await pin();let count=(await readdir(downloads)).length;
   // Observe actual anchor creation without changing the implementation or bytes.
   await evaluate(`(() => {window.shareDownloads=[];document.addEventListener('click',event=>{const a=event.target.closest?.('a[download]');if(a)window.shareDownloads.push({filename:a.download,href:a.href});},true);return true;})()`);
   for(const retained of [true,false]) {
     if(!retained)await sourceDraft();
     for(const [kind,name] of [['pdf','PDF'],['html','HTML'],['markdown','Markdown']] as const) {
-      await format(name);await prepare(name);
+      await format(name);
       expect((await readdir(downloads)).length).toBe(0);
       expect((await evaluate('window.shareDownloads')).length).toBe(count);
-      await capture(`${retained?'publication':'draft'}-${kind}-ready`);
       const path=join(evidence,`${retained?'publication':'draft'}-${kind}.${kind==='pdf'?'pdf':'zip'}`);
       await browser('download',await ref('button',`Download ${name==='PDF'?'PDF':name+' ZIP'}`),path);
       await browser('wait','--text','Download requested. Check your browser’s downloads.');
+      await capture(`${retained?'publication':'draft'}-${kind}-ready`);
       count++;expect((await evaluate('window.shareDownloads')).length).toBe(count);
       expect(await Bun.file(path).exists()).toBe(true);await artifact(path,retained,kind);
       // The dedicated download command saves the actual browser download to
@@ -229,11 +229,11 @@ native('actual Owner Share missing retained cover refuses partial output and per
   await share();await format('HTML');const baseline=await pin();
   const original=join(storage.storageRoot,cover.key),moved=original+'.fixture-missing';await rename(original,moved);
   try {
-    await click('button','Prepare HTML ZIP');await browser('wait','--text','A referenced image is unavailable. Review the selected Document source and its media.');
-    expect(await evaluate('!!document.querySelector(".document-export-result")')).toBe(false);
+    await click('button','Download HTML ZIP');await browser('wait','--text','A referenced image is unavailable. Review the selected Document source and its media.');
+    expect(await evaluate('!!document.querySelector(".document-export-artifact-info")')).toBe(false);
     expect((await readdir(downloads)).length).toBe(0);await capture('missing-cover-error');
   }finally{await rename(moved,original);}
-  await click('button','Refresh source review');await browser('wait','--fn','!document.querySelector(".document-export-error")');await prepare('HTML');
+  await click('button','Try again');await browser('wait','--fn','!document.querySelector(".document-export-error")');await prepare('HTML');
   await capture('repaired-cover-ready');expect((await readdir(downloads)).length).toBe(0);expect(await pin()).toEqual(baseline);
 },120000);
 native('actual prepared Member output rechecks removed membership at native Download and clears private Share details',async()=>{
@@ -243,7 +243,7 @@ native('actual prepared Member output rechecks removed membership at native Down
   await browser('wait','--fn','!document.querySelector(".document-export-panel")');
   expect((await readdir(downloads)).length).toBe(0);
   expect(await evaluate('!!document.querySelector("a[download]")')).toBe(false);
-  const text=await evaluate('document.body.innerText');expect(text).not.toContain('Your HTML file is ready');expect(text).not.toContain('Published procedure');
+  const text=await evaluate('document.body.innerText');expect(text).not.toContain('Your HTML file is ready');expect(text).not.toContain('Published');
   expect((await fixture.request(`/api/contents/${contentId}/exports/review`,member.client)).status).toBe(404);
   await capture('member-access-removed');
 },120000);
@@ -253,22 +253,22 @@ native('small export size stays nonzero with exact binary labels across ready fo
     await share(member.client);
     await format('Markdown');
     await prepare('Markdown');
-    expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).not.toContain('0.00 MB');
+    expect(await evaluate(`document.querySelector('.document-export-artifact-info').textContent`)).not.toContain('0.00 MB');
     const path = join(evidence, 'small-size-markdown.zip');
     await browser('download', await ref('button', 'Download Markdown ZIP'), path);
     const bytes = await Bun.file(path).bytes();
     expect(bytes.byteLength).toBeGreaterThan(0);
     expect(bytes.byteLength).toBeLessThan(1048576);
     const expected = bytes.byteLength < 1024 ? `${bytes.byteLength} B` : `${(bytes.byteLength / 1024).toFixed(1)} KiB`;
-    expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).toContain(expected);
+    expect(await evaluate(`document.querySelector('.document-export-artifact-info').textContent`)).toContain(expected);
     expect(Object.keys(unzipSync(bytes))).toContain('guide.md');
     for (const [width, height] of [[1280, 800], [768, 1024], [1024, 768]]) {
         await browser('set', 'viewport', String(width), String(height));
         await settled();
-        expect(await evaluate(`document.querySelector('.document-export-result').textContent`)).toContain(expected);
+        expect(await evaluate(`document.querySelector('.document-export-artifact-info').textContent`)).toContain(expected);
         expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-        await browser('scrollintoview', '.document-export-result');
-        const visible = await evaluate(`(()=>{const p=document.querySelector('.document-export-result p:not(.document-export-filename)'),r=p.getBoundingClientRect(),b=document.querySelector('.document-share-body').getBoundingClientRect();return{visible:r.top>=b.top&&r.bottom<=b.bottom&&r.left>=0&&r.right<=innerWidth,text:p.textContent}})()`);
+        await browser('scrollintoview', '.document-export-artifact-info');
+        const visible = await evaluate(`(()=>{const p=document.querySelector('.document-export-artifact-info'),r=p.getBoundingClientRect(),b=document.querySelector('.document-share-body').getBoundingClientRect();return{visible:r.top>=b.top&&r.bottom<=b.bottom&&r.left>=0&&r.right<=innerWidth,text:p.textContent}})()`);
         expect(visible.visible).toBe(true);
         expect(visible.text).toContain(expected);
         const snapshot = await browser('snapshot');
@@ -288,7 +288,7 @@ native('small export size stays nonzero with exact binary labels across ready fo
         await prepare(name);
         const file = join(evidence, `small-size-${kind}.${kind === 'pdf' ? 'pdf' : 'zip'}`);
         await browser('download', await ref('button', `Download ${name === 'PDF' ? 'PDF' : name + ' ZIP'}`), file);
-        const output = await Bun.file(file).bytes(), text = await evaluate(`document.querySelector('.document-export-result p:not(.document-export-filename)').textContent`), match = text.match(/^([\d.]+) (B|KiB|MiB|GiB|TiB|PiB) ·/);
+        const output = await Bun.file(file).bytes(), text = await evaluate(`document.querySelector('.document-export-artifact-info').textContent`), match = text.match(/^([\d.]+) (B|KiB|MiB|GiB|TiB|PiB) ·/);
         expect(match).not.toBeNull();
         const units: Record<string, number> = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824, TiB: 1099511627776, PiB: 1125899906842624 }, value = Number(match![1]), unit = units[match![2]]!;
         expect(value).toBeGreaterThan(0);
@@ -313,7 +313,7 @@ native('native Markdown download keeps dialog focus and preserves a deliberate p
   for(const[width,height]of[[1440,1000],[1024,768],[768,1024]]){
     await readyDownload(width,height);const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});
     await browser('press','Enter');const output=await completion;
-    const files=unzipSync(output.bytes);expect(output.bytes.length).toBeGreaterThan(0);expect(strFromU8(files['guide.md']!)).toContain('Published procedure');expect(strFromU8(files['guide.md']!)).toContain('Inspect the blue control');
+    const files=unzipSync(output.bytes);expect(output.bytes.length).toBeGreaterThan(0);expect(strFromU8(files['guide.md']!)).toContain('Published');expect(strFromU8(files['guide.md']!)).toContain('Inspect the blue control');
     await Bun.write(join(evidence,'native-focus-'+width+'.zip'),output.bytes);
     await browser('wait','--text','Download requested. Check your browser’s downloads.');const frames=await focusTrace();traces.push({width,height,bytes:output.bytes.length,sha256:sha(output.bytes),frames});await Bun.write(join(evidence,'native-download-focus.json'),JSON.stringify(traces,null,2));
     expect([...new Set(frames.map((s:any)=>s.tag))]).toEqual(['BUTTON']);expect(frames.every((s:any)=>s.open&&s.inside&&s.windowFocused&&s.visible&&s.within&&s.name==='Download Markdown ZIP')).toBe(true);

@@ -1,3 +1,4 @@
+import { LinkExpiryField } from './LinkExpiryField';
 import { linkSlugConflictMessage } from "./link-operation-controller";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import {
@@ -495,11 +496,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               {target && showForm && !revoke && (
                 <section className="document-share-publication">
                   <strong>{target.title}</strong>
-                  <p>
-                    Published {publicationTimestamp(target.publishedAt)} by{" "}
-                    {target.publishedBy.name} · {target.kind === "document" ? `${target.blockCount} blocks` : `${target.screenCount} ${target.screenCount === 1 ? "Screen" : "Screens"}`}
-                  </p>
-                  <p>This Link will keep this published copy.</p>
+                  <p>Published {new Date(target.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
                   {review && selection.candidates.length > 1 && (
                     <div
                       className="document-share-targets"
@@ -598,11 +595,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               )}
               {review && !revoke && (
                 <section className="document-share-list">
-                  <h2>Sharing Links</h2>
-                  <p>
-                    Each Link retains its own published copy and analytics.
-                  </p>
-                  {!review.links.length && <p>No public Links yet.</p>}
+                  {!!review.links.length && <h2>Links</h2>}
                   {review.links.map((link) => (
                     <article key={link.id} className="document-share-row">
                       <strong>{link.name}</strong>
@@ -722,36 +715,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           onChange={(event) => setName(event.target.value)}
                         />
                       </Field>
-                      <div className="document-share-columns">
-                        <div>
-                          <strong>Audience</strong>
-                          <p className="document-share-audience">Public</p>
-                        </div>
-                        <Field
-                          id="document-share-expiry"
-                          label="Expiry (UTC, optional)"
-                          help="Leave empty for no expiry. Times are interpreted in UTC."
-                          error={errors.expiry}
-                        >
-                          <Input
-                            id="document-share-expiry"
-                            ref={expiryInput}
-                            type="datetime-local"
-                            value={expiry}
-                            disabled={!links.canManage || busy}
-                            aria-invalid={!!errors.expiry}
-                            aria-describedby={fieldDescription(
-                              "document-share-expiry",
-                              "Leave empty for no expiry. Times are interpreted in UTC.",
-                              errors.expiry,
-                            )}
-                            onChange={(event) => setExpiry(event.target.value)}
-                          />
-                        </Field>
-                      </div>
+                      <p className="document-share-public-access">Anyone with the link can view this {contentLabel.toLowerCase()}.</p>
+                      <LinkExpiryField key={`${entryKey}:${showForm}`} value={expiry} onChange={setExpiry} disabled={!links.canManage || busy} error={errors.expiry} inputRef={expiryInput} />
                       <Field
                         id="document-share-slug"
-                        label="Public Link slug · unique in this Project"
+                        label="Link address"
                         help="Use 2–63 lowercase letters, numbers and single hyphens. Revoked and expired slugs cannot be reused."
                         error={slugError}
                       >

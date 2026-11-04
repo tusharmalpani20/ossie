@@ -25,3 +25,9 @@
 .document-export-action-summary button,.document-export-stale button{height:auto;min-height:44px;white-space:normal}
 .document-export-stale{display:grid;gap:.5rem;overflow-wrap:anywhere}
 @media(max-width:480px){.document-export-options,.document-export-print-fields{grid-template-columns:1fr}.document-export-format{padding:.5rem;flex-wrap:wrap}.document-export-formats{gap:.5rem}}
+
+.document-export-settings { border-block: 1px solid var(--accent); padding-block: 12px; }
+.document-export-settings > summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.document-export-settings-body { display: grid; gap: 16px; padding-top: 12px; }
+.document-export-source-note { font-size: 13px; color: var(--muted-ink); overflow-wrap: anywhere; }
+.document-export-info { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--muted-ink); font-size: 12px; line-height: 1.5; }

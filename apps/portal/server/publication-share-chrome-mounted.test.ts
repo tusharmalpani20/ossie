@@ -32,13 +32,16 @@ beforeAll(async()=>{
   const review=(draft:typeof empty)=>({content:{id:'content',projectId:'project',kind:'document',title:draft.title,generation:1,revision:1},draft,source,readiness:documentPublicationReadiness(draft),canPublish:true,latestPublication:null,changedSincePublication:null});
   await Bun.write(`${root}/fixture.tsx`, `import React,{useState}from'react';import{createRoot}from'react-dom/client';
 import{DocumentPublicationDialog}from'${resolve('apps/portal/src/DocumentPublicationDialog.tsx')}';
+import{LinkExpiryField}from'${resolve('apps/portal/src/LinkExpiryField.tsx')}';
 import{ContentShareDialog}from'${resolve('apps/portal/src/ContentShareDialog.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';
-const params=new URL(location.href).searchParams,mode=params.get('mode')||'empty',phase=['pending','unknown'].includes(mode)?mode:'review',noop=()=>{};window.chromeCallbacks=[];
+const params=new URL(location.href).searchParams,mode=params.get('mode')||'empty',phase=['pending','unknown','confirmed'].includes(mode)?mode:'review',noop=()=>{};window.chromeCallbacks=[];
 const emptyReview=${JSON.stringify(review(empty))},readyReview=${JSON.stringify(review(ready))},linkReview={links:[],canManage:true,publicBaseUrl:location.origin,organizationSlug:'fixture',projectSlug:'fixture',publication:null,publications:[]};
 function App(){const[open,setOpen]=useState(true),record=(name,value)=>window.chromeCallbacks.push({name,...(value===undefined?{}:{value})}),close=()=>{record('close');setOpen(false)};
+if(mode==='expiry')return <Expiry/>;
 if(mode==='share'){const links={review:linkReview,view:{phase:'idle',proposal:null,operation:null,accessDenied:false,error:''},online:true,loading:false,busy:false,currentVerified:true,canManage:true,error:'',refresh:async()=>record('refresh'),dismiss:noop,check:async()=>record('check'),create:async()=>record('create'),revoke:async()=>record('revoke')};return <ContentShareDialog contentKind=\"document\" open={open} contentId=\"content\" projectId=\"project\" links={links} onClose={close} onAccessLost={noop} onAnalytics={()=>record('analytics')} finalFocus={()=>null}/>}
-return <DocumentPublicationDialog open={open} view={{phase,review:mode==='empty'?emptyReview:readyReview,operation:null,stale:params.has('stale'),publishDenied:params.has('readonly'),accessDenied:false,error:''}} preparing={false} online={!params.has('offline')} onClose={close} onReview={()=>record('review')} onPublish={()=>record('publish')} onCheck={()=>record('check')} onFix={issue=>record('fix',issue)} onPreview={()=>record('preview')} onRead={id=>record('read',id)} onShare={p=>record('share',p)} finalFocus={()=>null}/>}
+return <DocumentPublicationDialog open={open} view={{phase,review:mode==='empty'?emptyReview:readyReview,operation:mode==='confirmed'?{publication:{id:'published',title:'Synthetic publication',publishedAt:'2026-11-04T06:07:40.000Z',publishedBy:{name:'Example author'}}}:null,stale:params.has('stale'),publishDenied:params.has('readonly'),accessDenied:false,error:''}} preparing={false} online={!params.has('offline')} onClose={close} onReview={()=>record('review')} onPublish={()=>record('publish')} onCheck={()=>record('check')} onFix={issue=>record('fix',issue)} onPreview={()=>record('preview')} onRead={id=>record('read',id)} onShare={p=>record('share',p)} finalFocus={()=>null}/>}
+function Expiry(){const[value,setValue]=useState('');return <><LinkExpiryField value={value} onChange={setValue} disabled={false} inputRef={{current:null}}/><output>{value}</output></>};
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`,'<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({configFile:false,root,logLevel:'warn',plugins:[react(),tailwindcss()],resolve:{alias:{react:resolve('apps/portal/node_modules/react'),'react-dom':resolve('apps/portal/node_modules/react-dom'),tailwindcss:resolve('apps/portal/node_modules/tailwindcss')}},build:{outDir:`${root}/dist`}});
@@ -63,7 +66,7 @@ native('Document publication icon actions preserve empty-content routing and rea
     await click('Preview reviewed copy');await click('Review saved Document');
     expect(await evaluate('window.chromeCallbacks.map(e=>e.name)')).toEqual(['fix','preview','review']);
     await browser('screenshot',`/tmp/ossie-document-publication-empty-${width}.png`);
-    await browser('open',server.url.href+'?mode=ready');await browser('wait','--text','Ready to publish this Document');
+    await browser('open',server.url.href+'?mode=ready');await browser('wait','--text','Ready to publish?');
     expect(await evaluate("document.querySelector('button[aria-label=\"Publish Document\"]').disabled")).toBe(false);
     await click('Publish Document');expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'publish'}]);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
@@ -104,3 +107,41 @@ native('Document Share keeps Link Embed Download tabs and labelled footer icons 
   }
   expect(writes).toEqual([]);
 },90_000);
+
+
+native('published confirmation makes the title and author clear without content totals',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=confirmed');await browser('wait','--text','Document published');
+    expect(await evaluate("document.querySelector('.document-publication-confirmation h2').textContent")).toBe('Synthetic publication');
+    expect(await evaluate("document.querySelector('.document-publication-confirmation strong').textContent")).toBe('Example author');
+    expect(await evaluate("document.querySelector('.document-publication-confirmation time').getAttribute('datetime')")).toBe('2026-11-04T06:07:40.000Z');
+    expect(await evaluate("document.querySelector('.document-publication-confirmation').textContent")).not.toContain('blocks');
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+},45000);
+
+native('Download shows format choices with advanced settings collapsed by default',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=share');await browser('wait','--text','Publish this Document before creating a Link.');
+    await browser('snapshot','-i');await browser('find','role','tab','click','--name','Download','--exact');await browser('wait','.document-export-panel');
+    expect(await evaluate("document.querySelector('.document-export-settings').open")).toBe(false);
+    expect(await evaluate("document.querySelector('.document-export-pdf-options').checkVisibility()")).toBe(false);
+    expect(await evaluate("document.querySelector('.document-export-panel').textContent")).not.toContain('generation');
+    await browser('scrollintoview','.document-export-settings > summary');
+    await browser('click','.document-export-settings > summary');
+    expect(await evaluate("document.querySelector('.document-export-pdf-options').getBoundingClientRect().height>0")).toBe(true);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+},45000);
+
+native('Link expiry offers presets and reveals a custom date only when selected',async()=>{
+  await browser('open',server.url.href+'?mode=expiry');await browser('wait','#document-share-expiry-choice');
+  expect(await evaluate("!!document.querySelector('input[type=datetime-local]')")).toBe(false);
+  await browser('click','#document-share-expiry-choice');await browser('find','role','option','click','--name','7 days','--exact');
+  expect(await evaluate("Math.abs(Date.parse(document.querySelector('output').textContent+'Z')-Date.now()-7*86400000)<120000")).toBe(true);
+  await browser('click','#document-share-expiry-choice');await browser('find','role','option','click','--name','Custom date','--exact');
+  expect(await evaluate("!!document.querySelector('input[type=datetime-local]')")).toBe(true);
+  expect(await evaluate("document.querySelector('input[type=datetime-local]').checkValidity()")).toBe(false);
+  await browser('click','#document-share-expiry-choice');await browser('find','role','option','click','--name','Never','--exact');
+  expect(await evaluate("document.querySelector('output').textContent")).toBe('');
+},30000);

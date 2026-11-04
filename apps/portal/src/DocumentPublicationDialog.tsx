@@ -4,7 +4,6 @@ import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, PreviewActionIcon, PublishActionIcon, ShareActionIcon, RefreshAnalyticsIcon, ContentLibraryIcon, EditActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DocumentPublicationView } from "./document-publication-controller";
-import { formatCount } from "./format-count";
 import "./document-publication.css";
 
 function issueText(issue: DocumentPublicationReviewIssue) {
@@ -45,7 +44,7 @@ export function DocumentPublicationDialog({
   const issues = review?.readiness.issues ?? [];
   const ready = !!review?.readiness.ready && !view.stale && !view.publishDenied && online;
   const title = view.accessDenied ? "This Document is unavailable"
-    : view.phase === "confirmed" ? "Document publication confirmed"
+    : view.phase === "confirmed" ? "Document published"
     : view.phase === "unknown" ? "Publication status not confirmed"
     : view.phase === "pending" ? "Publishing this Document"
     : loading ? "Reviewing the saved Document"
@@ -78,10 +77,10 @@ export function DocumentPublicationDialog({
         {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to review, publish or check an outcome.</p>}
         {loading && <p role="status" aria-busy="true">Loading the exact saved source…</p>}
         {publication ? (
-          <section className="document-publication-check">
+          <section className="document-publication-check document-publication-confirmation">
             <h2>{publication.title}</h2>
-            <p>Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>
-            <p>{formatCount(publication.sectionCount, "Section")} · {formatCount(publication.blockCount, "block")} · {formatCount(publication.stepCount, "Step")} · {formatCount(publication.mediaCount, "image")}</p>
+            <p>Published by <strong>{publication.publishedBy.name}</strong></p>
+            <time dateTime={publication.publishedAt}>{new Date(publication.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>
           </section>
         ) : review && !view.accessDenied && (
           <>
