@@ -1,3 +1,5 @@
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { DownloadActionIcon, DownloadFormatIcon } from '@ossie/ui/components/ossie-action-icons';
 import { formatFileSize } from "@ossie/ui/lib/file-size";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from 'react';
@@ -5,7 +7,6 @@ import { documentExportFilename, type DocumentExportFormat, type DocumentExportO
 import { Button } from '@ossie/ui/components/button';
 import { appearancePresets, appearanceFontPairs } from '@ossie/ui/lib/appearance';
 import { Checkbox } from '@ossie/ui/components/checkbox';
-import { RadioGroup, RadioGroupItem } from '@ossie/ui/components/radio-group';
 import { Field } from '@ossie/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
 import { DocumentExportController, type DocumentExportView } from './document-export-controller';
@@ -114,9 +115,9 @@ export function DocumentExportPanel(props: Props) {
     {view.artifact && <div className="document-export-action-summary"><h3 role="status">Your {formatLabel} file is ready</h3>
       {/* Keep native focus while reauthorizing existing bytes. Completion must
           not take focus back if the user moves to another dialog control. */}
-      <Button disabled={disabled || view.reviewLoading} focusableWhenDisabled={view.phase === 'checking-download'} onClick={() => void download()}>{view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`}</Button></div>}
+      <IconButton label={view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`} disabled={disabled || view.reviewLoading} focusableWhenDisabled={view.phase === 'checking-download'} onClick={() => void download()}><DownloadActionIcon /></IconButton></div>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
-    {!view.artifact && view.phase !== 'preparing' && <Button disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}>Download {downloadLabel}</Button>}
+    {!view.artifact && view.phase !== 'preparing' && <IconButton label={`Download ${downloadLabel}`} disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}><DownloadActionIcon /></IconButton>}
   </div>;
   return <section className="document-export-panel" aria-label="Document Export configuration">
     <p>{format === 'pdf' ? 'PDF is ready to read or print. GIFs appear as still images.' : format === 'html' ? 'Unzip the download and open index.html in your browser.' : 'Unzip the download to get editable Markdown and images.'}</p>
@@ -130,11 +131,11 @@ export function DocumentExportPanel(props: Props) {
 
 
     <fieldset className="document-export-format-group" disabled={disabled}><legend>Format</legend>
-      <RadioGroup disabled={disabled} value={format} onValueChange={value => { if (value === 'pdf' || value === 'html' || value === 'markdown') { changedConfiguration(); setFormat(value); } }} className="document-export-formats">
-        <label className="document-export-format"><RadioGroupItem value="pdf" /><span><strong>PDF</strong><small>Ready to print</small></span></label>
-        <label className="document-export-format"><RadioGroupItem value="html" /><span><strong>HTML</strong><small>Standalone page</small></span></label>
-        <label className="document-export-format"><RadioGroupItem value="markdown" /><span><strong>Markdown</strong><small>Text and local media</small></span></label>
-      </RadioGroup>
+      <div role="group" aria-label="Download format" className="document-export-formats">
+        {(['pdf', 'html', 'markdown'] as const).map(value => <Button key={value} className="document-export-format-card [&_svg]:size-8" aria-label={value === 'pdf' ? 'PDF' : value === 'html' ? 'HTML' : 'Markdown'}
+          disabled={disabled} variant={format === value ? 'default' : 'neutral'} aria-pressed={format === value}
+          onClick={() => { if (format !== value) { changedConfiguration(); setFormat(value); } }}><DownloadFormatIcon format={value} /><strong>{value === 'pdf' ? 'PDF' : value === 'html' ? 'HTML' : 'Markdown'}</strong></Button>)}
+      </div>
     </fieldset>
     <details className="document-export-settings"><summary>Options</summary>
       <div className="document-export-settings-body">

@@ -170,10 +170,10 @@ beforeAll(async()=>{
 afterAll(async()=>{if(!enabled)return;holdDownloadCheck=false;for(const release of heldDownloadChecks.splice(0))release();try{await browser('close');}finally{server?.stop(true);try{await fixture.teardown();}finally{if(storage.storageRoot)await rm(storage.storageRoot,{recursive:true,force:true});if(downloads)await rm(downloads,{recursive:true,force:true});}}console.info('Document Share mounted closed',JSON.stringify({schema:fixture.schema,media:storage.storageRoot,evidence,downloads,session}));});
 async function format(name: 'PDF'|'HTML'|'Markdown') {
   const snapshot=await browser('snapshot','-i');
-  const line=snapshot.split('\n').find(line=>line.includes(`radio "${name}`));
+  const line=snapshot.split('\n').find(line=>line.includes(`button "${name}"`));
   const target=line?.match(/ref=(\w+)/)?.[1];if(!target)throw Error(`Format missing: ${snapshot}`);
   await browser('click',`@${target}`);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.getAttribute('aria-label')==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
 async function sourceDraft() {
   await click('combobox','Version');await browser('wait','--text','Saved draft');await click('option','Saved draft');
@@ -182,7 +182,7 @@ async function sourceDraft() {
 async function prepare(name: 'PDF'|'HTML'|'Markdown') {
   await browser('download',await ref('button',`Download ${name==='PDF'?'PDF':name+' ZIP'}`),join(evidence,`prepared-${crypto.randomUUID()}.${name==='PDF'?'pdf':'zip'}`));
   await browser('wait','--text',`Your ${name} file is ready`,'--timeout','60000');
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.textContent==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.getAttribute('aria-label')==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
 async function artifact(path: string, retained: boolean, kind: 'pdf'|'html'|'markdown') {
   const bytes=await Bun.file(path).bytes(),title=retained?'Published procedure':'Current unpublished procedure';

@@ -127,3 +127,19 @@ export function SaveChangesActionIcon() {
 export function CancelChangesActionIcon() {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" /></svg>;
 }
+
+export function DownloadActionIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+  </svg>;
+}
+
+/** File-format marks share the same page silhouette and inherit theme colors. */
+export function DownloadFormatIcon({ format }: { format: 'pdf' | 'html' | 'markdown' }) {
+  return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M14 2H4v20h16V8zM14 2v6h6" />
+    {format === 'pdf' ? <text x="5.5" y="17" fill="currentColor" stroke="none" fontSize="6.5" fontWeight="800" fontFamily="sans-serif">PDF</text>
+      : format === 'html' ? <path d="m9 12-3 3 3 3m6-6 3 3-3 3m-3-7-1 10" />
+      : <path d="M6 18v-6l3 3 3-3v6m4-6v6m-2-2 2 2 2-2" />}
+  </svg>;
+}

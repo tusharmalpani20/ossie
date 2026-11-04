@@ -227,7 +227,7 @@ Compact settings action rows consistently place Cancel changes before Save. Cove
 
 Document Publish review and Share dialogs use matching tinted action footers with custom IconButtons, hover/focus labels and the existing clicky press treatment. The review's empty-content explanation says the Document is empty and offers Add content; that control returns to the existing insertion target without creating anything. Reviewed revision/count metadata stays available to screen readers. Publish, Preview, recheck and unknown-outcome controls keep their existing eligibility and callbacks; pending/unknown outcomes still prevent dismissal or a repeated publish.
 
-Document Share keeps clearly named Link, Embed and Download tabs, with one short explanation of the selected choice. Analytics sits beside these choices as a labeled icon. Close comes first, Refresh follows, and the primary creation/check/revoke action comes last. Fixed footer scrolling and narrow square hit areas remain; tab values, public-Link creation confirmation, permission/expiry/revocation handling and export preparation are unchanged. Empty Link creation still requires a published version. These presentation changes do not publish or share the editor's Draft automatically.
+Document Share keeps clearly named Link, Embed and Download tabs without repetitive tab subtitles. Analytics sits beside these choices as a labeled icon. Close stays at the top right; Refresh and the primary creation/check/revoke action remain in the footer. Fixed footer scrolling and narrow square hit areas remain; tab values, public-Link creation confirmation, permission/expiry/revocation handling and export preparation are unchanged. Empty Link creation still requires a published version. These presentation changes do not publish or share the editor's Draft automatically.
 
 The working Document toolbar has one publication-review entry: the Publish icon. The redundant “Return to publication review” button and retained issue counter are omitted after closing review. Publish keeps its existing fresh-review flow; pending/unknown publication recovery and dismissal guards are unchanged.
 
@@ -344,3 +344,9 @@ fallback does not rewrite saved descriptions or immutable canonical content.
 Download starts with Version and Format. PDF and inclusion settings are collapsed under Options. One Download action prepares the file and rechecks access before releasing it; the prepared file can be downloaded again. Published confirmation emphasizes the document title, publisher and local date, without internal content counts.
 
 Link sharing uses a short public-access explanation, a readable published date, and an Expires selector (Never, 24 hours, 7/10/30 days, Custom date). Custom date retains an explicit UTC label. The compact image info note distinguishes visual Crop/Blur from a True Redaction derivative; it does not promise deletion of originals or history.
+
+Download uses a square custom download IconButton before and after preparation, with format-specific hover/focus and accessible labels. Link, Embed and Download footers omit the redundant Close action; the dialog’s top-right Close remains available.
+
+The Share dialog omits the repetitive description beneath Link, Embed and Download tabs. File-format guidance, access explanations and validation remain.
+
+PDF, HTML and Markdown format choices are large cards with custom icons, visible format names and aria-pressed state. The selected format uses the primary theme color.

@@ -31,3 +31,7 @@
 .document-export-settings-body { display: grid; gap: 16px; padding-top: 12px; }
 .document-export-source-note { font-size: 13px; color: var(--muted-ink); overflow-wrap: anywhere; }
 .document-export-info { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--muted-ink); font-size: 12px; line-height: 1.5; }
+
+.document-export-actions > span { justify-self: end; }
+
+.document-share-dialog .document-export-format-card { width: 100%; min-height: 100px; height: auto; flex-direction: column; gap: 10px; padding: 14px 8px; }

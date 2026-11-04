@@ -453,7 +453,6 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
             </TabsList>
             {documentMode && analyticsAction}
             </div>
-            {documentMode && <p className="document-share-tab-help">{tab === "link" ? "Share a URL to this Document." : tab === "embed" ? "Place this Document on your website." : "Download this Document as a file."}</p>}
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
               {selection.error || links.error || view.error}
@@ -774,8 +773,6 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         </div>
         <footer className="document-share-footer">
           <div className="document-export-footer" ref={setExportActions} hidden={tab !== "export" || view.accessDenied} />
-          <ShareDialogAction documentMode={documentMode} label={documentMode ? "Close" : "Done"} icon={<CancelChangesActionIcon />}
-            variant="neutral" disabled={busy} onClick={props.onClose} />
           {documentMode && tab !== "export" && !busy && !view.accessDenied && (
             <ShareDialogAction documentMode label="Refresh Links" icon={<RefreshAnalyticsIcon />} variant="neutral"
               disabled={links.loading || !links.online} onClick={() => void links.refresh()} />

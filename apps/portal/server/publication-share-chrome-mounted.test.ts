@@ -91,18 +91,18 @@ native('Document Share keeps Link Embed Download tabs and labelled footer icons 
     await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=share');
     await browser('wait','--text','Publish this Document before creating a Link.');
     expect(await evaluate("Array.from(document.querySelectorAll('[role=tab]')).map(e=>e.textContent)")).toEqual(['Link','Embed','Download']);
-    expect(await evaluate("Array.from(document.querySelectorAll('.document-share-footer button')).map(e=>({label:e.getAttribute('aria-label'),icon:!!e.querySelector('svg'),text:e.textContent}))")).toEqual([{label:'Close',icon:true,text:''},{label:'Refresh Links',icon:true,text:''},{label:'Create Link',icon:true,text:''}]);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-share-footer button')).map(e=>({label:e.getAttribute('aria-label'),icon:!!e.querySelector('svg'),text:e.textContent}))")).toEqual([{label:'Refresh Links',icon:true,text:''},{label:'Create Link',icon:true,text:''}]);
     expect(await evaluate("document.querySelector('button[aria-label=\"Create Link\"]').disabled")).toBe(true);
     await click('Refresh Links');expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'refresh'}]);
     await browser('screenshot',`/tmp/ossie-document-share-link-${width}.png`);
     await browser('snapshot','-i');await browser('find','role','tab','click','--name','Embed','--exact');
-    await browser('wait','--text','Place this Document on your website.');
-    expect(await evaluate("document.querySelector('.document-share-footer button[aria-label=\"Close\"]').textContent")).toBe('');
+    await browser('wait','[role=tab][aria-selected=true][id]');
+    expect(await evaluate("!!document.querySelector('.document-share-footer button[aria-label=\"Close\"]')")).toBe(false);
     await browser('snapshot','-i');await browser('find','role','tab','click','--name','Download','--exact');
-    await browser('wait','--text','Download this Document as a file.');
+    await browser('wait','.document-export-panel');
     expect(await evaluate("document.querySelector('[role=tab][aria-selected=true]').textContent")).toBe('Download');
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
-    await browser('click','.document-share-footer button[aria-label="Close"]');await wait("!document.querySelector('[role=dialog]')");
+    await browser('click','[data-slot=dialog-close]');await wait("!document.querySelector('[role=dialog]')");
     expect(await evaluate('window.chromeCallbacks.map(e=>e.name)')).toEqual(['refresh','close']);
   }
   expect(writes).toEqual([]);
@@ -124,9 +124,16 @@ native('Download shows format choices with advanced settings collapsed by defaul
   for(const width of [1280,390]){
     await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=share');await browser('wait','--text','Publish this Document before creating a Link.');
     await browser('snapshot','-i');await browser('find','role','tab','click','--name','Download','--exact');await browser('wait','.document-export-panel');
+    expect(await evaluate("!!document.querySelector('.document-export-actions button[aria-label=\"Download PDF\"] svg')")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-export-actions button[aria-label=\"Download PDF\"]').textContent")).toBe('');
+    expect(await evaluate("!!document.querySelector('.document-share-footer button[aria-label=\"Close\"]')")).toBe(false);
     expect(await evaluate("document.querySelector('.document-export-settings').open")).toBe(false);
     expect(await evaluate("document.querySelector('.document-export-pdf-options').checkVisibility()")).toBe(false);
     expect(await evaluate("document.querySelector('.document-export-panel').textContent")).not.toContain('generation');
+    await click('HTML');
+    expect(await evaluate("document.querySelector('button[aria-label=\"HTML\"]').getAttribute('aria-pressed')")).toBe('true');
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Download HTML ZIP\"] svg')")).toBe(true);
+    await click('PDF');
     await browser('scrollintoview','.document-export-settings > summary');
     await browser('click','.document-export-settings > summary');
     expect(await evaluate("document.querySelector('.document-export-pdf-options').getBoundingClientRect().height>0")).toBe(true);
