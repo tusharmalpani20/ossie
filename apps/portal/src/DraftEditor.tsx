@@ -1,7 +1,7 @@
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { useDraftReconnectFocus } from "./draft-reconnect-focus";
 import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
-import { DocumentEditorPresence } from "./DocumentEditorPresence";
+import { DocumentEditorPresence, DocumentEditorPeople } from "./DocumentEditorPresence";
 import { DraftEditorHeader } from "./DraftEditorHeader";
 import { useDraftCapturePreparation } from "./useDraftCapturePreparation";
 import { useDocumentCanvasDrag } from "./DocumentCanvasDrag";
@@ -531,7 +531,8 @@ function DocumentDraftEditor({
             collaboration.retry();
           }}>Reconnect &amp; check</Button>}
         </div>}
-        presence={<DocumentEditorPresence people={collaboration.presence} connected={collaboration.connected && collaboration.synced}
+        collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
+        presence={<DocumentEditorPresence
           undo={collaboration.undo} redo={collaboration.redo}
           blocked={moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || metadata.pending || cover.pending || icon.pending}
           onUndo={() => {

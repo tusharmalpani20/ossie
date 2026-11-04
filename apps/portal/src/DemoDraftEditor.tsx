@@ -1,4 +1,5 @@
 import { MarkdownTextField } from './MarkdownTextField';
+import { DocumentEditorPeople } from './DocumentEditorPresence';
 import { overlappingDemoCtas } from "./demo-cta-overlap";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
@@ -615,8 +616,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   return <section className="draft-editor demo-draft-editor">
     <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading} summary={status}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
-      presence={<div className="draft-editor-presence"><span>{collaboration.presence.length ? collaboration.presence.map(person => `${person.name} · ${person.field ? "editing a label" : "here"}`).join("; ")
-      : collaboration.connected && collaboration.synced ? "No other editors connected" : "Presence unavailable until connected"}</span>
+      collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
+      presence={<div className="draft-editor-presence">
       <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral" data-history-direction={direction}
         disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>

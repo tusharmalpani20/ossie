@@ -5,6 +5,15 @@
 .draft-editor-header-identity p { color: var(--muted-ink); font-size: 13px; }
 .draft-editor-header-tagline { display: flex; flex-wrap: wrap; gap: 4px 16px; overflow-wrap: anywhere; }
 .draft-editor-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.draft-editor-people { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.draft-editor-people:not(:has(.draft-editor-person)) { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.draft-editor-person {
+  display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: 50%;
+  background: var(--accent); color: var(--foreground); font-size: 12px; font-weight: 700;
+  cursor: default;
+}
+.draft-editor-person:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .draft-editor-header .document-publication-editor-actions { margin-block: 0; min-width: 0; gap: 8px; }
 .draft-editor-header button { white-space: normal; height: auto; min-height: 44px; max-width: 100%; }
 .draft-editor-header-context { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; min-width: 0; }

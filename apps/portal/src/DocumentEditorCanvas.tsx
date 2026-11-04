@@ -108,9 +108,10 @@ export function DocumentEditorCanvas({
       <DraftCoverImage key={resetKey} cover={draft.cover ?? null} contentLanguage={draft.locale}
         mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     </header>
-    {draft.sections.map(section => <section key={section.id}
+    {draft.sections.map((section, index) => <section key={section.id}
       className="document-editor-canvas-section" data-canvas-section={section.id}>
       {<div className="document-editor-section-topline"><h3 className="document-editor-canvas-section-heading">
+        <span className="document-editor-section-label">Section {index + 1}</span>
         {renderSectionTitle?.(section) ?? <span lang={draft.locale}>{section.title}</span>}
       </h3>{renderSectionActions?.(section)}</div>}
       {globalEmpty && section.id === emptySectionId ? <div className="document-editor-canvas-empty">{emptyContent}</div> :

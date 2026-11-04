@@ -1,5 +1,12 @@
 # Ossie component and form-state atlas
 
+Document Section headings use a themed accent band, Section number and larger
+editable title to distinguish them from body blocks. Section actions still
+appear on hover or focus. Connected editing sessions appear as initials badges
+alongside sticky editor header actions, with full names on hover and keyboard
+focus through the shared Tooltip. The list reflects awareness sessions, including
+another tab signed into the same account; it does not count public readers.
+
 Document editor Contents uses compact icon rows rather than large cards. Section
 names carry a Section label; Steps show their number and title. Document details
 navigates to the title and summary without opening settings. Keep focus outlines
