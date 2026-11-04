@@ -1,5 +1,12 @@
 # Ossie component and form-state atlas
 
+Unconfirmed Text operations show “Save unconfirmed · Editing paused” with a
+“Check save status” action and plain-language verification errors. The action
+reads the original operation status without submitting the insertion again.
+Editing remains guarded until the receipt is verified. Keep an uncertain tab
+open while comparing its content with a freshly opened saved Draft; a fresh
+tab does not recover local-only changes or the old tab’s session Undo.
+
 Editor Text, Tip and Alert cards omit repeated visible type headings. A colored
 type icon stays in its original top-left position with a hover/focus label;
 the accessible heading and action names remain. Actions retain their existing

@@ -110,7 +110,7 @@ export class DraftTextController {
     if (!this.active || this.attempt !== attempt) return;
     if (operation.bodyDigest !== expectedDigest ||
       (value.content.generation === this.generation && value.content.revision < operation.revision))
-      throw new Error("The immutable reviewed Text could not be confirmed.");
+      throw new Error("We couldn’t verify the saved Text block. Check save status to try again.");
     const bytes = Uint8Array.from(atob(value.stateBase64), char => char.charCodeAt(0));
     if (value.content.generation === this.generation && value.content.revision === operation.revision) {
       const scratch = new Y.Doc();

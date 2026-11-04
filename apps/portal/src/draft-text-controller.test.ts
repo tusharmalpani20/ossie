@@ -10,6 +10,7 @@ import {
   removeDocumentText,
   restoreDocumentText,
   getDocumentBody,
+  documentTextRecords,
 } from "@ossie/shared";
 import {
   DraftTextController,
@@ -69,7 +70,7 @@ test("lost Text creation response recovers the allocated block exactly once; rem
       action: body.action,
       blockId: id,
       placement: body.placement,
-      bodyDigest: Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [] }] })))).toString("hex"),
+      bodyDigest: Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(documentTextRecords(server).find(record => record.id === id)!.body)))).toString("hex"),
       sourceOperationId: body.sourceOperationId,
       generation: 1,
       revision: ++revision,
@@ -316,4 +317,37 @@ test("duplicate requires unchanged full authority source, reviewed revision and 
       expect(f.calls.filter(call => call.body)).toHaveLength(0);
     } finally { f.close(); }
   }
+});
+
+test('a mismatched Text receipt pauses editing and a valid status read recovers without repeating creation', async () => {
+  const initial = buildBlankDraft('document', 'Guide', ''), doc = new Y.Doc(), server = new Y.Doc();
+  Y.applyUpdate(doc, initial.state); Y.applyUpdate(server, initial.state);
+  const draft = decodeDraft(initial.state);
+  if (draft.kind !== 'document') throw Error('Expected Document');
+  const placement = { sectionId: draft.sections[0]!.id, previousBlockId: null, nextBlockId: null };
+  const content = { id: 'content', projectId: createId(), kind: 'document', generation: 1, revision: 1 };
+  let receipt: unknown, writes = 0;
+  const request = async (path: string, proposal?: TextProposal) => {
+    if (path === '/api/contents/content') return { content, draft };
+    if (!proposal) return receipt;
+    writes++;
+    const id = createId(), created = createDocumentText(server, id, placement, {});
+    const operation = { operationId: path.split('/').at(-1)!, action: 'create', blockId: id, placement,
+      sourceOperationId: null, generation: 1, revision: 2,
+      bodyDigest: Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(created.body)))).toString('hex') };
+    receipt = { content: { ...content, revision: 2 }, operation, stateBase64: Buffer.from(Y.encodeStateAsUpdate(server)).toString('base64') };
+    return { ...receipt as object, operation: { ...operation, bodyDigest: '0'.repeat(64) } };
+  };
+  const controller = new DraftTextController('content', 1, doc, { unsyncedChanges: 0, flushPendingUpdates() {} } as HocuspocusProvider,
+    () => {}, async () => {}, () => true, request as typeof api);
+  try {
+    const completion = controller.create(placement);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(controller.view.unknown).toBe(true);
+    expect(controller.view.error).toBe('We couldn’t verify the saved Text block. Check save status to try again.');
+    await controller.check(); await completion;
+    expect(controller.view.unknown).toBe(false);
+    expect(documentTextRecords(doc)).toHaveLength(1);
+    expect(writes).toBe(1);
+  } finally { controller.destroy(); doc.destroy(); server.destroy(); }
 });

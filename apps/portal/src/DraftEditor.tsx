@@ -167,7 +167,7 @@ function DocumentDraftEditor({
       if (guarded.current || (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) || collaboration.hasUnconfirmedChanges()) {
         event.preventDefault();
         setNotice(
-          "Your changes are not confirmed. Correct incomplete content and reconnect before leaving.",
+          "Some changes aren’t confirmed yet. Check save status or reconnect before leaving.",
         );
       }
     };
@@ -336,7 +336,7 @@ function DocumentDraftEditor({
         : `after ${blockName(anchor.previousBlockId)}${anchor.nextBlockId === null ? " at the end" : ` and before ${blockName(anchor.nextBlockId)}`}`;
     // Keep the clicked labels, rather than relabeling the proposal after a peer move.
     setInsertionProposal(
-      `Proposed Text insertion ${gap} in ${section?.title ? `“${section.title}”` : "the selected Section"}.`,
+      `Adding a Text block ${gap} in ${section?.title ? `“${section.title}”` : "the selected Section"}.`,
     );
     setNotice("");
     void collaboration
@@ -459,7 +459,7 @@ function DocumentDraftEditor({
                       : collaboration.annotation.pending || collaboration.annotation.unknown
                         ? "Annotation action awaiting confirmation · Editing paused"
                         : collaboration.text.pending || collaboration.text.unknown
-                          ? "Text change awaiting confirmation · Editing paused"
+                          ? "Save unconfirmed · Editing paused"
                           : collaboration.sectionCreation.pending ||
                             collaboration.sectionCreation.unknown
                             ? "Section change awaiting confirmation · Editing paused"
@@ -689,7 +689,7 @@ function DocumentDraftEditor({
           disabled={collaboration.text.pending}
           onClick={() => void collaboration.checkText()}
         >
-          Check Text change status
+          Check save status
         </Button>
       )}
       {collaboration.text.error && ((!textDeletion.isOpen && !(blockDuplication.isOpen && blockDuplication.kind === "text")) || collaboration.stale) && !collaboration.historyUnavailable && (
@@ -721,8 +721,7 @@ function DocumentDraftEditor({
       )}
       {(collaboration.error || notice) && (
         <p className="form-error" role="alert">
-          {notice || collaboration.error} Local proposals remain in this page;
-          do not reload before saving.
+          {notice || collaboration.error} Keep this tab open until your changes are confirmed.
         </p>
       )}
       {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
