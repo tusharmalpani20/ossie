@@ -52,7 +52,7 @@ export function DocumentPublicationDialog({
     : view.publishDenied ? "Publication review is read-only"
     : view.stale ? "Review the current saved Document"
     : issues.length ? issues.every(issue => issue.code === "content-required") ? "Add content before publishing" : "Fix these issues before publishing"
-    : ready ? "Ready to publish this Document"
+    : ready ? "Ready to publish?"
     : "Review and publish this Document";
   useLayoutEffect(() => {
     if (!open || !popup.current) return;
@@ -71,7 +71,7 @@ export function DocumentPublicationDialog({
             : view.phase === "pending" ? "Saving the published version…"
             : loading ? "Checking saved content, publication permission and protected images."
             : publication ? "Your published version is saved. You can keep editing the draft."
-            : review ? `Publish a saved version of “${review.draft.title || "Untitled Document"}”.`
+            : review ? `Create a saved version of “${review.draft.title || "Untitled Document"}”.`
             : "Check your saved Document before publishing."}
         </DialogDescription>
         {(readError || view.error) && <p className="form-error" role="alert">{readError || view.error}</p>}
@@ -99,24 +99,7 @@ export function DocumentPublicationDialog({
                 ))}</ul>
               </section>
             ) : (
-              <div className="document-publication-checks">
-                <p className="document-publication-passed"><span aria-hidden="true">✓ </span>Publication checks passed · Working Draft saved</p>
-                <section className="document-publication-check">
-                  <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                  <h3>{formatCount(review.readiness.counts.blockCount, "block")} across {formatCount(review.readiness.counts.sectionCount, "Section")}</h3>
-                  <p>{formatCount(review.readiness.counts.stepCount, "Step")} in Document order. Prose and supporting blocks are included.</p>
-                </section>
-                <section className="document-publication-check">
-                  <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                  <h3>{formatCount(review.readiness.counts.mediaCount, "protected image")} available</h3>
-                  <p>Image alternatives, annotations and crops are included in the copy.</p>
-                </section>
-                <section className="document-publication-check">
-                  <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                  <h3>Current publication theme</h3>
-                  <p>Links use the Organization’s current publication theme.</p>
-                </section>
-              </div>
+              <p className="document-publication-passed"><span aria-hidden="true">✓ </span>{ready ? "All changes saved. Ready to publish." : "Saved content checks passed."}</p>
             )}
             {review.latestPublication && <p className="content-note">
               {review.changedSincePublication ? "Saved content differs from the latest Publication." : "Saved content matches the latest Publication."}
@@ -125,7 +108,7 @@ export function DocumentPublicationDialog({
           </>
         )}
         {!view.accessDenied && (ready || publication) && <p className="document-publication-policy">
-          Publishing stays private. Share it with a link; existing links stay unchanged.
+          Publishing stays private until you share a link. Existing links won’t change.
         </p>}
         </div>
         <div className="document-publication-actions">

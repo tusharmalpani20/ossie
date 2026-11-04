@@ -1,5 +1,13 @@
 # Ossie component and form-state atlas
 
+The ready-to-publish Document dialog shows the Document title, one saved/ready
+confirmation and a short explanation that publishing stays private until a link
+is shared and existing links do not change. Block/Section/Step totals, image
+counts and theme explanations are omitted from this ready state. Readiness,
+permission, stale-source and unavailable-media checks still gate publication;
+issues retain their specific repair actions. Back, Preview and Publish retain
+shared icon controls with hover/focus labels.
+
 Unconfirmed Text operations show “Save unconfirmed · Editing paused” with a
 “Check save status” action and plain-language verification errors. The action
 reads the original operation status without submitting the insertion again.
