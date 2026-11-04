@@ -350,3 +350,5 @@ Download uses a square custom download IconButton before and after preparation, 
 The Share dialog omits the repetitive description beneath Link, Embed and Download tabs. File-format guidance, access explanations and validation remain.
 
 PDF, HTML and Markdown format choices are large cards with custom icons, visible format names and aria-pressed state. The selected format uses the primary theme color.
+
+Link creation groups public-access guidance beneath its heading, followed by Link name, Link address with its URL preview, then Expires. Consistent gaps separate fields; the preview stays visually attached to its address input.

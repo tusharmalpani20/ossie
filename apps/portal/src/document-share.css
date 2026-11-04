@@ -205,3 +205,10 @@
 
 .document-share-public-access { color: var(--muted-ink); margin: 0; }
 .document-share-expiry { display: grid; gap: 12px; }
+
+/* Keep access guidance with the form heading and the URL preview with its field. */
+.document-share-form { gap: 20px; margin-top: 16px; }
+.document-share-form-heading { display: grid; gap: 4px; }
+.document-share-form-heading h2, .document-share-form-heading p { margin: 0; }
+.document-share-address-group { display: grid; gap: 6px; min-width: 0; }
+.document-share-address-group .document-share-future { margin: 0; }

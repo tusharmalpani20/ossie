@@ -685,11 +685,10 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                     void create();
                   }}
                 >
-                  <h2>
-                    {review.links.length
-                      ? "Create another Link"
-                      : "Create a Link"}
-                  </h2>
+                  <div className="document-share-form-heading">
+                    <h2>{review.links.length ? "Create another Link" : "Create a Link"}</h2>
+                    {target && <p className="document-share-public-access">Anyone with the link can view this {contentLabel.toLowerCase()}.</p>}
+                  </div>
                   {!target ? (
                     <p>Publish this {contentLabel} before creating a Link.</p>
                   ) : (
@@ -714,8 +713,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           onChange={(event) => setName(event.target.value)}
                         />
                       </Field>
-                      <p className="document-share-public-access">Anyone with the link can view this {contentLabel.toLowerCase()}.</p>
-                      <LinkExpiryField key={`${entryKey}:${showForm}`} value={expiry} onChange={setExpiry} disabled={!links.canManage || busy} error={errors.expiry} inputRef={expiryInput} />
+                      <div className="document-share-address-group">
                       <Field
                         id="document-share-slug"
                         label="Link address"
@@ -744,6 +742,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                       {futureUrl && (
                         <p className="document-share-future">{futureUrl}</p>
                       )}
+                      </div>
+                      <LinkExpiryField key={`${entryKey}:${showForm}`} value={expiry} onChange={setExpiry} disabled={!links.canManage || busy} error={errors.expiry} inputRef={expiryInput} />
+
                     </>
                   )}
                 </form>
