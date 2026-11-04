@@ -9,10 +9,11 @@ their type and position so otherwise blank entries remain distinguishable.
 
 Document Section headings use a themed accent band, Section number and larger
 editable title to distinguish them from body blocks. Section actions still
-appear on hover or focus. Connected editing sessions appear as initials badges
-alongside sticky editor header actions, with full names on hover and keyboard
-focus through the shared Tooltip. The list reflects awareness sessions, including
-another tab signed into the same account; it does not count public readers.
+appear on hover or focus. Connected editors appear once per account as initials
+badges, even across multiple tabs. An account is marked editing when any of its
+sessions is editing. Badges appear alongside sticky editor header actions, with
+full names on hover and keyboard focus through the shared Tooltip. Session-level
+awareness remains unchanged; the badges do not count public readers.
 
 Document editor Contents uses compact icon rows rather than large cards. Section
 names carry a Section label; Steps show their number and title. Document details

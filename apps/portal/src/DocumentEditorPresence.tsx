@@ -2,16 +2,22 @@ import { IconButton } from "@ossie/ui/components/icon-button";
 import { UndoActionIcon, RedoActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
 
-/** Awareness describes other connected editing sessions, including another tab. */
+/** Keep session-level awareness intact, but show each account only once. */
 export function DocumentEditorPeople({ people, connected }: {
-  people: { name: string; field?: string | null }[]; connected: boolean;
+  people: { id: string; name: string; field?: string | null }[]; connected: boolean;
 }) {
+  const accounts = new Map<string, (typeof people)[number]>();
+  for (const person of people) {
+    const existing = accounts.get(person.id);
+    // Any tab editing makes the account active, regardless of session order.
+    if (!existing || (!existing.field && person.field)) accounts.set(person.id, person);
+  }
   return <div className="draft-editor-people" role="group" aria-label="Connected editors">
-    {connected && people.map((person, index) => {
+    {connected && [...accounts.values()].map((person) => {
       const name = person.name.trim() || 'Unnamed editor';
       const initials = name.split(/\s+/).map(part => [...part][0]).slice(0, 2).join('').toUpperCase();
       const label = `${name}${person.field ? ' · editing' : ' · connected'}`;
-      return <Tooltip key={`${name}:${index}`}><TooltipTrigger delay={250}
+      return <Tooltip key={person.id}><TooltipTrigger delay={250}
         render={<span className="draft-editor-person" tabIndex={0} role="img" aria-label={label} />}>
         <span aria-hidden="true">{initials}</span>
       </TooltipTrigger><TooltipContent side="bottom">{label}</TooltipContent></Tooltip>;
