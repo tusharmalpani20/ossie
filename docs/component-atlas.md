@@ -1,5 +1,12 @@
 # Ossie component and form-state atlas
 
+Editor Text, Tip and Alert cards omit repeated visible type headings. A colored
+type icon stays in its original top-left position with a hover/focus label;
+the accessible heading and action names remain. Actions retain their existing
+hover/focus placement on the right. Contents uses the first authored heading or
+opening text, with block icons and indentation under Sections. Empty bodies use
+their type and position so otherwise blank entries remain distinguishable.
+
 Document Section headings use a themed accent band, Section number and larger
 editable title to distinguish them from body blocks. Section actions still
 appear on hover or focus. Connected editing sessions appear as initials badges

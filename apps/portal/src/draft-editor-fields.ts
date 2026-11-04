@@ -1,4 +1,5 @@
 import { documentBlockName } from "./document-block-name";
+import { documentContentsBlockLabel } from './document-contents-summary';
 import { DRAFT_BODY_MAX_CHARACTERS } from "@ossie/shared";
 import type {
   Draft,
@@ -18,6 +19,7 @@ export type Field = {
 export type Group = {
   id: string;
   title: string;
+  contentsLabel?: string;
   fields: Field[];
   blockId?: string;
   divider?: boolean;
@@ -122,6 +124,7 @@ export function groups(draft: Draft): Group[] {
             (field) => field.path.field === "altText",
           )!.optional = true;
         Object.assign(result[result.length - 1]!, {
+          contentsLabel: documentContentsBlockLabel(block, index + 1),
           blockId: block.id,
           anchor: {
             sectionId: section.id,

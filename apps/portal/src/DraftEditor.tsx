@@ -412,7 +412,9 @@ function DocumentDraftEditor({
       renderItem={(group) => (
         <button
           className="content-outline-item"
-          aria-label={group.id === "draft" ? "Document details" : group.title}
+          aria-label={group.id === "draft" ? "Document details" : group.contentsLabel ? `${group.title.split(':')[0]}: ${group.contentsLabel}` : group.title}
+          data-contents-child={group.blockId ? '' : undefined}
+          data-contents-section={group.fields.some(field => field.path.type === 'section') ? '' : undefined}
           aria-current={group.id === active?.id ? "true" : undefined}
           onClick={() => {
             selectDetails(group.id);

@@ -12,7 +12,7 @@ export function DocumentContentsLabel({ group }: { group: Group }) {
   const kind = group.id === 'draft' ? 'step' : section || group.headerTitle !== undefined ? 'header'
     : group.calloutType ?? (group.gif ? 'gif' : group.divider ? 'divider' : 'text');
   const title = group.id === 'draft' ? 'Document details' : section ? section.value || 'Untitled Section'
-    : step ? step.value || 'Untitled Step' : group.title.replace(/ block$/, '');
+    : group.contentsLabel ?? (step ? step.value || 'Untitled Step' : group.title.replace(/ block$/, ''));
   return <>
     <span className={`document-contents-mark${number ? ' document-contents-number' : ''}`} aria-hidden="true">
       {number ?? (group.id === 'draft' ? <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5ZM14 3v5h5M8 12h8M8 16h6" /></svg> : <DocumentInsertionIcon kind={kind} />)}

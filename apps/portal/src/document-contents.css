@@ -27,6 +27,8 @@
   transform: none;
 }
 .document-contents-list .content-outline-item:hover { background: var(--accent); }
+.document-contents-list .content-outline-item[data-contents-child] { margin-inline-start: 16px; width: calc(100% - 16px); }
+.document-contents-list .content-outline-item[data-contents-section] { font-weight: 700; border-bottom-color: var(--border); border-radius: 0; }
 .document-contents-list .content-outline-item[aria-current="true"] {
   background: var(--main);
   color: var(--main-foreground);

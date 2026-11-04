@@ -47,6 +47,8 @@
   min-width: 0;
 }
 .document-editor-canvas-block-selected { box-shadow: var(--shadow); border-color: var(--main); }
+.document-editor-type-badge { cursor: default; }
+.document-editor-type-badge:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .document-editor-canvas-block-heading { font-size: 1.125rem; font-weight: 700; }
 .document-editor-canvas-step-number {
   display: grid;
@@ -136,6 +138,8 @@
 @media (min-width: 701px) {
   .document-editor-canvas-unit { padding-inline-start: 48px; }
   .document-editor-canvas .document-editor-block-grip { position: absolute; left: -48px; top: 16px; }
+}
+@media (max-width: 700px) {
 }
 .document-editor-canvas .document-body-editor > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 

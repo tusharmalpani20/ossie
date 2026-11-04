@@ -9,6 +9,7 @@ import { DocumentReaderScreenshot, type DocumentReaderMediaProps } from './Docum
 import { documentReaderItems, documentReaderItemName, type DocumentReaderItem } from './document-reader-navigation';
 import { safeBodyLink } from './document-body-schema';
 import { DocumentInsertionIcon } from './DocumentInsertionMenu';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@ossie/ui/components/tooltip';
 import './document-editor-canvas.css';
 
 export type DocumentEditorCanvasProps = {
@@ -119,16 +120,19 @@ export function DocumentEditorCanvas({
       {section.blocks.map((block, index) => {
         const item = itemById.get(block.id)!;
         const selected = selectedId === block.id;
+        const quiet = block.type === 'text' || block.type === 'tip' || block.type === 'alert';
         return <div key={block.id} className="document-editor-canvas-unit">
-          <article className={`document-editor-canvas-block${selected ? ' document-editor-canvas-block-selected' : ''}`}
+          <article className={`document-editor-canvas-block${quiet ? ' document-editor-canvas-block-quiet' : ''}${selected ? ' document-editor-canvas-block-selected' : ''}`}
             data-document-block-id={block.id} data-canvas-selected={selected ? 'true' : 'false'}>
             <div className="document-editor-block-topline">
               {renderHandle?.(item)}
-              <span className={`document-editor-canvas-step-number document-editor-badge-${block.type}`} aria-label={block.type === 'step' ? `Step ${item.stepNumber}` : block.type}>
+              {quiet ? <Tooltip><TooltipTrigger delay={250} render={<span tabIndex={0} role="img" aria-label={block.type === 'text' ? 'Text' : block.type === 'tip' ? 'Tip' : 'Alert'} className={`document-editor-type-badge document-editor-canvas-step-number document-editor-badge-${block.type}`} />}>
+                <DocumentInsertionIcon kind={block.type} />
+              </TooltipTrigger><TooltipContent>{block.type === 'text' ? 'Text' : block.type === 'tip' ? 'Tip' : 'Alert'}</TooltipContent></Tooltip> : <span className={`document-editor-canvas-step-number document-editor-badge-${block.type}`} aria-label={block.type === 'step' ? `Step ${item.stepNumber}` : block.type}>
                 {block.type === 'step' ? item.stepNumber : <DocumentInsertionIcon kind={block.type} />}
-              </span>
+              </span>}
               <div className="document-editor-canvas-block-heading" id={selected ? "draft-selected-heading" : undefined} tabIndex={selected ? -1 : undefined} role="heading" aria-level={3} aria-label={documentReaderItemName(item)}>
-                {renderTitle?.(item) ?? (selected && activeTitle ? activeTitle : blockHeading(item, draft.locale))}
+                {quiet ? <span className="sr-only">{blockHeading(item, draft.locale)}</span> : renderTitle?.(item) ?? (selected && activeTitle ? activeTitle : blockHeading(item, draft.locale))}
               </div>
               {renderActions?.(item)}
             </div>
