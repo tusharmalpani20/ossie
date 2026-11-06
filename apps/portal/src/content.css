@@ -25,6 +25,18 @@
 .content-filters {
   margin-bottom: 16px;
 }
+/* Keep fields and conditional Search/Clear actions together at workspace widths.
+ * Reset the shared toolbar's large flex bases so the action group cannot wrap alone. */
+.content-filters.collection-toolbar { flex-wrap: nowrap; }
+.content-filters.collection-toolbar > :first-child:has(input) { flex: 1.4 1 0; min-width: 0; }
+.content-filters.collection-toolbar > :has([data-slot="select-trigger"]) { flex: 1 1 0; min-width: 0; }
+@media (max-width: 850px) {
+  .content-filters.collection-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content-filters.collection-toolbar > :first-child:has(input) { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .content-filters.collection-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
 .content-filters > div,
 .content-create-form > div:not([data-slot="dialog-footer"]) {
   display: grid;
