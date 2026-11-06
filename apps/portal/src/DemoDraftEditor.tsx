@@ -795,7 +795,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           disabled={capture.isOpen || cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
           onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
           onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
-          <DraftEditorInspector kind="demo" onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
+          <DraftEditorInspector kind="demo" footer={guide ? <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer> : undefined} onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
             open={inspectorOpen} suspended={inspectorSuspended} keepMounted initialFocus={inspectorInitialFocus}
             interactionActive={!collaboration.stale && inspectorInteraction?.scope === inspectorScope && inspectorInteraction.id === active?.id && inspectorInteraction.busy}
             onOpenChange={open => { titleFocusScope.current = null; if (!open && active?.id === 'draft' && all.some(group => group.id === settingsSelection.current)) setSelected(settingsSelection.current!); setInspectorOpen(open); }} trigger={inspectorTrigger}
@@ -821,7 +821,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {guide && <div className="demo-guide-settings-position">
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           </div>}
-          {guide && <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer>}
           {noteSettings && textNote && <div className="demo-note-position-proposal">
             <DemoCtaPlacementPanel embedded kind="Text note" rect={noteSettings.rect} editingTitle={textNote.title} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==noteSettings.screenId}
               onCancel={cancelNoteSettings} onReview={()=>setNoteSettingsReview(true)} />

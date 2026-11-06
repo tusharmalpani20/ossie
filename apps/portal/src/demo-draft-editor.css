@@ -230,4 +230,6 @@
 /* Offset the shared 44px hit target so its 20px checkbox aligns with the fields. */
 .demo-guide-settings-position .demo-guide-pointer-choice { justify-content: flex-start; gap: 0; padding: 0; margin-left: -12px; }
 .demo-guide-settings-position .demo-guide-pointer-choice > [role="checkbox"] { flex: 0 0 auto; }
-.demo-guide-settings-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); background: var(--secondary-background); padding: 16px; border-radius: 0 0 var(--radius) var(--radius); }
+.demo-guide-settings-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); background: var(--secondary-background); padding: 16px 24px; }
+
+.demo-guide-settings-position #demo-guide-bubble-placement-label { font-weight: 700; }
