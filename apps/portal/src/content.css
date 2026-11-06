@@ -189,6 +189,9 @@
   gap: 24px;
   align-items: start;
 }
+.content-outline > p { margin-bottom: 12px; }
+/* Rows own their rounded borders; rounding the scrolling viewport clips them. */
+.content-outline [role="list"] { border-radius: 0; }
 .content-outline-item {
   display: grid;
   gap: 5px;
