@@ -78,12 +78,16 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
   const copySequence = useRef(0);
   const refreshReview = useRef(props.onRefresh);
   refreshReview.current = props.onRefresh;
-  const config = validateDocumentEmbedConfig({ sizing, width: Number(width), height: Number(height), title, chrome });
-  const widthError = !/^\d+$/.test(width) || Number(width) < 320 || Number(width) > 4096 ? "Enter a whole number from 320 to 4096 pixels." : undefined;
-  const heightError = !/^\d+$/.test(height) || Number(height) < 240 || Number(height) > 4096 ? "Enter a whole number from 240 to 4096 pixels." : undefined;
+  // Fixed candidates stay editable when switching back, but hidden dimensions
+  // must never invalidate responsive code or keep its preview fixed-size.
+  const effectiveWidth = sizing === "responsive" ? defaults.width : Number(width);
+  const effectiveHeight = sizing === "responsive" ? defaults.height : Number(height);
+  const config = validateDocumentEmbedConfig({ sizing, width: effectiveWidth, height: effectiveHeight, title, chrome });
+  const widthError = sizing === "fixed" && (!/^\d+$/.test(width) || Number(width) < 320 || Number(width) > 4096) ? "Enter a whole number from 320 to 4096 pixels." : undefined;
+  const heightError = sizing === "fixed" && (!/^\d+$/.test(height) || Number(height) < 240 || Number(height) > 4096) ? "Enter a whole number from 240 to 4096 pixels." : undefined;
   const titleError = !title.trim() || title.length > 255 || /[\u0000-\u001f\u007f-\u009f]/.test(title) ? "Enter a descriptive title of 1–255 characters without control characters." : undefined;
   const lastValidSizing = useRef({ sizing: defaults.sizing, width: defaults.width, height: defaults.height });
-  if (!widthError && !heightError) lastValidSizing.current = { sizing, width: Number(width), height: Number(height) };
+  if (!widthError && !heightError) lastValidSizing.current = { sizing, width: effectiveWidth, height: effectiveHeight };
   const previewSizing = lastValidSizing.current;
   const status = chosen ? linkStatus(chosen, now) : "";
   const activeLink = !!chosen && status === "Active at last refresh";
@@ -184,7 +188,6 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
         <label><RadioGroupItem value="responsive" /> Responsive width</label><label><RadioGroupItem value="fixed" /> Fixed size</label>
       </RadioGroup>
     </fieldset>
-    {(widthError || heightError) && sizing === "responsive" && <p role="alert" className="document-share-notice">Choose Fixed size to correct the dimensions before copying.</p>}
     {sizing === "fixed" && <div className="document-embed-dimensions">
       <Field id={`${id}-width`} label="Width (px)" error={widthError}>
         <Input id={`${id}-width`} value={width} disabled={props.busy} inputMode="numeric" onChange={event => setWidth(event.target.value)} aria-invalid={!!widthError} aria-describedby={fieldDescription(`${id}-width`, undefined, widthError)} />
