@@ -126,11 +126,15 @@ test('real API dispatch distinguishes Project read from Publish authority and pr
   const s = await setup('publication-roles'), other = await member(s, 'publication-member');
   const review = await fixture.request(`/api/contents/${s.id}/publication-review`, other.client);
   expect(review.status).toBe(200);
-  expect(review.data).toMatchObject({ canPublish: false, readiness: { ready: true }, latestPublication: null });
+  expect(review.data).toMatchObject({ canPublish: false, readiness: { ready: true }, latestPublication: null, publications: [] });
   expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, other.client, proposal(s))).status).toBe(403);
   const uuid = crypto.randomUUID(), published = await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, s.actor.client, proposal(s));
   expect(published.status).toBe(200);
   const publication = published.data.operation.publication;
+  const publishedReview = await fixture.request(`/api/contents/${s.id}/publication-review`, other.client);
+  expect(publishedReview.status).toBe(200);
+  expect(publishedReview.data.publications).toEqual([publication]);
+  expect(publishedReview.data.latestPublication).toEqual(publication);
   expect((await fixture.request(`/api/contents/${s.id}/publications/${publication.id}`, other.client)).data.draft).toEqual(s.draft);
   expect((await fixture.request(`/api/contents/${s.id}/publication-operations/${uuid}`, other.client)).data.operation).toBeNull();
   const outsider = await fixture.signup('publication-outsider');

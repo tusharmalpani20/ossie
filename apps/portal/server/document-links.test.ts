@@ -256,7 +256,7 @@ test('anonymous reader retains frozen URL and copy, then revoke denies without p
   expect(JSON.stringify(initial.data)).not.toContain('Private reporting label');
   expect(initial.data).not.toHaveProperty('publishedBy');
   expect(initial.data).not.toHaveProperty('operation');
-  let newerPublicationId: string;
+  let intermediatePublicationId: string, newerPublicationId: string;
   const doc = new Y.Doc();
   try {
     Y.applyUpdate(doc, s.state);
@@ -270,18 +270,34 @@ test('anonymous reader retains frozen URL and copy, then revoke denies without p
     const published = await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`,
       s.actor.client, { generation: 1, revision: 2, draftDigest: sha(JSON.stringify(saved)) });
     expect(published.status).toBe(200);
-    newerPublicationId = published.data.operation.publication.id;
+    intermediatePublicationId = published.data.operation.publication.id;
+    const nextVector = Y.encodeStateVector(doc);
+    summary.insert(summary.length, ' — newest');
+    await commitCollaborationUpdate(fixture.db, auth, s.id, 1, Y.encodeStateAsUpdate(doc, nextVector), 2);
+    const newestDraft = decodeDraft(Y.encodeStateAsUpdate(doc));
+    const newest = await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`,
+      s.actor.client, { generation: 1, revision: 3, draftDigest: sha(JSON.stringify(newestDraft)) });
+    expect(newest.status).toBe(200);
+    newerPublicationId = newest.data.operation.publication.id;
   } finally { doc.destroy(); }
   const review = await fixture.request(`/api/contents/${s.id}/links`, s.actor.client);
   expect(review.status).toBe(200);
   expect(Object.keys(review.data).sort()).toEqual(['links', 'canManage', 'publicBaseUrl', 'organizationSlug', 'projectSlug', 'publication', 'publications'].sort());
   expect(review.data.publications).toEqual([
     expect.objectContaining({ id: newerPublicationId!, contentId: s.id, projectId: s.projectId,
+      title: s.draft.title, summary: `${s.draft.summary} — a newer saved Draft — newest` }),
+    expect.objectContaining({ id: intermediatePublicationId!, contentId: s.id, projectId: s.projectId,
       title: s.draft.title, summary: `${s.draft.summary} — a newer saved Draft` }),
     expect.objectContaining({ id: s.publicationId, contentId: s.id, projectId: s.projectId,
       title: s.draft.title, summary: s.draft.summary }),
   ]);
   expect(review.data.publication.id).toBe(newerPublicationId!);
+  // The intermediate copy has no Link, but must remain available for a new Link.
+  expect(review.data.links.some((link: { publicationId: string }) => link.publicationId === intermediatePublicationId!)).toBe(false);
+  const publicationReview = await fixture.request(`/api/contents/${s.id}/publication-review`, s.actor.client);
+  expect(publicationReview.status).toBe(200);
+  expect(publicationReview.data.publications).toEqual(review.data.publications);
+  expect(publicationReview.data.latestPublication.id).toBe(newerPublicationId!);
   expect(review.data.links[0].publicationId).toBe(s.publicationId);
   // Appearance is live Organization state; content remains the original publication.
   await fixture.db`UPDATE organizations SET publication_theme='confetti' WHERE id=${s.organizationId}`;

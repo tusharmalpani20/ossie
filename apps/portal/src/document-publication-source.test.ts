@@ -274,6 +274,7 @@ test("an unknown operation remains HTTP-recoverable after its collaboration gene
     readiness: documentPublicationReadiness(f.draft),
     canPublish: true,
     latestPublication: null,
+    publications: [],
     changedSincePublication: null,
   };
   const calls: { path: string; body: unknown }[] = [];

@@ -66,6 +66,7 @@ async function fixture(icon: string | null = null) {
     },
     canPublish: true,
     latestPublication: null,
+    publications: [],
     changedSincePublication: null,
   };
   const actorId = createId();
@@ -514,5 +515,46 @@ test("malformed icon with an otherwise exact matching source digest never author
       expect(await f.controller.publish()).toBeNull();
       expect(f.calls).toHaveLength(1);
     } finally { f.controller.destroy(); }
+  }
+});
+
+
+test("review retains every scoped published version in newest-first order", async () => {
+  const f = await fixture();
+  const latest = f.receipt(crypto.randomUUID()).publication;
+  const older = { ...f.receipt(crypto.randomUUID()).publication, publishedAt: "2026-10-03T10:00:00.000Z" };
+  f.review.latestPublication = latest;
+  f.review.publications = [latest, older];
+  f.review.changedSincePublication = false;
+  const result = await f.controller.review();
+  expect(result?.publications).toEqual([latest, older]);
+  expect(result?.publications).not.toBe(f.review.publications);
+  result!.publications[1]!.title = "Changed returned version";
+  expect(f.controller.view.review?.publications[1]!.title).toBe(older.title);
+  f.controller.destroy();
+});
+
+test("missing, forged or inconsistent published version lists never authorize Publish", async () => {
+  for (const mutation of ["missing", "not-array", "scope", "content", "duplicate", "order", "latest-mismatch", "missing-latest", "empty-list", "metadata"] as const) {
+    const f = await fixture();
+    const latest = f.receipt(crypto.randomUUID()).publication;
+    const older = { ...f.receipt(crypto.randomUUID()).publication, publishedAt: "2026-10-03T10:00:00.000Z" };
+    const bad = { ...structuredClone(f.review), latestPublication: latest, publications: [latest, older], changedSincePublication: false };
+    if (mutation === "missing") delete (bad as Partial<typeof bad>).publications;
+    if (mutation === "not-array") Object.assign(bad, { publications: {} });
+    if (mutation === "scope") older.projectId = createId();
+    if (mutation === "content") older.contentId = createId();
+    if (mutation === "duplicate") bad.publications.push(older);
+    if (mutation === "order") bad.publications.reverse();
+    if (mutation === "latest-mismatch") bad.latestPublication = older;
+    if (mutation === "missing-latest") Object.assign(bad, { latestPublication: null, changedSincePublication: null });
+    if (mutation === "empty-list") bad.publications = [];
+    if (mutation === "metadata") Object.assign(older, { extra: "private field" });
+    f.setHandler(async () => bad);
+    expect(await f.controller.review()).toBeNull();
+    expect(f.controller.view.review).toBeNull();
+    expect(await f.controller.publish()).toBeNull();
+    expect(f.calls).toHaveLength(1);
+    f.controller.destroy();
   }
 });

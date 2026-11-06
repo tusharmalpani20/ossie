@@ -115,10 +115,13 @@ export async function readStoredDocumentPublication(tx: TransactionSQL, scope: {
     return { publication: metadata, draft };
   } catch { throw corruptPublication(); }
 }
-async function latest(tx: TransactionSQL, scope: Scope) {
-  const row = (await tx`SELECT id::text FROM document_publications WHERE content_id=${scope.id} AND project_id=${scope.projectId}
-    ORDER BY published_at DESC,id DESC LIMIT 1`)[0];
-  return row ? (await readStoredDocumentPublication(tx, scope, row.id)).publication : null;
+/** Read versions only after the caller has established current Document access. */
+export async function storedDocumentPublications(tx: TransactionSQL, scope: { id: string; projectId: string }) {
+  const rows = await tx`SELECT id::text FROM document_publications WHERE content_id=${scope.id} AND project_id=${scope.projectId}
+    ORDER BY published_at DESC,id DESC`;
+  const publications: DocumentPublication[] = [];
+  for (const row of rows) publications.push((await readStoredDocumentPublication(tx, scope, row.id)).publication);
+  return publications;
 }
 async function recoveredPublication(tx: TransactionSQL, scope: Scope, saved: OperationRow, actorId: string) {
   const publication = (await readStoredDocumentPublication(tx, scope, saved.publicationId!)).publication;
@@ -180,11 +183,11 @@ export async function reviewDocumentPublication(db: SQL, storage: MediaStorage, 
     const source = { generation: scope.generation, revision: scope.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
     const readiness = documentPublicationReadiness(draft);
     const issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
-    const latestPublication = await latest(tx, scope);
+    const publications = await storedDocumentPublications(tx, scope), latestPublication = publications[0] ?? null;
     await assertCurrentSession(tx, auth);
     return { content: { id, projectId: scope.projectId, kind: 'document', title: draft.title, generation: scope.generation, revision: scope.revision },
       draft, source, readiness: { ...readiness, issues, ready: issues.length === 0 }, canPublish: scope.canPublish,
-      latestPublication, changedSincePublication: latestPublication ? latestPublication.source.draftDigest !== source.draftDigest : null };
+      publications, latestPublication, changedSincePublication: latestPublication ? latestPublication.source.draftDigest !== source.draftDigest : null };
   });
 }
 export async function readDocumentPublication(db: SQL, auth: Session, id: string, publicationId: string) {

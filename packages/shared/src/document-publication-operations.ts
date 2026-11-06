@@ -26,6 +26,8 @@ export type DocumentPublicationReview = {
   source: DocumentPublicationProposal;
   readiness: Omit<DocumentPublicationReadiness, 'issues'> & { issues: DocumentPublicationReviewIssue[] };
   canPublish: boolean;
+  /** All retained published versions, newest first. */
+  publications: DocumentPublication[];
   latestPublication: DocumentPublication | null;
   changedSincePublication: boolean | null;
 };

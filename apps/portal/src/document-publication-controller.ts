@@ -228,6 +228,7 @@ export class DocumentPublicationController {
       "readiness",
       "canPublish",
       "latestPublication",
+      "publications",
       "changedSincePublication",
     ]);
     const content = exact(value.content, [
@@ -339,19 +340,31 @@ export class DocumentPublicationController {
         (local.ready && review.readiness.issues.length === 0)
     )
       throw new Error("The publication readiness could not be confirmed.");
+    if (!Array.isArray(review.publications))
+      throw new Error("The published versions could not be confirmed.");
+    const publications = review.publications.map(value => validateDocumentPublicationOperation({
+      operationId: "00000000-0000-4000-8000-000000000000", publication: value,
+    }).publication);
+    const seen = new Set<string>();
+    for (const [index, publication] of publications.entries()) {
+      const previous = publications[index - 1];
+      if (publication.contentId !== this.contentId || publication.projectId !== this.projectId || seen.has(publication.id) ||
+        previous && (publication.publishedAt > previous.publishedAt || publication.publishedAt === previous.publishedAt && publication.id > previous.id))
+        throw new Error("The published versions could not be confirmed.");
+      seen.add(publication.id);
+    }
     if (review.latestPublication !== null) {
       const publication = validateDocumentPublicationOperation({
         operationId: "00000000-0000-4000-8000-000000000000",
         publication: review.latestPublication,
       }).publication;
       if (
-        publication.contentId !== this.contentId ||
-        publication.projectId !== this.projectId ||
+        JSON.stringify(publication) !== JSON.stringify(publications[0]) ||
         review.changedSincePublication !==
           (publication.source.draftDigest !== review.source.draftDigest)
       )
         throw new Error("The existing publication could not be confirmed.");
-    } else if (review.changedSincePublication !== null)
+    } else if (publications.length || review.changedSincePublication !== null)
       throw new Error("The existing publication could not be confirmed.");
     return review;
   }

@@ -8,7 +8,7 @@ import { ApiError, assertCurrentSession, authenticatedMutation, audit, type Sess
 import { isDeepStrictEqual } from 'node:util';
 import { projectAccess } from './projects';
 import { extensionDigest } from './extension-protocol';
-import { readStoredDocumentPublication } from './document-publications';
+import { readStoredDocumentPublication, storedDocumentPublications } from './document-publications';
 
 type Scope = { id: string; projectId: string; organizationId: string; organizationSlug: string; projectSlug: string; canManage: boolean };
 type Link = ReturnType<typeof validateDocumentLink>;
@@ -213,11 +213,8 @@ export async function reviewDocumentLinks(db: SQL, auth: Session, id: string, pu
     const rows = await tx`SELECT id::text FROM document_links WHERE content_id=${id} AND project_id=${scope.projectId} ORDER BY created_at DESC,id DESC`;
     const links: Link[] = [];
     for (const row of rows) links.push(await storedDocumentLink(tx, scope, row.id));
-    const latest = (await tx`SELECT id::text FROM document_publications WHERE content_id=${id} AND project_id=${scope.projectId} ORDER BY published_at DESC,id DESC LIMIT 1`)[0];
-    const targets = new Set<string>([...(latest ? [latest.id as string] : []), ...links.map(link => link.publicationId)]);
-    const publications: DocumentPublication[] = [];
-    for (const target of targets) publications.push((await readStoredDocumentPublication(tx, scope, target)).publication);
-    const publication = latest ? publications[0]! : null;
+    const publications = await storedDocumentPublications(tx, scope);
+    const publication = publications[0] ?? null;
     await assertCurrentSession(tx, auth); assertRequest(signal);
     return { links, canManage: scope.canManage, publicBaseUrl, organizationSlug: scope.organizationSlug, projectSlug: scope.projectSlug, publication, publications };
   });
