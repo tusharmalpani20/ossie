@@ -339,3 +339,14 @@ Focused Demo viewers place Chapter selection above the current Screen. The saved
 Demo page keeps its authored summary beneath the title and places updated-by
 metadata at the far right of the Previous/Skip row. At narrow widths, attribution
 wraps below those controls, without a separate divider.
+
+Screen/selection settings share the stage toolbar with Add, Duplicate and More;
+Welcome/Finish cards do not reserve a blank title/settings row. On-demand Demo
+details use the same viewport-bounded inspector sheet as Document settings, with
+scrolling fields and a reachable heading, close control and footer.
+
+Welcome/Finish titles and Markdown bodies edit directly in the card, using the
+existing single autosave/Undo binding. The title shows a field edge on hover or
+focus; clicking the rendered Markdown body opens its source. These cards do not
+open a separate Screen details sheet. Their action buttons retain destination
+settings on demand; screenshot/overlay settings retain viewport-bounded sheets.

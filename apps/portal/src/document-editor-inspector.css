@@ -10,11 +10,12 @@
 .document-editor-narrow-actions { display: none; }
 .document-draft-editor .document-editor-narrow-actions:has(.document-selection-details) { display: flex; gap: 12px; grid-column: 1 / -1; }
 .document-draft-editor .document-editor-narrow-actions .draft-outline-toggle { display: none; }
-.document-editor-inspector-document .document-editor-inspector-fields {
+.document-editor-inspector-sheet .document-editor-inspector-fields {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
 }
 @media (min-width: 1050px) {
-  .document-editor-inspector-document[data-slot="dialog-content"] {
+  /* Override the inline inspector’s sticky positioning for every on-demand sheet. */
+  .document-editor-inspector-sheet[data-slot="dialog-content"] {
     position: fixed; top: 0; right: 0; left: auto; bottom: 0;
     width: min(440px, calc(100vw - 32px)); max-width: none; max-height: 100dvh;
     transform: none; translate: none; border-radius: 0;

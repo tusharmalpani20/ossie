@@ -11,3 +11,9 @@
 .demo-card-external-destination p:first-child {color:var(--muted-ink);}
 .demo-card-stage button,.demo-card-stage>a,.demo-card-stage>span {max-width:100%; min-height:44px; white-space:normal; height:auto;}
 @media(max-width:640px) {.demo-card-stage {min-height:12rem; gap:1rem;}}
+
+.demo-card-inline-title { width: 100%; }
+.demo-card-inline-title :is(label,small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.demo-card-inline-title input { width: 100%; height: auto; min-height: 44px; padding: 4px 0; font-size: clamp(1.5rem,3vw,2.25rem); line-height: 1.15; font-family: var(--font-display); font-weight: 700; cursor: text; }
+.demo-card-inline-title input:not(:hover):not(:focus):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
+.demo-card-stage-body > .document-body-editor { width: 100%; }

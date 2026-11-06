@@ -34,6 +34,7 @@ type Props = DemoScreenMediaScope & {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   onInspectGuide?: (id: string) => void;
+  cardEditor?: { title: ReactNode; body: ReactNode };
   guideEditor?: ReactNode;
   guideActionSummary?: string;
   onGuideFitChange?: (clipped: boolean) => void;
@@ -58,7 +59,7 @@ export function DemoScreenStage(props: Props) {
     : props.privatePreviewMediaBase !== undefined ? `private-preview:${props.privatePreviewMediaBase}` : `project:${props.projectId}`;
   if ('cardKind' in props.screen) return <>
     {props.editorActions && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{props.editorActions}</div>}
-    <DemoCardStage key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />
+    <DemoCardStage editor={props.cardEditor} key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />
   </>;
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }

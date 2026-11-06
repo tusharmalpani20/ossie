@@ -43,3 +43,17 @@ test('retained card reviews and internal playback do not invent an outbound link
     expect(html).not.toContain('<a');
   }
 });
+
+
+test('card editor replaces the read-only title and body with a single inline owner', () => {
+  const screen = card();
+  const html = renderToStaticMarkup(<DemoCardStage screen={screen} editor={{
+    title: <input aria-label="Screen title" defaultValue={screen.title} />,
+    body: <textarea aria-label="Card body" defaultValue="## Editable Markdown" />,
+  }} onSelectGuide={() => {}} />);
+  expect(html.match(/aria-label="Screen title"/g)).toHaveLength(1);
+  expect(html.match(/aria-label="Card body"/g)).toHaveLength(1);
+  expect(html).toContain('## Editable Markdown');
+  expect(html).not.toContain('Your private workspace is ready.');
+  expect(html).not.toContain('<h2');
+});
