@@ -60,7 +60,7 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
       </>}
       {/* Keep position/mode across current-appearance refreshes. Portal dialogs
           also suspend because a hidden DOM ancestor cannot hide their content. */}
-      <div hidden={!ready}><DocumentReader draft={props.draft} context={props.context} publication={props.publication}
+      <div hidden={!ready}><DocumentReader draft={props.draft} context={props.context} publication={props.publication} returnLabel={props.returnLabel}
         mediaUrl={props.mediaUrl} onMediaFailure={props.onMediaFailure} onReview={props.onReview} onBack={props.context === 'draft-preview' ? props.onClose : undefined} presentationAvailable={ready} /></div>
     </DialogContent>
   </Dialog>;

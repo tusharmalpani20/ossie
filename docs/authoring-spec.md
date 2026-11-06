@@ -367,3 +367,5 @@ Published-version browsing: Document publication review lists all retained publi
 Saved Document inspection presents all sections and blocks in normal page flow, with section headings, content cards, original Markdown rendering and protected screenshots/GIFs. The top toolbar opens Contents for section and block jumps; there is no block-by-block pager or permanently visible outline. This private saved-Draft layout is separate from editor, historical preview and public-link reader modes.
 
 Private Draft preview shows the entire Document as section headings and content cards in a single scrolling surface. Contents opens section/block navigation; no Step-only progress or separate reading-mode selection is shown. Preview does not publish or change existing Links.
+
+Saved Document details expose Publish and Share directly beside the other header actions. Both reuse the existing reviewed-source and authorized sharing flows without starting an editing session. A review repair action opens the editor; uncertain writes keep navigation/edit actions blocked until reconciled. Return controls identify the saved Document rather than claiming to return to an editor.

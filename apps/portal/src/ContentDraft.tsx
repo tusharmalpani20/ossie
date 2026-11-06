@@ -1,3 +1,4 @@
+import { SavedDocumentActions } from './SavedDocumentActions';
 import { SavedDocumentReading, SavedDocumentContents } from "./SavedDocumentReading";
 import type { StepScreenshotCaptureReturn } from "@ossie/shared";
 import { DocumentDivider } from "./DocumentDivider";
@@ -112,6 +113,7 @@ export function ContentDraft({
     [selected, setSelected] = useState<string | null>(null),
     [imageFailed, setImageFailed] = useState(false),
     [imageRetry, setImageRetry] = useState(0);
+  const [publicationBlocked, setPublicationBlocked] = useState(false);
   const editingRef = useRef(editing);
   editingRef.current = editing;
   const alive = useRef(false),
@@ -273,7 +275,7 @@ export function ContentDraft({
     <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : ""}`}>
       <div className="collection-heading content-preview-heading">
         <div className="content-preview-identity">
-          <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} onClick={onBack}><BackActionIcon /></IconButton>
+          <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} disabled={publicationBlocked} onClick={onBack}><BackActionIcon /></IconButton>
           <div>
             <h1 ref={heading} tabIndex={-1}>
               {content.title}
@@ -283,10 +285,13 @@ export function ContentDraft({
         </div>
         <div className="content-preview-actions">
           {draft.kind === "document" && !!items.length && <SavedDocumentContents key={id} contentId={id} draft={draft} />}
-          {onDuplicate && <IconButton variant="neutral" label={`Duplicate ${draft.kind === 'document' ? 'Document' : 'Demo'}`} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
-          {onAnalytics && <IconButton variant="neutral" label={`${draft.kind === "demo" ? "Demo" : "Document"} analytics`} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
-          <IconButton variant="neutral" label={draft.kind === "document" ? "Document history" : "Demo history"} onClick={onHistory}><HistoryActionIcon /></IconButton>
-          <IconButton label={draft.kind === "document" ? "Edit Document" : "Edit Demo"} onClick={() => changeEditing(true)}><EditActionIcon /></IconButton>
+          {draft.kind === "document" && <SavedDocumentActions contentId={id} projectId={projectId} generation={content.generation} draft={draft}
+            heading={heading} ready={!loading && !error && !lifecycleOpen} onBlocked={setPublicationBlocked}
+            onEdit={() => changeEditing(true)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />}
+          {onDuplicate && <IconButton variant="neutral" label={`Duplicate ${draft.kind === 'document' ? 'Document' : 'Demo'}`} disabled={publicationBlocked} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
+          {onAnalytics && <IconButton variant="neutral" label={`${draft.kind === "demo" ? "Demo" : "Document"} analytics`} disabled={publicationBlocked} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
+          <IconButton variant="neutral" label={draft.kind === "document" ? "Document history" : "Demo history"} disabled={publicationBlocked} onClick={onHistory}><HistoryActionIcon /></IconButton>
+          <IconButton label={draft.kind === "document" ? "Edit Document" : "Edit Demo"} disabled={publicationBlocked} onClick={() => changeEditing(true)}><EditActionIcon /></IconButton>
         </div>
       </div>
       {error && (
@@ -316,7 +321,7 @@ export function ContentDraft({
               ? "Add your first Step."
               : "Add your first Screen."}
           </p>
-          <Button onClick={() => changeEditing(true)}>{draft.kind === "document" ? "Edit Document" : "Edit Demo"}</Button>
+          <Button disabled={publicationBlocked} onClick={() => changeEditing(true)}>{draft.kind === "document" ? "Edit Document" : "Edit Demo"}</Button>
         </div>
       ) : draft.kind === "document" ? (
         <SavedDocumentReading contentId={id} draft={draft} projectId={projectId} generation={content.generation}

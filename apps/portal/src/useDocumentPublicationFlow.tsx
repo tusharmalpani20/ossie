@@ -15,6 +15,8 @@ type Snapshot = { draft: DocumentDraft; context: "draft-preview" | "publication"
 type Inputs = {
   contentId: string; projectId: string; generation: number; draft: DocumentDraft | null;
   editorHeading: RefObject<HTMLHeadingElement | null>;
+  showPreview?: boolean;
+  returnLabel?: string;
   connected: boolean; savedSafe: () => boolean; currentDraft: () => Draft | null;
   onAccessLost: () => void; onSelect: (id: string, issue?: DocumentPublicationReviewIssue) => void; boundary: () => void;
 };
@@ -163,12 +165,12 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   }
   const blocked = publication.blocked || reading || shareBusy;
   const toolbar = <div className="document-publication-editor-actions">
-    <IconButton ref={previewTrigger} label="Preview Document" variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}><PreviewActionIcon /></IconButton>
+    {inputs.showPreview !== false && <IconButton ref={previewTrigger} label="Preview Document" variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}><PreviewActionIcon /></IconButton>}
     <IconButton ref={trigger} label="Publish" disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}><PublishActionIcon /></IconButton>
     <IconButton ref={shareTrigger} label="Share Document" variant="neutral" disabled={blocked} onClick={() => share()}><ShareActionIcon /></IconButton>
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
-  const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error}
+  const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error} returnLabel={inputs.returnLabel}
     onClose={() => { repairFocus.current = null; setOpen(false); }} onReview={() => void review()} onPublish={() => void publication.publish()} onCheck={() => void publication.check()}
     onFix={fix} onPreview={() => preview(true)} onRead={id => void readCopy(id)} onShare={share} finalFocus={returnReviewFocus} />
     <DocumentShareDialog open={shareOpen} contentId={inputs.contentId} projectId={inputs.projectId} publication={sharePublication}
@@ -176,7 +178,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       onAccessLost={() => { setShareOpen(false); setSharePublication(undefined); setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }} />
   </>;
   const reader = snapshot ? <PrivateDocumentReader contentId={inputs.contentId} projectId={inputs.projectId}
-    draft={snapshot.draft} context={snapshot.context} publication={snapshot.publication}
+    draft={snapshot.draft} context={snapshot.context} publication={snapshot.publication} returnLabel={inputs.returnLabel}
     publicationAppearance={snapshot.context === "publication" || snapshot.returnToReview} error={error}
     mediaUrl={mediaUrl} onMediaFailure={checkMediaAccess} onClose={returnFromReader} finalFocus={() => alive.current && readerReturnsToReview.current && trigger.current?.isConnected ? trigger.current : false}
     onAccessLost={() => { setSnapshot(null); setOpen(false); callbacks.current.onAccessLost(); }}

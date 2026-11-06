@@ -18,13 +18,14 @@ function issueText(issue: DocumentPublicationReviewIssue) {
 /** Review remains separate from editor state and never applies snapshot bytes. */
 export function DocumentPublicationDialog({
   open, view, preparing, online, readError, onClose, onReview, onPublish, onCheck,
-  onFix, onPreview, onRead, onShare, finalFocus,
+  onFix, onPreview, onRead, onShare, finalFocus, returnLabel = "Back to editor",
 }: {
   open: boolean;
   view: DocumentPublicationView;
   preparing: boolean;
   online: boolean;
   readError?: string;
+  returnLabel?: string;
   onClose: () => void;
   onReview: () => void;
   onPublish: () => void;
@@ -122,12 +123,12 @@ export function DocumentPublicationDialog({
           {view.phase === "unknown" ? <IconButton label="Check publication status" disabled={!online} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>
             : view.phase === "pending" || loading ? <IconButton label="Waiting for confirmation" disabled><RefreshAnalyticsIcon /></IconButton>
             : publication ? <>
-              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              <IconButton label={returnLabel} variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
               <IconButton label="Read published copy" onClick={() => onRead(publication.id)}><ContentLibraryIcon kind="document" /></IconButton>
               <IconButton label="Share published copy" variant="neutral" onClick={() => onShare(publication)}><ShareActionIcon /></IconButton>
             </> : view.accessDenied ? <IconButton label="Close" onClick={onClose}><BackActionIcon /></IconButton>
             : <>
-              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              <IconButton label={returnLabel} variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
               {review && <IconButton label="Preview reviewed copy" variant="neutral" onClick={onPreview}><PreviewActionIcon /></IconButton>}
               {review?.latestPublication && <IconButton label="Read latest published copy" variant="neutral" onClick={() => onRead(review.latestPublication!.id)}><ContentLibraryIcon kind="document" /></IconButton>}
               {review?.latestPublication && <IconButton label="Share latest published copy" variant="neutral" onClick={() => onShare(review.latestPublication!)}><ShareActionIcon /></IconButton>}

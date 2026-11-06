@@ -19,6 +19,7 @@ export type DocumentReaderProps = DocumentReaderMediaProps & {
     context: 'draft-preview' | 'publication' | 'public-link';
     publication?: Pick<DocumentPublication, 'publishedAt' | 'publishedBy'>;
     onBack?: () => void;
+    returnLabel?: string;
     onReview?: () => void;
     chrome?: 'current' | 'light' | 'dark';
     onStepReached?: (stepId: string) => void;
