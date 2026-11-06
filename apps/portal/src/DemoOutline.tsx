@@ -73,6 +73,6 @@ export function DemoOutline({ groups, draft, selectedScreenId, activeId, editorS
         currentScreen={selectedScreenId === group.id} disabled={selectionDisabled}
         onSelect={() => onSelect(group.id)} onMediaFailure={onMediaFailure} />
         : <Button variant="neutral" disabled={selectionDisabled} className="demo-outline-item"
-          aria-current={activeId === group.id ? 'true' : undefined} onClick={() => onSelect(group.id)}>{group.title}</Button>;
+          aria-current={activeId === group.id ? 'true' : undefined} onClick={() => onSelect(group.id)}>{group.id === "draft" ? "Demo details" : group.title}</Button>;
     }} />;
 }

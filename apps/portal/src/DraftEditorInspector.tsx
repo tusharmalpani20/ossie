@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui
 import "./document-editor-inspector.css";
 
 /** A single details view uses the surface's breakpoint and focus handoff. */
-export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false }: {
+export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false, showCloseAction = true }: {
   kind?: "document" | "demo";
   title: string;
   children: ReactNode;
@@ -19,6 +19,7 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
   keepMounted?: boolean;
   interactionActive?: boolean;
   onDemand?: boolean;
+  showCloseAction?: boolean;
 }) {
   // Document settings are requested explicitly; they never occupy a permanent rail.
   const query = kind === "demo" && !onDemand ? "(max-width: 700px)" : "(min-width: 0px)";
@@ -55,7 +56,7 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
     <h2>{title}</h2>{children}
   </aside>;
   return <Dialog open={open && !suspended} onOpenChange={onOpenChange}>
-    <DialogContent className={`document-editor-inspector document-editor-inspector-sheet${kind === "document" ? " document-editor-inspector-document" : ""}`} keepMounted={keepMounted}
+    <DialogContent className={`document-editor-inspector document-editor-inspector-sheet${!showCloseAction ? " inspector-without-footer" : ""}${kind === "document" ? " document-editor-inspector-document" : ""}`} keepMounted={keepMounted}
       role={open && !suspended ? "dialog" : undefined}
       onKeyDown={containTab}
       initialFocus={() => {
@@ -76,7 +77,7 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" || onDemand ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
       <div className="document-editor-inspector-fields">{children}</div>
-      <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" || onDemand ? "Close" : "Done editing"}</Button>
+      {showCloseAction && <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" || onDemand ? "Close" : "Done editing"}</Button>}
     </DialogContent>
   </Dialog>;
 }

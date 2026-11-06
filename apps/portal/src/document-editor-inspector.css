@@ -38,7 +38,7 @@
 }
 /* At short effective heights, preserve room for a field's label and error. */
 .document-editor-inspector-fields:has(> .demo-settings-field) > [aria-label="Draft cover"] {
-  order: 1; margin: 0; padding: 16px 0 0; border: 0;
+  margin: 0; padding: 16px 0 0; border: 0;
   border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: transparent; gap: 12px;
 }
 .demo-settings-field textarea { min-height: 120px; }
@@ -54,3 +54,25 @@
   .document-editor-inspector-sheet > [data-slot="dialog-description"] { font-size: 13px; line-height: 1.4; }
   .document-editor-inspector-fields { gap: 12px; scroll-padding-block: 8px; }
 }
+
+/* Let the empty cover tile use the remaining sheet space without stretching fields. */
+.document-editor-inspector-fields:has(> .demo-settings-field):has(> .draft-cover-empty) {
+  grid-template-rows: auto auto minmax(200px, 1fr);
+  align-content: stretch;
+}
+.document-editor-inspector-fields:has(> .demo-settings-field) > .draft-cover-empty {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+}
+.draft-cover-empty > .draft-metadata-actions { min-height: 0; }
+.draft-cover-empty .draft-cover-choose-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; width: 100%; min-height: 160px; padding: 16px;
+  border-style: dashed; background: var(--secondary-background);
+}
+.draft-cover-choose-tile > svg { width: 120px; height: 88px; flex: none; }
+
+.document-editor-inspector-sheet.inspector-without-footer[data-slot="dialog-content"] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.document-editor-inspector-fields:has(> .demo-settings-field) > [aria-label="Draft cover"] > h2 { font-size: 1.125rem; }

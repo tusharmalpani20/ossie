@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Settings2, Undo2, Redo2 } from "lucide-react";
+import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2 } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
@@ -664,7 +664,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       presence={null}
       help={onHistory && <p id={historyHelpId} className="sr-only">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
       <IconButton label="Back to saved Draft" variant="neutral" disabled={capture.isOpen || publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}><ArrowLeft aria-hidden="true" /></IconButton>
-      <IconButton label="Demo settings" variant="neutral" disabled={renameDisabled || inspectorSuspended} onClick={openDemoSettings}><Settings2 aria-hidden="true" /></IconButton>
+      <IconButton label="Demo details" variant="neutral" disabled={renameDisabled || inspectorSuspended} onClick={openDemoSettings}><FilePenLine aria-hidden="true" /></IconButton>
       <DemoEditorContents open={outlineOpen} onOpenChange={value => { if (value) outlineSelection.current = false; setOutlineOpen(value); }}
         triggerRef={outlineTrigger} disabled={!draft || capture.isOpen || publication.overlayOpen || lifecycleOpen || destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings}
         insertionDisabled={insertionDisabled} onAddScreen={() => { outlineSelection.current = true; openFinalInsertion(); }} onAddChapter={() => { outlineSelection.current = true; setOutlineOpen(false); openChapterInsertion(); }}
@@ -795,7 +795,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           disabled={capture.isOpen || cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
           onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
           onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
-          <DraftEditorInspector kind="demo" onDemand title={active?.id === 'draft' ? 'Demo settings' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
+          <DraftEditorInspector kind="demo" onDemand showCloseAction={active?.id !== 'draft'} title={active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
             open={inspectorOpen} suspended={inspectorSuspended} keepMounted initialFocus={inspectorInitialFocus}
             interactionActive={!collaboration.stale && inspectorInteraction?.scope === inspectorScope && inspectorInteraction.id === active?.id && inspectorInteraction.busy}
             onOpenChange={open => { titleFocusScope.current = null; if (!open && active?.id === 'draft' && all.some(group => group.id === settingsSelection.current)) setSelected(settingsSelection.current!); setInspectorOpen(open); }} trigger={inspectorTrigger}

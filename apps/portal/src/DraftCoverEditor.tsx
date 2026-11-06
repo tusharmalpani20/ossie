@@ -1,5 +1,6 @@
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
 import { useId, useRef, useState } from 'react';
+import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { SaveChangesActionIcon, CancelChangesActionIcon, DeleteActionIcon } from '@ossie/ui/components/ossie-action-icons';
@@ -42,7 +43,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
     if(!cover.apply(imageReady?value?.assetId:undefined))requestAnimationFrame(()=>{if(current())description.current?.focus();});
   }
   function discard(){if(!current())return;cover.discard();requestAnimationFrame(()=>{if(current())chooser.current?.focus();});}
-  return <section className="draft-metadata-editor workspace-card" aria-label="Draft cover">
+  return <section className={`draft-metadata-editor workspace-card${compact && !value && !proposal ? " draft-cover-empty" : ""}`} aria-label="Draft cover">
     <h2>Cover</h2>{(!compact||proposal)&&<p role={compact?'status':undefined}>{proposal?(compact?'Unsaved cover changes':'Unapplied cover · Not saved'):'Optional full image from this Project’s Media Library. No crop.'}</p>}
     {proposal&&(!compact||stale||retired)&&<div className="draft-metadata-current" role="status">
       <strong>{retired?'Draft room or generation changed':stale?'Current cover changed':'Current Draft cover'}</strong>
@@ -53,7 +54,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       <Button type="button" variant="neutral" onClick={discard}>Use current cover</Button>
     </div>}
     <div className="draft-metadata-actions">
-      <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>{compact?'Choose image':'Choose cover from Library'}</Button>
+      <Button className={compact && !value && !proposal ? "draft-cover-choose-tile" : undefined} type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>{compact && !value && !proposal && <EmptyStateIllustration kind="media" />}<span>{compact?'Choose image':'Choose cover from Library'}</span></Button>
       {value&&(compact ? <IconButton type="button" label="Remove cover" variant="neutral" disabled={locked} onClick={cover.clear}><DeleteActionIcon /></IconButton> : <Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>Clear cover</Button>)}
     </div>
     {value?<>

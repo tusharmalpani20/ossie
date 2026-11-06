@@ -18,7 +18,7 @@ export function DemoEditorContents({ open, onOpenChange, disabled, triggerRef, c
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="document-contents-dialog demo-contents-dialog" finalFocus={finalFocus ?? (() => triggerRef.current)}>
         <DialogTitle>Chapters &amp; Screens</DialogTitle>
-        <DialogDescription className="sr-only">Choose Demo settings, a Chapter or a Screen.</DialogDescription>
+        <DialogDescription className="sr-only">Choose Demo details, a Chapter or a Screen.</DialogDescription>
         <div className="document-contents-list">{children}</div>
         <div className="demo-contents-actions">
           <IconButton label="Add Screen at Demo end" variant="neutral" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>

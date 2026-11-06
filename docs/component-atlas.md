@@ -399,3 +399,7 @@ or Cancel after selection; opening and cancelling the picker does not change the
 saved cover.
 
 Demo Contents lists Demo settings, Chapters, and Screen cards without individual overlay rows. Chapter-end insertion uses a labelled plus icon between horizontal rules to separate chapters; overlay controls remain on the selected stage.
+
+The empty Demo cover uses a full-width illustrated Choose image tile. It fills remaining settings-sheet space while title/description keep their natural height; short sheets scroll rather than compressing the chooser. The tile uses the shared theme-aware media SVG.
+
+The Demo details sheet (title, description and cover) uses a document-edit icon and only its top close control. Its empty cover flexes into available space; overflow remains accessible for selected-image controls and short windows.
