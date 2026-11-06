@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2 } from "lucide-react";
+import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2, Trash2 } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
@@ -59,7 +59,6 @@ import { DemoScreenStage } from "./DemoScreenStage";
 import { useDemoGuideAppearance } from "./useDemoGuideAppearance";
 import { DemoGuideAppearanceFields } from "./DemoGuideAppearanceFields";
 import { useDemoGuidePosition } from "./useDemoGuidePosition";
-import { DemoGuidePositionFields } from "./DemoGuidePositionFields";
 import { DemoScreenMoveDialog } from "./DemoScreenMoveDialog";
 import { DemoScreenDuplicateDialog } from "./DemoScreenDuplicateDialog";
 import { DemoScreenDeleteDialog } from "./DemoScreenDeleteDialog";
@@ -740,7 +739,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {screen && <p className="sr-only">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           {screen ? <DemoScreenStage cardEditor={cardEditor} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
-            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected}
+            position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onDismissGuide={() => { if (screen && !insertionDisabled && !guidePosition.dirty && !guideAppearance.dirty && !destinationDirty) selectItem(screen.id); }}
             guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
             guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || capture.isOpen || lifecycleOpen} onEdit={edit} />} onInspectGuide={compactCanvas ? selectItem : selectDetails} onEditPosition={openRectanglePosition} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
@@ -796,14 +795,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           disabled={capture.isOpen || cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
           onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
           onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
-          <DraftEditorInspector kind="demo" onDemand showCloseAction={active?.id !== 'draft'} title={active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
+          <DraftEditorInspector kind="demo" onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
             open={inspectorOpen} suspended={inspectorSuspended} keepMounted initialFocus={inspectorInitialFocus}
             interactionActive={!collaboration.stale && inspectorInteraction?.scope === inspectorScope && inspectorInteraction.id === active?.id && inspectorInteraction.busy}
             onOpenChange={open => { titleFocusScope.current = null; if (!open && active?.id === 'draft' && all.some(group => group.id === settingsSelection.current)) setSelected(settingsSelection.current!); setInspectorOpen(open); }} trigger={inspectorTrigger}
             connectionNotice={!collaboration.connected || collaboration.error ? status : undefined}>
           {cta && <p className="content-note">On click: {describeDemoGuideDestination(draft,cta.id).target}</p>}
           {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
-          <DemoDraftLabelFields fields={active?.fields.filter(field => !(screen && "cardKind" in screen && active.id === screen.id) && (!guide || field.path.field !== "accessibleText") && (inspectorOpen || !guide || !["title", "body"].includes(field.path.field))) ?? []}
+          <DemoDraftLabelFields fields={active?.fields.filter(field => !(screen && "cardKind" in screen && active.id === screen.id) && (!guide || !["accessibleText", "title", "body"].includes(field.path.field))) ?? []}
             compact={active?.id === 'draft'} proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
           {active?.id === "draft" && <DraftCoverEditor compact saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked || !collaboration.connected || !collaboration.synced }} onFailure={mediaFailure} />}
           {textNote && (textNoteBody ? <DemoTextNoteBodyEditor
@@ -819,11 +818,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             <DemoDraftLabelFields fields={active?.fields.filter(field => field.path.field === "accessibleText") ?? []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
           </details>}
-          {guide && <details className="demo-editor-advanced" open={guidePosition.dirty || guideAppearance.dirty || !!guidePosition.error || undefined}><summary>Position & appearance</summary>
-          {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={capture.isOpen || cover.pending || moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
+          {guide && <details className="demo-editor-advanced" open={guidePosition.dirty || guideAppearance.dirty || !!guidePosition.error || undefined}><summary>Appearance</summary>
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           </details>}
-          {guide && <Button variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}>Delete Guide</Button>}
+          {guide && <IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton>}
           {noteSettings && textNote && <div className="demo-note-position-proposal">
             <DemoCtaPlacementPanel embedded kind="Text note" rect={noteSettings.rect} editingTitle={textNote.title} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==noteSettings.screenId}
               onCancel={cancelNoteSettings} onReview={()=>setNoteSettingsReview(true)} />

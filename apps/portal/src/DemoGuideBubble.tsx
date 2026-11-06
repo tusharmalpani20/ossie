@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { Settings2 } from 'lucide-react';
+import { Settings2, X } from 'lucide-react';
 import type { DemoGuide, DemoGuideAppearance } from '@ossie/shared';
 import type { GuidePoint } from './demo-guide-position';
 import { layoutGuideBubble } from './demo-guide-bubble-layout';
@@ -8,7 +8,7 @@ import './demo-guide-bubble-editor.css';
 import { DemoGuideBody } from './DemoGuideBody';
 
 /** Private authoring preview; preferred placement adapts without mutating the target. */
-export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,disabled,actionSummary}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;disabled?:boolean;actionSummary?:string}){
+export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,onDismiss,disabled,actionSummary}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;onDismiss?:()=>void;disabled?:boolean;actionSummary?:string}){
   const bubble=useRef<HTMLDivElement>(null);
   const [size,setSize]=useState({width:0,height:0,bubbleWidth:0,bubbleHeight:0});
   useLayoutEffect(()=>{
@@ -29,8 +29,12 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,on
   useEffect(()=>{onFit(layout?.adjusted??false,layout?.overlapsTarget??false,layout?.clipped??false);},[layout?.adjusted,layout?.overlapsTarget,layout?.clipped,onFit]);
   return <>
     {layout&&edge&&appearance.pointerVisible&&!layout.overlapsTarget&&<svg className="demo-guide-bubble-pointer" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"><line x1={edge.x} y1={edge.y} x2={layout.target.x} y2={layout.target.y} /></svg>}
-    <div ref={bubble} className={`demo-guide-bubble${editor ? ' demo-guide-bubble-editor' : ''}`} role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
-      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{editor}{actionSummary && <p className="demo-guide-action-summary">On click → {actionSummary}</p>}</> : <><strong>{guide.title}</strong>{guide.body&&<DemoGuideBody body={guide.body} />}</>}
+    <div ref={bubble} className={`demo-guide-bubble${editor ? ' demo-guide-bubble-editor' : ''}`} role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}
+      onPointerDownCapture={event => {
+        // Keep Markdown's blur preview from moving an action before its click.
+        if (event.button === 0 && (event.target as HTMLElement).closest('.demo-guide-bubble-editor-actions, .demo-guide-bubble-dismiss')) event.preventDefault();
+      }}>
+      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{onDismiss && <div className="demo-guide-bubble-dismiss"><IconButton density="compact" label="Close Guide" variant="neutral" disabled={disabled} onClick={onDismiss}><X /></IconButton></div>}{editor}{actionSummary && <p className="demo-guide-action-summary">On click → {actionSummary}</p>}</> : <><strong>{guide.title}</strong>{guide.body&&<DemoGuideBody body={guide.body} />}</>}
     </div>
   </>;
 }

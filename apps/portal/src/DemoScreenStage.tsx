@@ -33,6 +33,7 @@ type Props = DemoScreenMediaScope & {
   position?: ReturnType<typeof useDemoGuidePosition>;
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
+  onDismissGuide?: () => void;
   onInspectGuide?: (id: string) => void;
   cardEditor?: { title: ReactNode; body: ReactNode };
   guideEditor?: ReactNode;
@@ -64,7 +65,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onDismissGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
@@ -89,7 +90,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const sourcePlane = useRef<HTMLDivElement>(null);
   const cropBoundary = useRef<HTMLDivElement>(null);
   useDemoCropFocusVisibility({ active: !!screen.crop && !cropUnavailable && loaded, scopeKey: `${cropKey}:${zoom}:${geometryEpoch}`, plane: sourcePlane, clip: cropBoundary, viewport });
-  const guideGesture = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const guideGesture = useRef<{ x: number; y: number; moved: boolean; selected: boolean } | null>(null);
   const currentPosition = useRef(position);
   currentPosition.current = position;
   useEffect(() => {
@@ -202,6 +203,12 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     </> : <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
       <div ref={viewport} className={editorZoom ? `demo-stage-viewport${zoom === "fit" ? " demo-stage-fit" : ""}` : undefined} tabIndex={editorZoom && loaded ? 0 : screen.crop ? -1 : undefined} role={editorZoom || screen.crop ? "region" : undefined} aria-label={editorZoom || screen.crop ? "Screen stage viewport" : undefined}>
       <div ref={cropBoundary} className={`demo-screen-image${screen.crop ? " demo-screen-cropped" : ""}${placement ? " demo-guide-placement-stage" : ""}`} style={imageStyle}
+        onClick={event => {
+          if (!playback && !placing && !positionDisabled && event.target === image.current) onDismissGuide?.();
+        }}
+        onKeyDown={event => {
+          if (!playback && !placing && !positionDisabled && event.key === 'Escape') { event.stopPropagation(); onDismissGuide?.(); }
+        }}
         onPointerDown={event => {
           if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
           // Keep keyboard placement active after the image would otherwise take focus.
@@ -268,17 +275,20 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
             return { left: `${point.x * 100}%`, top: `${point.y * 100}%`, transform: `translate(-${point.x * 100}%, -${point.y * 100}%)` }; })()}
           onClick={event => {
             const dragged = event.detail !== 0 && guideGesture.current?.moved;
+            const wasSelected = event.detail !== 0 && guideGesture.current ? guideGesture.current.selected : selectedGuideId === guide.id;
             guideGesture.current = null;
             // A released drag commits position; its generated click must not
             // turn that gesture into an inspector activation.
-            if (!dragged) (guideEditor ? onSelectGuide : onInspectGuide ?? onSelectGuide)?.(guide.id);
+            if (!dragged) {
+              if (wasSelected && onDismissGuide) onDismissGuide();
+              else (guideEditor ? onSelectGuide : onInspectGuide ?? onSelectGuide)?.(guide.id);
+            }
           }}
-          onFocus={() => onSelectGuide?.(guide.id)}
           onPointerDown={event => {
             if (event.button !== 0 || !image.current) return;
             const bounds = displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height);
             if (position.begin(guide.id, bounds, { x: event.clientX, y: event.clientY }, screen.crop)) {
-              guideGesture.current = { x: event.clientX, y: event.clientY, moved: false };
+              guideGesture.current = { x: event.clientX, y: event.clientY, moved: false, selected: selectedGuideId === guide.id };
               event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId);
             }
           }}
@@ -303,7 +313,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         </Button> : <span key={guide.id} className="demo-guide-point demo-guide-hotspot"
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} />;})}
-        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
+        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onDismiss={!playback && guideEditor ? onDismissGuide : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
         {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${projected(placement.point).x * 100}%`, top: `${projected(placement.point).y * 100}%`, transform: `translate(-${projected(placement.point).x * 100}%, -${projected(placement.point).y * 100}%)` }}
