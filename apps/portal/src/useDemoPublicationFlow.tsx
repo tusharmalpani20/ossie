@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DemoDraft, DemoPublication, DemoPublicationReviewIssue, Draft } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { PublishActionIcon, ShareActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { api, ApiError } from './api';
 import { contentError, type ContentReceipt } from './content-types';
 import { DemoPublicationDialog } from './DemoPublicationDialog';
@@ -138,11 +139,10 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   }
   const retained = !!publication.view.review || !!publication.view.operation || publication.view.phase === 'unknown';
   const toolbar = <div className="document-publication-editor-actions">
-    <Button ref={trigger} disabled={blocked || !online || !inputs.connected || !inputs.draft || !inputs.savedSafe()}
-      onClick={() => void review()}>Review &amp; publish</Button>
-    <Button ref={shareTrigger} variant="neutral" disabled={blocked} onClick={() => share()}>Share Demo</Button>
-    {!open && retained && <Button variant="neutral" disabled={isReading || shareBusy} onClick={() => setOpened(identity)}>
-      {publication.view.phase === 'unknown' ? 'Check publication result' : 'Return to publication review'}</Button>}
+    <IconButton ref={trigger} label="Publish" disabled={blocked || !online || !inputs.connected || !inputs.draft || !inputs.savedSafe()}
+      onClick={() => void review()}><PublishActionIcon /></IconButton>
+    <IconButton ref={shareTrigger} label="Share Demo" variant="neutral" disabled={blocked} onClick={() => share()}><ShareActionIcon /></IconButton>
+    {!open && retained && publication.view.phase === 'unknown' && <IconButton variant="neutral" label="Check publication result" disabled={isReading || shareBusy} onClick={() => setOpened(identity)}><PublishActionIcon /></IconButton>}
     {!open && currentError && <p className="form-error" role="alert">{currentError}</p>}
   </div>;
   const dialog = <><DemoPublicationDialog open={open} view={publication.view} preparing={publication.preparing || isReading}

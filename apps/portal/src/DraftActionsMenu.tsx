@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Ellipsis } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
 import { Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator } from "@ossie/ui/components/menu";
 
@@ -7,8 +8,9 @@ type Action = (invoker: HTMLButtonElement) => boolean;
 
 /** Lifecycle dialogs retain this button after their menu item has disappeared. */
 export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicateDisabled,
-  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId, renameDisabled, onRename }: {
+  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId, renameDisabled, onRename, compact = false }: {
   kind: "document" | "demo";
+  compact?: boolean;
   unavailable: boolean;
   historyDisabled: boolean;
   duplicateDisabled: boolean;
@@ -38,8 +40,8 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
   }}>
-    <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />}
-      aria-label={`More ${noun} actions`}><Ellipsis aria-hidden="true" />More</MenuTrigger>
+    <MenuTrigger ref={trigger} disabled={unavailable} render={compact ? <IconButton variant="neutral" label={`More ${noun} actions`} /> : <Button variant="neutral" />}
+      aria-label={`More ${noun} actions`}><Ellipsis aria-hidden="true" />{!compact && "More"}</MenuTrigger>
     <MenuContent aria-label={`${noun} actions`} align="end"
       finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
       {onRename && <MenuItem disabled={renameDisabled}

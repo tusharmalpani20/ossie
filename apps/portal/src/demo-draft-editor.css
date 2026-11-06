@@ -156,3 +156,14 @@
 }
 
 .demo-position-proposal { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+
+/* The outline is opened from the header at every width; stage and details use its space. */
+.demo-editor-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); }
+.demo-draft-editor .draft-editor-presence { justify-content: flex-end; }
+.demo-draft-editor .draft-editor-presence > div { display: flex; gap: 8px; }
+.demo-contents-dialog[data-slot="dialog-content"] { grid-template-rows: auto minmax(0, 1fr) auto; }
+.demo-contents-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 1100px) {
+  .demo-editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .demo-inspector { grid-column: auto; }
+}

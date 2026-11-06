@@ -1,3 +1,7 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, Settings2, Undo2, Redo2 } from "lucide-react";
+import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { DemoEditorContents } from "./DemoEditorContents";
 import { MarkdownTextField } from './MarkdownTextField';
 import { DocumentEditorPeople } from './DocumentEditorPresence';
 import { overlappingDemoCtas } from "./demo-cta-overlap";
@@ -133,6 +137,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     ? receipt.draft.chapters[0]?.screens[0]?.id ?? receipt.draft.chapters[0]?.id ?? "draft" : "draft");
   const [outlineOpen, setOutlineOpen] = useState(false);
   const outlineTrigger = useRef<HTMLButtonElement>(null);
+  const outlineSelection = useRef(false);
   const insertionInvoker = useRef<{ scope: string; element: HTMLElement | null; picker: boolean } | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorInteraction, setInspectorInteraction] = useState<{ scope: string; id: string | undefined; busy: boolean } | null>(null);
@@ -335,9 +340,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (field) { field.focus(); focusInserted.current = null; }
   }, [draft, active?.id, inspectorSuspended, inspectorScope]);
   function selectDetails(id: string) {
+    outlineSelection.current = true;
     collaboration.boundary(); setSelected(id); setOutlineOpen(false);
     titleFocusScope.current = null;
     setInspectorOpen(window.matchMedia("(max-width: 700px)").matches);
+    if (!window.matchMedia("(max-width: 700px)").matches) requestAnimationFrame(() => document.getElementById("demo-selected-heading")?.focus());
   }
   function inspectorInitialFocus() {
     const repair = repairFocus.current; repairFocus.current = null;
@@ -604,7 +611,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             insertionDisabled={insertionDisabled || capture.isOpen} orderingDisabled={orderingUnavailable}
             onReplace={openReplacement} onCrop={()=>openCrop(false)} onClearCrop={()=>openCrop(true)} cropped={!!screen && !('cardKind' in screen) && !!screen.crop} onDuplicate={openDuplication} onMoveScreen={openMove}
             onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
-          <Button ref={outlineTrigger} className="demo-outline-toggle" variant="neutral" disabled={destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings} onClick={() => setOutlineOpen(true)}>Choose Chapter &amp; Screen</Button>
+
   </DemoEditorTools>;
   const status = demoEditorStatus(collaboration,{lifecycleOpen,moving:operationPending,cropProposal:crop.view?.phase==="proposal",cropReview:!!crop.view,coverPending:cover.pending,labelProposals:Object.keys(proposals).length>0,destinationDirty,
     noteSettings:!!noteSettings,notePlacement:!!notePlacement,highlightSettings:!!highlightSettings,highlightPlacement:!!highlightPlacement,ctaSettings:!!ctaSettings,ctaPlacement:!!ctaPlacement,guidePlacement:!!guidePlacement,
@@ -614,18 +621,23 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor">
-    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading} summary={status}
+    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
       presence={<div className="draft-editor-presence">
-      <div>{(["undo", "redo"] as const).map(direction => <Button key={direction} variant="neutral" data-history-direction={direction}
+      <div>{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
         disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
-        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? "Undo" : "Redo"}</Button>)}</div>
-      <small>Your Undo: {collaboration.undo}/100 grouped actions. Only your edits; held in this browser’s memory.</small>
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>
+
     </div>}
-      help={onHistory && <p id={historyHelpId} className="draft-editor-header-help">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
-      <Button variant="neutral" disabled={capture.isOpen || publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}>Back to saved Draft</Button>
-      <DraftActionsMenu kind="demo" key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
+      help={onHistory && <p id={historyHelpId} className="sr-only">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
+      <IconButton label="Back to saved Draft" variant="neutral" disabled={capture.isOpen || publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}><ArrowLeft aria-hidden="true" /></IconButton>
+      <IconButton label="Demo settings" variant="neutral" disabled={renameDisabled || inspectorSuspended} onClick={() => { collaboration.boundary(); setSelected("draft"); setInspectorOpen(window.matchMedia("(max-width: 700px)").matches); if (!window.matchMedia("(max-width: 700px)").matches) requestAnimationFrame(focusTitle); }}><Settings2 aria-hidden="true" /></IconButton>
+      <DemoEditorContents open={outlineOpen} onOpenChange={value => { if (value) outlineSelection.current = false; setOutlineOpen(value); }}
+        triggerRef={outlineTrigger} disabled={!draft || capture.isOpen || publication.overlayOpen || lifecycleOpen || destinationDirty || guideAppearance.dirty || moving || !!notePlacement || !!noteSettings}
+        insertionDisabled={insertionDisabled} onAddScreen={() => { outlineSelection.current = true; openFinalInsertion(); }} onAddChapter={() => { outlineSelection.current = true; setOutlineOpen(false); openChapterInsertion(); }}
+        finalFocus={() => outlineSelection.current ? false : outlineTrigger.current}>{outline}</DemoEditorContents>
+      <DraftActionsMenu kind="demo" compact key={`${actorUserId}:${receipt.content.id}:${receipt.content.generation}:${collaboration.getMetadata()?.roomIdentity ?? "unavailable"}`}
         renameDisabled={renameDisabled} onRename={() => {
           if (renameDisabled || inspectorSuspended) return false;
           if (window.matchMedia("(max-width: 700px)").matches) {
@@ -652,7 +664,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           if (deleteDisabled || !readyToDelete()) return false;
           onDelete(invoker); return true;
         })} />
-      <Button disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}>Preview Demo</Button>
+      <IconButton label="Preview Demo" variant="neutral" disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}><PreviewActionIcon /></IconButton>
       {publication.toolbar}
     </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
@@ -681,11 +693,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
     {!draft ? <div className="workspace-card" aria-busy="true"><p>{collaboration.error ? "The shared Draft is not available yet." : "Connecting to the shared Draft…"}</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
-        <aside className="workspace-card demo-outline"><h2>Chapters &amp; Screens</h2>{outline}
-          <Button disabled={insertionDisabled} onClick={openFinalInsertion}>Add Screen at Demo end</Button>
-          <Button variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
-          <small>Original images remain in this Project’s Media Library.</small>
-        </aside>
         <div className="demo-editor-stage">
           <h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
           <Button ref={inspectorTrigger} className="demo-inspector-toggle" variant="neutral" aria-haspopup="dialog"
@@ -812,7 +819,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
         </DraftEditorInspector></DemoGuideDestinationOwner>}
       </div>}
-    <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}><DialogContent><DialogTitle>Chapters &amp; Screens</DialogTitle><DialogDescription>Choose Draft details, a Chapter, a Screen or an overlay.</DialogDescription>{outline}<Button disabled={insertionDisabled} onClick={openFinalInsertion}>Add Screen at Demo end</Button></DialogContent></Dialog>
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced} imageReady={loadedScreen===notePlacement.screenId}
       onRetryImage={()=>{setLoadedScreen(null);setNoteImageRetry(value=>value+1);}}
