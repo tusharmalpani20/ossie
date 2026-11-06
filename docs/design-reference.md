@@ -1303,3 +1303,5 @@ its own semantic colors, custom SVGs and shared controls. Section actions are
 explicit, and keyboard Move remains available. Native synthetic browser fixtures
 cover desktop/narrow visual and interaction checks; old Doop artifact PNGs were
 unavailable locally for this pass, so no new Doop comparison is claimed.
+
+Document reader update (2026-11-06): public links, embeds and immutable copies now follow the accepted single-column saved/Draft-preview card layout. Earlier reader rail, Slides and progress frames above are historical references, superseded by this interaction. Contents is on demand in the header; the document itself has one scroll owner.

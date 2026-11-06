@@ -25,7 +25,9 @@ test('shared Document reader mounts cover in preview and publication contexts wi
   for(const context of ['draft-preview','publication','public-link'] as const){
     const html=renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={assetId=>`/api/owned/media/${assetId}/original`} onMediaFailure={failure}/>);
     expect(html).toContain('draft-cover-image'); expect(html).toContain('alt="  चित्र &lt;img src=x&gt;  "');
-    expect(html).toContain('No visible content'); expect(html).toContain('0 content items');
+    expect(html.match(/class="draft-cover-image"/g)).toHaveLength(1);
+    expect(html).not.toContain('<article');
+    expect(html).not.toContain('Current Step progress');
   }
 });
 test('Demo private/public cover preserves first Screen journey and existing progress',()=>{

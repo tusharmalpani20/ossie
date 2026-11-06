@@ -20,12 +20,13 @@ function fixture():DocumentDraft {
 test.each(['draft-preview','publication','public-link'] as const)('reader %s preserves authored language while generated labels remain English', context => {
     const draft=fixture();
     const html=renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
-    expect(html).toContain('lang="en" class="document-reader"');
-    expect(html).toContain('lang="hi-IN">प्रक्रिया &lt;guide&gt;</h2>');
-    expect(html).toContain('lang="hi-IN">सारांश</p>');
-    expect(html).toContain('<span lang="hi-IN">शुरू करें</span>');
-    expect(html).toContain('Step 1: <span lang="hi-IN">लेख खोलें</span>');
-    expect(html).toContain('Next: <span lang="hi-IN">अगला भाग</span>');
+    expect(html).toMatch(/<section[^>]*class="document-reader document-draft-preview"[^>]*lang="en"/);
+    expect(html).toMatch(/<h1[^>]*lang="hi-IN"[^>]*>.*प्रक्रिया &lt;guide&gt;<\/h1>/);
+    expect(html).toMatch(/<p[^>]*lang="hi-IN"[^>]*>सारांश<\/p>/);
+    expect(html).toContain('>शुरू करें</h2>');
+    expect(html).toContain('lang="en">Step 1: </span>');
+    expect(html).toContain('<span lang="hi-IN">लेख खोलें</span>');
+    expect(html).toContain('<h3>अगला भाग</h3>');
     expect(html).toContain('class="document-saved-body" lang="hi-IN"><p><span>पहला निर्देश</span></p>');
     expect(html).toContain('alt="लेख का चित्र" lang="hi-IN"');
     expect(html).toContain('Box 1: <span lang="hi-IN">संदर्भ</span>');
@@ -38,7 +39,7 @@ test.each(['draft-preview','publication','public-link'] as const)('reader %s kee
     const before=JSON.stringify(draft);
     const html=renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />);
     expect(html).toContain('class="document-reader-icon" aria-hidden="true">👩🏽‍💻</span>');
-    expect(html).toContain('lang="hi-IN">प्रक्रिया &lt;guide&gt;</h2>');
+    expect(html).toMatch(/<h1[^>]*lang="hi-IN"[^>]*>.*प्रक्रिया &lt;guide&gt;<\/h1>/);
     expect(JSON.stringify(draft)).toBe(before);
     draft.icon=null;
     expect(renderToStaticMarkup(<DocumentReader draft={draft} context={context} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />)).not.toContain('class="document-reader-icon"');

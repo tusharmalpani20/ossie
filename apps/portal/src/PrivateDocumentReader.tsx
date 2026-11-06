@@ -39,8 +39,8 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
     <DialogContent {...scope} ref={popup} className="document-reader-frame" showCloseButton={false}
       initialFocus={focus.initialFocus} finalFocus={props.finalFocus}>
       <DialogTitle className="sr-only">{props.context === 'draft-preview' ? 'Private Draft preview' : 'Private published copy'}</DialogTitle>
-      <DialogDescription className="sr-only">{props.context === 'draft-preview' ? 'Read the complete Draft and use Contents to jump to a section or block. Return to the editor without changing the Document.' : 'Read with Scroll, Slides, Contents and screenshot zoom. Return without changing the Document.'}</DialogDescription>
-      <div className="document-reader-frame-header"><Brand />{(props.context !== 'draft-preview' || !ready) && <Button variant="neutral" onClick={props.onClose}>{props.returnLabel ?? 'Back to editor'}</Button>}</div>
+      <DialogDescription className="sr-only">Read the complete Document and use Contents to jump to a section or block. Return without changing the Document.</DialogDescription>
+      <div className="document-reader-frame-header"><Brand />{!ready && <Button data-reader-pending-back variant="neutral" onClick={props.onClose}>{props.returnLabel ?? 'Back to editor'}</Button>}</div>
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
       {!ready ? <div className="document-reader" aria-busy={props.appearance.phase === 'loading'}>
         <p ref={status} data-reader-pending-focus tabIndex={-1}
@@ -58,10 +58,10 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
           <p>{props.appearance.fontError}</p><Button variant="neutral" onClick={() => void props.appearance.retryFonts()}>Retry publication fonts</Button>
         </div>}
       </>}
-      {/* Keep position/mode across current-appearance refreshes. Portal dialogs
+      {/* Keep reading position across current-appearance refreshes. Portal dialogs
           also suspend because a hidden DOM ancestor cannot hide their content. */}
       <div hidden={!ready}><DocumentReader draft={props.draft} context={props.context} publication={props.publication} returnLabel={props.returnLabel}
-        mediaUrl={props.mediaUrl} onMediaFailure={props.onMediaFailure} onReview={props.onReview} onBack={props.context === 'draft-preview' ? props.onClose : undefined} presentationAvailable={ready} /></div>
+        mediaUrl={props.mediaUrl} onMediaFailure={props.onMediaFailure} onReview={props.onReview} onBack={props.onClose} presentationAvailable={ready} /></div>
     </DialogContent>
   </Dialog>;
 }

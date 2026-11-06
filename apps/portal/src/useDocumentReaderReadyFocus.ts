@@ -6,6 +6,7 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
   popup:RefObject<HTMLDivElement|null>;status:RefObject<HTMLParagraphElement|null>;
 }) {
   const latest=useRef({scope,enabled,ready,denied});latest.current={scope,enabled,ready,denied};
+  const deliberateFocus=useRef<HTMLElement|null>(null);
   const live=useRef(false),epoch=useRef(0),frames=useRef<number[]>([]);
   const intent=useRef({scope,eligible:true,origin:null as HTMLElement|null});
   function cancelFrames(){for(const frame of frames.current)cancelAnimationFrame(frame);frames.current=[];}
@@ -16,8 +17,10 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
       const target=event.target;
       // Modal setup/repair may focus its container. Outside focus belongs to
       // the enclosing Dialog handoff; user-reachable reader controls are inside.
-      if(!intent.current.eligible||!(target instanceof HTMLElement)||!popup.current?.contains(target)
+      if(!(target instanceof HTMLElement)||!popup.current?.contains(target)
         ||target===popup.current||target===status.current||target===intent.current.origin)return;
+      deliberateFocus.current=target;
+      if(!intent.current.eligible)return;
       intent.current.eligible=false;epoch.current++;cancelFrames();
     }
     if(enabled)document.addEventListener('focusin',moved);
@@ -25,7 +28,16 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
   },[scope,enabled,popup,status]);
   useLayoutEffect(()=>{
     if(denied){intent.current.eligible=false;epoch.current++;cancelFrames();return;}
-    if(!enabled||!ready||!intent.current.eligible)return;
+    if(!enabled||!ready)return;
+    // Loading's Back control moves into the ready reader toolbar. Preserve that
+    // deliberate focus instead of letting its removed DOM node drop focus.
+    if(!intent.current.eligible) {
+      if(deliberateFocus.current?.hasAttribute('data-reader-pending-back') && !deliberateFocus.current.isConnected
+        && (document.activeElement===document.body||document.activeElement===popup.current)) {
+        popup.current?.querySelector<HTMLElement>('[data-reader-back]')?.focus({preventScroll:true});
+      }
+      return;
+    }
     const owner=epoch.current;
     const current=()=>live.current&&owner===epoch.current&&intent.current.scope===scope&&latest.current.scope===scope
       &&latest.current.enabled&&latest.current.ready&&!latest.current.denied&&intent.current.eligible;
@@ -36,7 +48,7 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
       frames.current.push(requestAnimationFrame(()=>{
         if(!current())return;
         intent.current.eligible=false;frames.current=[];
-        const target=popup.current?.querySelector<HTMLElement>('.document-reader-header h2');
+        const target=popup.current?.querySelector<HTMLElement>('.document-draft-preview-heading h1');
         if(!target?.isConnected||!target.getClientRects().length)return;
         target.scrollIntoView({block:'nearest'});
         const options={preventScroll:true,focusVisible:true};target.focus(options);
@@ -45,7 +57,7 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
     return cancelFrames;
   },[scope,enabled,ready,denied,popup]);
   return {
-    initialFocus:()=>ready?popup.current?.querySelector<HTMLElement>('.document-reader-header h2')??null:status.current,
+    initialFocus:()=>ready?popup.current?.querySelector<HTMLElement>('.document-draft-preview-heading h1')??null:status.current,
     retry(action:()=>void,origin:HTMLElement){
       if(!live.current||latest.current.scope!==scope||latest.current.denied)return;
       epoch.current++;cancelFrames();intent.current={scope,eligible:true,origin};action();

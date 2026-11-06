@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui
 import type { Group } from './draft-editor-fields';
 import { DocumentInsertionIcon } from './DocumentInsertionMenu';
 import './document-contents.css';
+import { usePublicationAppearanceScope } from './PublicationAppearanceScope';
 
 export function DocumentContentsLabel({ group }: { group: Group }) {
   const step = group.fields.find(field => field.path.type === 'step');
@@ -27,6 +28,7 @@ export function DocumentContents({ open, onOpenChange, disabled, children, final
   open: boolean; onOpenChange(open: boolean): void; disabled: boolean; children: ReactNode;
   finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
+  const appearanceScope = usePublicationAppearanceScope();
   return <>
     <IconButton variant="neutral" label="Contents" disabled={disabled} onClick={() => onOpenChange(true)}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false">
@@ -34,7 +36,7 @@ export function DocumentContents({ open, onOpenChange, disabled, children, final
       </svg>
     </IconButton>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="document-contents-dialog" finalFocus={finalFocus}>
+      <DialogContent {...appearanceScope} className="document-contents-dialog" finalFocus={finalFocus}>
         <DialogTitle>Contents</DialogTitle>
         <DialogDescription className="sr-only">Jump to document details, a Section, or a content block.</DialogDescription>
         <div className="document-contents-list">{children}</div>

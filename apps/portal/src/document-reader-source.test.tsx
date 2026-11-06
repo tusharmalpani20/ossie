@@ -20,12 +20,12 @@ function render(draft: DocumentDraft, context: 'draft-preview' | 'publication' |
 }
 
 test.each(['draft-preview', 'publication', 'public-link'] as const)(
-    'reader %s preserves accepted literal source URLs without changing the snapshot', context => {
+    'reader %s does not repeat captured source metadata as a separate link or mutate it', context => {
         for (const source of ['https://example.test/source', '  https://example.test/source  ', 'https://example.test/a path']) {
             const draft = fixture(source), before = JSON.stringify(draft);
             const html = render(draft, context);
-            expect(html).toContain(`<a href="${source}" target="_blank" rel="noopener noreferrer nofollow">`);
-            expect(html).toContain(`Open captured source: ${source}`);
+            expect(html).not.toContain('Open captured source:');
+            expect(html).not.toContain('document-reader-source');
             expect(JSON.stringify(draft)).toBe(before);
         }
     });
@@ -46,9 +46,8 @@ test.each(['draft-preview', 'publication', 'public-link'] as const)(
         step.body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Read and confirm these settings.' }] }] };
         const before = JSON.stringify(draft), html = render(draft, context);
         expect(html).toContain('Read and confirm these settings.');
-        expect(html).toContain('Open captured source: https://example.test/source');
-        if (context === 'public-link') expect(html).not.toContain('This Step has no screenshot.');
-        else expect(html).toContain('This Step has no screenshot.');
+        expect(html).not.toContain('Open captured source:');
+        expect(html).not.toContain('This Step has no screenshot.');
         expect(html).not.toContain('Loading screenshot…');
         expect(html).not.toContain('Zoom screenshot:');
         expect(JSON.stringify(draft)).toBe(before);

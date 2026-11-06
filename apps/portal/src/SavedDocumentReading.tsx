@@ -16,17 +16,25 @@ const blockId = (contentId: string, id: string) => `saved-document-${contentId}-
 const sectionId = (contentId: string, id: string) => `saved-document-${contentId}-section-${id}`;
 
 /** Same on-demand Contents control as the editor; selection hands focus to the page. */
-export function SavedDocumentContents({ draft, contentId }: { draft: DocumentDraft; contentId: string }) {
+export function SavedDocumentContents({ draft, contentId, presentationAvailable = true, onOpenChange }: {
+  draft: DocumentDraft; contentId: string; presentationAvailable?: boolean; onOpenChange?: (open: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const destination = useRef<HTMLElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const items = documentReaderItems(draft);
   function jump(id: string) {
     destination.current = document.getElementById(id);
     destination.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    setOpen(false);
+    changeOpen(false);
   }
-  return <DocumentContents open={open} onOpenChange={value => { if (value) destination.current = null; setOpen(value); }} disabled={false}
-    finalFocus={() => destination.current ?? undefined}>
+  function changeOpen(value: boolean) {
+    if (value) { destination.current = null; opener.current = document.activeElement as HTMLElement | null; }
+    setOpen(value);
+    onOpenChange?.(value);
+  }
+  return <DocumentContents open={open && presentationAvailable} onOpenChange={changeOpen} disabled={!presentationAvailable}
+    finalFocus={() => destination.current ?? opener.current ?? undefined}>
     <nav aria-label="Document sections" className="saved-document-contents">{draft.sections.map(section => <div key={section.id}>
       <Button variant="ghost" data-contents-section className="content-outline-item saved-document-section-link"
         onClick={() => jump(sectionId(contentId, section.id))}>
@@ -55,22 +63,23 @@ export function SavedDocumentReading({ draft, contentId, projectId, generation, 
 }
 
 /** Shared card presentation; callers keep their own authorized media endpoint. */
-export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, onMediaFailure }: DocumentReaderMediaProps & {
+export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, onMediaFailure, onZoomOpenChange, presentationAvailable = true }: DocumentReaderMediaProps & {
   draft: DocumentDraft; contentId: string; generation: number;
+  onZoomOpenChange?: (id: string, open: boolean) => void; presentationAvailable?: boolean;
 }) {
   const items = documentReaderItems(draft);
   return <div className="saved-document-reading" lang={draft.locale}>
     <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>
       <h2 id={sectionId(contentId, section.id)} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>
-      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }) => <article key={block.id} id={blockId(contentId, block.id)} tabIndex={-1} className={`saved-document-block saved-document-block-${block.type}`}>
+      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }) => <article key={block.id} id={blockId(contentId, block.id)} tabIndex={-1} data-reader-step={block.type === 'step' ? block.id : undefined} className={`saved-document-block saved-document-block-${block.type}`}>
         {(block.type === 'tip' || block.type === 'alert') && <span role="img" aria-label={block.type === 'tip' ? 'Tip' : 'Alert'} className={`saved-document-block-icon saved-document-block-icon-${block.type}`}><DocumentInsertionIcon kind={block.type} /></span>}
         {block.type === 'header' && <h3>{block.title}</h3>}
         {block.type === 'divider' && <DocumentDivider />}
         {block.type === 'step' && <>
-          <h3 className="saved-document-step-heading"><span aria-hidden="true">{stepNumber}</span><span className="sr-only">Step {stepNumber}: </span>{block.title}</h3>
+          <h3 className="saved-document-step-heading"><span aria-hidden="true">{stepNumber}</span><span className="sr-only" lang="en">Step {stepNumber}: </span>{block.title}</h3>
           <DocumentBodyRenderer body={block.body} lang={draft.locale} />
-          {block.assetId && <DocumentReaderScreenshot key={`${generation}:${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
+          {block.assetId && <DocumentReaderScreenshot key={`${generation}:${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={onZoomOpenChange} presentationAvailable={presentationAvailable} />}
         </>}
         {(block.type === 'text' || block.type === 'tip' || block.type === 'alert') && <DocumentCallout type={block.type === 'text' ? undefined : block.type} showLabel={false}>
           <DocumentBodyRenderer body={block.body} lang={draft.locale} />
