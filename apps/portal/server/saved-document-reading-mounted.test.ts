@@ -42,8 +42,9 @@ beforeAll(async () => {
   ] };
   await Bun.write(`${root}/fixture.tsx`, `import React from 'react';import{createRoot}from'react-dom/client';
 import{SavedDocumentReading,SavedDocumentContents}from'${resolve('apps/portal/src/SavedDocumentReading.tsx')}';
+import{DocumentDraftPreview}from'${resolve('apps/portal/src/DocumentDraftPreview.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/content.css')}';
-const draft=${JSON.stringify(draft)};function App(){return <main style={{padding:'24px',minWidth:0}}><header><h1>Saved reading fixture</h1><SavedDocumentContents draft={draft} contentId="${contentId}"/></header><SavedDocumentReading draft={draft} contentId="${contentId}" projectId="${projectId}" generation={1} onMediaFailure={async()=>true}/></main>};createRoot(document.getElementById('root')).render(<App/>);`);
+const draft=${JSON.stringify(draft)};function App(){if(new URLSearchParams(location.search).has('preview'))return <DocumentDraftPreview draft={draft} context="draft-preview" mediaUrl={(id,variant)=>'/fixture-media/'+id+'/'+variant} onMediaFailure={async()=>true} onBack={()=>document.documentElement.dataset.back='called'} onReview={()=>document.documentElement.dataset.review='called'}/>;return <main style={{padding:'24px',minWidth:0}}><header><h1>Saved reading fixture</h1><SavedDocumentContents draft={draft} contentId="${contentId}"/></header><SavedDocumentReading draft={draft} contentId="${contentId}" projectId="${projectId}" generation={1} onMediaFailure={async()=>true}/></main>};createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss') } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
@@ -98,6 +99,30 @@ native('toolbar Contents lists readable child blocks and hands focus to each des
     await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='saved-document-${contentId}-block-${finalStep}'`);
     expect(await evaluate('document.activeElement.textContent')).toContain('Confirm the result');
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  }
+  expect(writes).toEqual([]);
+}, 60_000);
+
+native('Draft preview reads as a continuous document with contextual toolbar actions', async () => {
+  for (const width of [1280, 390]) {
+    await browser('set', 'viewport', String(width), '844');
+    await browser('open', `${server.url.href}?preview=1`); await browser('wait', '.saved-document-reading');
+    expect(await evaluate("document.querySelectorAll('.saved-document-block').length")).toBe(5);
+    expect(await evaluate("!!document.querySelector('.saved-document-reading table')")).toBe(true);
+    expect(await evaluate("!!document.querySelector('.document-reader-contents,.document-reader-scroll,.document-reader-slide,progress,[aria-label=\"Reading mode\"]')")).toBe(false);
+    expect(await evaluate('document.documentElement.scrollHeight>innerHeight')).toBe(true);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await click('Contents'); await browser('wait', '[role=dialog]');
+    await click('Confirm the result');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.classList.contains('saved-document-block')");
+    expect(await evaluate('document.activeElement.textContent')).toContain('Confirm the result');
+    expect(await evaluate('scrollY>0')).toBe(true);
+    await browser('eval', 'scrollTo(0,0)');
+    await click('Back to editor');
+    expect(await evaluate('document.documentElement.dataset.back')).toBe('called');
+    await click('Review and publish');
+    expect(await evaluate('document.documentElement.dataset.review')).toBe('called');
+    await browser('screenshot', `/tmp/ossie-document-draft-preview-${width}.png`);
   }
   expect(writes).toEqual([]);
 }, 60_000);

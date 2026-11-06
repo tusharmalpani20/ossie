@@ -49,9 +49,16 @@ export function SavedDocumentReading({ draft, contentId, projectId, generation, 
   draft: DocumentDraft; contentId: string; projectId: string; generation: number;
   onMediaFailure: DocumentReaderMediaProps['onMediaFailure'];
 }) {
-  const items = documentReaderItems(draft);
   const mediaUrl: DocumentReaderMediaProps['mediaUrl'] = (assetId, variant) =>
     `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/${variant}`;
+  return <DocumentReadingCards draft={draft} contentId={contentId} generation={generation} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />;
+}
+
+/** Shared card presentation; callers keep their own authorized media endpoint. */
+export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, onMediaFailure }: DocumentReaderMediaProps & {
+  draft: DocumentDraft; contentId: string; generation: number;
+}) {
+  const items = documentReaderItems(draft);
   return <div className="saved-document-reading" lang={draft.locale}>
     <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>

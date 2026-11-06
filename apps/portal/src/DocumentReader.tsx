@@ -1,3 +1,4 @@
+import { DocumentDraftPreview } from './DocumentDraftPreview';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { validateDraftSourceUrl, type DocumentDraft, type DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -32,7 +33,11 @@ function safeSourceLink(value: string) {
     try { return validateDraftSourceUrl(value) !== null; } catch { return false; }
 }
 /** One visible snapshot serves private preview and authorized immutable reading, without an editor runtime. */
-export function DocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached,presentationAvailable=true}:DocumentReaderProps) {
+export function DocumentReader(props: DocumentReaderProps) {
+    return props.context === 'draft-preview' ? <DocumentDraftPreview {...props} /> : <SnapshotDocumentReader {...props} />;
+}
+
+function SnapshotDocumentReader({draft,context,publication,mediaUrl,onMediaFailure,onBack,onReview,chrome='current',onStepReached,presentationAvailable=true}:DocumentReaderProps) {
     const appearanceScope=usePublicationAppearanceScope();
     const items=useMemo(()=>documentReaderItems(draft),[draft]),prefix=useId();
     const [selected,setSelected]=useState<string|null>(()=>items[0]?.id??null),[mode,setMode]=useState<'scroll'|'slides'>('scroll'),[contentsOpen,setContentsOpen]=useState(false),[completed,setCompleted]=useState(false),[zoomedItem,setZoomedItem]=useState<string|null>(null);

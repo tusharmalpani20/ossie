@@ -39,7 +39,7 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
     <DialogContent {...scope} ref={popup} className="document-reader-frame" showCloseButton={false}
       initialFocus={focus.initialFocus} finalFocus={props.finalFocus}>
       <DialogTitle className="sr-only">{props.context === 'draft-preview' ? 'Private Draft preview' : 'Private published copy'}</DialogTitle>
-      <DialogDescription className="sr-only">Read with Scroll, Slides, Contents and screenshot zoom. Return to the editor without changing the Document.</DialogDescription>
+      <DialogDescription className="sr-only">{props.context === 'draft-preview' ? 'Read the complete Draft and use Contents to jump to a section or block. Return to the editor without changing the Document.' : 'Read with Scroll, Slides, Contents and screenshot zoom. Return without changing the Document.'}</DialogDescription>
       <div className="document-reader-frame-header"><Brand /><Button variant="neutral" onClick={props.onClose}>{props.returnLabel ?? 'Back to editor'}</Button></div>
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
       {!ready ? <div className="document-reader" aria-busy={props.appearance.phase === 'loading'}>
