@@ -37,12 +37,12 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
     <p className="sr-only">{context}</p>
     {screenshot && positionKind && <small className="sr-only">Click to select. Double-click or press F2 to edit position.</small>}
     <div className="demo-stage-actions">
-      <IconButton label="Add Screen" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>
+      <IconButton variant="neutral" label="Add Screen" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>
       {screenshot && tools.map(tool => <IconButton key={tool.key} ref={tool.ref}
-        variant={activePlacement === tool.key ? 'default' : 'outline'}
+        variant={activePlacement === tool.key ? 'default' : 'neutral'}
         label={`Add ${tool.label}`} aria-pressed={activePlacement === tool.key}
         disabled={insertionDisabled || !mediaReady} onClick={tool.onClick}><tool.Icon aria-hidden="true" /></IconButton>)}
-      {screenshot && positionKind && onEditPosition && <IconButton variant="outline"
+      {screenshot && positionKind && onEditPosition && <IconButton variant="neutral"
         label={`Edit ${positionKind} position`} disabled={insertionDisabled || !mediaReady}
         onClick={onEditPosition}><Move aria-hidden="true" /></IconButton>}
       {children}
