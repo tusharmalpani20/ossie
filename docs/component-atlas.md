@@ -368,3 +368,5 @@ The Document Share Link tab lists each existing link once, using a compact name/
 Shared Link rows use the danger button variant for Revoke. Rename is a compact name form with a team-only visibility note and Cancel/Save actions; publication details and the URL stay in the share flow. Validation, stale-review and unconfirmed-save recovery guidance appears only when needed.
 
 Embed configuration leads with Link and Size, then a live private preview with labelled Open preview/Copy code icons. Fixed dimensions appear only for Fixed size; accessible title and control appearance live under More options. Raw markup is collapsed under Show embed code and opens automatically for manual copy if clipboard access fails. Expiry, revocation, verification and authenticated preview behavior remain unchanged.
+
+Responsive sizing uses valid default dimensions independently of retained fixed-size candidates. Invalid hidden fixed dimensions never block copying or keep the responsive preview fixed. Framed annotated screenshots clip the bitmap and overlay together to the frame's rounded corners; crop coordinates and zoom geometry remain unchanged.

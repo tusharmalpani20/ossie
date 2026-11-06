@@ -1,6 +1,9 @@
 .document-annotated-image {
   margin: 0;
   min-width: 0;
+  /* Clip the bitmap and overlays to the figure's rounded frame together,
+     without changing the source coordinates used by crop and annotations. */
+  overflow: hidden;
 }
 .document-annotated-source {
   position: relative;
