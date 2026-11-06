@@ -202,3 +202,13 @@
 .demo-guide-playback-target:not(:disabled) > .demo-guide-hotspot::after { content: ""; position: absolute; inset: -6px; border: 3px solid var(--main); border-radius: 50%; animation: demo-guide-pulse 1.8s ease-out infinite; pointer-events: none; }
 @keyframes demo-guide-pulse { from { transform: scale(.7); opacity: .85; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .demo-guide-playback-target > .demo-guide-hotspot::after { animation: none; opacity: .5; } }
+
+.demo-duplicate-dialog[data-slot="dialog-content"] { width: min(520px, calc(100vw - 32px)); padding: 0; gap: 0; }
+.demo-duplicate-dialog .demo-lifecycle-header { padding: 24px 56px 16px 24px; }
+.demo-duplicate-dialog .demo-lifecycle-scroll { padding: 4px 24px 24px; }
+.demo-duplicate-dialog .demo-lifecycle-actions {
+  display: flex; flex-direction: row; justify-content: flex-end; gap: 10px;
+  padding: 16px 24px; background: var(--secondary-background);
+}
+.demo-duplicate-source-name { overflow-wrap: anywhere; }
+.demo-duplicate-thumbnail { width: 160px; max-height: 100px; object-fit: contain; border: 1px solid var(--border); border-radius: var(--radius); }

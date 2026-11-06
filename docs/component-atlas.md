@@ -403,3 +403,5 @@ Demo Contents lists Demo settings, Chapters, and Screen cards without individual
 The empty Demo cover uses a full-width illustrated Choose image tile. It fills remaining settings-sheet space while title/description keep their natural height; short sheets scroll rather than compressing the chooser. The tile uses the shared theme-aware media SVG.
 
 The Demo details sheet (title, description and cover) uses a document-edit icon and only its top close control. Its empty cover flexes into available space; overflow remains accessible for selected-image controls and short windows.
+
+Demo Screen/card duplication shows the source title and explains that the copy is placed immediately after it. Repositioning stays in the existing drag/move controls. Screenshot copies show a compact image; cards need no image readiness check. Existing review and unknown-outcome guards remain; a themed footer contains labelled Cancel, Duplicate and conditional Check icons.
