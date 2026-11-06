@@ -144,8 +144,10 @@
 
 .publication-version-history { margin-top: 20px; }
 .publication-version-history summary { cursor: pointer; font-weight: 700; }
-.publication-version-history ul { list-style: none; padding: 0; max-height: 240px; overflow-y: auto; }
+/* Inset icon shadows and focus rings; only the dialog body scrolls. */
+.publication-version-history ul { list-style: none; padding: 4px 8px 8px 4px; }
 .publication-version-history li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.publication-version-history li > div { min-width: 0; }
 .publication-version-history li p { margin: 4px 0 0; color: var(--muted-ink); }
 .publication-version-picker { display: grid; gap: 8px; margin-top: 16px; }
 .publication-version-picker > div { display: flex; gap: 8px; align-items: center; min-width: 0; }

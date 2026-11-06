@@ -168,10 +168,14 @@ native('Publish and Share expose older unlinked published versions with exact pr
     await browser('open',server.url.href+'?mode=versions');await browser('wait','--text','Previously published (2)');
     await browser('snapshot','-i');await browser('click','.publication-version-history > summary');
     expect(await evaluate("document.querySelectorAll('.publication-version-history li').length")).toBe(2);
+    expect(await evaluate("getComputedStyle(document.querySelector('.publication-version-history ul')).overflowY")).toBe('visible');
+    // Preview shadows and keyboard focus rings need room without a nested scroller.
+    expect(await evaluate("(()=>{const list=document.querySelector('.publication-version-history ul').getBoundingClientRect();return [...document.querySelectorAll('.publication-version-history li button')].every(button=>list.right-button.getBoundingClientRect().right>=7.5)})()")).toBe(true);
     await browser('snapshot','-i');await browser('click','.publication-version-history li:last-child button');
     expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'read',value:olderId}]);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('open',server.url.href+'?mode=share-versions');await browser('wait','#share-publication-version');
+    expect(await evaluate("document.querySelector('#share-publication-version').textContent")).toContain('Latest');
     await browser('snapshot','-i');await browser('click','#share-publication-version');
     await browser('snapshot','-i');await browser('click','[role=option]:last-child');
     await click('Preview selected published version');

@@ -356,3 +356,5 @@ Link creation groups public-access guidance beneath its heading, followed by Lin
 Publish confirmation explains that the saved version stays fixed while further edits change the draft. A new link shares that version; existing links keep their original published version. Publisher and date identify the saved version without internal counts.
 
 Published Document versions are available in Publish → Previously published, newest first, with publisher, date and a private preview. Share → Link has a Published version selector (latest by default); its preview returns to the same selection. Download → Version includes every retained publication, including versions never used by a Link. Creating a Link targets the selected immutable publication; selecting or publishing another version never retargets existing Links.
+
+Publication history expands without an internal scrollbar; only the dialog body scrolls when needed. The list reserves space for preview-button shadows and keyboard focus rings at desktop and narrow widths.
