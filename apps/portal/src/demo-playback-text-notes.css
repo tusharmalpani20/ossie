@@ -21,3 +21,7 @@
   color: var(--foreground);
   text-decoration: underline;
 }
+
+.demo-preview-notes-disclosure { min-width: 0; }
+.demo-preview-notes-disclosure > summary { cursor: pointer; min-height: 44px; padding-block: 12px; font-weight: 600; }
+.demo-preview-notes-disclosure[open] > summary { margin-bottom: 12px; }

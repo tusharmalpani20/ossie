@@ -1,5 +1,7 @@
 import { useRef } from "react";
 import type { DemoDraft, DemoPublication } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { Brand } from "./Entry";
@@ -43,12 +45,12 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
       initialFocus={heading} finalFocus={props.finalFocus}>
       <DialogTitle className="sr-only">{label}</DialogTitle>
       <DialogDescription className="sr-only">Browse the fixed saved Demo with Guides, Previous, Skip and Chapter navigation. Only an explicit Finish action completes the journey. Return to the publication review without editing content.</DialogDescription>
-      <header className="private-demo-reader-header"><Brand /><Button variant="neutral" onClick={props.onClose}>Back to review</Button></header>
+      <header className="private-demo-reader-header"><Brand /><IconButton label="Back to review" variant="neutral" onClick={props.onClose}><BackActionIcon /></IconButton></header>
       <div className="private-demo-reader-body">
         <section className="private-demo-reader-context">
           <h2 ref={heading} tabIndex={-1}>{label}</h2>
           {props.publication && props.appearance.phase !== "denied" && <p>Published {new Date(props.publication.publishedAt).toLocaleString()} by {props.publication.publishedBy.name} · saved revision {props.publication.source.revision}.</p>}
-          <p>This private copy creates no public views. Its content stays fixed; presentation uses the Organization’s current publication theme and fonts.</p>
+          <p>Private preview · No public views are counted.</p>
         </section>
         {!ready ? <section className="private-demo-reader-appearance" aria-busy={props.appearance.phase === "loading"}>
           {props.appearance.phase === "failed" ? <><p className="form-error" role="alert">{props.appearance.error}</p>
@@ -65,7 +67,7 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
             dropdowns suspend through verified because hidden cannot hide them. */}
         <div hidden={!ready}>
           <div className="demo-private-preview private-demo-reader-player">
-            <DemoPlayback draft={props.draft} projectId={props.projectId} snapshotKey={snapshotKey}
+            <DemoPlayback focusedPreview draft={props.draft} projectId={props.projectId} snapshotKey={snapshotKey}
               verified={ready} context={props.context} closeLabel="Back to review"
               onClose={props.onClose} onFailure={props.onFailure} />
           </div>

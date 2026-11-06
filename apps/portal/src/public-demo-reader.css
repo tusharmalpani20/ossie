@@ -15,9 +15,3 @@
 .public-demo-playback .demo-public-guide-fit { display: grid; }
 .demo-public-guide-fit > span { grid-area: 1 / 1; }
 .demo-public-guide-fit-space { visibility: hidden; }
-/* The image bubble replaces this desktop copy. Preserve its real text height
-   so ready pixels do not pull the navigation out from under a focused action. */
-@media (min-width: 641px) {
-  .public-demo-playback .demo-preview-instruction-copy { display: block; visibility: hidden; }
-  .public-demo-playback .demo-preview-media-unready .demo-preview-instruction-copy { visibility: visible; }
-}

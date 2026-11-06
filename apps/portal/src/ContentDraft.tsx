@@ -1,76 +1,18 @@
 import { SavedDocumentActions } from './SavedDocumentActions';
 import { SavedDocumentReading, SavedDocumentContents } from "./SavedDocumentReading";
 import type { StepScreenshotCaptureReturn } from "@ossie/shared";
-import { DocumentDivider } from "./DocumentDivider";
-import { describeDemoGuideDestination } from "./demo-guide-destination-description";
-import { DemoGuideBody } from "./DemoGuideBody";
-import { DocumentGif } from "./DocumentGif";
-import { DocumentHeader } from "./DocumentHeader";
-import { DocumentCallout } from "./DocumentCallout";
-import { documentBlockName } from "./document-block-name";
-import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
+import { DemoPlayback } from "./DemoPlayback";
 import { useEffect, useRef, useState } from "react";
-import type {
-  DocumentStep,
-  DocumentText,
-  DocumentHeader as HeaderBlock,
-  DocumentGif as GifBlock,
-  DocumentCallout as CalloutBlock,
-  DemoScreen,
-  Draft,
-  DraftKind,
-} from "@ossie/shared";
+import type { DraftKind } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, DuplicateActionIcon, AnalyticsActionIcon, HistoryActionIcon, EditActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import { VirtualList } from "@ossie/ui/components/virtual-list";
-import { DocumentBodyRenderer } from "./DocumentBodyRenderer";
 import { DraftEditor } from "./DraftEditor";
 import { api, ApiError } from "./api";
 import { contentError, type ContentReceipt } from "./content-types";
 import { SavedDemoLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
 
-type Item = {
-  id: string;
-  group: string;
-  index: number;
-  stepNumber?: number;
-  step?: DocumentStep;
-  divider?: boolean;
-  header?: HeaderBlock;
-  gif?: GifBlock;
-  text?: DocumentText | CalloutBlock;
-  screen?: DemoScreen;
-};
-function draftItems(draft: Draft): Item[] {
-  let stepNumber = 0;
-  return draft.kind === "document"
-    ? draft.sections
-      .flatMap((section) =>
-        section.blocks.map((step) => ({
-          id: step.id,
-          group: section.title,
-          index: 0,
-          ...(step.type === "step" ? { step } : step.type === "gif" ? { gif: step } : step.type === "header" ? { header: step } : step.type === "divider" ? { divider: true } : { text: step }),
-        })),
-      )
-      .map((item, index) => ({
-        ...item,
-        index,
-        ...("step" in item ? { stepNumber: ++stepNumber } : {}),
-      }))
-    : draft.chapters
-      .flatMap((chapter) =>
-        chapter.screens.map((screen) => ({
-          id: screen.id,
-          group: chapter.title,
-          index: 0,
-          screen,
-        })),
-      )
-      .map((item, index) => ({ ...item, index }));
-}
 export function ContentDraft({
   id,
   projectId,
@@ -109,10 +51,7 @@ export function ContentDraft({
   const [result, setResult] = useState<ContentReceipt | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
-    [missing, setMissing] = useState(false),
-    [selected, setSelected] = useState<string | null>(null),
-    [imageFailed, setImageFailed] = useState(false),
-    [imageRetry, setImageRetry] = useState(0);
+    [missing, setMissing] = useState(false);
   const [publicationBlocked, setPublicationBlocked] = useState(false);
   const editingRef = useRef(editing);
   editingRef.current = editing;
@@ -166,7 +105,6 @@ export function ContentDraft({
         [404, 410].includes(failure.status)
       ) {
         setResult(null);
-        setSelected(null);
         // A missing target is not proof that Project access remains valid.
         try {
           const allowed = await callbacks.current.checkAuthority();
@@ -212,12 +150,9 @@ export function ContentDraft({
       clearInterval(timer);
     };
   }, [id]);
-  const items = result ? draftItems(result.draft) : [];
-  const active = items.find((item) => item.id === selected) ?? items[0];
-  useEffect(() => {
-    setImageFailed(false);
-    setImageRetry(0);
-  }, [active?.id]);
+  const itemCount = result ? result.draft.kind === "document"
+    ? result.draft.sections.reduce((count, section) => count + section.blocks.length, 0)
+    : result.draft.chapters.reduce((count, chapter) => count + chapter.screens.length, 0) : 0;
   if (loading && !result)
     return (
       <div className="workspace-card" aria-busy="true">
@@ -265,14 +200,8 @@ export function ContentDraft({
       />
     );
   const { content, draft } = result;
-  const noun = draft.kind === "document" ? "Block" : "Screen";
-  const title = active?.text
-    ? documentBlockName(active.text)
-    : (active?.step?.title ?? active?.screen?.title);
-  const asset = active?.step?.assetId ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.assetId : undefined);
-  const alt = active?.step?.altText ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.altText : undefined) ?? title ?? "";
   return (
-    <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : ""}`}>
+    <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : " content-draft-demo"}`}>
       <div className="collection-heading content-preview-heading">
         <div className="content-preview-identity">
           <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} disabled={publicationBlocked} onClick={onBack}><BackActionIcon /></IconButton>
@@ -284,7 +213,7 @@ export function ContentDraft({
           </div>
         </div>
         <div className="content-preview-actions">
-          {draft.kind === "document" && !!items.length && <SavedDocumentContents key={id} contentId={id} draft={draft} />}
+          {draft.kind === "document" && !!itemCount && <SavedDocumentContents key={id} contentId={id} draft={draft} />}
           {draft.kind === "document" && <SavedDocumentActions contentId={id} projectId={projectId} generation={content.generation} draft={draft}
             heading={heading} ready={!loading && !error && !lifecycleOpen} onBlocked={setPublicationBlocked}
             onEdit={() => changeEditing(true)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />}
@@ -306,7 +235,7 @@ export function ContentDraft({
         Updated {new Date(content.updatedAt).toLocaleDateString()} by{" "}
         {content.updatedBy.name}
       </p>
-      {!items.length ? (
+      {!itemCount ? (
         <div className="collection-state content-preview-empty">
           <EmptyStateIllustration
             kind={draft.kind === "document" ? "documents" : "demos"}
@@ -327,153 +256,11 @@ export function ContentDraft({
         <SavedDocumentReading contentId={id} draft={draft} projectId={projectId} generation={content.generation}
           onMediaFailure={async () => { try { return await callbacks.current.checkAuthority(); } catch (failure) { setError(contentError(failure)); return false; } }} />
       ) : (
-        <div className="content-draft-layout">
-          <aside className="workspace-card content-outline">
-            <h2>
-              Chapters and Screens
-            </h2>
-            <p>
-              {items.length} {noun.toLowerCase()}
-              {items.length === 1 ? "" : "s"}
-            </p>
-            <VirtualList
-              items={items}
-              getKey={(item) => item.id}
-              resetKey={id}
-              label={`${noun} list`}
-              total={items.length}
-              renderItem={(item) => (
-                <button
-                  className="content-outline-item"
-                  aria-current={item.id === active?.id ? "step" : undefined}
-                  onClick={() => setSelected(item.id)}
-                >
-                  <span>
-                    {item.gif ? "GIF block" : item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
-                      ? documentBlockName(item.text)
-                      : item.step
-                        ? `Step ${item.stepNumber}`
-                        : `Screen ${item.index + 1}`}
-                  </span>
-                  <strong>
-                    {item.gif ? "GIF block" : item.divider ? "Divider block" : item.header ? documentBlockName(item.header) : item.text
-                      ? documentBlockName(item.text)
-                      : (item.step?.title ?? item.screen?.title)}
-                  </strong>
-                  <small>{item.group}</small>
-                </button>
-              )}
-            />
-          </aside>
-          <article className="workspace-card content-stage">
-            <p className="content-meta">
-              {active!.group} ·{" "}
-              {active?.gif ? "GIF" : active?.divider ? "Divider" : active?.header ? "Header" : active?.text
-                ? documentBlockName(active.text)
-                : active?.step
-                  ? `Step ${active.stepNumber}`
-                  : `Screen ${active!.index + 1}`}
-            </p>
-            {active?.gif ? <h2>GIF block</h2> : active?.divider ? <><h2>Divider</h2><DocumentDivider /></> : active?.header ? <DocumentHeader title={active.header.title} /> : <h2>{title}</h2>}
-            {active?.gif && <DocumentGif projectId={projectId} gif={active.gif}
-              resetKey={`saved:${content.generation}:${active.id}`}
-              onImageFailure={() => {
-                void callbacks.current.checkAuthority().catch(failure => setError(contentError(failure)));
-              }} />}
-            {(active?.step || active?.text) && (
-              <DocumentCallout type={active.text?.type === "tip" || active.text?.type === "alert" ? active.text.type : undefined}>
-                <DocumentBodyRenderer body={(active.step ?? active.text)!.body} />
-              </DocumentCallout>
-            )}
-            {active?.step && !asset && (
-              <p className="content-note">
-                This Step has no screenshot. Its instruction remains available.
-              </p>
-            )}
-            {asset &&
-              (!imageFailed ? (
-                <DocumentAnnotatedImage
-                  className="content-image"
-                  annotations={active?.step?.annotations ?? []}
-                  crop={active?.step?.crop}
-                  decorative={active?.step?.decorative}
-                  src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(asset)}/original?v=${imageRetry}`}
-                  altText={alt}
-                  onError={() => {
-                    setImageFailed(true);
-                    void callbacks.current
-                      .checkAuthority()
-                      .catch((failure) => setError(contentError(failure)));
-                  }}
-                />
-              ) : (
-                <div className="content-image-error">
-                  <p role="alert">
-                    This screenshot could not load. Its saved reference has been
-                    retained.
-                  </p>
-                  <Button
-                    variant="neutral"
-                    onClick={() => {
-                      setImageFailed(false);
-                      setImageRetry((value) => value + 1);
-                    }}
-                  >
-                    Retry screenshot
-                  </Button>
-                </div>
-              ))}
-            {active?.step && (
-              <>
-                {active.step.sourceUrl && (
-                  <p className="content-source">
-                    Captured page: {active.step.sourceUrl}
-                  </p>
-                )}
-              </>
-            )}
-            {active?.screen && (
-              <div className="content-guides">
-                <h3>Saved Overlays</h3>
-                {active.screen.overlays.length ? (
-                  active.screen.overlays.map((guide) => (
-                    <div key={guide.id} className="content-note">
-                      <strong>{guide.title}</strong>
-                      {guide.type === "guide" && <DemoGuideBody body={guide.body} />}
-                      {guide.type === "text" ? <DocumentBodyRenderer body={guide.body} /> : guide.type === "highlight" ? <><p>Highlight · {guide.style} · {guide.intensity} intensity · {guide.color} color</p><p className="demo-guide-body">{guide.tooltip}</p></> : <p>{guide.accessibleText}</p>}
-                      {(guide.type === "guide" || guide.type === "cta") && <p>
-                        Click destination:{" "}
-                        {draft.kind === "demo" && `${describeDemoGuideDestination(draft, guide.id).choice} · ${describeDemoGuideDestination(draft, guide.id).target}`}
-                        .
-                      </p>}
-                      <p>
-                        {guide.type === "guide" ? <>Target: {Math.round(guide.point.x * 100)}% across, {Math.round(guide.point.y * 100)}% down.</> : <>{guide.type === "text" ? "Text note" : guide.type === "highlight" ? "Highlight" : "CTA"} rectangle: {guide.rect.x * 100}% across, {guide.rect.y * 100}% down, {guide.rect.width * 100}% wide, {guide.rect.height * 100}% high{guide.type !== "text" && ` · ${guide.style}`}.</>} This is saved
-                        configuration; playback is unavailable.
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <p>No Overlays in this Screen.</p>
-                )}
-              </div>
-            )}
-            <div className="content-step-nav">
-              <Button
-                variant="neutral"
-                disabled={active!.index === 0}
-                onClick={() => setSelected(items[active!.index - 1]!.id)}
-              >
-                Previous {noun}
-              </Button>
-              <Button
-                variant="neutral"
-                disabled={active!.index === items.length - 1}
-                onClick={() => setSelected(items[active!.index + 1]!.id)}
-              >
-                Next {noun}
-              </Button>
-            </div>
-          </article>
+        <div className="demo-private-preview saved-demo-playback">
+          <DemoPlayback draft={draft} projectId={projectId} snapshotKey={`saved:${id}:${content.generation}`}
+            verified={!loading && !error && !lifecycleOpen} context="review" focusedPreview hideIdentity initialFocusPreventScroll
+            closeLabel="Back to Demos" onClose={onBack}
+            onFailure={async () => { try { return await callbacks.current.checkAuthority(); } catch (failure) { setError(contentError(failure)); return false; } }} />
         </div>
       )}
     </section>

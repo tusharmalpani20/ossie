@@ -5,11 +5,11 @@ import "./demo-playback-text-notes.css";
 
 /** Complete passive prose stays readable when authored stage captions overlap.
  * This surface owns no selection, navigation, draft state or analytics action. */
-export function DemoPlaybackTextNotes({ notes }: { notes: readonly DemoTextNote[] }) {
+export function DemoPlaybackTextNotes({ notes, collapsed = false }: { notes: readonly DemoTextNote[]; collapsed?: boolean }) {
   const headingId = useId();
   if (!notes.length) return null;
-  return <section className="demo-preview-text-notes" aria-labelledby={headingId}>
-    <h3 id={headingId}>Text notes</h3>
+  const content = <section className="demo-preview-text-notes" aria-labelledby={headingId}>
+    <h3 id={headingId} className={collapsed ? "sr-only" : undefined}>Text notes</h3>
     {notes.map(note => {
       const nameId = `${headingId}-${note.id}`;
       return <article key={note.id} className="workspace-card" aria-labelledby={nameId}>
@@ -18,4 +18,5 @@ export function DemoPlaybackTextNotes({ notes }: { notes: readonly DemoTextNote[
       </article>;
     })}
   </section>;
+  return collapsed ? <details className="demo-preview-notes-disclosure"><summary>Notes ({notes.length})</summary>{content}</details> : content;
 }

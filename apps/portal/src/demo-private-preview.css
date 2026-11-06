@@ -1,6 +1,6 @@
 /* Override the compact shell grid after its rail is hidden for private playback. */
-.workspace-shell .workspace-frame:has(.demo-private-preview) { grid-template-columns: minmax(0, 1fr); }
-.workspace-frame:has(.demo-private-preview) > .workspace-sidebar { display: none; }
+.workspace-shell .workspace-frame:has(.demo-private-preview:not(.saved-demo-playback)) { grid-template-columns: minmax(0, 1fr); }
+.workspace-frame:has(.demo-private-preview:not(.saved-demo-playback)) > .workspace-sidebar { display: none; }
 .demo-private-preview { display: grid; gap: 12px; width: 100%; max-width: 1180px; margin-inline: auto; min-width: 0; }
 .demo-preview-header, .demo-preview-title, .demo-preview-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .demo-private-preview h1 { font-size: 30px; line-height: 1.2; margin: 0; font-weight: 700; }
@@ -22,7 +22,7 @@
 @media (max-width: 640px) {
   .demo-private-preview { gap: 16px; }
   .demo-private-preview h1 { font-size: 26px; }
-  body:has(.demo-private-preview) .workspace-header > span { display: none; }
+  body:has(.demo-private-preview:not(.saved-demo-playback)) .workspace-header > span { display: none; }
   .demo-preview-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
   .demo-preview-header p { font-size: 12px; line-height: 1.4; }
   .demo-preview-return-full, .demo-preview-boundary-note { display: none; }
@@ -33,8 +33,8 @@
   .demo-preview-actions button { flex: 1 1 140px; }
 }
 
-/* Private playback gives the captured screen priority. Shared/history playback
-   retains its existing layout and complete navigation explanations. */
+/* Current Demo viewers share one captured-screen composition. Historical
+   records retain their complete read-only navigation explanations. */
 .demo-preview-focused { display: grid; gap: 16px; min-width: 0; }
 .demo-preview-header p { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
 .demo-preview-update { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -52,12 +52,6 @@
 .demo-preview-focused .demo-preview-navigation > button { grid-column: 2; }
 .demo-preview-focused .demo-preview-finish-note { grid-column: 1 / -1; grid-row: 3; color: var(--muted-foreground); font-size: 13px; }
 .demo-preview-focused .demo-preview-complete { justify-items: center; text-align: center; padding-block: 48px; }
-@media (min-width: 641px) {
-  /* The stage already presents the instruction and its clickable target.
-     Keep an equivalent focusable control for keyboard users without a second
-     permanent action bar beneath every screenshot. */
-  .demo-preview-focused .demo-preview-instruction:not(.demo-preview-media-unready) .demo-preview-guide-action:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
 @media (max-width: 640px) {
   .demo-preview-focused .demo-preview-title { gap: 12px; }
   .demo-preview-focused .demo-preview-navigation { grid-template-columns: minmax(0, 1fr); }
@@ -72,3 +66,39 @@
 .demo-private-preview .demo-screen-image { max-width: min(100%, 960px) !important; }
 
 .demo-preview-focused .demo-screen-stage > figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+
+.demo-preview-screen-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.demo-preview-screen-heading > span { flex: 0 0 auto; color: var(--muted-foreground); font-size: 13px; }
+.content-draft-demo { gap: 12px; }
+.content-draft-demo > .content-preview-heading { flex-wrap: wrap; gap: 12px; margin: 0; }
+.content-draft-demo .content-preview-identity { flex: 1 1 300px; gap: 12px; }
+.content-draft-demo .content-preview-identity h1 { margin: 0; font-size: 24px; line-height: 1.25; }
+.content-draft-demo .content-preview-identity p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.content-draft-demo .content-preview-actions { gap: 8px; }
+.content-draft-demo > .content-meta { margin: 0; font-size: 12px; }
+
+@media (min-width: 641px) {
+  /* Loading the screenshot must not collapse a second instruction/action row
+     beneath a stationary pointer. The screenshot owns its loading/retry state;
+     its equivalent action remains available when reached by keyboard. */
+  .demo-preview-focused .demo-preview-instruction-copy { display: none; }
+  .demo-preview-focused .demo-preview-instruction .demo-preview-guide-action:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Repairable crops and long instructions retain an obvious pointer alternative. */
+.demo-preview-focused .demo-preview-needs-fallback .demo-preview-instruction-copy { display: block; }
+.demo-preview-focused .demo-preview-needs-fallback .demo-preview-guide-action { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip-path: none !important; justify-self: start; }
+
+/* Fit the complete capture into shorter desktop windows without changing
+   source geometry. Narrow screens remain width-limited with readable prose below. */
+.demo-preview-focused .demo-screen-image,
+.demo-preview-focused .demo-screenshot-status {
+  max-width: min(100%, 960px, calc(max(240px, 100dvh - 300px) * var(--demo-stage-aspect))) !important;
+}
+
+@media (min-width: 641px) {
+  /* Fit feedback arrives with the image. Place a newly required readable
+     instruction below browsing controls so it cannot move their hit targets. */
+  .demo-preview-focused .demo-preview-instruction { order: 1; }
+}

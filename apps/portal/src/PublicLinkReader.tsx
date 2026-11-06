@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { demoPreviewPath, type DemoPreviewScope } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { X } from 'lucide-react';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Brand } from './Entry';
 import { PublicDocumentReader } from './PublicDocumentReader';
@@ -173,7 +175,7 @@ function DemoLinkPresentation({ path, address, payload, verified, loading, error
     <header className="public-document-header viewer-chrome" data-embed-chrome={chrome}>
       <Brand /><span>{preview ? 'Private Embed preview' : 'Shared Demo'}</span>
       <div className="public-document-actions">{compact && <a href={address} target="_blank" rel="noopener noreferrer">{preview ? 'Open preview' : 'Open full Demo'} ↗</a>}
-        {!closed && <Button variant="neutral" onClick={close}>Close Demo</Button>}</div>
+        {!closed && <IconButton label="Close Demo" variant="neutral" onClick={close}><X /></IconButton>}</div>
     </header>
     <div className="public-document-status" role="status">
       {error && <><p>{error} Playback is paused until availability is confirmed.</p><Button variant="neutral" onClick={retry}>Retry availability check</Button></>}
@@ -184,7 +186,7 @@ function DemoLinkPresentation({ path, address, payload, verified, loading, error
     {closed && <section className="public-document-unavailable"><EmptyStateIllustration kind="demos" /><div><h1 ref={closedHeading} tabIndex={-1}>Demo closed</h1><p>You can reopen this Demo or leave this page.</p>
       <Button onClick={() => { setClosed(false); retry(); }}>Reopen Demo</Button>{!preview && <div className="public-document-actions"><a href="/">Visit Ossie</a></div>}</div></section>}
     <section hidden={closed || !verified || !fontReady} className="demo-private-preview public-demo-playback" aria-label="Demo playback">
-      <DemoPlayback draft={payload.draft} snapshotKey={path} verified={preview ? playable : eligible} onClose={close} onFailure={onFailure}
+      <DemoPlayback focusedPreview draft={payload.draft} snapshotKey={path} verified={preview ? playable : eligible} onClose={close} onFailure={onFailure}
         {...(preview ? { privatePreviewMediaBase: `${path}/media` } : { publicMediaBase: `${path}/media` })}
         context={preview ? 'publication' : 'public-link'} chrome={chrome} closeLabel="Close Demo" onScreenReady={screenReady}
         onComplete={setFinished} onFinish={preview ? undefined : finish} />

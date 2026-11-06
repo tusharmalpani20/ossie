@@ -281,18 +281,24 @@ so native autosave, validation and actor Undo keep their existing behavior.
 Routine geometry/Undo explanations remain available to assistive technology;
 errors, unavailable media and uncertain saves remain visible.
 
-Private Preview prioritizes the screenshot and clickable Guide target, keeps a
-keyboard-equivalent action, and provides compact previous/chapter navigation.
-Narrow preview retains visible instruction/action fallback. Publication and
-public/history navigation rules, capture storage and media permissions are unchanged.
+Current saved Demo reading, private Preview, publication review and shared Link/
+Embed playback use the same focused screenshot composition. Clicking a Demo in
+the library starts its read-only walkthrough instead of displaying raw overlay
+coordinates and a configuration rail. The workspace header retains management
+actions; the player does not repeat its title. The clickable Guide target stays
+primary, with a keyboard-equivalent action and compact Previous/Skip icons and
+Chapter navigation. Narrow playback retains visible Markdown instructions and
+an action fallback. Historical records keep their existing explanatory context.
+Publication and public/history navigation rules, capture storage, analytics and
+media permissions are unchanged.
 Voice, video avatars, AI and new capture capabilities are outside this UI change.
 
 The screenshot toolbar shares the displayed screenshot's width and centered
 alignment. Add CTA uses a button-and-pointer icon. Replace screenshot, Crop and
 Duplicate Screen are directly available as labeled icon controls; ordering,
 deletion and clearing an existing crop remain in Screen actions. Existing review
-and cancellation flows still apply. Controls wrap within the screenshot width on
-narrow screens rather than overflowing the page.
+and cancellation flows still apply. On narrow screens, Replace, Crop and Duplicate move into Screen actions;
+the creation tools remain together above the screenshot without overflow.
 
 Verification for this presentation pass: manually followed the populated
 15-Screen, three-Chapter private sample through its explicit Finish action;
@@ -303,3 +309,21 @@ in the running application. Seventy focused tests and the isolated mounted
 Contents regression pass. The required workspace typecheck/build passes with
 the existing bundle-size advisory. This pass does not repeat extension recording,
 public publication, six-theme or touch-device acceptance.
+
+
+The instruction-focused refinement keeps Chapter thumbnails collapsed initially,
+puts Undo/Redo in the header, and edits a selected Guide beside its target.
+The settings sheet starts with “On click”; accessibility and position/appearance
+are expandable. New instructions use their title as the default accessible name.
+Pristine settings do not show inactive Save/Cancel actions. Existing uncertain-save
+checks and reviewed mutations still apply.
+
+Follow-up verification (6 November 2026): compared the live Storylane editor and
+Preview with Ossie, then exercised the saved Demo, private Preview and actual
+shared Link. The fictional sample’s 15 Screens across three Chapters reached
+Finish and restarted. Narrow saved/shared/private playback and editor menus were
+checked at 390px. Creating a temporary instruction, saving a destination and
+Undo were checked in the live editor. An independent source/screenshot review
+found and prompted fixes for raw Markdown bubbles, navigation focus, and stage
+fit; the child reviewer had no live browser surface. This is a presentation
+comparison, not a claim of Storylane feature parity or complete theme/device QA.
