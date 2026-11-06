@@ -71,7 +71,7 @@ test("shared rectangle controls name Highlight proposals while keeping CTA defau
   expect(defaults).toContain('aria-label="Move proposed CTA rectangle"');
   const panel = renderToStaticMarkup(<DemoCtaPlacementPanel rect={highlight.rect} kind="Highlight" editingTitle="Navigation" disabled={false} onReview={() => {}} onCancel={() => {}} />);
   expect(panel).toContain("Edit Navigation");
-  expect(panel).toContain("Review Highlight");
-  expect(panel).toContain("name, tooltip, and appearance");
+  expect(panel).toContain("Continue editing Highlight");
+  expect(panel).toContain("edit its name and appearance");
   expect(panel).not.toContain("style and action");
 });
