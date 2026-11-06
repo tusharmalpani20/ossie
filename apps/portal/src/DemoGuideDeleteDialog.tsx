@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { demoGuidePlacement, type DemoScreenshotScreen, type DemoDraft, type DemoGuide, type DemoGuidePlacement } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { demoGuidePlacement, demoNavigation, type DemoScreenshotScreen, type DemoDraft, type DemoGuide, type DemoGuidePlacement } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
-import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import type { StructureView } from "./draft-structure-controller";
 
 export type DemoGuideDeletionReview = { draft: DemoDraft; guide: DemoGuide; placement: DemoGuidePlacement; revision: number };
@@ -64,38 +63,33 @@ export function DemoGuideDeleteDialog({ draft, guideId, state, stale, connected,
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The Guide could not be deleted."); })
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
-  function describe(value: DemoDraft, label: string) {
-    const target = context(value, guideId);
-    if (!target.guide || !target.placement || !target.screen || !target.chapter) return null;
-    const name = (id: string | null) => target.screen!.overlays.find(guide => guide.id === id)?.title ?? "Unavailable Guide";
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><h3>{label}</h3>
-      <p>{value.title} · {target.chapter.title}</p><p><strong>Screen:</strong> {target.screen.title}</p>
-      <p>{target.placement.previousGuideId ? `After “${name(target.placement.previousGuideId)}”` : "At the Screen’s Guide start"}{target.placement.nextGuideId ? ` · Before “${name(target.placement.nextGuideId)}”` : " · At the Screen’s Guide end"}</p>
-      <DemoRetainedGuideReview draft={value} guide={target.guide} />
-    </div>;
-  }
+  const previousIssues = new Set(demoNavigation(snapshot).issues.map(issue => JSON.stringify(issue)));
+  const interruptsNavigation = demoNavigation(after).issues.some(issue => !previousIssues.has(JSON.stringify(issue)));
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Guide deletion awaiting confirmation" : changed || state.conflict ? "The Guide changed" : "Delete Guide?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "This attempt has no confirmed outcome yet. The reviewed Guide remains visible below." : `Remove “${selected.guide?.title ?? "Unavailable Guide"}” from this Draft.`}</DialogDescription>
-      <div className={`demo-deletion-snapshots${!locked && needsReview && current.guide && changed ? " demo-deletion-comparing" : ""}`}>
-        {describe(snapshot, changed ? "Original reviewed Guide" : "Guide to remove")}
-        {!locked && needsReview && current.guide && changed && describe(draft, "Current Guide for fresh review")}
+      <div className="demo-lifecycle-header">
+        <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Deletion not confirmed" : changed || state.conflict ? "The Guide changed" : "Delete Guide?"}</DialogTitle>
+        <DialogDescription>{state.unknown ? "Check its status before trying again." : `Delete “${selected.guide?.title ?? "this Guide"}”?`}</DialogDescription>
       </div>
-      <p>The full Guide stays retained for Undo and history. Its Screen and screenshot stay unchanged. Existing Publications do not change.</p>
-      <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong><p>Surviving Guides keep their saved destinations and resolved Next targets.</p><DemoNavigationIssues draft={after} /></div>
-      {!locked && !current.guide && <p className="form-error" role="alert">This Guide is no longer available. Cancel and choose another Guide.</p>}
-      {!connected && !state.unknown && <p role="status">Reconnect and review the current Guide before deleting. Your full review is retained.</p>}
-      {!locked && needsReview && current.guide && <div className="form-error demo-move-stale-review" role="alert">
-        <p>{changed || state.conflict ? "The Guide or reviewed navigation changed. Review the current full Guide before confirming again." : "Review the current Guide before confirming deletion."}</p>
-        <Button disabled={stale || !connected} onClick={() => void prepare()}>Review current Guide</Button></div>}
-      {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
-      {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      {state.unknown && <><p role="status">Editing is paused until the outcome is known. Checking does not send another Delete request.</p>
-        <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button></>}
-      <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || !connected || needsReview || !current.guide} onClick={submit}>{state.unknown ? state.pending ? "Checking deletion…" : "Delete Guide" : state.pending || working ? revision === null ? "Reviewing Guide…" : "Deleting Guide…" : "Delete Guide"}</Button></div>
+      <div className="demo-lifecycle-scroll">
+        <p>The Screen and screenshot stay. You can undo this deletion.</p>
+        {interruptsNavigation && <p className="content-note">This removes a route through your demo. Add another Guide or action before publishing.</p>}
+        {!locked && !current.guide && <p className="form-error" role="alert">This Guide is no longer available.</p>}
+        {!connected && !state.unknown && <p role="status">Reconnect before deleting.</p>}
+        {!locked && needsReview && current.guide && <div className="form-error demo-move-stale-review" role="alert">
+          <p>{changed || state.conflict ? "The Guide changed. Refresh before deleting." : working ? "Checking Guide…" : "Refresh the Guide before deleting."}</p>
+          {!working && <IconButton label="Refresh Guide" disabled={stale || !connected} onClick={() => void prepare()}><RefreshCw /></IconButton>}
+        </div>}
+        {stale && <p role="status">Reopen this dialog from the current draft.</p>}
+        {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+        {state.unknown && <p role="status">Checking status won’t delete again.</p>}
+      </div>
+      <div className="demo-dialog-actions demo-lifecycle-actions">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check deletion status" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : <IconButton label={state.pending ? "Deleting Guide…" : working ? "Checking Guide…" : "Delete Guide"} variant="danger" disabled={locked || stale || !connected || needsReview || !current.guide} onClick={submit}><Trash2 /></IconButton>}
+      </div>
     </DialogContent>
   </Dialog>;
 }

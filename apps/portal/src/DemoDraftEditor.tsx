@@ -813,15 +813,15 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             onUndo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("undo"); void runHistory("undo"); } }}
             onRedo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("redo"); void runHistory("redo"); } }} />
             : <p role="status">Waiting for the Text note body editor to connect…</p>)}
-          {guide && <DemoGuideDestinationFields />}
-          {guide && inspectorOpen && <details className="demo-editor-advanced"><summary>Accessibility</summary>
+          {guide && <div className="demo-guide-settings-fields"><DemoGuideDestinationFields /></div>}
+          {guide && inspectorOpen && <div className="demo-guide-settings-accessible">
             <DemoDraftLabelFields fields={active?.fields.filter(field => field.path.field === "accessibleText") ?? []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
-          </details>}
-          {guide && <details className="demo-editor-advanced" open={guidePosition.dirty || guideAppearance.dirty || !!guidePosition.error || undefined}><summary>Appearance</summary>
+          </div>}
+          {guide && <div className="demo-guide-settings-position">
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
-          </details>}
-          {guide && <IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton>}
+          </div>}
+          {guide && <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer>}
           {noteSettings && textNote && <div className="demo-note-position-proposal">
             <DemoCtaPlacementPanel embedded kind="Text note" rect={noteSettings.rect} editingTitle={textNote.title} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==noteSettings.screenId}
               onCancel={cancelNoteSettings} onReview={()=>setNoteSettingsReview(true)} />

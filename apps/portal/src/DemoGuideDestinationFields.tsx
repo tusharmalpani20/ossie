@@ -1,4 +1,5 @@
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
@@ -49,11 +50,11 @@ export function DemoGuideDestinationFields() {
     {!connected && proposal && <p role="status">Offline. Your changes are kept here. Reconnect, then review again.</p>}
     {(error || state.error) && <p id="demo-destination-error" className="form-error" role="alert">{error || state.error}</p>}
     {state.unknown ? <><p role="status">We could not confirm the save. Check its status before continuing.</p>
-      <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check status</Button></>
-      : <>{proposal && (!review || stale || state.conflict) && <Button variant="neutral" disabled={disabled || locked || !connected} onClick={() => void prepare(true)}>Review destination</Button>}
+      <IconButton label="Check save status" variant="neutral" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton></>
+      : <>{proposal && (!review || stale || state.conflict) && <IconButton label="Refresh destination" variant="neutral" disabled={disabled || locked || !connected} onClick={() => void prepare(true)}><RefreshCw /></IconButton>}
         {proposal && <div className="demo-dialog-actions">
-          <Button variant="neutral" disabled={locked} onClick={cancel}>Cancel</Button>
-          <Button disabled={disabled || locked || !connected || !review || stale || unchanged || invalid || targetBroken} onClick={() => void apply()}>{locked ? "Saving…" : "Save destination"}</Button>
+          <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={cancel}><ArrowLeft /></IconButton>
+          <IconButton label={locked ? "Saving…" : "Save destination"} disabled={disabled || locked || !connected || !review || stale || unchanged || invalid || targetBroken} onClick={() => void apply()}><Save /></IconButton>
         </div>}</>}
   </section>;
 }

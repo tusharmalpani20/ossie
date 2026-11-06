@@ -220,3 +220,14 @@
 .demo-duplicate-thumbnail { width: 160px; max-height: 100px; object-fit: contain; border: 1px solid var(--border); border-radius: var(--radius); }
 
 .demo-duplicate-dialog .demo-move-controls { grid-template-columns: minmax(0, 1fr); }
+
+/* Keep Guide settings readable without nested disclosure headings. */
+.demo-guide-settings-fields .demo-guide-destination-fields { border-top: 0; padding-top: 0; }
+.demo-guide-settings-fields .demo-guide-destination-fields h3,
+.demo-guide-settings-fields .draft-label-field > label { font-size: 14px; font-weight: 700; margin: 0; }
+.demo-guide-settings-accessible,
+.demo-guide-settings-position { border-top: 1px solid var(--border); padding-top: 20px; }
+/* Offset the shared 44px hit target so its 20px checkbox aligns with the fields. */
+.demo-guide-settings-position .demo-guide-pointer-choice { justify-content: flex-start; gap: 0; padding: 0; margin-left: -12px; }
+.demo-guide-settings-position .demo-guide-pointer-choice > [role="checkbox"] { flex: 0 0 auto; }
+.demo-guide-settings-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); background: var(--secondary-background); padding: 16px; border-radius: 0 0 var(--radius) var(--radius); }
