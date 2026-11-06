@@ -1,3 +1,4 @@
+import { SavedDocumentReading, SavedDocumentContents } from "./SavedDocumentReading";
 import type { StepScreenshotCaptureReturn } from "@ossie/shared";
 import { DocumentDivider } from "./DocumentDivider";
 import { describeDemoGuideDestination } from "./demo-guide-destination-description";
@@ -269,7 +270,7 @@ export function ContentDraft({
   const asset = active?.step?.assetId ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.assetId : undefined);
   const alt = active?.step?.altText ?? (active?.screen && !('cardKind' in active.screen) ? active.screen.altText : undefined) ?? title ?? "";
   return (
-    <section className="content-draft">
+    <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : ""}`}>
       <div className="collection-heading content-preview-heading">
         <div className="content-preview-identity">
           <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} onClick={onBack}><BackActionIcon /></IconButton>
@@ -281,6 +282,7 @@ export function ContentDraft({
           </div>
         </div>
         <div className="content-preview-actions">
+          {draft.kind === "document" && !!items.length && <SavedDocumentContents key={id} contentId={id} draft={draft} />}
           {onDuplicate && <IconButton variant="neutral" label={`Duplicate ${draft.kind === 'document' ? 'Document' : 'Demo'}`} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
           {onAnalytics && <IconButton variant="neutral" label={`${draft.kind === "demo" ? "Demo" : "Document"} analytics`} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
           <IconButton variant="neutral" label={draft.kind === "document" ? "Document history" : "Demo history"} onClick={onHistory}><HistoryActionIcon /></IconButton>
@@ -316,11 +318,14 @@ export function ContentDraft({
           </p>
           <Button onClick={() => changeEditing(true)}>{draft.kind === "document" ? "Edit Document" : "Edit Demo"}</Button>
         </div>
+      ) : draft.kind === "document" ? (
+        <SavedDocumentReading contentId={id} draft={draft} projectId={projectId} generation={content.generation}
+          onMediaFailure={async () => { try { return await callbacks.current.checkAuthority(); } catch (failure) { setError(contentError(failure)); return false; } }} />
       ) : (
         <div className="content-draft-layout">
           <aside className="workspace-card content-outline">
             <h2>
-              {draft.kind === "document" ? "Contents" : "Chapters and Screens"}
+              Chapters and Screens
             </h2>
             <p>
               {items.length} {noun.toLowerCase()}

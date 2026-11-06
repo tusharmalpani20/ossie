@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, ComponentProps } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import type { Group } from './draft-editor-fields';
@@ -23,8 +23,9 @@ export function DocumentContentsLabel({ group }: { group: Group }) {
 }
 
 /** Navigation is available on demand without taking space from the document. */
-export function DocumentContents({ open, onOpenChange, disabled, children }: {
+export function DocumentContents({ open, onOpenChange, disabled, children, finalFocus }: {
   open: boolean; onOpenChange(open: boolean): void; disabled: boolean; children: ReactNode;
+  finalFocus?: ComponentProps<typeof DialogContent>['finalFocus'];
 }) {
   return <>
     <IconButton variant="neutral" label="Contents" disabled={disabled} onClick={() => onOpenChange(true)}>
@@ -33,7 +34,7 @@ export function DocumentContents({ open, onOpenChange, disabled, children }: {
       </svg>
     </IconButton>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="document-contents-dialog">
+      <DialogContent className="document-contents-dialog" finalFocus={finalFocus}>
         <DialogTitle>Contents</DialogTitle>
         <DialogDescription className="sr-only">Jump to document details, a Section, or a content block.</DialogDescription>
         <div className="document-contents-list">{children}</div>

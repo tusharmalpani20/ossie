@@ -1,0 +1,75 @@
+import { useRef, useState } from 'react';
+import type { DocumentDraft } from '@ossie/shared';
+import { Button } from '@ossie/ui/components/button';
+import { DocumentContents } from './DocumentContents';
+import { DocumentInsertionIcon } from './DocumentInsertionMenu';
+import { DraftCoverImage } from './DraftCoverImage';
+import { DocumentBodyRenderer } from './DocumentBodyRenderer';
+import { DocumentCallout } from './DocumentCallout';
+import { DocumentDivider } from './DocumentDivider';
+import { DocumentReaderGif, DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
+import { documentContentsBlockLabel } from './document-contents-summary';
+import { documentReaderItems } from './document-reader-navigation';
+import './saved-document-reading.css';
+
+const blockId = (contentId: string, id: string) => `saved-document-${contentId}-block-${id}`;
+const sectionId = (contentId: string, id: string) => `saved-document-${contentId}-section-${id}`;
+
+/** Same on-demand Contents control as the editor; selection hands focus to the page. */
+export function SavedDocumentContents({ draft, contentId }: { draft: DocumentDraft; contentId: string }) {
+  const [open, setOpen] = useState(false);
+  const destination = useRef<HTMLElement | null>(null);
+  const items = documentReaderItems(draft);
+  function jump(id: string) {
+    destination.current = document.getElementById(id);
+    destination.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setOpen(false);
+  }
+  return <DocumentContents open={open} onOpenChange={value => { if (value) destination.current = null; setOpen(value); }} disabled={false}
+    finalFocus={() => destination.current ?? undefined}>
+    <nav aria-label="Document sections" className="saved-document-contents">{draft.sections.map(section => <div key={section.id}>
+      <Button variant="ghost" data-contents-section className="content-outline-item saved-document-section-link"
+        onClick={() => jump(sectionId(contentId, section.id))}>
+        <span className="document-contents-mark" aria-hidden="true"><DocumentInsertionIcon kind="header" /></span>
+        <span className="document-contents-label" lang={draft.locale}>{section.title || 'Untitled Section'}</span>
+      </Button>
+      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }, index) => <Button key={block.id} variant="ghost" data-contents-child
+        className="content-outline-item saved-document-section-link" onClick={() => jump(blockId(contentId, block.id))}>
+        {block.type !== 'text' && <span className={`document-contents-mark${stepNumber ? ' document-contents-number' : ''}`} aria-hidden="true">
+          {stepNumber ?? <DocumentInsertionIcon kind={block.type} />}
+        </span>}
+        <span className="document-contents-label" lang={draft.locale}>{documentContentsBlockLabel(block, index + 1)}</span>
+      </Button>)}
+    </div>)}</nav>
+  </DocumentContents>;
+}
+
+/** The saved Draft is read in normal page flow, without a second scroll owner or editor runtime. */
+export function SavedDocumentReading({ draft, contentId, projectId, generation, onMediaFailure }: {
+  draft: DocumentDraft; contentId: string; projectId: string; generation: number;
+  onMediaFailure: DocumentReaderMediaProps['onMediaFailure'];
+}) {
+  const items = documentReaderItems(draft);
+  const mediaUrl: DocumentReaderMediaProps['mediaUrl'] = (assetId, variant) =>
+    `/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(assetId)}/${variant}`;
+  return <div className="saved-document-reading" lang={draft.locale}>
+    <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
+    {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>
+      <h2 id={sectionId(contentId, section.id)} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>
+      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }) => <article key={block.id} id={blockId(contentId, block.id)} tabIndex={-1} className={`saved-document-block saved-document-block-${block.type}`}>
+        {(block.type === 'tip' || block.type === 'alert') && <span role="img" aria-label={block.type === 'tip' ? 'Tip' : 'Alert'} className={`saved-document-block-icon saved-document-block-icon-${block.type}`}><DocumentInsertionIcon kind={block.type} /></span>}
+        {block.type === 'header' && <h3>{block.title}</h3>}
+        {block.type === 'divider' && <DocumentDivider />}
+        {block.type === 'step' && <>
+          <h3 className="saved-document-step-heading"><span aria-hidden="true">{stepNumber}</span><span className="sr-only">Step {stepNumber}: </span>{block.title}</h3>
+          <DocumentBodyRenderer body={block.body} lang={draft.locale} />
+          {block.assetId && <DocumentReaderScreenshot key={`${generation}:${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
+        </>}
+        {(block.type === 'text' || block.type === 'tip' || block.type === 'alert') && <DocumentCallout type={block.type === 'text' ? undefined : block.type} showLabel={false}>
+          <DocumentBodyRenderer body={block.body} lang={draft.locale} />
+        </DocumentCallout>}
+        {block.type === 'gif' && <DocumentReaderGif key={`${generation}:${block.id}:${block.assetId}`} gif={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
+      </article>)}
+    </section>)}
+  </div>;
+}
