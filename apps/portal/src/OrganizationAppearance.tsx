@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { appearanceFontPairIds, type AppearanceChoice, type AppearanceFontPairId, type OrganizationAppearance as SavedAppearance } from '@ossie/shared';
-import { appearancePresets, appearanceFontPairs } from '@ossie/ui/lib/appearance';
+import { RotateCcw } from 'lucide-react';
+import { appearancePresets, appearanceFontPairs, selectableAppearanceFontPairIds } from '@ossie/ui/lib/appearance';
 import { Button } from '@ossie/ui/components/button';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
@@ -17,7 +18,8 @@ import './organization-appearance.css';
 type Scope = 'internal' | 'publication';
 type Props = { organization: Organization; actorId: string; onBack: () => void; onSessionRefresh: () => void; onAccessLost: () => void };
 const same = (a: AppearanceChoice, b: AppearanceChoice) => a.preset === b.preset && a.fontPair === b.fontPair;
-const scopeName = (scope: Scope) => scope === 'internal' ? 'Internal' : 'Publication';
+const scopeName = (scope: Scope) => scope === 'internal' ? 'Internal app' : 'Publication';
+const defaultChoice: AppearanceChoice = { preset: 'ossie-pop', fontPair: 'ossie-pop' };
 
 export function OrganizationAppearance(props: Props) {
   const id = useId();
@@ -86,12 +88,17 @@ export function OrganizationAppearance(props: Props) {
     window.addEventListener(beforeNavigateEvent, guard); window.addEventListener('beforeunload', unload);
     return () => { window.removeEventListener(beforeNavigateEvent, guard); window.removeEventListener('beforeunload', unload); };
   }, []);
+  useEffect(() => {
+    if (notice !== 'Appearance saved.') return;
+    const timer = setTimeout(() => setNotice(''), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   async function save(check = false) {
     setNotice('');
     if (!check && (!fontsReady || !online)) return;
     const receipt = await (check ? runtime.current?.check() : runtime.current?.save());
     // Session refresh applies the latest Organization choice, never an older recovered receipt.
-    if (receipt) latest.current.onSessionRefresh();
+    if (receipt) { setNotice('Appearance saved.'); latest.current.onSessionRefresh(); }
   }
   function stage(value: AppearanceChoice) { setNotice(''); runtime.current?.stage(scope, value); }
   function cancel() { setNotice(''); runtime.current?.cancel(); }
@@ -107,10 +114,10 @@ export function OrganizationAppearance(props: Props) {
   const currentChoice = view?.current?.[scope];
   const status = locked ? unknown ? 'Save outcome is not confirmed. Check this exact operation before another save.' : view?.phase === 'checking' ? 'Checking the exact save outcome…' : 'Saving appearance… Current choices remain active until confirmation.'
     : view?.reviewRequired ? 'Your preview is retained; review the current saved choices before applying it.'
-    : view?.error || (loading ? 'Loading saved appearance… Current appearance is not confirmed yet.' : view?.phase === 'confirmed' ? 'Appearance save confirmed.' : '');
-  // Pop and Confetti use the same fonts; keep a saved legacy ID selectable without duplicate options.
-  const fontPairOptions = appearanceFontPairIds.filter(pair => pair !== (selected?.fontPair === 'confetti' ? 'ossie-pop' : 'confetti'));
-  const saveHelp = !locked && !member ? deniedSave ? 'Saving requires an Organization Admin.' : !fontsReady && selected && !unavailableFonts.length ? 'Checking selected fonts before Save…' : '' : '';
+    : view?.error || (loading ? 'Loading saved appearance… Current appearance is not confirmed yet.' : '');
+  // Keep a saved alias selected without duplicating its typography direction.
+  const fontPairOptions = selectableAppearanceFontPairIds.map(pair => selected && appearanceFontPairs[pair].label === appearanceFontPairs[selected.fontPair].label ? selected.fontPair : pair);
+  const saveHelp = !locked && !member && dirty ? deniedSave ? 'Saving requires an Organization Admin.' : !fontsReady && selected && !unavailableFonts.length ? 'Checking selected fonts before Save…' : '' : '';
   const fontFeedback = <>
     {unavailableFonts.length > 0 && <div className="appearance-status" role="alert" data-error="true"><p>Selected fonts did not load for {unavailableFonts.map(scopeName).join(' and ')}. The sample uses a system fallback. {member ? 'Retry fonts to view the saved pair.' : 'Choose an available pair or retry fonts before saving.'}</p><Button variant="neutral" disabled={locked || fontReloading} onClick={() => void retryFonts()}>Retry fonts</Button></div>}
     {fontReloading && <p role="status">Reloading installed fonts… Your preview is preserved.</p>}
@@ -120,9 +127,13 @@ export function OrganizationAppearance(props: Props) {
   return <section className="organization-appearance" aria-label="Organization appearance" aria-busy={loading || pending}>
     <h1 className="workspace-page-title">Organization appearance</h1>
     {view?.current && <div className="appearance-current-cards" aria-label="Appearance choices"><AppearanceChoiceSummary scope="internal" saved={view.current.internal} choice={view.choices?.internal} /><AppearanceChoiceSummary scope="publication" saved={view.current.publication} choice={view.choices?.publication} /></div>}
-    <Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
+    <div className="appearance-toolbar"><Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
       <TabsList aria-label="Appearance scope"><TabsTrigger value="internal">Internal app</TabsTrigger><TabsTrigger value="publication">Publication</TabsTrigger></TabsList>
     </Tabs>
+      {!member && <Button variant="neutral" disabled={!selected || same(selected, defaultChoice) || locked || loading || deniedSave}
+        aria-describedby={`${id}-reset-help`} onClick={() => stage(defaultChoice)}><RotateCcw aria-hidden="true" />Reset to defaults</Button>}
+      <span id={`${id}-reset-help`} className="sr-only">Restore Iris and Studio for {scopeName(scope)}. Review the preview, then save to apply.</span>
+    </div>
     <p className="appearance-scope-description">{scope === 'internal' ? 'Set the mood for your team’s workspace, editor and extension.' : 'Give public Documents, Demos and embeds their own look. Your internal app stays separate.'}</p>
     {status && <div className="appearance-status" role={view?.error || unknown || view?.reviewRequired ? 'alert' : 'status'} data-error={!!view?.error}>
       <p>{status}</p>
@@ -131,7 +142,7 @@ export function OrganizationAppearance(props: Props) {
       {!locked && view?.reviewRequired && view.current && <Button variant="neutral" onClick={() => runtime.current?.review()}>Review current choices</Button>}
     </div>}
     {!online && <p role="status">You’re offline. Reconnect to confirm or save appearance. Your preview is preserved.</p>}
-    {notice && <p role="status">{notice}</p>}
+    <p className="appearance-notice" role="status" aria-live="polite">{notice}</p>
     {deniedSave && !member && <div className="appearance-status"><p>Only an Organization Admin may save. Your preview is preserved.</p>{!locked && <Button variant="neutral" onClick={() => void runtime.current?.load()}>Reload saved appearance</Button>}</div>}
     {member && view?.current ? <>
       <p>View only · Organization Member. Ask an Organization Admin to change these choices.</p>
@@ -146,13 +157,16 @@ export function OrganizationAppearance(props: Props) {
           {selected ? <AppearancePresetCards scope={scope} choice={selected} current={currentChoice} editable disabled={locked || loading || deniedSave} onSelect={stage} />
             : <div className="appearance-loading-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <div className="appearance-skeleton" key={index} />)}</div>}
           <div className="appearance-font-field">
-            <label id={`${id}-fonts-label`}>Fonts</label><p id={`${id}-fonts-help`}>Choose heading and body fonts independently of your color theme.</p>
-            <Select items={fontPairOptions.map(pair => ({ value: pair, label: appearanceFontPairs[pair].label }))} value={selected?.fontPair ?? null} disabled={!selected || locked || loading || deniedSave}
+            <label id={`${id}-fonts-label`}>Typography</label><p id={`${id}-fonts-help`}>Four directions for your headings and everyday text. Your color theme stays the same.</p>
+            <Select items={fontPairOptions.map(pair => ({ value: pair, label: `${appearanceFontPairs[pair].name} · ${appearanceFontPairs[pair].label}` }))} value={selected?.fontPair ?? null} disabled={!selected || locked || loading || deniedSave}
               onValueChange={value => { if (selected && appearanceFontPairIds.includes(value as AppearanceFontPairId)) stage({ ...selected, fontPair: value as AppearanceFontPairId }); }}>
               <SelectTrigger aria-labelledby={`${id}-fonts-label`} aria-describedby={`${id}-fonts-help${unavailableFonts.includes(scope) ? ` ${id}-fonts-error` : ''}`} aria-invalid={unavailableFonts.includes(scope) || undefined}><SelectValue placeholder="Confirm saved pair first" /></SelectTrigger>
-              <SelectContent>{fontPairOptions.map(pair => <SelectItem key={pair} value={pair}><span className="appearance-font-option" data-ossie-font-pair={pair}>{appearanceFontPairs[pair].label}<small>Clear steps, from capture to share.</small></span></SelectItem>)}</SelectContent>
+              <SelectContent>{fontPairOptions.map(pair => <SelectItem key={pair} value={pair}><span className="appearance-font-option" data-ossie-font-pair={pair}><strong>{appearanceFontPairs[pair].name}</strong><span>{appearanceFontPairs[pair].label}</span><small>Client onboarding · Project decisions</small></span></SelectItem>)}</SelectContent>
             </Select>
             {unavailableFonts.includes(scope) && <p id={`${id}-fonts-error`} role="alert">{appearanceFontPairs[selected!.fontPair].label} did not load. The preview uses a system fallback, not the selected pair.</p>}
+            {selected && <div className="appearance-type-specimen" data-ossie-font-pair={selected.fontPair}>
+              <strong>Client onboarding</strong><p>Keep project decisions, conversations and the next steps together.</p><span>Ready for review · 0123456789</span>
+            </div>}
           </div>
         </div>
         <div className="appearance-preview-column" id={`${id}-preview`}>
@@ -163,14 +177,14 @@ export function OrganizationAppearance(props: Props) {
         </div>
       </div>
       {fontFeedback}
-      <footer className="appearance-footer"><p role="status">{locked ? unknown ? 'Exact operation retained · Check before leaving.' : 'Current choices stay active until confirmation.' : dirty ? `Unsaved preview: ${changedScopes.map(scopeName).join(' and ')}` : view?.current ? 'Both choices are saved.' : 'Saved choices are not confirmed.'}</p>
+      {(dirty || locked) && <footer className="appearance-footer"><p role="status">{locked ? unknown ? 'Exact operation retained · Check before leaving.' : 'Current choices stay active until confirmation.' : `Unsaved changes · ${changedScopes.map(scopeName).join(' and ')}`}</p>
         <div className="appearance-footer-actions">
           {unknown ? <Button disabled={!online} onClick={() => void save(true)}>Check status</Button> : <>
-            {dirty && <Button variant="neutral" disabled={pending || loading || !view?.current} onClick={cancel}>Cancel preview</Button>}
+            {dirty && <Button variant="neutral" disabled={pending || loading || !view?.current} onClick={cancel}>Discard changes</Button>}
             {!member && <Button disabled={pending || loading || deniedSave || !view?.current || !!view.reviewRequired || !dirty || !fontsReady || !online} onClick={() => void save()}>{pending ? view?.phase === 'checking' ? 'Checking…' : 'Saving appearance…' : 'Save appearance'}</Button>}
           </>}
         </div>
-      </footer>
+      </footer>}
       {saveHelp && <p className="field-help">{saveHelp}</p>}
     </>}
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}><DialogContent><DialogHeader><DialogTitle>Discard your appearance preview?</DialogTitle><DialogDescription>Your unsaved choices will be cleared. Saved Organization appearance stays unchanged.</DialogDescription></DialogHeader><DialogFooter><Button variant="neutral" onClick={() => setNavigation(null)}>Keep editing</Button><Button onClick={() => { const action = navigation?.proceed; setNavigation(null); action?.(); }}>Discard preview</Button></DialogFooter></DialogContent></Dialog>

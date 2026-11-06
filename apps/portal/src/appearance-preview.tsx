@@ -6,7 +6,7 @@ import { AppearanceThemeArt } from './appearance-theme-art';
 import { Input } from '@ossie/ui/components/input';
 import { Tabs, TabsList, TabsTrigger } from '@ossie/ui/components/tabs';
 
-const moods = ['Bold ideas, purple energy.', 'A little unexpected. A lot of fun.', 'Clear thinking after dark.', 'Fresh air for your next big idea.', 'Thoughtful work, beautifully told.', 'Room to breathe. Space to focus.'];
+const moods = ['Purple with a little sunshine.', 'Warm clay. A breath of mint.', 'A quieter kind of after hours.', 'A fresh perspective, naturally.', 'Thoughtful ink. Unexpected citron.', 'Clear water. A softer pace.'];
 export function AppearancePresetCards({ choice, current, scope, disabled, editable, onSelect }: {
   choice: AppearanceChoice; current?: SavedAppearanceChoice; scope: 'internal' | 'publication';
   disabled: boolean; editable: boolean; onSelect: (choice: AppearanceChoice) => void;
@@ -20,7 +20,7 @@ export function AppearancePresetCards({ choice, current, scope, disabled, editab
           <span className="appearance-card-state">{selected ? saved && current?.fontPair === choice.fontPair ? '✓ Saved' : '✓ Trying' : saved ? 'Saved' : ''}</span></span>
         <span className="appearance-card-mood">{moods[index]}</span>
         <AppearanceThemeArt preset={id} />
-        <span className="appearance-card-sample"><span><strong>Make good work.</strong><span>Capture. Create. Share.</span></span>
+        <span className="appearance-card-sample"><strong>Client onboarding</strong><span>Ready for review</span>
           <span className="appearance-sample-action">{scope === 'internal' ? 'Create ↗' : 'Read ↗'}</span></span>
         <span className="appearance-color-chips" aria-hidden="true"><i /><i /><i /><i /></span>
         {saved && selected && current.fontPair !== choice.fontPair && <span className="appearance-card-state">Font preview</span>}
@@ -63,7 +63,7 @@ export function AppearanceSurfacePreview({ choice, scope }: { choice: Appearance
         <article><strong>{step}. {step === 1 ? 'Open Wikipedia' : 'Check article references'}</strong><p>{step === 1 ? 'Use the search field to find a topic and inspect its sources.' : 'Follow a source link to verify the claim.'}</p><SampleCapture /></article>
         <div className="appearance-sample-actions"><span>Contents · {step} of 7</span><Button onClick={() => setStep(value => value === 1 ? 2 : 1)}>Next step →</Button></div>
       </> : selected === 'Editor' ? <>
-        <h3>Research guide</h3><p>Document Draft · Sample editor</p>
+        <h3>Client onboarding</h3><p>Document Draft · Sample editor</p>
         <label htmlFor="appearance-sample-title">Step title</label><Input id="appearance-sample-title" value="Find a Wikipedia article" readOnly />
         <article><strong>Check the sources</strong><p>Keep each instruction clear and easy to follow.</p><SampleCapture /></article>
         <Button onClick={() => setSurface('Portal')}>Back to sample workspace</Button>
@@ -72,9 +72,9 @@ export function AppearanceSurfacePreview({ choice, scope }: { choice: Appearance
         <article><strong>Your capture stays in its Project</strong><p>Record browser steps, then review the Draft.</p></article>
         <Button onClick={() => setSurface('Editor')}>Review sample Draft</Button>
       </> : <>
-        <div className="appearance-sample-welcome"><h3>Good work starts here.</h3><p>Your team’s knowledge, all in one place.</p></div><div className="appearance-sample-totals"><span><strong>12</strong> Documents</span><span><strong>4</strong> Demos</span><span><strong>8</strong> Teammates</span></div>
-        <article><strong>Find a Wikipedia article and check its sources</strong><p>Document Draft · 7 steps · Edited today</p></article>
-        <article><strong>Project media library</strong><p>4 captured screenshots · Original source retained</p></article>
+        <div className="appearance-sample-welcome"><h3>Good work starts here.</h3><p>Your projects and their story, all in one place.</p></div><div className="appearance-sample-totals"><span><strong>12</strong> Documents</span><span><strong>4</strong> Demos</span><span><strong>8</strong> Teammates</span></div>
+        <article><strong>Client onboarding</strong><p>Document Draft · 7 steps · Edited today</p></article>
+        <article><strong>Project decisions</strong><p>Reference Document · Updated today</p></article>
         <Button onClick={() => setSurface('Editor')}>Open sample Draft →</Button>
       </>}
     </div>
