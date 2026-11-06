@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { publishedVersionLabel } from "./published-version-label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -640,9 +641,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               {review && !revoke && (!documentMode || !showForm) && (
                 <section className="document-share-list">
                   {!!review.links.length && <div className="document-share-list-heading"><h2>Links</h2>
-                    {documentMode && !showForm && <Button variant="neutral" disabled={busy || !links.canManage || !links.online} onClick={startAnotherLink}>
-                      <span aria-hidden="true">+</span> Create another Link
-                    </Button>}
+                    {documentMode && !showForm && <IconButton label="Create another Link" variant="neutral" disabled={busy || !links.canManage || !links.online} onClick={startAnotherLink}>
+                      <Plus aria-hidden="true" />
+                    </IconButton>}
                   </div>}
                   {documentMode && copy && <p role="status">{copy}</p>}
                   {review.links.map((link) => (

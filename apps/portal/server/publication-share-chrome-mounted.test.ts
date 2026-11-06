@@ -213,6 +213,7 @@ native('existing Document Links use compact labelled icon rows and one clear cre
     expect(await evaluate("!!document.querySelector('#document-share-create')")).toBe(false);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot',`/tmp/ossie-existing-document-links-${width}.png`);
+    expect(await evaluate(`(()=>{const b=document.querySelector('.document-share-list-heading button');return {label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')};})()`)).toEqual({label:'Create another Link',text:'',icon:true});
     await click('Create another Link');await browser('wait','#document-share-create');
     expect(await evaluate("document.querySelector('#document-share-create h2').textContent")).toBe('Create another Link');
     expect(await evaluate("document.querySelector('#document-share-slug').value")).toBe('synthetic-publication-2');
