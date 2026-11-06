@@ -70,7 +70,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
             finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
             <div className="demo-lifecycle-header">
               <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind ? 'Duplicate card?' : 'Duplicate screen?'}</DialogTitle>
-              <DialogDescription>{state.unknown ? 'The copy may already be saved. Check its status before trying again.' : 'Choose where to place the copy.'}</DialogDescription>
+              <DialogDescription className={state.unknown ? undefined : "sr-only"}>{state.unknown ? 'The copy may already be saved. Check its status before trying again.' : 'Choose where to place the copy.'}</DialogDescription>
             </div>
             <div className="demo-lifecycle-scroll">
             <p className="demo-duplicate-source-name"><strong>{selected.title}</strong></p>

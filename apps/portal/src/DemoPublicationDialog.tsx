@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import type { DemoPublication, DemoPublicationReview, DemoPublicationReviewIssue } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, PreviewActionIcon, PublishActionIcon, ShareActionIcon, RefreshAnalyticsIcon, ContentLibraryIcon, EditActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import type { DemoPublicationView } from "./demo-publication-controller";
-import { formatCount } from "./format-count";
 import { demoPublicationIssueCopy } from "./demo-publication-issue-copy";
 import "./document-publication.css";
 
@@ -62,14 +62,14 @@ export function DemoPublicationDialog({
     && !view.stale && !view.publishDenied && online && !loading;
   const title = view.accessDenied ? "This Demo is unavailable"
     : view.phase === "confirmed" ? "Demo published"
-    : view.phase === "unknown" ? "Publication result not confirmed"
-    : view.phase === "pending" ? "Confirming the publication result"
+    : view.phase === "unknown" ? "Publication status not confirmed"
+    : view.phase === "pending" ? "Publishing this Demo"
     : loading ? "Reviewing the saved Demo"
     : view.publishDenied ? "Publication review is read-only"
     : view.phase === "failed" ? review ? "Publication could not be created" : "Publication review needs attention"
     : view.stale ? "Review the current saved Demo"
     : issues.length ? "Fix these issues before publishing"
-    : ready ? "Ready to publish your Demo"
+    : ready ? "Ready to publish?"
     : "Review and publish this Demo";
   useLayoutEffect(() => {
     if (!open || !popup.current) return;
@@ -84,89 +84,72 @@ export function DemoPublicationDialog({
           <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
           <DialogDescription>
             {view.accessDenied ? "Your current access does not allow reading this Demo."
-              : view.phase === "unknown" ? "The immutable copy may already exist. Check this exact result before publishing again."
-              : view.phase === "pending" ? "Waiting for confirmation of this exact publication operation. Keep this dialog open."
-              : loading ? "Checking saved content, navigation, publication permission and protected images."
-              : publication ? "The immutable content copy is saved. Your Working Draft remains editable."
-              : review ? `Review the saved content of “${review.draft.title || "Untitled Demo"}” before creating an immutable copy.`
-              : "Review the saved Demo before creating an immutable content copy."}
+              : view.phase === "unknown" ? "The copy may already exist. Check its status before publishing again."
+              : view.phase === "pending" ? "Saving the published version…"
+              : loading ? "Checking saved content and navigation."
+              : publication ? "This version is saved. Further edits only change your draft."
+              : review ? `Create a saved version of “${review.draft.title || "Untitled Demo"}”.`
+              : "Check your saved Demo before publishing."}
           </DialogDescription>
           {!view.accessDenied && (readError || view.error) && <p className="form-error" role="alert">{readError || view.error}</p>}
-          {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to review, publish, read a copy or check an outcome.</p>}
-          {loading && <p role="status" aria-busy="true">Loading the exact saved source…</p>}
+          {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to continue.</p>}
+          {loading && <p role="status" aria-busy="true">Loading saved content…</p>}
           {!view.accessDenied && view.phase === "pending" && !loading && <p className="document-publication-policy" role="status" aria-busy="true">Waiting for the publication result…</p>}
           {!view.accessDenied && view.phase === "unknown" && <p className="document-publication-policy" role="status">
-            <strong>Do not publish again yet.</strong> Checking status will not create another Publication. You can return to the editor and check this result later.
+            Checking status won’t publish again. You can return to the editor and check later.
           </p>}
           {publication ? (
-            <section className="document-publication-check" aria-label="Confirmed Publication">
+            <section className="document-publication-check document-publication-confirmation" aria-label="Confirmed Publication">
               <h2>{publication.title}</h2>
-              <p>Published {new Date(publication.publishedAt).toLocaleString()} by {publication.publishedBy.name}.</p>
-              <p>Saved revision {publication.source.revision} · {formatCount(publication.chapterCount, "Chapter")} · {formatCount(publication.screenCount, "Screen")} · {formatCount(publication.overlayCount, "Overlay")} · {formatCount(publication.mediaCount, "original image")}</p>
+              <p>Published by <strong>{publication.publishedBy.name}</strong></p>
+              <time dateTime={publication.publishedAt}>{new Date(publication.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>
             </section>
           ) : review && !loading && (
             <>
-              <p className="document-publication-source">Reviewed saved revision {review.source.revision} · {formatCount(review.readiness.counts.chapterCount, "Chapter")} · {formatCount(review.readiness.counts.screenCount, "Screen")} · {formatCount(review.readiness.counts.overlayCount, "Overlay")} · {formatCount(review.readiness.counts.mediaCount, "original image")}.</p>
-              {view.stale && view.phase !== "unknown" && view.phase !== "pending" && <p className="form-error" role="status">The saved source changed or needs a fresh review. Review it again before publishing.</p>}
+              <p className="document-publication-source sr-only">Reviewed saved revision {review.source.revision}.</p>
+              {view.stale && view.phase !== "unknown" && view.phase !== "pending" && <p className="form-error" role="status">The saved content changed. Review it again before publishing.</p>}
               {view.publishDenied && <p className="content-note">A Project Owner or Organization Admin can publish. You can still inspect content your current access permits.</p>}
               {issues.length > 0 && view.phase !== "pending" && view.phase !== "unknown" ? (
                 <section className="document-publication-issues" aria-label="Publication issues">
-                  <h3>{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>
+                  <h3 className="sr-only">{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>
                   <ul>{issues.map((issue, index) => {
                     const copy = demoPublicationIssueCopy(review.draft, issue), target = issueTarget(review, issue);
                     return <li key={index}>
                       <div><strong>{target}</strong><p>{copy.text}</p></div>
-                      <Button variant="neutral" disabled={locked} aria-label={`${copy.action}: ${target}`} onClick={() => onFix(issue)}>{copy.action}</Button>
+                      <IconButton label={`${copy.action}: ${target}`} variant="neutral" disabled={locked} onClick={() => onFix(issue)}><EditActionIcon /></IconButton>
                     </li>;
                   })}</ul>
                 </section>
               ) : view.phase === "review" && !view.stale && review.readiness.ready && (
-                <div className="document-publication-checks">
-                  <p className="document-publication-passed"><span aria-hidden="true">✓ </span>Publication checks passed · Working Draft saved</p>
-                  <section className="document-publication-check">
-                    <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                    <h3>{formatCount(review.readiness.counts.screenCount, "Screen")} across {formatCount(review.readiness.counts.chapterCount, "Chapter")}</h3>
-                    <p>{formatCount(review.readiness.counts.overlayCount, "Overlay")} included. Start, destinations and a reachable Finish checked.</p>
-                  </section>
-                  <section className="document-publication-check">
-                    <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                    <h3>{formatCount(review.readiness.counts.mediaCount, "protected original image")} available</h3>
-                    <p>Original dimensions and image alternatives checked.</p>
-                  </section>
-                  <section className="document-publication-check">
-                    <span className="document-publication-check-icon" aria-hidden="true">✓</span>
-                    <h3>Current publication appearance</h3>
-                    <p>Links use the Organization’s current publication theme and fonts.</p>
-                  </section>
-                </div>
+                <p className="document-publication-passed"><span aria-hidden="true">✓ </span>{ready ? "All changes saved. Ready to publish." : "Saved content checks passed."}</p>
               )}
               {review.latestPublication && view.phase !== "pending" && view.phase !== "unknown" && <p className="content-note">
-                {review.changedSincePublication ? "Reviewed saved content differs from the latest Publication." : "Reviewed saved content matches the latest Publication."}
-                {" "}Publishing creates another immutable copy.
+                {review.changedSincePublication ? "Saved content differs from the latest published version." : "Saved content matches the latest published version."}
+                {" "}Publishing saves a new version.
               </p>}
             </>
           )}
-          {!view.accessDenied && <p className="document-publication-policy">
-            Publishing creates an immutable content copy without changing your Working Draft. A public Link is created separately; existing Links keep their current Publication.
+          {!view.accessDenied && (ready || publication) && <p className="document-publication-policy">
+            {publication ? "Create a new link to share this version. Existing links keep their original version." : "Publishing stays private until you share a link. Existing links won’t change."}
           </p>}
         </div>
         <div className="document-publication-actions">
-          {view.accessDenied ? <Button onClick={onClose}>Close</Button>
+          {view.accessDenied ? <IconButton label="Close" onClick={onClose}><BackActionIcon /></IconButton>
             : view.phase === "unknown" ? <>
-              <Button variant="neutral" disabled={locked} onClick={onClose}>Back to editor</Button>
-              <Button disabled={!online || locked} onClick={onCheck}>Check publication status</Button>
-            </> : view.phase === "pending" || loading ? <Button disabled>Waiting for confirmation…</Button>
+              <IconButton label="Back to editor" variant="neutral" disabled={locked} onClick={onClose}><BackActionIcon /></IconButton>
+              <IconButton label="Check publication status" disabled={!online || locked} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>
+            </> : view.phase === "pending" || loading ? <IconButton label="Waiting for confirmation" disabled><RefreshAnalyticsIcon /></IconButton>
             : publication ? <>
-              <Button variant="neutral" onClick={onClose}>Back to editor</Button>
-              <Button disabled={!online} onClick={() => onRead(publication.id)}>Read published copy</Button>
-              <Button variant="neutral" onClick={() => onShare(publication)}>Share published copy</Button>
+              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              <IconButton label="Read published copy" disabled={!online} onClick={() => onRead(publication.id)}><ContentLibraryIcon kind="demo" /></IconButton>
+              <IconButton label="Share published copy" variant="neutral" onClick={() => onShare(publication)}><ShareActionIcon /></IconButton>
             </> : <>
-              <Button variant="neutral" onClick={onClose}>Back to editor</Button>
-              {review && <Button variant="neutral" onClick={onPreview}>Preview reviewed copy</Button>}
-              {review?.latestPublication && <Button variant="neutral" disabled={!online} onClick={() => onRead(review.latestPublication!.id)}>Read latest published copy</Button>}
-              {review?.latestPublication && <Button variant="neutral" onClick={() => onShare(review.latestPublication!)}>Share latest published copy</Button>}
-              {ready ? <Button onClick={onPublish}>Publish Demo</Button>
-                : <Button disabled={!online || locked} onClick={onReview}>Review saved Demo</Button>}
+              <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
+              {review && <IconButton label="Preview reviewed copy" variant="neutral" onClick={onPreview}><PreviewActionIcon /></IconButton>}
+              {review?.latestPublication && <IconButton label="Read latest published copy" variant="neutral" disabled={!online} onClick={() => onRead(review.latestPublication!.id)}><ContentLibraryIcon kind="demo" /></IconButton>}
+              {review?.latestPublication && <IconButton label="Share latest published copy" variant="neutral" onClick={() => onShare(review.latestPublication!)}><ShareActionIcon /></IconButton>}
+              {ready ? <IconButton label="Publish Demo" onClick={onPublish}><PublishActionIcon /></IconButton>
+                : <IconButton label="Review saved Demo" disabled={!online || locked} onClick={onReview}><RefreshAnalyticsIcon /></IconButton>}
             </>}
         </div>
       </DialogContent>
