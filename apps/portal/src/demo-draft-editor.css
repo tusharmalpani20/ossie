@@ -157,8 +157,8 @@
 
 .demo-position-proposal { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
 
-/* The outline is opened from the header at every width; stage and details use its space. */
-.demo-editor-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); }
+/* Screen browsing and settings are requested explicitly; the capture owns the canvas. */
+.demo-editor-layout { grid-template-columns: minmax(0, 1fr); }
 .demo-draft-editor .draft-editor-presence { justify-content: flex-end; }
 .demo-draft-editor .draft-editor-presence > div { display: flex; gap: 8px; }
 .demo-contents-dialog[data-slot="dialog-content"] { grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -166,4 +166,23 @@
 @media (max-width: 1100px) {
   .demo-editor-layout { grid-template-columns: minmax(0, 1fr); }
   .demo-inspector { grid-column: auto; }
+}
+
+.demo-draft-editor .demo-inspector-toggle { display: inline-flex; justify-self: end; }
+.demo-draft-editor .demo-editor-stage { gap: 12px; }
+.demo-draft-editor .demo-editor-stage > h2 { font-size: 20px; }
+.demo-draft-editor .demo-stage-viewport { max-height: min(70dvh, 820px); }
+.demo-draft-editor .demo-editor-advanced { display: grid; gap: 16px; min-width: 0; }
+.demo-draft-editor .demo-editor-advanced > summary { cursor: pointer; font-weight: 700; padding-block: 12px; }
+
+.demo-editor-screen-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-width: 0; }
+.demo-editor-screen-heading > h2 { min-width: 0; font-size: 20px; line-height: 1.35; }
+
+.demo-draft-editor .demo-stage-viewport.demo-stage-fit { max-height: none; overflow: visible; }
+
+@media (max-width: 640px) {
+  /* Narrow captures keep their target visible; the same field owner moves below. */
+  .demo-draft-editor .demo-guide-bubble, .demo-draft-editor .demo-guide-bubble-pointer { display: none; }
+  .demo-guide-inline-mobile { display: grid; gap: 12px; min-width: 0; }
+  .demo-guide-inline-mobile .draft-label-field > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

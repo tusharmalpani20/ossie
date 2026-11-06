@@ -10,6 +10,8 @@ import { documentCropProjection } from "@ossie/shared";
 import type { DemoOverlay, DemoCtaRect, DemoGuide, DemoGuideAppearance, DemoScreen, DemoScreenshotScreen } from "@ossie/shared";
 import { DemoCardStage } from "./DemoCardStage";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { Scan } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { demoStageWidth, type DemoStageZoom } from "./demo-stage-zoom";
 import { api } from "./api";
@@ -32,6 +34,7 @@ type Props = DemoScreenMediaScope & {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   onInspectGuide?: (id: string) => void;
+  guideEditor?: ReactNode;
   onEditPosition?: (id: string) => void;
   playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
@@ -58,7 +61,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, guideEditor, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
@@ -180,8 +183,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         <SelectTrigger aria-label="Stage zoom"><SelectValue>{zoom === "fit" ? "Fit stage" : `${zoom}%`}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="fit">Fit stage</SelectItem>{(["50", "75", "100", "150", "200"] as const).map(value => <SelectItem key={value} value={value}>{value}%</SelectItem>)}</SelectContent>
       </Select></label>
-      <Button variant="neutral" disabled={!loaded || !!error || zoom === "fit"} onClick={() => changeZoom("fit")}>Fit stage</Button>
-      <small>Zoom changes this view only. Scroll to inspect the screenshot.</small>
+      <>{zoom !== "fit" && <IconButton label="Fit stage" variant="neutral" disabled={!loaded || !!error} onClick={() => changeZoom("fit")}><Scan aria-hidden="true" /></IconButton>}</>
+      <small className="sr-only">Zoom changes this view only. Scroll to inspect the screenshot.</small>
     </div>}
     </div>}
     {cropUnavailable ? <div className="content-image-error" role="status"><strong>Screenshot crop unavailable</strong><p>The saved crop cannot be displayed safely. Original pixels and Overlay positions are retained.</p></div> : error ? <div className="content-image-error" role="status">
@@ -192,7 +195,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     </div> : !asset ? publicMediaBase !== undefined ? <>
       <div className="demo-screen-image" style={imageStyle} aria-hidden="true" /><figcaption>{publicGuideFitCaption}</figcaption>
     </> : <div className="content-skeleton" role="status" aria-label="Loading Screen screenshot"><div /><div /><div /></div> : <>
-      <div ref={viewport} className={editorZoom ? "demo-stage-viewport" : undefined} tabIndex={editorZoom && loaded ? 0 : screen.crop ? -1 : undefined} role={editorZoom || screen.crop ? "region" : undefined} aria-label={editorZoom || screen.crop ? "Screen stage viewport" : undefined}>
+      <div ref={viewport} className={editorZoom ? `demo-stage-viewport${zoom === "fit" ? " demo-stage-fit" : ""}` : undefined} tabIndex={editorZoom && loaded ? 0 : screen.crop ? -1 : undefined} role={editorZoom || screen.crop ? "region" : undefined} aria-label={editorZoom || screen.crop ? "Screen stage viewport" : undefined}>
       <div ref={cropBoundary} className={`demo-screen-image${screen.crop ? " demo-screen-cropped" : ""}${placement ? " demo-guide-placement-stage" : ""}`} style={imageStyle}
         onPointerDown={event => {
           if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !image.current || (event.target as HTMLElement).closest(".demo-guide-provisional")) return;
@@ -263,7 +266,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
             guideGesture.current = null;
             // A released drag commits position; its generated click must not
             // turn that gesture into an inspector activation.
-            if (!dragged) (onInspectGuide ?? onSelectGuide)?.(guide.id);
+            if (!dragged) (guideEditor ? onSelectGuide : onInspectGuide ?? onSelectGuide)?.(guide.id);
           }}
           onFocus={() => onSelectGuide?.(guide.id)}
           onPointerDown={event => {
@@ -295,7 +298,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>;})}
-        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} />)}
+        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
         {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${projected(placement.point).x * 100}%`, top: `${projected(placement.point).y * 100}%`, transform: `translate(-${projected(placement.point).x * 100}%, -${projected(placement.point).y * 100}%)` }}
@@ -307,7 +310,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           }}><span style={{ left: `${projected(placement.point).x * 100}%`, top: `${projected(placement.point).y * 100}%` }}>+</span></Button>}
       </div>
       </div>
-      <figcaption>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : publicMediaBase !== undefined ? null : "Loading screenshot…"}
+      <figcaption className={loaded && editorZoom && zoom === "fit" && !placing && !appearance?.proposed && !bubbleFit.clipped && !bubbleFit.overlapsTarget ? "sr-only" : undefined}>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : publicMediaBase !== undefined ? null : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && (loaded || publicMediaBase === undefined) && " GIF shown as a still."}
         {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
         {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. {playback ? "Full notes are below the screenshot." : "Scroll each caption to read its full body."}</span>}

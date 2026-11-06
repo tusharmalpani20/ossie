@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Copy, Crop, Ellipsis, Image, Move, Trash2 } from "lucide-react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@ossie/ui/components/menu";
 
 type Target = { id: string; title: string };
@@ -29,9 +29,9 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
   }}>
-    <MenuTrigger ref={trigger} disabled={unavailable} render={<Button variant="neutral" />} aria-label={label}
+    <MenuTrigger ref={trigger} disabled={unavailable} render={<IconButton variant="neutral" label={label} />} aria-label={label}
       data-demo-screen-actions={screen ? true : undefined}>
-      <Ellipsis aria-hidden="true" />{label}
+      <Ellipsis aria-hidden="true" />
     </MenuTrigger>
     <MenuContent aria-label={label} align="end" finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
       {screen && <MenuGroup><MenuLabel>Screen · {screen.title}</MenuLabel>

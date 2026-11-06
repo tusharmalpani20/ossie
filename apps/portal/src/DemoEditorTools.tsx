@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { Plus, MousePointer2, Scan, Type, RectangleHorizontal, Move } from 'lucide-react';
 import './demo-editor-tools.css';
 
 export type DemoEditorToolsProps = {
@@ -27,23 +28,23 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
   activePlacement, context, positionKind, onEditPosition, addGuideRef, addHighlightRef, addTextNoteRef, addCtaRef,
   onAddScreen, onAddGuide, onAddHighlight, onAddTextNote, onAddCta }: DemoEditorToolsProps) {
   const tools = [
-    { key: 'guide', label: 'Guide', ref: addGuideRef, onClick: onAddGuide },
-    { key: 'highlight', label: 'Highlight', ref: addHighlightRef, onClick: onAddHighlight },
-    { key: 'text', label: 'Text note', ref: addTextNoteRef, onClick: onAddTextNote },
-    { key: 'cta', label: 'CTA', ref: addCtaRef, onClick: onAddCta },
+    { key: 'guide', label: 'Guide', Icon: MousePointer2, ref: addGuideRef, onClick: onAddGuide },
+    { key: 'highlight', label: 'Highlight', Icon: Scan, ref: addHighlightRef, onClick: onAddHighlight },
+    { key: 'text', label: 'Text note', Icon: Type, ref: addTextNoteRef, onClick: onAddTextNote },
+    { key: 'cta', label: 'CTA', Icon: RectangleHorizontal, ref: addCtaRef, onClick: onAddCta },
   ] as const;
   return <div className="demo-tool-actions">
-    <p className="demo-tool-context">{context}</p>
-    {screenshot && positionKind && <small>Click to select. Double-click or press F2 to edit position.</small>}
+    <p className="sr-only">{context}</p>
+    {screenshot && positionKind && <small className="sr-only">Click to select. Double-click or press F2 to edit position.</small>}
     <div className="demo-stage-actions">
-      <Button disabled={insertionDisabled} onClick={onAddScreen}>Add Screen</Button>
-      {screenshot && tools.map(tool => <Button key={tool.key} ref={tool.ref}
+      <IconButton label="Add Screen" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>
+      {screenshot && tools.map(tool => <IconButton key={tool.key} ref={tool.ref}
         variant={activePlacement === tool.key ? 'default' : 'outline'}
-        aria-label={`Add ${tool.label}`} aria-pressed={activePlacement === tool.key}
-        disabled={insertionDisabled || !mediaReady} onClick={tool.onClick}>{tool.label}</Button>)}
-      {screenshot && positionKind && onEditPosition && <Button variant="outline"
-        aria-label={`Edit ${positionKind} position`} disabled={insertionDisabled || !mediaReady}
-        onClick={onEditPosition}>Edit position</Button>}
+        label={`Add ${tool.label}`} aria-pressed={activePlacement === tool.key}
+        disabled={insertionDisabled || !mediaReady} onClick={tool.onClick}><tool.Icon aria-hidden="true" /></IconButton>)}
+      {screenshot && positionKind && onEditPosition && <IconButton variant="outline"
+        label={`Edit ${positionKind} position`} disabled={insertionDisabled || !mediaReady}
+        onClick={onEditPosition}><Move aria-hidden="true" /></IconButton>}
       {children}
     </div>
   </div>;

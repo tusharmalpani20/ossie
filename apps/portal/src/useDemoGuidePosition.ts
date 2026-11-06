@@ -29,9 +29,13 @@ export function useDemoGuidePosition(props: Props) {
 
   useEffect(() => {
     const changedBounds = () => {
-      if (!drag.current) return;
+      const gesture = drag.current;
+      if (!gesture) return;
       drag.current = null; setPreview(null);
-      setError("The screenshot moved or resized. Start the drag again.");
+      // Selecting a Guide may reveal fields and scroll the page. Only an actual
+      // position adjustment needs a cancelled-drag warning.
+      if (gesture.point.x !== gesture.review.point.x || gesture.point.y !== gesture.review.point.y)
+        setError("The screenshot moved or resized. Start the drag again.");
     };
     window.addEventListener("resize", changedBounds);
     window.addEventListener("scroll", changedBounds, true);

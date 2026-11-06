@@ -1,0 +1,11 @@
+.demo-guide-bubble.demo-guide-bubble-editor {
+  width: min(420px, calc(100% - 16px));
+  background: var(--surface);
+  color: var(--foreground);
+}
+.demo-guide-bubble-editor-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.demo-guide-bubble-editor .draft-label-field { min-width: 0; }
+.demo-guide-bubble-editor .draft-label-field + .draft-label-field { margin-top: 12px; }
+.demo-guide-bubble-editor .draft-label-field small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.demo-guide-bubble-editor input, .demo-guide-bubble-editor textarea { width: 100%; min-width: 0; }
+.demo-guide-bubble-editor textarea { min-height: 72px; }

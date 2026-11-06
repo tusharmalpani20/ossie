@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui
 import "./document-editor-inspector.css";
 
 /** A single details view uses the surface's breakpoint and focus handoff. */
-export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false }: {
+export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false }: {
   kind?: "document" | "demo";
   title: string;
   children: ReactNode;
@@ -18,9 +18,10 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
   initialFocus?: () => HTMLElement | null;
   keepMounted?: boolean;
   interactionActive?: boolean;
+  onDemand?: boolean;
 }) {
   // Document settings are requested explicitly; they never occupy a permanent rail.
-  const query = kind === "demo" ? "(max-width: 700px)" : "(min-width: 0px)";
+  const query = kind === "demo" && !onDemand ? "(max-width: 700px)" : "(min-width: 0px)";
   const [desiredNarrow, setDesiredNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   const [narrow, setNarrow] = useState(desiredNarrow);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -73,9 +74,9 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
         return target;
       }}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
-      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
+      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" || onDemand ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
       <div className="document-editor-inspector-fields">{children}</div>
-      <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" ? "Close" : "Done editing"}</Button>
+      <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" || onDemand ? "Close" : "Done editing"}</Button>
     </DialogContent>
   </Dialog>;
 }

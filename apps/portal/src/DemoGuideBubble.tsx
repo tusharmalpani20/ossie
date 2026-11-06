@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { Settings2 } from 'lucide-react';
 import type { DemoGuide, DemoGuideAppearance } from '@ossie/shared';
 import type { GuidePoint } from './demo-guide-position';
 import { layoutGuideBubble } from './demo-guide-bubble-layout';
+import './demo-guide-bubble-editor.css';
 
 /** Private authoring preview; preferred placement adapts without mutating the target. */
-export function DemoGuideBubble({guide,point,appearance,proposed,onFit}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void}){
+export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,disabled}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;disabled?:boolean}){
   const bubble=useRef<HTMLDivElement>(null);
   const [size,setSize]=useState({width:0,height:0,bubbleWidth:0,bubbleHeight:0});
   useLayoutEffect(()=>{
@@ -17,7 +20,7 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit}:{guide:D
     };
     const observer=new ResizeObserver(measure);observer.observe(stage);observer.observe(element);measure();
     return()=>observer.disconnect();
-  },[guide.id,guide.title,guide.body]);
+  },[guide.id,guide.title,guide.body,!!editor]);
   const ready=size.width>16&&size.height>16&&size.bubbleWidth>0&&size.bubbleHeight>0;
   const layout=ready?layoutGuideBubble(size,point,{width:size.bubbleWidth,height:size.bubbleHeight},appearance.placement):null;
   const edge=layout?{x:Math.min(layout.left+layout.width,Math.max(layout.left,layout.target.x)),y:Math.min(layout.top+layout.height,Math.max(layout.top,layout.target.y))}:null;
@@ -25,8 +28,8 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit}:{guide:D
   useEffect(()=>{onFit(layout?.adjusted??false,layout?.overlapsTarget??false,layout?.clipped??false);},[layout?.adjusted,layout?.overlapsTarget,layout?.clipped,onFit]);
   return <>
     {layout&&edge&&appearance.pointerVisible&&!layout.overlapsTarget&&<svg className="demo-guide-bubble-pointer" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"><line x1={edge.x} y1={edge.y} x2={layout.target.x} y2={layout.target.y} /></svg>}
-    <div ref={bubble} className="demo-guide-bubble" role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
-      <strong>{guide.title}</strong>{guide.body&&<p>{guide.body}</p>}
+    <div ref={bubble} className={`demo-guide-bubble${editor ? ' demo-guide-bubble-editor' : ''}`} role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
+      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{editor}</> : <><strong>{guide.title}</strong>{guide.body&&<p>{guide.body}</p>}</>}
     </div>
   </>;
 }
