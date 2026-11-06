@@ -214,6 +214,15 @@ native('existing Document Links use compact labelled icon rows and one clear cre
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot',`/tmp/ossie-existing-document-links-${width}.png`);
     expect(await evaluate(`(()=>{const b=document.querySelector('.document-share-list-heading button');return {label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')};})()`)).toEqual({label:'Create another Link',text:'',icon:true});
+    expect(await evaluate("document.querySelector('button[aria-label=\"Revoke Link: Training team\"]').classList.contains('bg-error')")).toBe(true);
+    await click('Rename Link: Training team');await browser('wait','#content-link-rename-name');
+    expect(await evaluate("document.querySelector('[data-slot=\"dialog-title\"]').textContent")).toBe('Rename Link');
+    expect(await evaluate("document.querySelector('#content-link-rename-name').value")).toBe('Training team');
+    expect(await evaluate("document.querySelector('.document-share-dialog').getBoundingClientRect().height<500")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-share-rename-body').textContent")).toContain('Only your team sees this name.');
+    expect(await evaluate("document.querySelectorAll('.document-share-rename-body .document-share-publication').length")).toBe(0);
+    expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save').disabled")).toBe(true);
+    await click('Cancel');await browser('wait','.document-share-row-compact');
     await click('Create another Link');await browser('wait','#document-share-create');
     expect(await evaluate("document.querySelector('#document-share-create h2').textContent")).toBe('Create another Link');
     expect(await evaluate("document.querySelector('#document-share-slug').value")).toBe('synthetic-publication-2');

@@ -458,8 +458,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         showCloseButton={!busy && !rename && !duplicate}
       >
         {rename && rename.contentId === props.contentId && rename.projectId === props.projectId && rename.kind === props.contentKind && !view.accessDenied ? <ContentLinkRenamePanel key={rename.id} link={rename} links={links}
-          publication={review?.publications.find(p => p.id === rename.publicationId)}
-          url={review ? linkUrl(review.publicBaseUrl, rename) : ""} onBack={backFromRename} /> : null}
+          onBack={backFromRename} /> : null}
         {duplicate && activeDuplicate && !view.accessDenied ? <ContentLinkDuplicatePanel key={duplicate.link.id} original={duplicate.link}
           publication={duplicate.publication} originalUrl={duplicate.url} duplicate={duplicateRuntime} online={links.online} onBack={backFromDuplicate} /> : null}
         <div className="document-share-default" hidden={(!!rename || !!activeDuplicate) && !view.accessDenied}>
@@ -706,7 +705,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           }} />
                         {!link.revokedAt && (
                           <ShareDialogAction documentMode={documentMode} label={documentMode ? `Revoke Link: ${link.name}` : 'Revoke…'} icon={<DeleteActionIcon />}
-                            variant="neutral" disabled={!links.canManage || busy || !links.online}
+                            variant="danger" disabled={!links.canManage || busy || !links.online}
                             onClick={() => {
                               setRevoke(structuredClone(link));
                               links.dismiss();

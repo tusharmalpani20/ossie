@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { validateDocumentLinkRenameProposal, validateDemoLinkRenameProposal, type DocumentLink, type DemoLink, type DocumentPublication, type DemoPublication } from "@ossie/shared";
+import { validateDocumentLinkRenameProposal, validateDemoLinkRenameProposal, type DocumentLink, type DemoLink } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -10,15 +10,10 @@ import type { useDemoLinks } from "./useDemoLinks";
 type Props = {
   link: DocumentLink | DemoLink;
   links: ReturnType<typeof useDocumentLinks> | ReturnType<typeof useDemoLinks>;
-  publication?: DocumentPublication | DemoPublication;
-  url: string;
   onBack(): void;
 };
-function status(link: DocumentLink | DemoLink) {
-  return link.revokedAt ? "Revoked" : link.expiresAt && Date.parse(link.expiresAt) <= Date.now() ? "Expired" : "Active at last refresh";
-}
 /** A fresh list never silently upgrades the revision of a human's reviewed rename. */
-export function ContentLinkRenamePanel({ link, links, publication, url, onBack }: Props) {
+export function ContentLinkRenamePanel({ link, links, onBack }: Props) {
   const [reviewed, setReviewed] = useState(() => structuredClone(link));
   const [name, setName] = useState(link.name), [error, setError] = useState("");
   const [needsReview, setNeedsReview] = useState(false), [adoptReview, setAdoptReview] = useState(false);
@@ -68,26 +63,15 @@ export function ContentLinkRenamePanel({ link, links, publication, url, onBack }
   const readOnly = !!links.review && (!links.review.canManage || view.managementDenied);
   return <>
     <div className="document-share-body document-share-rename-body">
-      <DialogTitle ref={heading} tabIndex={-1}>{receipt ? "Link name updated" : phase === "pending" ? "Saving Link name" : phase === "unknown" ? "Link name not confirmed" : phase === "failed" ? "Couldn’t rename Link" : "Rename shared Link"}</DialogTitle>
-      <DialogDescription>Give this Link a name your team can recognize. Only your team sees this name.</DialogDescription>
-      <section className="document-share-publication">
-        <strong>{reviewed.name}</strong>
-        <p>{link.kind === "document" ? "Document" : "Demo"}{publication ? ` · ${publication.title}` : ""} · {links.currentVerified && !links.loading && current ? status(current) : `Last confirmed: ${status(reviewed)}`}</p>
-        {publication && <p>Published {new Date(publication.publishedAt).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" })} UTC</p>}
-        <p className="document-share-future">{url}</p>
-      </section>
+      <DialogTitle ref={heading} tabIndex={-1}>{receipt ? "Link name updated" : phase === "pending" ? "Saving Link name" : phase === "unknown" ? "Link name not confirmed" : phase === "failed" ? "Couldn’t rename Link" : "Rename Link"}</DialogTitle>
+      <DialogDescription>Only your team sees this name.</DialogDescription>
       <form id="content-link-rename" className="document-share-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-        <Field id="content-link-rename-name" label="Link name (required)" help="Use 1–255 characters." error={error}>
-          <Input id="content-link-rename-name" ref={input} value={name} maxLength={255} disabled={links.busy || readOnly || !!receipt}
-            aria-invalid={!!error} aria-describedby={fieldDescription("content-link-rename-name", "Use 1–255 characters.", error)}
+        <Field id="content-link-rename-name" label="Link name" error={error}>
+          <Input id="content-link-rename-name" ref={input} value={name} required maxLength={255} disabled={links.busy || readOnly || !!receipt}
+            aria-invalid={!!error} aria-describedby={fieldDescription("content-link-rename-name", undefined, error)}
             onChange={event => { setName(event.target.value); setError(""); }} />
         </Field>
       </form>
-      <section className="document-share-publication">
-        <strong>What stays the same</strong>
-        <p>Link address · Published content · Access · View history</p>
-        <p>Renaming an expired or revoked Link does not reactivate it.</p>
-      </section>
       {links.busy && <section className="document-share-notice" role="status"><strong>{phase === "unknown" ? "Check before another action" : "Saving your change…"}</strong><p>{phase === "unknown" ? "The request may have finished. Check this exact operation before trying again; its outcome is separate from the latest Link name." : "Keep this review open until the result is confirmed."}</p></section>}
       {(view.error || links.error) && <p className="form-error" role="alert">{view.error || links.error}</p>}
       {links.loading && <p role="status" aria-busy="true">Refreshing current Link and permission…</p>}
@@ -109,7 +93,7 @@ export function ContentLinkRenamePanel({ link, links, publication, url, onBack }
       <Button variant="neutral" disabled={links.busy} onClick={onBack}>{receipt ? "Done" : "Cancel"}</Button>
       {phase === "unknown" ? <Button disabled={!links.online} onClick={() => void links.check()}>Check Link status</Button>
         : phase === "pending" ? <Button disabled>Saving…</Button>
-        : !receipt && <Button type="submit" form="content-link-rename" disabled={!links.canManage || !links.online || links.loading || stale || needsReview || name === reviewed.name}>{phase === "failed" ? "Retry save name" : "Save name"}</Button>}
+        : !receipt && <Button type="submit" form="content-link-rename" disabled={!links.canManage || !links.online || links.loading || stale || needsReview || name === reviewed.name}>{phase === "failed" ? "Retry save" : "Save"}</Button>}
       {receipt && <Button variant="neutral" disabled={!links.online || links.loading} onClick={() => void links.refresh()}>Refresh Links</Button>}
     </footer>
   </>;
