@@ -25,7 +25,13 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
   }
   if (!screen && !chapter) return null;
   const label = screen ? "Screen actions" : "Chapter actions";
-  return <Menu open={open && !unavailable} onOpenChange={value => {
+  return <>
+    {screen && <>
+      {screenshot && <IconButton label="Replace screenshot" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" /></IconButton>}
+      {screenshot && <IconButton label="Crop screenshot" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onCrop)}><Crop aria-hidden="true" /></IconButton>}
+      <IconButton label="Duplicate Screen" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" /></IconButton>
+    </>}
+    <Menu open={open && !unavailable} onOpenChange={value => {
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
   }}>
@@ -35,10 +41,7 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
     </MenuTrigger>
     <MenuContent aria-label={label} align="end" finalFocus={() => unavailable || handingOff.current ? false : trigger.current}>
       {screen && <MenuGroup><MenuLabel>Screen · {screen.title}</MenuLabel>
-        {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" />Replace screenshot</MenuItem>}
-        {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled,onCrop)}><Crop aria-hidden="true"/>Crop screenshot</MenuItem>}
         {screenshot && cropped && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled,onClearCrop)}><Crop aria-hidden="true"/>Clear crop</MenuItem>}
-        <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" />Duplicate Screen</MenuItem>
         <MenuItem disabled={orderingDisabled} onClick={() => choose(orderingDisabled, onMoveScreen)}><Move aria-hidden="true" />Move Screen</MenuItem>
       </MenuGroup>}
       {chapter && <>{screen && <MenuSeparator />}<MenuGroup><MenuLabel>Chapter · {chapter.title}</MenuLabel>
@@ -48,5 +51,5 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
       {screen && <MenuItem variant="danger" disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDeleteScreen)}><Trash2 aria-hidden="true" />Delete Screen</MenuItem>}
       {chapter && <MenuItem variant="danger" disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDeleteChapter)}><Trash2 aria-hidden="true" />Delete Chapter</MenuItem>}
     </MenuContent>
-  </Menu>;
+  </Menu></>;
 }

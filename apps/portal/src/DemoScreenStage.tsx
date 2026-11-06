@@ -176,7 +176,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
     </div>}
-    {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">
+    {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools"
+      style={{ width: '100%', maxWidth: `${editorZoom && availableWidth ? Math.min(availableWidth, demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)) : 480 * visibleWidth / visibleHeight}px`, marginInline: 'auto' }}>
     {editorActions}
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>

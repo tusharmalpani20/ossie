@@ -287,6 +287,13 @@ Narrow preview retains visible instruction/action fallback. Publication and
 public/history navigation rules, capture storage and media permissions are unchanged.
 Voice, video avatars, AI and new capture capabilities are outside this UI change.
 
+The screenshot toolbar shares the displayed screenshot's width and centered
+alignment. Add CTA uses a button-and-pointer icon. Replace screenshot, Crop and
+Duplicate Screen are directly available as labeled icon controls; ordering,
+deletion and clearing an existing crop remain in Screen actions. Existing review
+and cancellation flows still apply. Controls wrap within the screenshot width on
+narrow screens rather than overflowing the page.
+
 Verification for this presentation pass: manually followed the populated
 15-Screen, three-Chapter private sample through its explicit Finish action;
 changed a Guide title and dragged a target, then restored both with actor Undo.

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { Plus, MousePointer2, Scan, Type, RectangleHorizontal, Move } from 'lucide-react';
+import { Plus, MousePointer2, Scan, Type, SquareMousePointer, Move } from 'lucide-react';
 import './demo-editor-tools.css';
 
 export type DemoEditorToolsProps = {
@@ -31,7 +31,7 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
     { key: 'guide', label: 'Guide', Icon: MousePointer2, ref: addGuideRef, onClick: onAddGuide },
     { key: 'highlight', label: 'Highlight', Icon: Scan, ref: addHighlightRef, onClick: onAddHighlight },
     { key: 'text', label: 'Text note', Icon: Type, ref: addTextNoteRef, onClick: onAddTextNote },
-    { key: 'cta', label: 'CTA', Icon: RectangleHorizontal, ref: addCtaRef, onClick: onAddCta },
+    { key: 'cta', label: 'CTA', Icon: SquareMousePointer, ref: addCtaRef, onClick: onAddCta },
   ] as const;
   return <div className="demo-tool-actions">
     <p className="sr-only">{context}</p>
