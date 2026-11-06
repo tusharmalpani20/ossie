@@ -9,6 +9,19 @@
   gap: 16px;
   min-width: 0;
 }
+.replacement-picker-toolbar, .replacement-picker-search { display: grid; gap: 16px; min-width: 0; }
+.replacement-picker-cover { gap: 12px; }
+.replacement-picker-cover .replacement-picker-toolbar { grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.replacement-picker-toolbar-actions { display: flex; gap: 8px; padding-bottom: 4px; }
+.replacement-picker-cover .replacement-picker-search { gap: 8px; }
+.replacement-picker-cover .replacement-picker-options { display: contents; }
+.replacement-picker-cover .replacement-media-row { justify-content: flex-start; min-height: 96px; gap: 12px; box-shadow: none; transform: none; translate: none; }
+.draft-cover-picker { width: min(760px, calc(100vw - 32px)); --virtual-list-max-height: min(300px, 40dvh); }
+@media (max-width: 640px) {
+  .replacement-picker-cover .replacement-picker-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .replacement-picker-cover .replacement-picker-search { grid-column: 1 / -1; }
+  .replacement-picker-toolbar-actions { grid-column: 1 / -1; justify-content: flex-end; }
+}
 .replacement-picker .replacement-actions > p {
   overflow-wrap: anywhere;
 }

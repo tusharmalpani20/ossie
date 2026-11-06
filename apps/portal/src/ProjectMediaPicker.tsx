@@ -3,6 +3,7 @@ import { collectionReadError } from "./collection-read-error";
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Field } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import {
@@ -115,6 +116,8 @@ export function ProjectMediaPicker({
     };
   }, [projectId, mode, applied, filter, sort, page, pageSize, retry, refreshKey]);
   const updating = loading || q.trim() !== applied;
+  const hasFilters = !!q.trim() || filter !== 'all' || sort !== 'newest';
+  function clearFilters() { setQ(''); setApplied(''); setFilter('all'); setSort('newest'); setPage(1); }
   const options = [
     { value: "all", label: "All media" },
     { value: "screenshots", label: "Screenshots" },
@@ -126,8 +129,10 @@ export function ProjectMediaPicker({
     { value: "name", label: "Name" },
   ];
   return (
-    <section className="replacement-picker">
-      <label htmlFor="replacement-media-search">{mode === "gif" ? "Search Project GIFs" : "Search Project media"}</label>
+    <section className={`replacement-picker${targetName === 'Cover' ? ' replacement-picker-cover' : ''}`}>
+      <div className="replacement-picker-toolbar">
+      <div className="replacement-picker-search">
+      <label htmlFor="replacement-media-search">{targetName === 'Cover' ? 'Search images' : mode === "gif" ? "Search Project GIFs" : "Search Project media"}</label>
       <div className="collection-search">
         <Search aria-hidden="true" />
         <Input
@@ -142,6 +147,7 @@ export function ProjectMediaPicker({
             }
           }}
         />
+      </div>
       </div>
       <div className="replacement-picker-options">
         {mode !== "gif" && <Field id="replacement-media-filter" label="Media type">
@@ -187,7 +193,12 @@ export function ProjectMediaPicker({
           </Select>
         </Field>
       </div>
-      {(applied || filter !== "all") && (
+      {targetName === 'Cover' && <div className="replacement-picker-toolbar-actions">
+        <IconButton label="Search images" variant="neutral" onClick={() => { setApplied(q.trim()); setPage(1); }}><Search aria-hidden="true" /></IconButton>
+        {hasFilters && <ClearFiltersButton variant="neutral" label="Clear search and filters" onClick={clearFilters} />}
+      </div>}
+      </div>
+      {targetName !== 'Cover' && (applied || filter !== "all") && (
         <div className="replacement-actions">
           <p>
             Search {applied ? `“${applied}” · ` : ""}
@@ -222,11 +233,11 @@ export function ProjectMediaPicker({
         </div>
       ) : (
         <>
-          <h3 ref={heading} tabIndex={-1}>
+          <h3 ref={heading} tabIndex={-1} className={targetName === 'Cover' ? 'sr-only' : undefined}>
             {mode === "gif" ? "Project GIFs" : "Project media"} · {result.totalAll} {mode === "gif" ? "GIF" : "asset"}
             {result.totalAll === 1 ? "" : "s"}
           </h3>
-          <p role="status">
+          <p role="status" className={targetName === 'Cover' ? 'sr-only' : undefined}>
             {updating ? "Updating · Last confirmed: " : ""}
             {result.total} matching ·{" "}
             {result.total ? (result.page - 1) * result.pageSize + 1 : 0}–
@@ -267,11 +278,10 @@ export function ProjectMediaPicker({
                   <span>
                     <strong>{asset.title}</strong>
                     <span>
-                      {asset.width} × {asset.height} ·{" "}
-                      {mediaBytes(asset.byteSize)} ·{" "}
-                      {mediaOrigin(asset.sourceType)}
+                      {asset.width} × {asset.height}
+                      {targetName !== 'Cover' && <> · {mediaBytes(asset.byteSize)} · {mediaOrigin(asset.sourceType)}</>}
                     </span>
-                    <span>
+                    <span className={targetName === 'Cover' && asset.id !== currentAssetId && selected?.id !== asset.id ? 'sr-only' : undefined}>
                       {asset.id === currentAssetId
                         ? `${targetName === "Cover" ? "Current cover image" : "Current screenshot"} · Choose a different image`
                         : selected?.id === asset.id

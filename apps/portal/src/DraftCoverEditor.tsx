@@ -53,7 +53,7 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       <Button type="button" variant="neutral" onClick={discard}>Use current cover</Button>
     </div>}
     <div className="draft-metadata-actions">
-      <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>Choose cover from Library</Button>
+      <Button type="button" ref={chooser} data-cover-control="choose" variant="neutral" disabled={locked} onClick={()=>{if(!current()||locked)return;chosenFocus.current=false;setPicker(scope);}}>{compact?'Choose image':'Choose cover from Library'}</Button>
       {value&&(compact ? <IconButton type="button" label="Remove cover" variant="neutral" disabled={locked} onClick={cover.clear}><DeleteActionIcon /></IconButton> : <Button type="button" variant="neutral" disabled={locked} onClick={cover.clear}>Clear cover</Button>)}
     </div>
     {value?<>
@@ -75,20 +75,20 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
           aria-invalid={!!proposal?.error} aria-describedby={fieldDescription(`${id}-description`,descriptionHelp,proposal?.error)} onChange={event=>cover.changeAltText(event.target.value)}/>
       </Field>
       {chosen?.altText&&chosen.altText!==value.altText&&<div><p>Library description: {chosen.altText}</p><Button type="button" variant="neutral" disabled={locked} onClick={()=>cover.changeAltText(chosen.altText)}>Use Library description</Button></div>}
-    </>:<p>{proposal?(compact?'Save to remove the cover.':'Your proposal removes the cover. Apply to confirm.'):'No cover selected.'}</p>}
+    </>:(!compact||proposal)&&<p>{proposal?(compact?'Save to remove the cover.':'Your proposal removes the cover. Apply to confirm.'):'No cover selected.'}</p>}
     {proposal?.notice&&<p className="error-banner" role="status">{proposal.notice}</p>}
-    <div className="draft-metadata-actions">{compact ? <>
+    {(!compact||proposal)&&<div className="draft-metadata-actions">{compact ? <>
       <IconButton type="button" label="Cancel cover changes" variant="neutral" disabled={!proposal} onClick={discard}><CancelChangesActionIcon /></IconButton>
       <IconButton type="button" label="Save cover" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={save}><SaveChangesActionIcon /></IconButton>
     </> : <><Button type="button" disabled={locked||stale||!proposal||!!value&&!imageReady} onClick={save}>Apply cover</Button>
-      {proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</>}</div>
+      {proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</>}</div>}
     {!compact&&disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
     <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
-      <DialogContent className="screenshot-replacement-dialog" finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>Choose cover from Project Library</DialogTitle><DialogDescription>{compact?'Choose an image, review its description, then save the cover.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription>
+      <DialogContent className={`screenshot-replacement-dialog${compact?' draft-cover-picker':''}`} finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>{compact?'Choose cover':'Choose cover from Project Library'}</DialogTitle><DialogDescription className={compact?'sr-only':undefined}>{compact?'Select an image from this Project.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription>
         <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
           onChoose={asset=>{if(!current()||locked||asset.projectId!==projectId||!['image/png','image/jpeg','image/webp','image/gif'].includes(asset.mimeType))return;
             setCandidate({scope,asset});cover.selectAsset(asset.id);chosenFocus.current=true;setPicker(null);}}/>
-        <Button type="button" variant="neutral" onClick={()=>{if(current())setPicker(null);}}>Cancel image selection</Button>
+        {!compact&&<Button type="button" variant="neutral" onClick={()=>{if(current())setPicker(null);}}>Cancel image selection</Button>}
       </DialogContent>
     </Dialog>
   </section>;
