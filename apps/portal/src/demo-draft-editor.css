@@ -186,3 +186,13 @@
   .demo-guide-inline-mobile { display: grid; gap: 12px; min-width: 0; }
   .demo-guide-inline-mobile .draft-label-field > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* The screenshot, its title and tools share a single visual column. */
+.demo-draft-editor .demo-editor-layout { gap: 12px; }
+.demo-draft-editor .demo-editor-screen-heading { width: 100%; max-width: 768px; margin-inline: auto; }
+.demo-draft-editor .demo-editor-screen-heading > h2 { margin: 0; font-size: 16px; }
+.demo-header-history { display: flex; gap: 8px; padding-left: 12px; border-left: 1px solid var(--border); }
+.demo-draft-editor .draft-editor-header-details:not(:has(.draft-editor-status)) { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.demo-draft-editor .demo-stage-zoom-controls label { min-width: 110px; }
+.demo-draft-editor .demo-stage-zoom-controls [data-slot="select-trigger"] { min-height: 44px; }
+.demo-editor-screen-heading:has(> .sr-only) { justify-content: flex-end; }

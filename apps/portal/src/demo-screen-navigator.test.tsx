@@ -18,31 +18,31 @@ function render(draft: DemoDraft, selectedScreenId?: string, disabled = false) {
     onSelect={() => {}} onMediaFailure={async () => false} disabled={disabled} />);
 }
 
-test('screen navigation opens the selected chapter and preserves numbering across chapters', () => {
+test('screen navigation opens with the selected chapter and an on-demand strip', () => {
   const draft = fixture();
   const html = render(draft, draft.chapters[1]!.screens[1]!.id);
-  expect(html).toContain('aria-label="Screens in Review the order"');
-  expect(html).toContain('aria-label="Screen 2: Order screen 2"');
-  expect(html).toContain('aria-label="Screen 3: Order screen 3" aria-current="true"');
-  expect(html).not.toContain('aria-label="Screen 1:');
-  expect(html).toContain('aria-label="Hide screen thumbnails"');
+  expect(html).toContain('Review the order');
+  expect(html).toContain('2 screens');
+  expect(html).toContain('aria-label="Show screen thumbnails"');
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).not.toContain('<img');
 });
 
-test('navigator thumbnails stay on protected media routes and paused selection is disabled', () => {
+test('paused chapter selection remains disabled while the strip is collapsed', () => {
   const draft = fixture(), screen = draft.chapters[0]!.screens[0]!;
   const html = render(draft, screen.id, true);
-  expect(html).toContain(`/api/projects/private-project/media/${'assetId' in screen ? screen.assetId : ''}/thumbnail?outlineRetry=0`);
-  expect(html).toContain('loading="lazy"');
-  const screenButton = html.match(/<button[^>]+aria-label="Screen 1: Order screen 1"[^>]*>/)?.[0];
-  expect(screenButton).toContain('disabled');
+  expect(html).toContain('disabled');
+  expect(html).toContain('Chapter');
   expect(html).not.toContain('/api/public/');
+  expect(html).not.toContain('<img');
 });
 
-test('an empty chapter stays navigable without inventing screens or broken image requests', () => {
+test('an empty chapter stays navigable without inventing screen or media requests', () => {
   const draft = fixture();
   draft.chapters[0]!.screens = [];
   const html = render(draft);
-  expect(html).toContain('No screens in this chapter yet.');
+  expect(html).toContain('0 screens');
+  expect(html).toContain('Find an order');
   expect(html).not.toContain('<img');
   expect(html).not.toContain('aria-label="Screen ');
 });

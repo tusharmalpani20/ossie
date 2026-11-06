@@ -631,12 +631,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
-      presence={<div className="draft-editor-presence">
-      <div>{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
-        disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
-        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>
-
-    </div>}
+      presence={null}
       help={onHistory && <p id={historyHelpId} className="sr-only">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
       <IconButton label="Back to saved Draft" variant="neutral" disabled={capture.isOpen || publication.blocked || unresolved || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} onClick={onBack}><ArrowLeft aria-hidden="true" /></IconButton>
       <IconButton label="Demo settings" variant="neutral" disabled={renameDisabled || inspectorSuspended} onClick={() => { titleFocusScope.current = inspectorScope; collaboration.boundary(); setSelected("draft"); setInspectorOpen(true); }}><Settings2 aria-hidden="true" /></IconButton>
@@ -669,6 +664,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         })} />
       <IconButton label="Preview Demo" variant="neutral" disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}><PreviewActionIcon /></IconButton>
       {publication.toolbar}
+      <div className="demo-header-history" role="group" aria-label="Edit history">{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
+        disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>
     </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {historyNotice && !collaboration.error && <p className="content-note" role="status">{historyNotice}</p>}
@@ -699,13 +697,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         <DemoScreenNavigator draft={draft} projectId={receipt.content.projectId} selectedScreenId={screen?.id}
           onSelect={selectItem} onMediaFailure={mediaFailure} disabled={orderingUnavailable} />
         <div className="demo-editor-stage">
-          <div className="demo-editor-screen-heading"><h2 id="demo-selected-heading" className={screen && 'cardKind' in screen ? "sr-only" : undefined} tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
+          <div className="demo-editor-screen-heading" style={screen && !("cardKind" in screen) ? { maxWidth: `${480 * screen.width * (screen.crop?.width ?? 1) / (screen.height * (screen.crop?.height ?? 1))}px` } : undefined}><h2 id="demo-selected-heading" className={screen && 'cardKind' in screen ? "sr-only" : undefined} tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
           <IconButton ref={inspectorTrigger} variant="neutral" label={compactCanvas && guide ? "Guide settings" : screen ? "Screen settings" : "Chapter settings"} aria-haspopup="dialog"
             disabled={inspectorSuspended} onClick={() => { titleFocusScope.current = null; if (screen && !compactCanvas) selectDetails(screen.id); else setInspectorOpen(true); }}><Settings2 aria-hidden="true" /></IconButton></div>
           {screen && <p className="sr-only">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
           {screen ? <DemoScreenStage editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected}
+            guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
             guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || capture.isOpen || lifecycleOpen} onEdit={edit} />} onInspectGuide={compactCanvas ? selectItem : selectDetails} onEditPosition={openRectanglePosition} positionDisabled={moving || collaboration.stale || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
@@ -774,7 +773,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {active?.id === "draft" && <DraftCoverEditor saved={collaboration.getCover()} cover={cover} projectId={receipt.content.projectId} disabled={coverBlocked || !collaboration.sourceReady} readiness={{ checking: collaboration.checkingAccess, otherBlocked: coverBlocked || !collaboration.connected || !collaboration.synced }} onFailure={mediaFailure} />}
           {cta && <p className="content-note">On click: {describeDemoGuideDestination(draft,cta.id).target}</p>}
           {(overlay?.type === "highlight" || overlay?.type === "text") && <DemoRetainedGuideReview draft={draft} guide={overlay} />}
-          <DemoDraftLabelFields fields={active?.fields.filter(field => inspectorOpen || !guide || !["title", "body"].includes(field.path.field)) ?? []}
+          <DemoDraftLabelFields fields={active?.fields.filter(field => (!guide || field.path.field !== "accessibleText") && (inspectorOpen || !guide || !["title", "body"].includes(field.path.field))) ?? []}
             proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
           {screen && 'cardKind' in screen && active?.id === screen.id && (cardBody ? <DemoCardBodyEditor
             key={`${receipt.content.generation}:${screen.id}`} body={cardBody} screenId={screen.id}
@@ -793,6 +792,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             onRedo={() => { if (!Object.keys(proposals).length) { setHistoryDirection("redo"); void runHistory("redo"); } }} />
             : <p role="status">Waiting for the Text note body editor to connect…</p>)}
           {guide && <DemoGuideDestinationFields />}
+          {guide && inspectorOpen && <details className="demo-editor-advanced"><summary>Accessibility</summary>
+            <DemoDraftLabelFields fields={active?.fields.filter(field => field.path.field === "accessibleText") ?? []}
+              proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
+          </details>}
           {guide && <details className="demo-editor-advanced" open={guidePosition.dirty || guideAppearance.dirty || !!guidePosition.error || undefined}><summary>Position & appearance</summary>
           {guide && <DemoGuidePositionFields guide={guide} position={guidePosition} disabled={capture.isOpen || cover.pending || moving || collaboration.stale || destinationDirty || guideAppearance.dirty} />}
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
@@ -811,8 +814,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Project image or an authored card.</p></div>}
-          {screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
-          <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>
+          {!guide && !cta && !textNote && !highlight && screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
+          {!guide && !cta && !textNote && !highlight && <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>}
         </DraftEditorInspector></DemoGuideDestinationOwner>}
       </div>}
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}

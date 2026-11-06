@@ -18,7 +18,7 @@ type Props = {
 /** A browsing strip, not a second selection model: saved Screen IDs stay authoritative. */
 export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSelect, onMediaFailure, disabled }: Props) {
   const id = useId(), viewport = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [browsedChapter, setBrowsedChapter] = useState<string | null>(null);
   const selectedChapter = draft.chapters.find(chapter => chapter.screens.some(screen => screen.id === selectedScreenId));
   const chapter = draft.chapters.find(chapter => chapter.id === browsedChapter) ?? selectedChapter ?? draft.chapters[0];

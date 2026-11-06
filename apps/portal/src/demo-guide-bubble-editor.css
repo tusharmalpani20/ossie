@@ -9,3 +9,13 @@
 .demo-guide-bubble-editor .draft-label-field small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .demo-guide-bubble-editor input, .demo-guide-bubble-editor textarea { width: 100%; min-width: 0; }
 .demo-guide-bubble-editor textarea { min-height: 72px; }
+
+.demo-guide-bubble-editor .demo-guide-action-summary { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; font-size: 12px; color: var(--muted-ink); }
+/* Inline copy reads like the viewer instruction; labels remain available to assistive tools. */
+.demo-guide-bubble.demo-guide-bubble-editor { width: min(340px, calc(100% - 16px)); }
+.demo-guide-bubble-editor-actions { position: absolute; top: 8px; right: 8px; margin: 0; }
+.demo-guide-bubble-editor .draft-label-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.demo-guide-bubble-editor .draft-label-field:has(input) { padding-right: 44px; }
+.demo-guide-bubble-editor input:not(:focus) { background: transparent; border-color: transparent; box-shadow: none; }
+.demo-guide-bubble-editor input { font-weight: 700; padding-inline: 4px; }
+.demo-guide-bubble-editor .draft-label-field + .draft-label-field { margin-top: 4px; }

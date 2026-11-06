@@ -687,9 +687,9 @@ native('full App: narrow Demo details use a single inspector sheet while the sel
     if (width === 390) {
       await browser('snapshot', '-i');
       await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
-      await browser('wait', '--fn', "document.querySelector('#demo-destination-url')&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Cancel destination proposal'&&!button.disabled)");
+      await browser('wait', '--fn', "document.querySelector('#demo-destination-url')&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('.demo-guide-destination-fields button')).some(button=>button.textContent.trim()==='Cancel'&&!button.disabled)");
       await browser('snapshot', '-i');
-      await browser('find', 'role', 'textbox', 'fill', 'https://example.test/proposal140', '--name', 'External URL', '--exact');
+      await browser('find', 'role', 'textbox', 'fill', 'https://example.test/proposal140', '--name', 'Web address', '--exact');
       expect(await evaluate("document.querySelector('#demo-destination-url').value")).toBe('https://example.test/proposal140');
       await click('Done editing');
       await browser('snapshot', '-i');
@@ -708,7 +708,7 @@ native('full App: narrow Demo details use a single inspector sheet while the sel
       expect(await evaluate("document.querySelector('#demo-destination-url').value")).toBe('https://example.test/proposal140');
       expect(await pin()).toEqual(before);
       await browser('screenshot', `/tmp/${session}-inspector140-retained-destination.png`);
-      await click('Cancel destination proposal');
+      await click('Cancel');
     }
     await closeDemoDetails();
     const saved = decodeDraft(new Uint8Array(before.draft[0].encoded_state));
@@ -744,20 +744,20 @@ native('full App: retained Guide destination owner validates and cancels a liter
   await browser('find', 'role', 'button', 'click', '--name', `Guide: ${instruction}`, '--exact');
   await browser('snapshot', '-i');
   await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
-  await browser('wait', '--fn', "document.querySelector('#demo-destination-url')!==null&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Cancel destination proposal'&&!button.disabled)");
+  await browser('wait', '--fn', "document.querySelector('#demo-destination-url')!==null&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('.demo-guide-destination-fields button')).some(button=>button.textContent.trim()==='Cancel'&&!button.disabled)");
   await browser('snapshot', '-i');
-  await browser('find', 'role', 'textbox', 'fill', proposal, '--name', 'External URL', '--exact');
+  await browser('find', 'role', 'textbox', 'fill', proposal, '--name', 'Web address', '--exact');
   await Bun.write(`/tmp/${session}-destination-owner140-filled.json`, JSON.stringify(await evaluate("({value:document.querySelector('#demo-destination-url').value,disabled:document.querySelector('#demo-destination-url').disabled,text:document.querySelector('.demo-guide-destination-fields').textContent})"), null, 2));
   expect(await evaluate("document.querySelector('#demo-destination-url').value")).toBe(proposal);
   expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Preview Demo').disabled")).toBe(true);
-  await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(button=>button.textContent.trim()==='Apply destination'&&!button.disabled)");
-  await click('Apply destination');
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('.demo-guide-destination-fields button')).some(button=>button.textContent.trim()==='Save destination'&&!button.disabled)");
+  await click('Save destination');
   await browser('wait', '--fn', "document.activeElement?.id==='demo-destination-url'&&document.querySelector('#demo-destination-error')!==null");
   expect(await evaluate("document.querySelector('#demo-destination-error').textContent")).toContain('absolute HTTPS URL');
   expect(await evaluate("document.activeElement.value")).toBe(proposal);
   expect(await pin()).toEqual(before);
   await browser('screenshot', `/tmp/${session}-destination-owner140-invalid.png`);
-  await click('Cancel destination proposal');
+  await click('Cancel');
   await browser('wait', '--fn', "document.querySelector('#demo-destination-url')===null&&!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Preview Demo').disabled");
   expect(await evaluate("document.querySelector('.demo-guide-destination-fields').textContent")).toContain('Finish');
   expect(await pin()).toEqual(before);

@@ -1,5 +1,5 @@
 import { ScreenshotLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { useDemoCropFocusVisibility } from "./useDemoCropFocusVisibility";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoTextNoteCaption } from "./DemoTextNoteCaption";
@@ -35,6 +35,8 @@ type Props = DemoScreenMediaScope & {
   onSelectGuide?: (id: string) => void;
   onInspectGuide?: (id: string) => void;
   guideEditor?: ReactNode;
+  guideActionSummary?: string;
+  onGuideFitChange?: (clipped: boolean) => void;
   onEditPosition?: (id: string) => void;
   playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
@@ -61,7 +63,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, guideEditor, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
@@ -118,6 +120,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget && previous.clipped === clipped
       ? previous : { adjusted, overlapsTarget, clipped });
   }, []);
+  useEffect(() => { onGuideFitChange?.(bubbleFit.clipped || bubbleFit.overlapsTarget); }, [bubbleFit.clipped, bubbleFit.overlapsTarget, onGuideFitChange]);
   const failure = useRef(onFailure);
   const image = useRef<HTMLImageElement>(null);
   const proposed = useRef<HTMLButtonElement>(null);
@@ -172,7 +175,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     <span aria-hidden="true" className="demo-public-guide-fit-space">{Object.values(fitCopy).join(" ")}</span>
     <span>{loaded ? Object.entries(fitCopy).filter(([key]) => bubbleFit[key as keyof typeof bubbleFit]).map(([, text]) => text).join(" ") : null}</span>
   </span> : null;
-  return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`}>
+  return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`} style={{ "--demo-stage-aspect": visibleWidth / visibleHeight } as CSSProperties}>
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
     </div>}
@@ -180,7 +183,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       style={{ width: '100%', maxWidth: `${editorZoom && availableWidth ? Math.min(availableWidth, demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)) : 480 * visibleWidth / visibleHeight}px`, marginInline: 'auto' }}>
     {editorActions}
     {editorZoom && <div className="demo-stage-zoom-controls">
-      <label>Stage zoom<Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
+      <label><span className="sr-only">Stage zoom</span><Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
         <SelectTrigger aria-label="Stage zoom"><SelectValue>{zoom === "fit" ? "Fit stage" : `${zoom}%`}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="fit">Fit stage</SelectItem>{(["50", "75", "100", "150", "200"] as const).map(value => <SelectItem key={value} value={value}>{value}%</SelectItem>)}</SelectContent>
       </Select></label>
@@ -299,7 +302,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         </Button> : <span key={guide.id} className="demo-guide-point"
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>;})}
-        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
+        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
         {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
           style={{ left: `${projected(placement.point).x * 100}%`, top: `${projected(placement.point).y * 100}%`, transform: `translate(-${projected(placement.point).x * 100}%, -${projected(placement.point).y * 100}%)` }}

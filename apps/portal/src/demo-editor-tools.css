@@ -6,3 +6,9 @@
 .demo-editor-tools .demo-stage-zoom-controls { gap: 8px; min-width: 0; }
 .demo-editor-tools .demo-stage-zoom-controls label { min-width: 0; }
 .demo-editor-tools .demo-stage-zoom-controls button { min-height: 44px; height: auto; white-space: normal; }
+
+.demo-stage-narrow-actions { display: none; }
+@media (max-width: 640px) {
+  .demo-stage-wide-action { display: none; }
+  .demo-stage-narrow-actions { display: contents; }
+}

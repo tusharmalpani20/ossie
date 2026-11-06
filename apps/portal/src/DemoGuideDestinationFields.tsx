@@ -14,9 +14,10 @@ export function DemoGuideDestinationFields() {
     label: `${chapter.title}${chapter.screens.length ? ` · ${chapter.screens[0]!.title}` : " · No Screens"}` }))
     : draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ id: screen.id, label: `${chapter.title} · ${screen.title}` })));
   return <section className="demo-guide-destination-fields" aria-labelledby="demo-guide-destination-title">
-    <h3 id="demo-guide-destination-title">Guide destination</h3>
-    <div className="demo-reviewed-gap"><strong>Saved choice</strong><p>{saved.choice} → {saved.target}</p>{saved.error && <p className="form-error">{saved.error}</p>}</div>
-    {!stale && !state.unknown && <fieldset disabled={disabled || locked}><legend>Destination</legend>
+    <h3 id="demo-guide-destination-title">On click</h3>
+    {(stale || state.unknown) && <p className="content-note">Currently: {saved.choice} → {saved.target}</p>}
+    {saved.error && !proposal && <p className="form-error" role="alert">{saved.error}</p>}
+    {!stale && !state.unknown && <fieldset disabled={disabled || locked}><legend className="sr-only">Destination</legend>
       <RadioGroup value={value.type} onValueChange={type => edit({ type: type as typeof value.type, target: type === value.type ? value.target : "" })} className="demo-destination-options">
         {Object.entries(demoDestinationLabels).map(([type, label]) => <label key={type} className="demo-destination-option" data-selected={value.type === type}>
           <RadioGroupItem value={type} disabled={disabled || locked} /> <span>{label}</span>
@@ -24,7 +25,7 @@ export function DemoGuideDestinationFields() {
       </RadioGroup>
     </fieldset>}
     {(value.type === "screen" || value.type === "chapter") && <div className="draft-label-field">
-      <label id="demo-destination-target-label">Target {value.type === "screen" ? "Screen" : "Chapter"}</label>
+      <label id="demo-destination-target-label">{value.type === "screen" ? "Screen" : "Chapter"}</label>
       <Select items={[...options.map(option => ({ value: option.id, label: option.label })),
         ...(value.target && !options.some(option => option.id === value.target) ? [{ value: value.target, label: "Unavailable target" }] : [])]}
         value={value.target || null} onValueChange={selected => edit({ ...value, target: selected ?? "" })} disabled={disabled || locked || stale}>
@@ -32,26 +33,27 @@ export function DemoGuideDestinationFields() {
         <SelectContent>{value.target && !options.some(option => option.id === value.target) && <SelectItem value={value.target} disabled>Unavailable target</SelectItem>}
           {options.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}</SelectContent>
       </Select>
-      {!options.length && <p>No available targets. Add a Screen before choosing this destination.</p>}
-      {targetBroken && <p id="demo-destination-target-error" className="form-error">{proposed?.error} Choose a target with a Screen before applying.</p>}
+      {!options.length && <p>Add a Screen to use this destination.</p>}
+      {targetBroken && <p id="demo-destination-target-error" className="form-error">{proposed?.error} Choose an available Screen or Chapter.</p>}
     </div>}
-    {value.type === "url" && <div className="draft-label-field"><label htmlFor="demo-destination-url">External URL</label>
+    {value.type === "url" && <div className="draft-label-field"><label htmlFor="demo-destination-url">Web address</label>
       <Input id="demo-destination-url" ref={target} type="text" inputMode="url" value={value.target} disabled={disabled || locked || stale}
         aria-invalid={invalid} aria-describedby={`demo-destination-help${invalid ? " demo-destination-error" : ""}`} onChange={event => edit({ ...value, target: event.target.value })} />
     </div>}
-    <small id="demo-destination-help">{value.type === "url" ? "HTTPS, or HTTP on localhost for testing. Viewer links open separately; Apply does not open this URL."
-      : value.type === "next" ? "Next follows the current Screen order."
-      : value.type === "finish" ? "This Guide completes the Demo."
-      : "The selected target keeps its identity when Screens or Chapters move."}</small>
-    {proposal && proposed && <p>Proposed: {proposed.choice} → {proposed.target}{proposed.error ? ` · ${proposed.error}` : ""}</p>}
-    {stale && !state.unknown && <p role="status">The saved destination or its targets changed. Your proposal is retained. Review the current destination before applying.</p>}
-    {!connected && proposal && <p role="status">Offline · Proposal not applied. Reconnect, then review the current destination.</p>}
+    <small id="demo-destination-help">{value.type === "url" ? "Opens in a new tab. Use HTTPS, or HTTP on localhost for testing."
+      : value.type === "next" ? `Next: ${proposed?.target ?? saved.target}`
+      : value.type === "finish" ? "Completes this Demo."
+      : proposed ? `Goes to: ${proposed.target}` : `Choose a ${value.type === "screen" ? "Screen" : "Chapter"}.`}</small>
+    {(stale || state.unknown) && proposal && proposed && <p className="content-note">Your change: {proposed.choice} → {proposed.target}</p>}
+    {stale && !state.unknown && <p role="status">The destination changed while you were editing. Review it again before saving.</p>}
+    {!connected && proposal && <p role="status">Offline. Your changes are kept here. Reconnect, then review again.</p>}
     {(error || state.error) && <p id="demo-destination-error" className="form-error" role="alert">{error || state.error}</p>}
-    {state.unknown ? <><p role="status">The result is not confirmed. Check reads this same attempt’s outcome and does not send another change.</p>
-      <Button variant="neutral" disabled>Cancel destination proposal</Button><Button disabled>Apply pending</Button>
-      <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check destination outcome</Button></>
-      : <>{proposal && (!review || stale || state.conflict) && <Button variant="neutral" disabled={disabled || locked || !connected} onClick={() => void prepare(true)}>Review current destination</Button>}
-        <Button disabled={disabled || locked || !connected || !proposal || !review || stale || unchanged || invalid || targetBroken} onClick={() => void apply()}>{locked ? "Applying destination…" : "Apply destination"}</Button>
-        {proposal && <Button variant="neutral" disabled={locked} onClick={cancel}>Cancel destination proposal</Button>}</>}
+    {state.unknown ? <><p role="status">We could not confirm the save. Check its status before continuing.</p>
+      <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check status</Button></>
+      : <>{proposal && (!review || stale || state.conflict) && <Button variant="neutral" disabled={disabled || locked || !connected} onClick={() => void prepare(true)}>Review destination</Button>}
+        {proposal && <div className="demo-dialog-actions">
+          <Button variant="neutral" disabled={locked} onClick={cancel}>Cancel</Button>
+          <Button disabled={disabled || locked || !connected || !review || stale || unchanged || invalid || targetBroken} onClick={() => void apply()}>{locked ? "Saving…" : "Save destination"}</Button>
+        </div>}</>}
   </section>;
 }

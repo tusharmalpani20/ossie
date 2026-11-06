@@ -5,9 +5,10 @@ import type { DemoGuide, DemoGuideAppearance } from '@ossie/shared';
 import type { GuidePoint } from './demo-guide-position';
 import { layoutGuideBubble } from './demo-guide-bubble-layout';
 import './demo-guide-bubble-editor.css';
+import { DemoGuideBody } from './DemoGuideBody';
 
 /** Private authoring preview; preferred placement adapts without mutating the target. */
-export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,disabled}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;disabled?:boolean}){
+export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,disabled,actionSummary}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;disabled?:boolean;actionSummary?:string}){
   const bubble=useRef<HTMLDivElement>(null);
   const [size,setSize]=useState({width:0,height:0,bubbleWidth:0,bubbleHeight:0});
   useLayoutEffect(()=>{
@@ -29,7 +30,7 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,on
   return <>
     {layout&&edge&&appearance.pointerVisible&&!layout.overlapsTarget&&<svg className="demo-guide-bubble-pointer" viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true"><line x1={edge.x} y1={edge.y} x2={layout.target.x} y2={layout.target.y} /></svg>}
     <div ref={bubble} className={`demo-guide-bubble${editor ? ' demo-guide-bubble-editor' : ''}`} role="region" tabIndex={0} aria-label={`Guide instruction: ${guide.title}${proposed?' · Unsaved local appearance':''}`} style={{left:layout?.left??8,top:layout?.top??8,maxHeight:layout?.height,visibility:ready?'visible':'hidden'}}>
-      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{editor}</> : <><strong>{guide.title}</strong>{guide.body&&<p>{guide.body}</p>}</>}
+      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{editor}{actionSummary && <p className="demo-guide-action-summary">On click → {actionSummary}</p>}</> : <><strong>{guide.title}</strong>{guide.body&&<DemoGuideBody body={guide.body} />}</>}
     </div>
   </>;
 }
