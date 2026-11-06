@@ -15,11 +15,11 @@
 .demo-guide-bubble.demo-guide-bubble-editor { width: min(420px, calc(100% - 24px)); padding: 20px; }
 .demo-guide-bubble-editor-actions { position: absolute; top: 8px; right: 8px; margin: 0; }
 .demo-guide-bubble-editor .draft-label-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.demo-guide-bubble-editor .draft-label-field:has(input) { padding-right: 84px; margin-bottom: 16px; }
+.demo-guide-bubble-editor .draft-label-field:has(input) { padding-right: 96px; margin-bottom: 16px; }
 .demo-guide-bubble-editor input:not(:focus) { background: transparent; border-color: transparent; box-shadow: none; }
 .demo-guide-bubble-editor input { font-weight: 700; padding-inline: 4px; }
 .demo-guide-bubble-editor .draft-label-field + .draft-label-field { margin-top: 16px; }
-.demo-guide-bubble-editor-actions { right: 48px; top: 12px; }
+.demo-guide-bubble-editor-actions { right: 60px; top: 12px; }
 .demo-guide-bubble-dismiss { position: absolute; top: 12px; right: 10px; }
 .demo-guide-bubble-editor .document-body-toolbar { gap: 8px; margin-block: 12px; }
 .demo-guide-bubble-editor .document-body-toolbar button { width: 36px; height: 36px; padding: 8px; }
