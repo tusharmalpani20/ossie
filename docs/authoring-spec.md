@@ -111,7 +111,7 @@ The [Document reader navigation contract](document-reader-flow.md) defines Conte
 
 ## Demo
 
-The [Demo authoring contract](demo-authoring-spec.md) specifies Chapter/Screen/Overlay operations, three-pane and narrow editing, stage-to-inspector synchronization, destinations, failure recovery, and playback in greater detail.
+The [Demo authoring contract](demo-authoring-spec.md) specifies Chapter/Screen/Overlay operations, stage/inspector and narrow editing, stage-to-inspector synchronization, destinations, failure recovery, and playback in greater detail.
 
 ### Structure
 
@@ -119,7 +119,7 @@ A Demo has title, summary, cover, ordered chapters and screens, Draft/Publicatio
 
 ### Editor and playback
 
-Three-pane desktop composition: chapter/screen thumbnail rail, screenshot stage, contextual right inspector. Stage shows the exact screen bounds and overlay handles; drag to position/resize, with keyboard alternatives and coordinate clamping. Thumbnail rail offers add, reorder, duplicate, delete, chapter grouping, and selected state. Right inspector changes with selection: content, action, position, appearance, accessibility text, and apply-to-all where meaningful. Do not display controls that have no effect for the selected overlay. A narrow editor uses a full-width stage with bottom screen strip and inspector sheet.
+The Demo editor uses a screenshot stage and contextual right inspector. Chapters & Screens opens from the header Contents icon instead of occupying a permanent left rail. Header actions and Undo/Redo use labeled icon controls; settled save status and session-history guidance remain available to assistive technology without repetitive visible copy. Connection, pending-change and recovery warnings remain visible. Stage shows the exact screen bounds and overlay handles; drag to position/resize, with keyboard alternatives and coordinate clamping. Thumbnail rail offers add, reorder, duplicate, delete, chapter grouping, and selected state. Right inspector changes with selection: content, action, position, appearance, accessibility text, and apply-to-all where meaningful. Do not display controls that have no effect for the selected overlay. A narrow editor uses a full-width stage with bottom screen strip and inspector sheet.
 
 The first Screen of the first Chapter starts the Demo; a welcome card may occupy that position. Keep empty Chapters in the Draft and block Publish if navigation would be invalid. Guided progression supports next/back, Chapter jump, restart, Finish state, CTA, and a visible close/exit path in embeds. External links state destination. A hotspot can go to next Screen, a specific Screen/Chapter, or a URL; action names in editor match playback. Preview loads a verified saved Draft snapshot in an isolated non-public route and does not contaminate public analytics. Peer edits require an explicit Preview reload. Publishing snapshots the playable content.
 
