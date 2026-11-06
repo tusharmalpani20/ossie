@@ -14,7 +14,7 @@ import {
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { AnalyticsActionIcon, ShareActionIcon, RefreshAnalyticsIcon, CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { BackActionIcon, DuplicateActionIcon, EditActionIcon, AnalyticsActionIcon, ShareActionIcon, RefreshAnalyticsIcon, CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import {
   Dialog,
   DialogContent,
@@ -118,6 +118,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     [revoke, setRevoke] = useState<DocumentLink | DemoLink | null>(null),
     [showForm, setShowForm] = useState(!props.initialLinkId);
   const initialLinkApplied = useRef<string | null>(null);
+  const defaultEntryApplied = useRef<string | null>(null);
   const entryKey = `${props.projectId}:${props.contentKind}:${props.contentId}:${props.initialLinkId ?? ""}`;
   const [entryPublication, setEntryPublication] = useState<{ key: string; id: string } | null>(null);
   // Freeze the entry's immutable copy; later source choices and review refreshes
@@ -168,6 +169,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setDuplicate(null);
     setShowForm(!props.initialLinkId);
     initialLinkApplied.current = null;
+    defaultEntryApplied.current = null;
     setEntryPublication(null);
     setEntryError("");
     setSelected(null);
@@ -175,6 +177,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setCopying(false);
     copySequence.current++;
   }, [props.contentId, props.projectId, props.contentKind, props.initialLinkId]);
+  useEffect(() => {
+    if (!documentMode || !props.open || !review || !links.currentVerified || links.loading || busy || defaultEntryApplied.current === entryKey) return;
+    defaultEntryApplied.current = entryKey;
+    if (review.links.length && !props.initialLinkId) setShowForm(false);
+  }, [documentMode, props.open, review, links.currentVerified, links.loading, busy, entryKey, props.initialLinkId]);
   useEffect(() => {
     if (!props.open) { initialLinkApplied.current = null; return; }
     if (!props.initialLinkId || !review || !links.currentVerified || links.loading || busy || rename || duplicate
@@ -377,18 +384,18 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       nameInput.current?.focus();
     }
   };
-  const copyUrl = async () => {
-    if (!url || copying) return;
+  const copyUrl = async (value = url) => {
+    if (!value || copying) return;
     const attempt = ++copySequence.current;
     setCopy("");
     setCopying(true);
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(value);
       if (copySequence.current === attempt) setCopy("Copied to clipboard.");
     } catch {
       if (copySequence.current === attempt)
         setCopy(
-          "Copy was not allowed. Select the full URL below and copy it manually.",
+          "Copy was not allowed. Try again or open the link and copy its address.",
         );
     } finally {
       if (copySequence.current === attempt) setCopying(false);
@@ -403,6 +410,23 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setShowForm(false);
     setRevoke(null);
   };
+  const createFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (showForm && createFocus.current) { createFocus.current = false; nameInput.current?.focus(); }
+  }, [showForm]);
+  function startAnotherLink() {
+    createFocus.current = true;
+    setShowForm(true); setSelected(null); setName('');
+    const base = suggestedLinkSlug(target?.title ?? 'public-link');
+    const taken = new Set(review?.links.map(link => link.path.linkSlug));
+    let candidate = base;
+    for (let suffix = 2; taken.has(candidate); suffix++) {
+      const ending = `-${suffix}`;
+      candidate = `${base.slice(0, 63 - ending.length).replace(/-+$/, '')}${ending}`;
+    }
+    setSlug(candidate);
+    setExpiry(''); links.dismiss();
+  }
   const analyticsAction = !revoke && <ShareDialogAction documentMode={documentMode} label={`View ${contentLabel} analytics`} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
             onClick={() => {
               props.onClose();
@@ -532,7 +556,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   {props.publicationPreviewError && <p role="alert" className="form-error">{props.publicationPreviewError}</p>}
                 </section>
               )}
-              {displayed && url && !showForm && !revoke && (
+              {!documentMode && displayed && url && !showForm && !revoke && (
                 <section className="document-share-publication">
                   <h2>{displayed.name}</h2>
                   <p>
@@ -585,6 +609,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   </div>
                 </section>
               )}
+              {documentMode && displayed && url && !showForm && !revoke && !review?.links.some(link => link.id === displayed.id) && <section className="document-share-publication">
+                <strong>{displayed.name}</strong><p>Link created. Refresh to check its current status.</p>
+                <IconButton label={`Copy Link: ${displayed.name}`} variant="neutral" disabled={copying} onClick={() => void copyUrl()}><CopyLinkIcon /></IconButton>
+                {copy && <p role="status">{copy}</p>}
+              </section>}
               {revoke && !reviewedRevoke && (
                 <p className="form-error" role="alert">
                   This Link changed. Refresh Links, then cancel and review its
@@ -608,12 +637,21 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   </p>
                 </section>
               )}
-              {review && !revoke && (
+              {review && !revoke && (!documentMode || !showForm) && (
                 <section className="document-share-list">
-                  {!!review.links.length && <h2>Links</h2>}
+                  {!!review.links.length && <div className="document-share-list-heading"><h2>Links</h2>
+                    {documentMode && !showForm && <Button variant="neutral" disabled={busy || !links.canManage || !links.online} onClick={startAnotherLink}>
+                      <span aria-hidden="true">+</span> Create another Link
+                    </Button>}
+                  </div>}
+                  {documentMode && copy && <p role="status">{copy}</p>}
                   {review.links.map((link) => (
-                    <article key={link.id} className="document-share-row">
+                    <article key={link.id} className={`document-share-row${documentMode ? " document-share-row-compact" : ""}`}>
+                      <div className="document-share-row-details">
                       <strong>{link.name}</strong>
+                      {documentMode ? <p>{links.currentVerified && !links.busy ? status(link) : `Last confirmed: ${status(link)}`}
+                        {link.expiresAt ? ` · Expires ${timestamp(link.expiresAt)}` : ' · No expiry'}
+                        <span className="document-share-row-version">{publishedVersionLabel(review.publications.find(p => p.id === link.publicationId)!.publishedAt, false)}</span></p> : <>
                       <p>
                         {
                           review.publications.find(
@@ -636,22 +674,21 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                           ? `Expires ${timestamp(link.expiresAt)}`
                           : "No expiry"}
                       </p>
+                      </>}
+                      </div>
                       <div className="document-share-actions document-share-row-actions">
-                        <Button variant="neutral" disabled={busy || !links.currentVerified}
+                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `View analytics: ${link.name}` : 'View analytics'} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
                             if (props.onAnalytics) { props.onAnalytics(link.id); return; }
                             const params=shareLinkAnalyticsParams({contentId:props.contentId,linkId:link.id,kind:props.contentKind});
                             navigate(`/projects/${props.projectId}?${params}`);
-                          }}>View analytics</Button>
-                        <Button
-                          variant="neutral"
-                          disabled={busy}
-                          onClick={() => selectLink(link)}
-                        >
-                          View / Copy Link
-                        </Button>
-                        <Button id={`content-link-duplicate-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
+                          }} />
+                        {documentMode ? <>
+                          <IconButton label={`Copy Link: ${link.name}`} variant="neutral" disabled={busy || copying} onClick={() => void copyUrl(linkUrl(review.publicBaseUrl, link))}><CopyLinkIcon /></IconButton>
+                          <IconButton label={`Open Link: ${link.name}`} variant="neutral" disabled={busy} onClick={() => window.open(linkUrl(review.publicBaseUrl, link), '_blank', 'noopener,noreferrer')}><OpenLinkIcon /></IconButton>
+                        </> : <Button variant="neutral" disabled={busy} onClick={() => selectLink(link)}>View / Copy Link</Button>}
+                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `Duplicate Link: ${link.name}` : 'Duplicate'} icon={<DuplicateActionIcon />} id={`content-link-duplicate-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
                           onClick={event => {
                             if (isBusy() || !review) return;
                             const published = review.publications.find(item => item.id === link.publicationId);
@@ -659,26 +696,21 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                             duplicateInvoker.current = event.currentTarget;
                             setRename(null); setRevoke(null);
                             setDuplicate({ link: structuredClone(link), publication: structuredClone(published), url: linkUrl(review.publicBaseUrl, link) });
-                          }}>Duplicate</Button>
-                        <Button id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
+                          }} />
+                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `Rename Link: ${link.name}` : 'Rename…'} icon={<EditActionIcon />} id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
                           onClick={event => {
                             renameInvoker.current = event.currentTarget;
                             setRename(structuredClone(link));
                             links.dismiss();
-                          }}>Rename…</Button>
+                          }} />
                         {!link.revokedAt && (
-                          <Button
-                            variant="neutral"
-                            disabled={
-                              !links.canManage || busy || !links.online
-                            }
+                          <ShareDialogAction documentMode={documentMode} label={documentMode ? `Revoke Link: ${link.name}` : 'Revoke…'} icon={<DeleteActionIcon />}
+                            variant="neutral" disabled={!links.canManage || busy || !links.online}
                             onClick={() => {
                               setRevoke(structuredClone(link));
                               links.dismiss();
                             }}
-                          >
-                            Revoke…
-                          </Button>
+                          />
                         )}
                       </div>
                     </article>
@@ -702,7 +734,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   }}
                 >
                   <div className="document-share-form-heading">
-                    <h2>{review.links.length ? "Create another Link" : "Create a Link"}</h2>
+                    <div className="document-share-list-heading"><h2>{review.links.length ? "Create another Link" : "Create a Link"}</h2>
+                    {documentMode && !!review.links.length && <IconButton label="Back to links" variant="neutral" disabled={busy} onClick={() => setShowForm(false)}><BackActionIcon /></IconButton>}
+                    </div>
                     {target && <p className="document-share-public-access">Anyone with the link can view this {contentLabel.toLowerCase()}.</p>}
                   </div>
                   {!target ? (
@@ -811,16 +845,9 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           ) : !review?.canManage ? null : showForm ? (
             <ShareDialogAction documentMode={documentMode} label={documentMode ? "Create Link" : "Create Link ↗"} icon={<ShareActionIcon />}
               type="submit" form="document-share-create" disabled={!target || !links.canManage || !links.online} />
-          ) : (
+          ) : documentMode && review.links.length ? null : (
             <ShareDialogAction documentMode={documentMode} label="Create another Link" icon={<ShareActionIcon />}
-              disabled={!links.canManage} onClick={() => {
-                setShowForm(true);
-                setSelected(null);
-                setName("");
-                setSlug(suggestedLinkSlug(target?.title ?? "public-link"));
-                setExpiry("");
-                links.dismiss();
-              }} />
+              disabled={!links.canManage} onClick={startAnotherLink} />
           ))}
           {!documentMode && tab !== "export" && !busy && !view.accessDenied && (
             <Button variant="neutral" disabled={links.loading || !links.online} onClick={() => void links.refresh()}>Refresh Links</Button>
@@ -830,4 +857,11 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       </DialogContent>
     </Dialog>
   );
+}
+
+function CopyLinkIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v14h5"/></svg>;
+}
+function OpenLinkIcon() {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14M10 3H3v18h18v-7"/></svg>;
 }

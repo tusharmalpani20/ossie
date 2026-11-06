@@ -13,7 +13,7 @@ const native = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1' ? test : test.skip;
 const session = `ossie-publication-share-chrome-${crypto.randomUUID().slice(0,8)}`;
 let root: string, server: ReturnType<typeof Bun.serve>, started = false;
 const writes: string[] = [];
-const contentId = createId(), projectId = createId(), latestId = createId(), olderId = createId();
+const contentId = createId(), projectId = createId(), latestId = createId(), olderId = createId(), existingLinkId = createId();
 async function browser(...args: string[]) {
   started = true;
   const result = await runFreshSourceProcess({command:['agent-browser','--session',session,...args],cwd:resolve('.'),env:{PATH:Bun.env.PATH??''},deadlineMs:30_000,maxBytes:1024*1024});
@@ -34,6 +34,7 @@ beforeAll(async()=>{
     publishedAt: '2026-11-04T06:07:40.000Z', publishedBy: { id: createId(), name: 'Example author' }, source,
     sectionCount: 1, blockCount: 1, stepCount: 0, mediaCount: 0 };
   const publications = [publication, { ...publication, id: olderId, publishedAt: '2026-11-03T06:07:40.000Z' }];
+  const existingLinks = [{id: existingLinkId, contentId, projectId, publicationId: latestId, kind: 'document', name: 'Training team', slug: 'synthetic-publication', path: {organizationSlug: 'fixture', projectSlug: 'fixture', linkSlug: 'synthetic-publication'}, createdAt: '2026-11-04T07:00:00.000Z', createdBy: publication.publishedBy, expiresAt: null, revokedAt: null, revision: 1}, {id: createId(), contentId, projectId, publicationId: olderId, kind: 'document', name: 'Earlier training', slug: 'earlier-training', path: {organizationSlug: 'fixture', projectSlug: 'fixture', linkSlug: 'earlier-training'}, createdAt: '2026-11-03T07:00:00.000Z', createdBy: publication.publishedBy, expiresAt: null, revokedAt: '2026-11-04T07:00:00.000Z', revision: 2}];
   const review=(draft:typeof empty)=>({content:{id:contentId,projectId,kind:'document',title:draft.title,generation:1,revision:1},draft,source,readiness:documentPublicationReadiness(draft),canPublish:true,publications:[],latestPublication:null,changedSincePublication:null});
   await Bun.write(`${root}/fixture.tsx`, `import React,{useState}from'react';import{createRoot}from'react-dom/client';
 import{DocumentPublicationDialog}from'${resolve('apps/portal/src/DocumentPublicationDialog.tsx')}';
@@ -41,10 +42,10 @@ import{LinkExpiryField}from'${resolve('apps/portal/src/LinkExpiryField.tsx')}';
 import{ContentShareDialog}from'${resolve('apps/portal/src/ContentShareDialog.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';
 const params=new URL(location.href).searchParams,mode=params.get('mode')||'empty',phase=['pending','unknown','confirmed'].includes(mode)?mode:'review',noop=()=>{};window.chromeCallbacks=[];
-const publications=${JSON.stringify(publications)},emptyReview=${JSON.stringify(review(empty))},readyReview=${JSON.stringify(review(ready))},versionsReview={...readyReview,publications,latestPublication:publications[0],changedSincePublication:false},linkReview={links:[],canManage:true,publicBaseUrl:location.origin,organizationSlug:'fixture',projectSlug:'fixture',publication:null,publications:[]};
+const existingLinks=${JSON.stringify(existingLinks)},publications=${JSON.stringify(publications)},emptyReview=${JSON.stringify(review(empty))},readyReview=${JSON.stringify(review(ready))},versionsReview={...readyReview,publications,latestPublication:publications[0],changedSincePublication:false},linkReview={links:[],canManage:true,publicBaseUrl:location.origin,organizationSlug:'fixture',projectSlug:'fixture',publication:null,publications:[]};
 function App(){const[open,setOpen]=useState(true),record=(name,value)=>window.chromeCallbacks.push({name,...(value===undefined?{}:{value})}),close=()=>{record('close');setOpen(false)};
 if(mode==='expiry')return <Expiry/>;
-if(mode==='share'||mode==='share-versions'){const links={review:mode==='share-versions'?{...linkReview,publication:publications[0],publications}:linkReview,view:{phase:'idle',proposal:null,operation:null,accessDenied:false,error:''},online:true,loading:false,busy:false,currentVerified:true,canManage:true,error:'',refresh:async()=>record('refresh'),dismiss:noop,check:async()=>record('check'),create:async proposal=>record('create',proposal),revoke:async()=>record('revoke')};return <ContentShareDialog contentKind=\"document\" open={open} contentId=\"${contentId}\" projectId=\"${projectId}\" links={links} onClose={close} onAccessLost={noop} onAnalytics={()=>record('analytics')} onPreviewPublication={id=>record('preview-publication',id)} finalFocus={()=>null}/>}
+if(mode==='share'||mode==='share-versions'||mode==='share-existing'){const links={review:mode==='share-existing'?{...linkReview,links:existingLinks,publication:publications[0],publications}:mode==='share-versions'?{...linkReview,publication:publications[0],publications}:linkReview,view:{phase:'idle',proposal:null,operation:null,accessDenied:false,error:''},online:true,loading:false,busy:false,currentVerified:true,canManage:true,error:'',refresh:async()=>record('refresh'),dismiss:noop,check:async()=>record('check'),create:async proposal=>record('create',proposal),revoke:async()=>record('revoke')};return <ContentShareDialog contentKind=\"document\" open={open} contentId=\"${contentId}\" projectId=\"${projectId}\" links={links} onClose={close} onAccessLost={noop} onAnalytics={()=>record('analytics')} onPreviewPublication={id=>record('preview-publication',id)} finalFocus={()=>null}/>}
 return <DocumentPublicationDialog open={open} view={{phase,review:mode==='empty'?emptyReview:mode==='versions'?versionsReview:readyReview,operation:mode==='confirmed'?{publication:{id:'published',title:'Synthetic publication',publishedAt:'2026-11-04T06:07:40.000Z',publishedBy:{name:'Example author'}}}:null,stale:params.has('stale'),publishDenied:params.has('readonly'),accessDenied:false,error:''}} preparing={false} online={!params.has('offline')} onClose={close} onReview={()=>record('review')} onPublish={()=>record('publish')} onCheck={()=>record('check')} onFix={issue=>record('fix',issue)} onPreview={()=>record('preview')} onRead={id=>record('read',id)} onShare={p=>record('share',p)} finalFocus={()=>null}/>}
 function Expiry(){const[value,setValue]=useState('');return <><LinkExpiryField value={value} onChange={setValue} disabled={false} inputRef={{current:null}}/><output>{value}</output></>};
 createRoot(document.getElementById('root')).render(<App/>);`);
@@ -187,3 +188,33 @@ native('Publish and Share expose older unlinked published versions with exact pr
   }
   expect(writes).toEqual([]);
 },60000);
+
+native('existing Document Links use compact labelled icon rows and one clear creation entry',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');await browser('open',server.url.href+'?mode=share-existing');
+    await browser('wait','.document-share-row-compact');
+    expect(await evaluate("document.querySelectorAll('.document-share-row-compact').length")).toBe(2);
+    expect(await evaluate("[...document.querySelectorAll('.document-share-row-compact strong')].map(e=>e.textContent)")).toEqual(['Training team','Earlier training']);
+    expect(await evaluate("[...document.querySelectorAll('.document-share-row-compact')].map(row=>row.querySelector('p').firstChild.textContent.trim())")).toEqual(['Active at last refresh','Revoked']);
+    expect(await evaluate("document.querySelectorAll('.document-share-row-compact .document-share-row-version').length")).toBe(2);
+    expect(await evaluate("[...document.querySelectorAll('.document-share-row-compact')][0].querySelectorAll('button').length")).toBe(6);
+    expect(await evaluate("[...document.querySelectorAll('.document-share-row-compact')][0].querySelectorAll('button[aria-label] svg').length")).toBe(6);
+    expect(await evaluate("[...[...document.querySelectorAll('.document-share-row-compact')][0].querySelectorAll('button')].map(b=>b.getAttribute('aria-label')).sort()")).toEqual(['Copy Link: Training team','Duplicate Link: Training team','Open Link: Training team','Rename Link: Training team','Revoke Link: Training team','View analytics: Training team'].sort());
+    expect(await evaluate("!!document.querySelector('button[aria-label=\"Revoke Link: Earlier training\"]')")).toBe(false);
+    expect(await evaluate("!!document.querySelector('#document-share-url')")).toBe(false);
+    expect(await evaluate("!!document.querySelector('#document-share-create')")).toBe(false);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    await browser('screenshot',`/tmp/ossie-existing-document-links-${width}.png`);
+    await click('Create another Link');await browser('wait','#document-share-create');
+    expect(await evaluate("document.querySelector('#document-share-create h2').textContent")).toBe('Create another Link');
+    expect(await evaluate("document.querySelector('#document-share-slug').value")).toBe('synthetic-publication-2');
+    expect(await evaluate("!!document.querySelector('.document-share-row-compact')")).toBe(false);
+    expect(await evaluate('window.chromeCallbacks')).toEqual([]);
+    await click('Back to links');await browser('wait','.document-share-row-compact');
+    expect(await evaluate("!!document.querySelector('#document-share-create')")).toBe(false);
+    await browser('open',server.url.href+'?mode=share-existing');await browser('wait','.document-share-row-compact');
+    await click('View analytics: Training team');
+    expect(await evaluate('window.chromeCallbacks')).toEqual([{name:'close'},{name:'analytics'}]);
+  }
+  expect(writes).toEqual([]);
+},60_000);

@@ -228,3 +228,16 @@
   .document-share-header { padding: 20px 64px 16px 20px; }
   .document-share-header [data-slot="dialog-title"] { font-size: 24px; }
 }
+
+.document-share-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.document-share-row-compact { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.document-share-row-details { min-width: 0; overflow-wrap: anywhere; }
+.document-share-row-compact .document-share-row-details { flex: 1; }
+.document-share-row-compact p { color: var(--muted-ink); margin-top: 4px; }
+.document-share-row-version { display: block; font-size: 12px; }
+.document-share-row-compact .document-share-row-actions { gap: 8px; flex: 0 0 auto; }
+.document-share-row-compact .document-share-row-actions > * { flex: 0 0 44px; min-width: 44px; }
+@media (max-width: 640px) {
+  .document-share-row-compact { flex-direction: column; align-items: stretch; }
+  .document-share-row-compact .document-share-row-actions { display: grid; grid-template-columns: repeat(3, 44px); justify-content: flex-start; }
+}
