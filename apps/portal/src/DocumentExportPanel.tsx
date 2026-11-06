@@ -1,3 +1,4 @@
+import { publishedVersionLabel } from "./published-version-label";
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { DownloadActionIcon, DownloadFormatIcon } from '@ossie/ui/components/ossie-action-icons';
 import { formatFileSize } from "@ossie/ui/lib/file-size";
@@ -12,9 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DocumentExportController, type DocumentExportView } from './document-export-controller';
 import { DocumentPdfOptions, defaultDocumentPdfOptions } from './DocumentPdfOptions';
 import './document-export.css';
-const versionTime = (value: string, precise = false) => new Date(value).toLocaleString(undefined, precise
-  ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }
-  : { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 type Props = { contentId: string; projectId: string; publications: DocumentPublication[]; initialPublicationId?: string; active: boolean; busy: boolean; actionContainer?: HTMLElement | null; onAccessLost(): void };
 const defaults: DocumentExportOptions = { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true };
@@ -60,6 +58,7 @@ export function DocumentExportPanel(props: Props) {
   const review = view.review;
   const publications = [...props.publications];
   if (review?.publication && !publications.some(item => item.id === review.publication!.id)) publications.push(review.publication);
+  publications.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || b.id.localeCompare(a.id));
   useEffect(() => {
     if (source || !review) return;
     const publication = props.initialPublicationId ? publications.find(item => item.id === props.initialPublicationId) : review.publication;
@@ -123,8 +122,8 @@ export function DocumentExportPanel(props: Props) {
     <p>{format === 'pdf' ? 'PDF is ready to read or print. GIFs appear as still images.' : format === 'html' ? 'Unzip the download and open index.html in your browser.' : 'Unzip the download to get editable Markdown and images.'}</p>
     <Field id={`${id}-source`} label="Version">
       <Select value={sourceValue} onValueChange={value => changeSource(String(value))} disabled={disabled || !review}>
-        <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Saved draft' : chosen ? `Published · ${versionTime(chosen.publishedAt)}` : 'Choose a version'}</SelectValue></SelectTrigger>
-        <SelectContent>{publications.map(item => <SelectItem key={item.id} value={item.id}>Published · {versionTime(item.publishedAt, true)}</SelectItem>)}{review?.canExportDraft && <SelectItem value="draft">Saved draft</SelectItem>}</SelectContent>
+        <SelectTrigger id={`${id}-source`}><SelectValue>{source?.kind === 'draft' ? 'Saved draft' : chosen ? publishedVersionLabel(chosen.publishedAt, chosen.id === publications[0]?.id) : 'Choose a version'}</SelectValue></SelectTrigger>
+        <SelectContent>{publications.map(item => <SelectItem key={item.id} value={item.id}>{publishedVersionLabel(item.publishedAt, item.id === publications[0]?.id)}</SelectItem>)}{review?.canExportDraft && <SelectItem value="draft">Saved draft</SelectItem>}</SelectContent>
       </Select>
     </Field>
     {source?.kind === 'draft' && <p className="document-export-source-note">Includes saved changes only.</p>}

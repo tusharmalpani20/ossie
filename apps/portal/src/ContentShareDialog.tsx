@@ -1,3 +1,6 @@
+import { publishedVersionLabel } from "./published-version-label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
+import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { LinkExpiryField } from './LinkExpiryField';
 import { linkSlugConflictMessage } from "./link-operation-controller";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -73,6 +76,9 @@ export type ContentShareDialogCommonProps = {
   /** A collection entry selects this exact Link only after a fresh private review. */
   initialLinkId?: string;
   onAnalytics?(linkId?: string): void;
+  onPreviewPublication?(id: string): void;
+  publicationPreviewError?: string;
+  publicationPreviewLoading?: boolean;
   finalFocus: () => HTMLElement | null;
 };
 export type ContentShareDialogProps = ContentShareDialogCommonProps & (
@@ -495,8 +501,14 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               {target && showForm && !revoke && (
                 <section className="document-share-publication">
                   <strong>{target.title}</strong>
-                  <p>Published {new Date(target.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
-                  {review && selection.candidates.length > 1 && (
+                  <p hidden={documentMode}>Published {new Date(target.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
+                  {documentMode && review ? <div className="publication-version-picker">
+                    <label htmlFor="share-publication-version">Published version</label>
+                    <div><Select value={publicationId} onValueChange={value => setPublicationId(String(value))} disabled={busy || props.publicationPreviewLoading}>
+                      <SelectTrigger id="share-publication-version"><SelectValue>{publishedVersionLabel(target.publishedAt, target.id === review.publication?.id)}</SelectValue></SelectTrigger>
+                      <SelectContent>{selection.candidates.map(p => <SelectItem key={p.id} value={p.id}>{publishedVersionLabel(p.publishedAt, p.id === review.publication?.id)} · {p.publishedBy.name}</SelectItem>)}</SelectContent>
+                    </Select>{props.onPreviewPublication && <IconButton label="Preview selected published version" variant="neutral" disabled={busy || props.publicationPreviewLoading} onClick={() => props.onPreviewPublication?.(target.id)}><PreviewActionIcon /></IconButton>}</div>
+                  </div> : review && selection.candidates.length > 1 && (
                     <div
                       className="document-share-targets"
                       aria-label="Choose published copy"
@@ -514,6 +526,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                       ))}
                     </div>
                   )}
+                  {props.publicationPreviewLoading && <p role="status">Loading published version…</p>}
+                  {props.publicationPreviewError && <p role="alert" className="form-error">{props.publicationPreviewError}</p>}
                 </section>
               )}
               {displayed && url && !showForm && !revoke && (

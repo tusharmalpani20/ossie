@@ -41,6 +41,7 @@ export function DocumentPublicationDialog({
   const loading = preparing || view.phase === "reviewing";
   const review = view.accessDenied ? null : view.review;
   const publication = view.accessDenied ? null : view.operation?.publication;
+  const versions = [publication, ...(review?.publications ?? [])].filter((item, index, all): item is DocumentPublication => !!item && all.findIndex(other => other?.id === item.id) === index);
   const issues = review?.readiness.issues ?? [];
   const ready = !!review?.readiness.ready && !view.stale && !view.publishDenied && online;
   const title = view.accessDenied ? "This Document is unavailable"
@@ -69,7 +70,7 @@ export function DocumentPublicationDialog({
             : view.phase === "unknown" ? "The copy may already exist. Check this exact outcome before trying to publish again."
             : view.phase === "pending" ? "Saving the published version…"
             : loading ? "Checking saved content, publication permission and protected images."
-            : publication ? "Your published version is saved. You can keep editing the draft."
+            : publication ? "This version is saved. Further edits only change your draft."
             : review ? `Create a saved version of “${review.draft.title || "Untitled Document"}”.`
             : "Check your saved Document before publishing."}
         </DialogDescription>
@@ -102,13 +103,20 @@ export function DocumentPublicationDialog({
             )}
             {review.latestPublication && <p className="content-note">
               {review.changedSincePublication ? "Saved content differs from the latest Publication." : "Saved content matches the latest Publication."}
-              {" "}Publishing creates another immutable copy.
+              {" "}Publishing saves a new version.
             </p>}
           </>
         )}
         {!view.accessDenied && (ready || publication) && <p className="document-publication-policy">
-          Publishing stays private until you share a link. Existing links won’t change.
+          {publication ? "Create a new link to share this version. Existing links keep their original version." : "Publishing stays private until you share a link. Existing links won’t change."}
         </p>}
+        {!!versions.length && <details className="publication-version-history">
+          <summary>Previously published ({versions.length})</summary>
+          <ul>{versions.map((copy, index) => <li key={copy.id}>
+            <div><strong>{index === 0 ? 'Latest · ' : ''}{new Date(copy.publishedAt).toLocaleString()}</strong><p>{copy.publishedBy.name}</p></div>
+            <IconButton label={`Preview published version ${new Date(copy.publishedAt).toLocaleString()}`} variant="neutral" disabled={locked || loading || !online} onClick={() => onRead(copy.id)}><PreviewActionIcon /></IconButton>
+          </li>)}</ul>
+        </details>}
         </div>
         <div className="document-publication-actions">
           {view.phase === "unknown" ? <IconButton label="Check publication status" disabled={!online} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>

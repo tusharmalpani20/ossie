@@ -352,3 +352,7 @@ The Share dialog omits the repetitive description beneath Link, Embed and Downlo
 PDF, HTML and Markdown format choices are large cards with custom icons, visible format names and aria-pressed state. The selected format uses the primary theme color.
 
 Link creation groups public-access guidance beneath its heading, followed by Link name, Link address with its URL preview, then Expires. Consistent gaps separate fields; the preview stays visually attached to its address input.
+
+Publish confirmation explains that the saved version stays fixed while further edits change the draft. A new link shares that version; existing links keep their original published version. Publisher and date identify the saved version without internal counts.
+
+Published Document versions are available in Publish → Previously published, newest first, with publisher, date and a private preview. Share → Link has a Published version selector (latest by default); its preview returns to the same selection. Download → Version includes every retained publication, including versions never used by a Link. Creating a Link targets the selected immutable publication; selecting or publishing another version never retargets existing Links.

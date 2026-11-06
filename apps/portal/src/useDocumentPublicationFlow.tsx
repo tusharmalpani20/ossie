@@ -137,8 +137,8 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       const detail = await api<DocumentPublicationDetail>(`/api/contents/${encodeURIComponent(inputs.contentId)}/publications/${encodeURIComponent(id)}`);
       if (!alive.current || sequence !== reads.current) return;
       const metadata = validateDocumentPublicationOperation({ operationId: "00000000-0000-4000-8000-000000000000", publication: detail.publication }).publication;
-      const confirmed = publication.view.operation?.publication, latest = publication.view.review?.latestPublication;
-      const expected = confirmed?.id === id ? confirmed : latest?.id === id ? latest : null;
+      const confirmed = publication.view.operation?.publication;
+      const expected = confirmed?.id === id ? confirmed : publication.view.review?.publications.find(copy => copy.id === id);
       if (metadata.id !== id || metadata.contentId !== inputs.contentId || metadata.projectId !== inputs.projectId || detail.draft.kind !== "document"
         || detail.draft.title !== metadata.title || detail.draft.summary !== metadata.summary
         || (expected && JSON.stringify(expected) !== JSON.stringify(metadata))

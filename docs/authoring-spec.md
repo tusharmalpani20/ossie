@@ -361,3 +361,5 @@ and rich-format body-writing guidance. Existing body limits, saving status and
 permission gates still apply. Source HTML is not executed; external Markdown image
 syntax displays its alt text, while screenshots and other media continue through
 Ossie's Project media controls.
+
+Published-version browsing: Document publication review lists all retained publications newest first with date, publisher and private preview. Sharing a new Link selects one published version (latest by default); previewing it does not change the working draft or existing Links. Download offers the same retained versions alongside the saved draft where permitted. Each new publication remains a separate immutable snapshot; existing Links retain their original publication target.
