@@ -438,7 +438,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         {duplicate && activeDuplicate && !view.accessDenied ? <ContentLinkDuplicatePanel key={duplicate.link.id} original={duplicate.link}
           publication={duplicate.publication} originalUrl={duplicate.url} duplicate={duplicateRuntime} online={links.online} onBack={backFromDuplicate} /> : null}
         <div className="document-share-default" hidden={(!!rename || !!activeDuplicate) && !view.accessDenied}>
-        <div className="document-share-body">
+        <header className="document-share-header">
           {(!rename && !activeDuplicate || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
             {title}
           </DialogTitle>}
@@ -449,6 +449,8 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
               : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
           </DialogDescription>}
+        </header>
+        <div className="document-share-body">
           {!documentMode && analyticsAction}
           <Tabs value={tab} onValueChange={value => { if (!busy && !revoke && value) setTab(String(value)); }}>
             <div className="document-share-choice-toolbar">

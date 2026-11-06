@@ -212,3 +212,19 @@
 .document-share-form-heading h2, .document-share-form-heading p { margin: 0; }
 .document-share-address-group { display: grid; gap: 6px; min-width: 0; }
 .document-share-address-group .document-share-future { margin: 0; }
+
+/* Header and Close belong to the non-scrolling dialog shell, above every tab. */
+.document-share-header {
+  flex-shrink: 0;
+  padding: 24px 64px 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  display: grid;
+  gap: 12px;
+}
+.document-share-header [data-slot="dialog-title"] { font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; }
+.document-share-header [data-slot="dialog-description"] { font-size: 13px; line-height: 1.6; }
+@media (max-width: 640px) {
+  .document-share-header { padding: 20px 64px 16px 20px; }
+  .document-share-header [data-slot="dialog-title"] { font-size: 24px; }
+}
