@@ -30,7 +30,7 @@ export function WorkspaceAccountMenu({ user, organization, pending, onSignout, m
     if (value) handingOff.current = false;
     setOpen(value);
   }}>
-    <MenuTrigger ref={trigger} render={<Button variant={mobile ? 'ghost' : 'outline'} className={mobile ? 'workspace-nav-button' : 'workspace-menu-trigger'} />}
+    <MenuTrigger ref={trigger} render={<Button variant={mobile ? 'ghost' : 'neutral'} className={mobile ? 'workspace-nav-button' : 'workspace-menu-trigger'} />}
       aria-label={mobile ? 'More workspace options' : `Open account menu for ${user.name}`} title={mobile ? undefined : user.name}>
       {mobile ? <><MenuIcon aria-hidden="true" /><span className="workspace-nav-label">More</span></> : <span aria-hidden="true">{initials}</span>}
     </MenuTrigger>

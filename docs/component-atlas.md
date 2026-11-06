@@ -40,7 +40,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 ## Shared foundations
 
-- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon after the Ossie brand toggles the sidebar into an icon rail; the current page uses the shared ghost Button’s flat theme primary fill and thin outline, with regular-weight text and no inset stripe. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`.
+- Desktop workspace navigation starts with an Organization switcher showing its name and membership role. A compact header icon after the Ossie brand toggles the sidebar into an icon rail; the current page uses the shared ghost Button’s flat theme primary fill and thin outline, with regular-weight text and no inset stripe. Narrow screens retain the header Organization switcher and navigation drawer. Projects and creation actions share original board-shaped SVG icons from `packages/ui`. The header account initials use the shared raised Button treatment, including its press translation and shadow, with theme-aware highlight colours.
 
 - Inside a loaded Project, the workspace sidebar and mobile drawer use Project navigation, its verified name and selected section. All Projects returns to the Organization Project list. Mobile shortcuts use Overview/Documents/Demos plus More for the full drawer. Project Settings is a management shortcut; Members, Shared Links and Analytics remain visible to Project Members with their existing permissions.
 
