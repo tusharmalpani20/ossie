@@ -46,9 +46,9 @@ cards and media-lifetime acceptance passes with saved data conserved for navigat
 These source-image previews do not establish unfinished mixed Crop presentation;
 full theme/device/zoom/touch and release acceptance remain.
 
-Desktop has a fixed header, compact editing toolbar, central screenshot stage, and contextual inspector. The header Contents icon opens the Chapter/Screen outline on demand, including Chapter and Demo-end insertion controls. Header actions and Undo/Redo use icons with hover and focus labels. Settled save status and Undo-session guidance are visually hidden; errors and recovery controls remain visible. Header shows the Demo title, contextual status, Preview, Publish/Share where permitted, and a menu for rename, duplicate, history, and delete. The Contents outline groups Screens by Chapter, displays numbered thumbnails and titles, and has Add Screen controls at chapter boundaries and at the end. Stage scales the capture without changing normalized overlay geometry; zoom is for editing, not a content mutation. The inspector only shows controls valid for the selection.
+Desktop has a fixed header, compact editing toolbar, central screenshot stage, and settings opened on demand. A collapsible horizontal thumbnail strip groups existing Screens by Chapter; choosing a Screen changes the canvas without opening settings. Selected Guide titles and bodies edit directly in their anchored bubble using the existing autosave bindings. Its settings icon opens the same fields plus destination, accessibility, and advanced position/appearance controls in a sheet at every width. Fit stage avoids an inner screenshot scrollbar; explicit zoom retains panning. The header Contents icon opens the Chapter/Screen outline on demand, including Chapter and Demo-end insertion controls. Header actions and Undo/Redo use icons with hover and focus labels. Settled save status and Undo-session guidance are visually hidden; errors and recovery controls remain visible. Header shows the Demo title, contextual status, Preview, Publish/Share where permitted, and a menu for rename, duplicate, history, and delete. The Contents outline groups Screens by Chapter, displays numbered thumbnails and titles, and has Add Screen controls at chapter boundaries and at the end. Stage scales the capture without changing normalized overlay geometry; zoom is for editing, not a content mutation. Settings only show controls valid for the selection. The screenshot owns the available editor width; there is no permanent details rail.
 
-At 390px, keep the stage readable and the active Screen obvious. Contents uses the same accessible Screen/Chapter picker; the inspector becomes a sheet with its own scroll area and fixed Save/Close actions. Do not shrink all three desktop columns into a tiny view. When a sheet opens, focus moves to its heading or first field; closing returns focus to the selected overlay or rail item. Dragging has a keyboard alternative, and touch targets remain at least 44px.
+At 390px, keep the stage readable and the active Screen obvious. Selected Guide fields sit directly below the screenshot, preserving the image and target rather than squeezing inputs inside a small bubble. Contents uses the same accessible Screen/Chapter picker; settings use the same on-demand sheet with their own scroll area and existing Apply/Close actions. Do not shrink all three desktop columns into a tiny view. When a sheet opens, focus moves to its heading or first field; closing returns focus to the selected overlay or rail item. Dragging has a keyboard alternative, and touch targets remain at least 44px.
 
 ## Screen and Chapter operations
 
@@ -270,3 +270,29 @@ so replacement remains reachable. Existing permission, semantic save, recovery,
 confirmed-close, publication and media rules are unchanged. These local editor
 increments do not establish complete design/themes/devices/zoom/touch, mixed Crop,
 installed capture/restart or supported release acceptance.
+
+## Screen-first Demo presentation review (2026-11-06)
+
+The Storylane recording and live editor informed presentation changes to existing
+Demo interactions, not a new feature set. Chapter browsing reuses protected
+numbered thumbnails; the full Contents picker retains insertion/order controls.
+Guide fields have one mounted owner, either in the bubble or the settings sheet,
+so native autosave, validation and actor Undo keep their existing behavior.
+Routine geometry/Undo explanations remain available to assistive technology;
+errors, unavailable media and uncertain saves remain visible.
+
+Private Preview prioritizes the screenshot and clickable Guide target, keeps a
+keyboard-equivalent action, and provides compact previous/chapter navigation.
+Narrow preview retains visible instruction/action fallback. Publication and
+public/history navigation rules, capture storage and media permissions are unchanged.
+Voice, video avatars, AI and new capture capabilities are outside this UI change.
+
+Verification for this presentation pass: manually followed the populated
+15-Screen, three-Chapter private sample through its explicit Finish action;
+changed a Guide title and dragged a target, then restored both with actor Undo.
+Chapter switching, thumbnail keyboard selection, settings open/close, Guide
+body source editing, empty state at320px, and editor/preview at390px were checked
+in the running application. Seventy focused tests and the isolated mounted
+Contents regression pass. The required workspace typecheck/build passes with
+the existing bundle-size advisory. This pass does not repeat extension recording,
+public publication, six-theme or touch-device acceptance.

@@ -1,6 +1,7 @@
 import type { DemoDraft } from "@ossie/shared";
 import { useLayoutEffect, useRef } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, RefreshAnalyticsIcon } from "@ossie/ui/components/ossie-action-icons";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { DemoPlayback } from "./DemoPlayback";
 import type { DemoPreviewSnapshotState } from "./demo-preview-snapshot";
@@ -19,19 +20,19 @@ export function DemoPrivatePreview({ state, verified, outdated, onClose, onReloa
   }, [state.status]);
   return <section ref={root} className="demo-private-preview" aria-label="Private Demo Draft preview">
     <header className="demo-preview-header">
-      <div><strong>Saved Draft preview</strong><p>Private to Project editors · No public analytics</p></div>
-      <Button variant="neutral" aria-label="Back to editor" onClick={onClose}><span className="demo-preview-return-full">Back to editor</span><span className="demo-preview-return-compact" aria-hidden="true">Editor</span></Button>
+      <div><strong>Private preview</strong><p>Existing shared links stay unchanged.</p></div>
+      <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
     </header>
-    <p className="content-note demo-preview-boundary-note">This tests a saved Working Draft. Changes here do not publish or change existing shared content.</p>
+    <p className="sr-only">Preview of the saved Working Draft, visible only to Project editors. No public analytics are collected.</p>
     {state.status !== "ready" ? <div className="collection-state" aria-busy={state.status === "loading"}>
       {state.status === "loading" || state.status === "idle" ? <><h1>Preparing Draft preview</h1><p role="status">{state.status === "loading" ? "Loading the saved Draft…" : "Waiting for the editor to confirm its connection and saved changes…"}</p></>
         : <><EmptyStateIllustration kind="offline" /><h1>Preview is unavailable</h1><p role="alert">{"message" in state ? state.message : "The saved Draft could not be confirmed."}</p>
-          {state.status !== "stale" && <Button disabled={!verified} onClick={onReload}>Retry Preview</Button>}
+          {state.status !== "stale" && <IconButton label="Retry Preview" disabled={!verified} onClick={onReload}><RefreshAnalyticsIcon /></IconButton>}
           {state.status === "stale" && <p>Return to the editor and reopen the current Draft.</p>}</>}
     </div> : <>
       {!verified && <p className="form-error" role="status">Connection or saved state is unconfirmed. Playback is paused; return to the editor to reconnect and check.</p>}
-      {outdated && <div className="content-note" role="status"><p>The saved Draft has changed. This Preview keeps its loaded snapshot.</p><Button variant="neutral" disabled={!verified} onClick={onReload}>Reload saved Preview</Button></div>}
-      <DemoPlayback initialFocusPreventScroll draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
+      {outdated && <div className="demo-preview-update" role="status"><p>A newer saved version is available.</p><IconButton label="Reload saved Preview" variant="neutral" disabled={!verified} onClick={onReload}><RefreshAnalyticsIcon /></IconButton></div>}
+      <DemoPlayback focusedPreview initialFocusPreventScroll draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
     </>}
   </section>;
 }

@@ -370,3 +370,11 @@ Shared Link rows use the danger button variant for Revoke. Rename is a compact n
 Embed configuration leads with Link and Size, then a live private preview with labelled Open preview/Copy code icons. Fixed dimensions appear only for Fixed size; accessible title and control appearance live under More options. Raw markup is collapsed under Show embed code and opens automatically for manual copy if clipboard access fails. Expiry, revocation, verification and authenticated preview behavior remain unchanged.
 
 Responsive sizing uses valid default dimensions independently of retained fixed-size candidates. Invalid hidden fixed dimensions never block copying or keep the responsive preview fixed. Framed annotated screenshots clip the bitmap and overlay together to the frame's rounded corners; crop coordinates and zoom geometry remain unchanged.
+
+Demo editing uses a collapsible Chapter/Screen thumbnail strip and a full-width
+captured stage. Add Screen, Guide, Highlight, Text note, CTA and Screen actions
+use shared labeled icon controls. Selecting a Guide exposes its existing text
+fields on the screenshot; its settings icon opens an on-demand sheet at all
+widths. Position and appearance are disclosed as advanced controls, and repair
+shortcuts reveal their target before focusing it. Fit stage uses natural page
+scrolling; explicit zoom retains a bounded panning viewport.
