@@ -59,6 +59,12 @@ describe("Guide position in displayed source bounds", () => {
     expect(dragGuidePoint(bounds, { x: .25, y: .5 }, { x: 132, y: 225 }, { x: -1000, y: 1000 }))
       .toEqual({ x: 0, y: 1 });
   });
+  test("selecting a marker without pointer movement preserves its exact position", () => {
+    const original = { x: .848, y: .847 };
+    const pointer = { x: 300, y: 750 };
+    expect(dragGuidePoint({ left: 15, top: 372, width: 331, height: 206.875 }, original, pointer, pointer))
+      .toEqual(original);
+  });
   test("keyboard normal and precise increments share normalized edge clamping", () => {
     expect(moveGuidePoint({ x: .25, y: .5 }, "ArrowRight", false)).toEqual({ x: .26, y: .5 });
     expect(moveGuidePoint({ x: .25, y: .5 }, "ArrowUp", true)).toEqual({ x: .25, y: .499 });

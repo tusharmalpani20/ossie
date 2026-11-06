@@ -46,8 +46,11 @@ export function pointFromPointer(bounds: ImageBounds, clientX: number, clientY: 
 /** Preserve the grab offset inside the marker's larger accessible hit target. */
 export function dragGuidePoint(bounds: ImageBounds, original: GuidePoint, start: GuidePoint, current: GuidePoint, viewport: SourceViewport = fullSource): GuidePoint {
   viewportBounds(viewport);
-  return pointFromPointer(bounds, bounds.left + (original.x - viewport.x) / viewport.width * bounds.width + current.x - start.x,
+  const point = pointFromPointer(bounds, bounds.left + (original.x - viewport.x) / viewport.width * bounds.width + current.x - start.x,
     bounds.top + (original.y - viewport.y) / viewport.height * bounds.height + current.y - start.y, viewport);
+  // A click can emit pointermove at the same coordinates. Avoid round-trip
+  // floating-point noise turning selection into a position change.
+  return { x: current.x === start.x ? original.x : point.x, y: current.y === start.y ? original.y : point.y };
 }
 
 export function moveGuidePoint(point: GuidePoint, key: string, precise: boolean, viewport: SourceViewport = fullSource): GuidePoint | null {
