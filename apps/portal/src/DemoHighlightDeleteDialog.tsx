@@ -1,9 +1,9 @@
 import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { type DemoScreenshotScreen, type DemoDraft, type DemoHighlight, type DemoHighlightPlacement } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 import { demoHighlightPlacement, sameDemoHighlightPlacement } from "./draft-demo-highlight-result";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -80,41 +80,31 @@ export function DemoHighlightDeleteDialog({ draft, highlightId, state, stale, co
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The Highlight could not be deleted."); })
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
-  function describe(value: DemoDraft, label: string) {
-    const target = context(value, id);
-    if (!target.highlight || !target.placement || !target.screen || !target.chapter) return null;
-    const name = (id: string | null) => target.screen!.overlays.find(highlight => highlight.id === id)?.title ?? "Unavailable Overlay";
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><h3>{label}</h3>
-      <p>{value.title} · {target.chapter.title}</p><p><strong>Screen:</strong> {target.screen.title}</p>
-      <p>{target.placement.previousOverlayId ? `After “${name(target.placement.previousOverlayId)}”` : "At the Screen’s Overlay start"}{target.placement.nextOverlayId ? ` · Before “${name(target.placement.nextOverlayId)}”` : " · At the Screen’s Overlay end"}</p>
-      <DemoRetainedGuideReview draft={value} guide={target.highlight} />
-    </div>;
-  }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-guide-delete-dialog demo-cta-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Highlight deletion awaiting confirmation" : changed || state.conflict ? "The Highlight changed" : "Delete Highlight?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "This attempt has no confirmed outcome yet. The reviewed Highlight remains visible below." : `Remove “${selected.highlight?.title ?? "Unavailable Highlight"}” from this Draft.`}</DialogDescription></div>
-      <div className="demo-ordering-review">
-      <div className={`demo-deletion-snapshots${!locked && needsReview && current.highlight && changed ? " demo-deletion-comparing" : ""}`}>
-        {describe(snapshot, changed ? "Original reviewed Highlight" : "Highlight to remove")}
-        {!locked && needsReview && current.highlight && changed && describe(draft, "Current Highlight for fresh review")}
+      <div className="demo-lifecycle-header">
+        <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Deletion not confirmed" : changed || state.conflict ? "The Highlight changed" : "Delete Highlight?"}</DialogTitle>
+        <DialogDescription>{state.unknown ? "Check its status before trying again." : `Delete “${selected.highlight?.title ?? "this Highlight"}”?`}</DialogDescription>
       </div>
-      <p>The full Highlight stays retained for Undo and history. Its Screen and screenshot stay unchanged. Existing Publications do not change.</p>
-      <p>Highlights explain this Screen; deleting one keeps its navigation unchanged.</p>
-      {!locked && targetChanged && <p className="form-error" role="alert">The selected Highlight or its Screen changed. Cancel and open a new deletion review.</p>}
-      {!locked && !current.highlight && <p className="form-error" role="alert">This Highlight is no longer available. Cancel and choose another Highlight.</p>}
-      {!connected && !state.unknown && <p role="status">Reconnect and review the current Highlight before deleting. Your full review is retained.</p>}
-      {!locked && needsReview && current.highlight && <div className="form-error demo-move-stale-review" role="alert">
-        <p>{changed || state.conflict ? "The Highlight or reviewed Screen context changed. Review the current full Highlight before confirming again." : "Review the current Highlight before confirming deletion."}</p>
-        <Button disabled={stale || !connected || targetChanged} onClick={() => void prepare()}>Review current Highlight</Button></div>}
-      {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
-      {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      {state.unknown && <><p role="status">Editing is paused until the outcome is known. Checking does not send another Delete request.</p>
-        <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button></>}
+      <div className="demo-lifecycle-scroll">
+        <p>The Screen and screenshot stay. You can undo this deletion.</p>
+        {!locked && targetChanged && <p className="form-error" role="alert">The Highlight or Screen changed. Close and reopen this dialog.</p>}
+        {!locked && !current.highlight && <p className="form-error" role="alert">This Highlight is no longer available.</p>}
+        {!connected && !state.unknown && <p role="status">Reconnect before deleting.</p>}
+        {!locked && needsReview && current.highlight && !targetChanged && <div className="form-error demo-move-stale-review" role="alert">
+          <p>{changed || state.conflict ? "The Highlight changed. Refresh before deleting." : "Refresh the Highlight before deleting."}</p>
+          <IconButton label="Refresh Highlight" disabled={stale || !connected || targetChanged} onClick={() => void prepare()}><RefreshCw /></IconButton>
+        </div>}
+        {stale && <p role="status">Reopen this dialog from the current draft.</p>}
+        {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+        {state.unknown && <p role="status">Checking status won’t delete again.</p>}
       </div>
-      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || !connected || needsReview || !current.highlight} onClick={submit}>{state.unknown ? state.pending ? "Checking deletion…" : "Delete Highlight" : state.pending || working ? revision === null ? "Reviewing Highlight…" : "Deleting Highlight…" : "Delete Highlight"}</Button></div>
+      <div className="demo-dialog-actions demo-lifecycle-actions">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check deletion status" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : <IconButton label={state.pending || working ? revision === null ? "Checking Highlight…" : "Deleting Highlight…" : "Delete Highlight"} variant="danger" disabled={locked || stale || !connected || needsReview || !current.highlight} onClick={submit}><Trash2 /></IconButton>}
+      </div>
     </DialogContent>
   </Dialog>;
 }

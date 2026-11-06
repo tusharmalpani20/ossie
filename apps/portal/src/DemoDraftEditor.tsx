@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2, Trash2 } from "lucide-react";
+import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
@@ -728,9 +728,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           insertionDisabled={insertionDisabled || capture.isOpen || thumbnailMove.pending} onInsert={openInsertionAt} scopeKey={inspectorScope} onGestureStart={beginOrdering} onMove={(id, snapshot, to) => thumbnailMove.move(id, snapshot, to)} />
         <div className="demo-editor-stage">
         {notePlacement ? <DemoCtaPlacementPanel kind="Text note" rect={notePlacement.rect} disabled={moving||collaboration.stale||!collaboration.connected||!collaboration.synced||loadedScreen!==notePlacement.screenId}
-          onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : highlightSettings ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightSettings.rect} editingTitle={highlight?.title??"Highlight"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightSettings.screenId}
-          onCancel={cancelHighlightSettings} onReview={()=>setHighlightSettingsReview(true)} /> : highlightPlacement ? <DemoCtaPlacementPanel kind="Highlight" rect={highlightPlacement.rect} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==highlightPlacement.screenId}
-          onCancel={cancelHighlightPlacement} onReview={()=>setHighlightReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} overlaps={overlappingDemoCtas(screen.overlays, ctaSettings.rect, ctaSettings.ctaId)} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
+          onCancel={cancelNotePlacement} onReview={()=>setNoteReview(true)} /> : ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} overlaps={overlappingDemoCtas(screen.overlays, ctaSettings.rect, ctaSettings.ctaId)} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
           onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : ctaPlacement ? <DemoCtaPlacementPanel rect={ctaPlacement.rect} overlaps={overlappingDemoCtas(screen?.overlays ?? [], ctaPlacement.rect)} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaPlacement.screenId}
           onCancel={cancelCtaPlacement} onReview={()=>setCtaReview(true)} /> : guidePlacement ? <DemoGuidePlacementPanel point={guidePlacement.point} disabled={moving || !collaboration.connected || !collaboration.synced || loadedScreen !== guidePlacement.screenId}
           onCancel={cancelGuidePlacement} onReview={() => setGuideReview(true)} /> : null}
@@ -754,10 +752,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onCancel:cancelNoteSettings,disabled:moving||noteSettingsReview||!collaboration.connected||!collaboration.synced,
             }:null}
             highlightPlacement={highlightPlacement?.screenId===screen.id&&!highlightReview&&!collaboration.stale?{
+              controls:<><IconButton label="Cancel Highlight" variant="neutral" onClick={cancelHighlightPlacement}><X /></IconButton><IconButton label="Highlight settings" disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==screen.id} onClick={()=>setHighlightReview(true)}><Settings2 /></IconButton></>,
               rect:highlightPlacement.rect,onRect:rect=>setHighlightPlacement(previous=>previous?{...previous,rect}:null),
               onReview:()=>{if(!moving&&collaboration.connected&&collaboration.synced&&loadedScreen===screen.id)setHighlightReview(true);},
               onCancel:cancelHighlightPlacement,disabled:moving||!collaboration.connected||!collaboration.synced,
             }:highlightSettings?.screenId===screen.id&&!collaboration.stale?{
+              controls:<><IconButton label="Cancel Highlight changes" variant="neutral" onClick={cancelHighlightSettings}><X /></IconButton><IconButton label="Highlight settings" disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==screen.id} onClick={()=>setHighlightSettingsReview(true)}><Settings2 /></IconButton></>,
               editingHighlightId:highlightSettings.highlightId,rect:highlightSettings.rect,onRect:rect=>setHighlightSettings(previous=>previous?{...previous,rect}:null),
               onReview:()=>{if(!moving&&collaboration.connected&&collaboration.synced&&loadedScreen===screen.id)setHighlightSettingsReview(true);},
               onCancel:cancelHighlightSettings,disabled:moving||highlightSettingsReview||!collaboration.connected||!collaboration.synced,
@@ -861,6 +861,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onClose={()=>{collaboration.dismissDemoTextNote();setDeletingNote(null);}} />}
     {highlightSettingsReview&&highlightSettings&&draft&&<DemoHighlightSaveDialog key={`${receipt.content.id}:${receipt.content.generation}:${highlightSettings.highlightId}`} draft={draft} highlightId={highlightSettings.highlightId} rect={highlightSettings.rect} state={collaboration.demoHighlightSave}
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===highlightSettings.screenId}
+      onDelete={()=>{const id=highlightSettings.highlightId;cancelHighlightSettings();setDeletingHighlight(id);}}
       onRect={rect=>setHighlightSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoHighlightSave}
       onSave={async(id,before,after,revision)=>{await collaboration.changeDemoHighlightSave(id,before,after,revision);setSelected(id);if (!positionInvoker.current?.element?.closest('.demo-editor-tools,[data-demo-overlay-id]')) focusInserted.current={id,type:"highlight"};setNotice("Highlight settings saved.");}}
       onCheck={()=>void collaboration.checkDemoHighlightSave()} onReview={collaboration.dismissDemoHighlightSave}

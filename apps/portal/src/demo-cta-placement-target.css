@@ -5,3 +5,9 @@
 .demo-cta-placement-move { cursor: move; }
 .demo-cta-placement-resize { cursor: nwse-resize; }
 .demo-cta-placement-handle:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; z-index: 3; }
+
+/* The entire Highlight proposal is a drag surface; handles remain keyboard controls. */
+.demo-highlight-placement-surface { pointer-events: auto; touch-action: none; cursor: grab; padding: 0; border-radius: 0; min-height: 0; min-width: 0; transform: none; transition: none; box-shadow: none; }
+.demo-highlight-placement-surface:hover { transform: none; }
+.demo-highlight-placement-surface:active { cursor: grabbing; transform: none; }
+.demo-rectangle-controls { position: absolute; display: flex; gap: 10px; padding: 4px; pointer-events: auto; z-index: 4; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); }

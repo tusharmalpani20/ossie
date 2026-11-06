@@ -11,3 +11,7 @@
   .demo-highlight-options { grid-template-columns: minmax(0, 1fr); }
   .demo-highlight-dialog .demo-cta-coordinate-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.document-editor-inspector-sheet .demo-highlight-options { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.document-editor-inspector-sheet .demo-highlight-options > label { font-weight: 700; }
+.demo-highlight-settings-footer { justify-content: space-between; gap: 12px; }

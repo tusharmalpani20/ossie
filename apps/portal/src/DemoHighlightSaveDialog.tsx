@@ -2,27 +2,29 @@ import './demo-cta-dialog.css';
 import './demo-highlight-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import { validateDemoHighlightSave, type DemoDraft, type DemoHighlight, type DemoHighlightSave } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { RefreshCw, Save, Trash2 } from 'lucide-react';
+import { DraftEditorInspector } from './DraftEditorInspector';
 import { DemoHighlightFields } from './DemoHighlightFields';
 import { ctaRectFields, ctaRectPercentages, parseCtaRectPercentages, type CtaRectField } from './demo-cta-save-input';
 import { parseHighlightFields, type HighlightFieldErrors } from './demo-highlight-input';
 import type { StructureView } from './draft-structure-controller';
 const find = (draft: DemoDraft, id: string) => draft.chapters.flatMap(c=>c.screens).flatMap(s=>s.overlays).find((o):o is DemoHighlight=>o.id===id&&o.type==='highlight');
 const bundle = (highlight: DemoHighlight) => validateDemoHighlightSave({title:highlight.title,tooltip:highlight.tooltip,rect:highlight.rect,style:highlight.style,intensity:highlight.intensity,color:highlight.color});
-export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,connected,onRect,onPrepare,onSave,onCheck,onReview,onClose}: {
+export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,connected,onRect,onPrepare,onSave,onCheck,onReview,onClose,onDelete}: {
   draft: DemoDraft; highlightId: string; rect: DemoHighlight['rect']; state: StructureView; stale: boolean; connected: boolean;
   onRect: (rect: DemoHighlight['rect'])=>void;
   onPrepare: (id:string)=>Promise<{draft:DemoDraft;highlight:DemoHighlight;before:DemoHighlightSave;revision:number}>;
   onSave: (id:string,before:DemoHighlightSave,after:DemoHighlightSave,revision:number)=>Promise<void>;
-  onCheck:()=>void;onReview:()=>void;onClose:(saved?:boolean)=>void;
+  onCheck:()=>void;onReview:()=>void;onClose:(saved?:boolean)=>void;onDelete:()=>void;
 }) {
+  const trigger=useRef<HTMLButtonElement|null>(null);
   const current=find(draft,highlightId);
   const [snapshot,setSnapshot]=useState(()=>structuredClone(draft)),[before,setBefore]=useState<DemoHighlightSave|null>(()=>current?bundle(current):null);
   const [value,setValue]=useState<DemoHighlightSave>(()=>current?{...bundle(current),rect:{...rect}}:{title:'',tooltip:'',rect:{...rect},style:'outline',intensity:'medium',color:'highlight'});
   const [numbers,setNumbers]=useState(()=>ctaRectPercentages(rect)),[revision,setRevision]=useState<number|null>(null);
   const [errors,setErrors]=useState<HighlightFieldErrors>({}),[error,setError]=useState(''),[working,setWorking]=useState(false);
-  const alive=useRef(true),busy=useRef(false),epoch=useRef(0),heading=useRef<HTMLHeadingElement>(null);
+  const alive=useRef(true),busy=useRef(false),epoch=useRef(0);
   const latest=useRef({draft,highlightId,connected,stale});latest.current={draft,highlightId,connected,stale};
   const previousContext=useRef({highlightId,connected,stale});
   const locked=working||state.pending||state.unknown,changed=JSON.stringify(snapshot)!==JSON.stringify(draft);
@@ -40,9 +42,15 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
     }catch(reason){if(alive.current)setError(reason instanceof Error?reason.message:'The Highlight could not be reviewed.');}
     finally{busy.current=false;if(alive.current)setWorking(false);}
   }
-  useEffect(()=>{alive.current=true;void prepare();return()=>{alive.current=false;epoch.current++;};},[]);
+  useEffect(()=>{
+    alive.current=true;
+    const mountedEpoch=epoch.current;
+    // React development mode replays setup/cleanup. Start only the surviving
+    // mount's read so its own cleanup cannot invalidate the initial result.
+    queueMicrotask(()=>{if(alive.current&&mountedEpoch===epoch.current)void prepare();});
+    return()=>{alive.current=false;epoch.current++;};
+  },[]);
   useEffect(()=>{const old=previousContext.current;previousContext.current={highlightId,connected,stale};if(old.highlightId!==highlightId||old.connected!==connected||old.stale!==stale){epoch.current++;if(!state.pending&&!state.unknown)setRevision(null);}},[highlightId,connected,stale]);
-  useEffect(()=>{if(locked)heading.current?.focus();},[locked]);
   useEffect(()=>{setValue(previous=>({...previous,rect:{...rect}}));setNumbers(ctaRectPercentages(rect));},[rect.x,rect.y,rect.width,rect.height]);
   function number(key:CtaRectField,text:string){const next={...numbers,[key]:text};setNumbers(next);setErrors(previous=>({...previous,[key]:undefined}));const result=parseCtaRectPercentages(next,value.rect);if(result.rect)onRect(result.rect);}
   function submit(){
@@ -52,22 +60,24 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
     busy.current=true;setWorking(true);setError('');
     void onSave(highlightId,structuredClone(before),structuredClone(parsed.value),revision).then(()=>{if(alive.current)onClose(true);}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:'The Highlight could not be saved.');}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
   }
-  return <Dialog open onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}>
-    <DialogContent className="demo-guide-insert-dialog demo-cta-dialog demo-highlight-dialog" initialFocus={heading} showCloseButton={!locked} finalFocus={()=>false}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Highlight Save not confirmed':'Edit Highlight'}</DialogTitle><DialogDescription>{current?.title??'Unavailable Highlight'} · Proposed settings · Not saved</DialogDescription></div>
-      <div className="demo-ordering-review">
-        {state.unknown&&<div className="demo-highlight-state" role="status"><strong>Check before editing</strong><p>The outcome is unconfirmed. Your proposed fields are retained. Checking does not send another Save.</p></div>}
-        {!locked&&current&&needsReview&&<div className="demo-highlight-state" role="alert"><strong>{state.error?'Proposal kept':'Fresh review needed'}</strong><p>Review the current Highlight before saving. Your proposed fields are retained.</p></div>}
-        <DemoHighlightFields value={value} numbers={numbers} errors={errors} disabled={stale||locked||!current} onChange={next=>{setValue(next);setErrors(previous=>({...previous,title:undefined,tooltip:undefined}));}} onNumber={number}/>
-        {!current&&<p className="form-error" role="alert">The Highlight or its Screen is unavailable. Cancel and choose a visible Highlight.</p>}
-        {stale&&<p role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before reopening.</p>}
-        {!connected&&!state.unknown&&<p role="status">Reconnect and review the current Highlight. Your proposed fields are retained.</p>}
-        {changed&&current&&<div className="demo-reviewed-gap"><strong>Current saved Highlight for comparison</strong><p>{current.title}</p><p className="demo-highlight-literal">{current.tooltip||'No tooltip'}</p><p>{current.style} · {current.intensity} · {current.color}</p><p>{ctaRectFields.map(key=>`${key.toUpperCase()} ${ctaRectPercentages(current.rect)[key]}%`).join(' · ')}</p></div>}
-        {noChange&&!locked&&revision!==null&&!changed&&<p role="status">The proposed settings match the reviewed Highlight.</p>}
-
-        {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
-      </div>
-      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={()=>onClose(false)}>Cancel</Button>{state.unknown?<Button disabled={state.pending} onClick={onCheck}>{state.pending?'Checking outcome…':'Check Highlight outcome'}</Button>:needsReview?<Button disabled={stale||locked||!connected||!current} onClick={()=>void prepare()}>{working||state.pending?'Reviewing Highlight…':state.error?'Retry review':'Review current Highlight'}</Button>:<Button disabled={stale||locked||!connected||!current||noChange} onClick={submit}>{working||state.pending?revision===null?'Reviewing Highlight…':'Saving Highlight…':'Save Highlight'}</Button>}</div>
-    </DialogContent>
-  </Dialog>;
+  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
+    title={state.unknown ? 'Save not confirmed' : 'Highlight settings'} trigger={trigger}
+    onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
+    footer={<footer className="demo-guide-settings-footer demo-highlight-settings-footer">
+      <IconButton label="Delete Highlight" variant="danger" disabled={locked||stale||!connected||!current} onClick={onDelete}><Trash2 /></IconButton>
+      {state.unknown ? <IconButton label="Check save status" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+        : needsReview ? <IconButton label={working?'Checking Highlight…':'Refresh Highlight'} disabled={stale||locked||!connected||!current} onClick={()=>void prepare()}><RefreshCw /></IconButton>
+        : <IconButton label={locked?'Saving…':'Save Highlight'} disabled={stale||locked||!connected||!current||noChange} onClick={submit}><Save /></IconButton>}
+    </footer>}>
+    <div className="demo-highlight-dialog">
+      <DemoHighlightFields compact value={value} numbers={numbers} errors={errors} disabled={stale||locked||!current}
+        onChange={next=>{setValue(next);setErrors(previous=>({...previous,title:undefined,tooltip:undefined}));}} onNumber={number}/>
+      {!current&&<p className="form-error" role="alert">This Highlight is no longer available.</p>}
+      {stale&&<p role="status">Reopen settings from the current draft.</p>}
+      {!connected&&!state.unknown&&<p role="status">Reconnect to save. Your changes are kept here.</p>}
+      {changed&&current&&<p role="status">The Highlight changed. Refresh before saving.</p>}
+      {state.unknown&&<p role="status">Check whether your changes saved before continuing.</p>}
+      {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
+    </div>
+  </DraftEditorInspector>;
 }

@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@ossie/ui/components/button';
 import type { DemoCtaRect } from '@ossie/shared';
 import type { ImageBounds } from './demo-guide-position';
 import { DemoCtaRectGesture, demoCtaHandlePositions, nudgeDemoCtaRect, type DemoCtaRectMode } from './demo-cta-rectangle';
 import './demo-cta-placement-target.css';
 export type DemoCtaPlacementTargetProps = {
+    controls?: ReactNode;
     rect: DemoCtaRect;
     onRect: (rect: DemoCtaRect) => void;
     onReview: () => void;
@@ -106,7 +107,18 @@ export function DemoCtaPlacementTarget(props: DemoCtaPlacementTargetProps) {
         <span aria-hidden="true">{mode === 'move' ? '↔' : '↘'}</span>
     </Button>;
     return <div className="demo-cta-placement-target" role="group" aria-label={`Proposed ${kind} rectangle`}>
-        <div className="demo-cta-placement-outline" aria-hidden="true" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }}/>
+        {kind === "Highlight" ? <Button variant="noShadow" type="button" tabIndex={-1} disabled={props.disabled}
+            className="demo-cta-placement-outline demo-highlight-placement-surface" aria-label="Drag Highlight area" aria-describedby={help}
+            style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }}
+            onClick={event => event.stopPropagation()}
+            onPointerDown={event => begin(event, 'move')} onPointerMove={event => update(event)} onPointerUp={event => update(event, true)}
+            onPointerCancel={event => { if (gesture.current?.pointerId === event.pointerId) cancelGesture(); }}
+            onLostPointerCapture={event => { if (gesture.current?.pointerId === event.pointerId) cancelGesture(); }}
+            onKeyDown={event => key(event, 'move')} />
+            : <div className="demo-cta-placement-outline" aria-hidden="true" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.width * 100}%`, height: `${rect.height * 100}%` }}/>}
+        {props.controls && <div className="demo-rectangle-controls" role="toolbar" aria-label={`${kind} controls`}
+            style={{ left: `clamp(0px, ${rect.x * 100}%, max(0px, 100% - 112px))`, top: `clamp(0px, calc(${rect.y * 100}% - 60px), max(0px, 100% - 52px))` }}
+            onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>{props.controls}</div>}
         {handle('move', rect.x, rect.y)}{handle('resize', rect.x + rect.width, rect.y + rect.height)}
         <span className="sr-only" id={help}>Move or resize with Arrow keys by 1%; Shift plus Arrow keys by 0.1%. Resize keeps the top left fixed, with a 1% local minimum where source space allows. Enter reviews. Escape cancels an active gesture, or cancels placement when no gesture is active.</span>
     </div>;

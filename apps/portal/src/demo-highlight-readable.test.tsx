@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { DemoDraft, DemoHighlight } from "@ossie/shared";
 import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
 import { DemoCtaPlacementPanel } from "./DemoCtaPlacementPanel";
+import { DemoHighlightFields } from "./DemoHighlightFields";
+import { ctaRectPercentages } from "./demo-cta-save-input";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 import { groups } from "./draft-editor-fields";
@@ -74,4 +76,30 @@ test("shared rectangle controls name Highlight proposals while keeping CTA defau
   expect(panel).toContain("Continue editing Highlight");
   expect(panel).toContain("edit its name and appearance");
   expect(panel).not.toContain("style and action");
+});
+
+test("Highlight placement offers the whole area for dragging and nearby controls without changing CTA placement", () => {
+  const callbacks = { onRect: () => {}, onReview: () => {}, onCancel: () => {}, bounds: () => null, resetKey: "source" };
+  const html = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} kind="Highlight" disabled
+    controls={<button type="button">Highlight settings</button>} {...callbacks} />);
+  expect(html).toContain('aria-label="Drag Highlight area"');
+  expect(html).toContain('aria-label="Highlight controls"');
+  expect(html).toContain('role="toolbar"');
+  expect(html).toContain('aria-label="Move proposed Highlight rectangle"');
+  expect(html).toContain('aria-label="Resize proposed Highlight rectangle from bottom right"');
+  expect(html).toContain('disabled=""');
+  const cta = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} {...callbacks} />);
+  expect(cta).not.toContain('Drag Highlight area');
+  expect(cta).not.toContain('role="toolbar"');
+});
+
+test("Highlight settings keep editable fields without coordinate inputs or review instructions", () => {
+  const html = renderToStaticMarkup(<DemoHighlightFields compact value={highlight}
+    numbers={ctaRectPercentages(highlight.rect)} errors={{}} disabled={false} onChange={() => {}} onNumber={() => {}} />);
+  expect(html).toContain('demo-highlight-name');
+  expect(html).toContain('Screen-reader description');
+  expect(html).toContain('Highlight appearance');
+  expect(html).not.toContain('Precise position');
+  expect(html).not.toContain('demo-highlight-width');
+  expect(html).not.toContain('opening this review');
 });

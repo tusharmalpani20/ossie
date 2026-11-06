@@ -7,17 +7,17 @@ import { ctaRectFields, type CtaRectInput, type CtaRectField } from './demo-cta-
 import { highlightCharacterCount, type HighlightFieldErrors } from './demo-highlight-input';
 
 /** Create and Save share the same effective visual fields and semantic options. */
-export function DemoHighlightFields({ value, numbers, errors, disabled, onChange, onNumber }: {
-  value: DemoHighlightSave; numbers: CtaRectInput; errors: HighlightFieldErrors; disabled: boolean;
+export function DemoHighlightFields({ value, numbers, errors, disabled, onChange, onNumber, compact = false }: {
+  compact?: boolean; value: DemoHighlightSave; numbers: CtaRectInput; errors: HighlightFieldErrors; disabled: boolean;
   onChange: (value: DemoHighlightSave) => void; onNumber: (key: CtaRectField, value: string) => void;
 }) {
   return <div className="demo-guide-insert-fields demo-highlight-fields">
-    <Field id="demo-highlight-name" label="Name (required)" help={`${highlightCharacterCount(value.title)}/1,000 characters. Names identify this visual target.`} error={errors.title}>
+    <Field id="demo-highlight-name" label="Name" help={compact ? undefined : `${highlightCharacterCount(value.title)}/1,000 characters. Names identify this visual target.`} error={errors.title}>
       <Input id="demo-highlight-name" required value={value.title} disabled={disabled} aria-invalid={!!errors.title}
-        aria-describedby={`demo-highlight-name-help${errors.title ? ' demo-highlight-name-error' : ''}`}
+        aria-describedby={[!compact && "demo-highlight-name-help", errors.title && "demo-highlight-name-error"].filter(Boolean).join(" ") || undefined}
         onChange={event => onChange({...value, title: event.target.value})} />
     </Field>
-    <Field id="demo-highlight-tooltip" label="Screen-reader description (optional)" help={`${highlightCharacterCount(value.tooltip)}/4,000 characters. Read by screen readers; hidden visually.`} error={errors.tooltip}>
+    <Field id="demo-highlight-tooltip" label="Screen-reader description (optional)" help={compact ? "Read by screen readers; hidden visually." : `${highlightCharacterCount(value.tooltip)}/4,000 characters. Read by screen readers; hidden visually.`} error={errors.tooltip}>
       <Textarea id="demo-highlight-tooltip" value={value.tooltip} disabled={disabled} aria-invalid={!!errors.tooltip}
         aria-describedby={`demo-highlight-tooltip-help${errors.tooltip ? ' demo-highlight-tooltip-error' : ''}`}
         onChange={event => onChange({...value, tooltip: event.target.value})} />
@@ -36,7 +36,7 @@ export function DemoHighlightFields({ value, numbers, errors, disabled, onChange
       <SelectTrigger aria-label="Highlight color"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="highlight">Highlight</SelectItem></SelectContent>
     </Select></label>
     </div>
-    <details className="demo-highlight-precision" open={ctaRectFields.some(key => !!errors[key]) || undefined}>
+    {!compact && <details className="demo-highlight-precision" open={ctaRectFields.some(key => !!errors[key]) || undefined}>
       <summary>Precise position in source image</summary>
       <div className="demo-cta-coordinate-fields">{ctaRectFields.map(key => <Field key={key} id={`demo-highlight-${key}`}
         label={`${key==='x'?'X':key==='y'?'Y':key==='width'?'Width':'Height'} (%)`} error={errors[key]}
@@ -44,7 +44,7 @@ export function DemoHighlightFields({ value, numbers, errors, disabled, onChange
         <Input id={`demo-highlight-${key}`} inputMode="decimal" value={numbers[key]} disabled={disabled} aria-invalid={!!errors[key]}
           aria-describedby={`demo-highlight-${key}-help${errors[key]?` demo-highlight-${key}-error`:''}`} onChange={event=>onNumber(key,event.target.value)} />
       </Field>)}</div>
-    </details>
-    <p className="field-help">Move or resize on the screenshot before opening this review. Highlights explain this Screen; they keep its navigation unchanged.</p>
+    </details>}
+    {!compact && <p className="field-help">Move or resize on the screenshot before opening this review. Highlights explain this Screen; they keep its navigation unchanged.</p>}
   </div>;
 }

@@ -375,8 +375,9 @@ Demo editing uses a collapsible Chapter/Screen thumbnail strip and a full-width
 captured stage. Add Screen, Guide, Highlight, Text note, CTA and Screen actions
 use shared labeled icon controls. Selecting a Guide exposes its existing text
 fields on the screenshot; its settings icon opens an on-demand sheet at all
-widths. Position and appearance are disclosed as advanced controls, and repair
-shortcuts reveal their target before focusing it. Fit stage uses natural page
+widths. Guide destination, accessible text and Bubble position stay visible;
+its delete icon sits in a fixed tinted footer. Repair shortcuts reveal their
+target before focusing it. Fit stage uses natural page
 scrolling; explicit zoom retains a bounded panning viewport.
 
 Desktop Demo thumbnails occupy an open left rail beside the stage, with Chapter
@@ -411,3 +412,11 @@ Demo sharing uses the same compact Link list, creation form, expiry presets and 
 Demo overlay placement controls belong above the screenshot in the stage column, never under the Chapter rail. A compact sticky toolbar names the selection and provides labelled Cancel and Continue icons; rectangle coordinates and keyboard instructions remain available to assistive technology. Continue opens the existing settings form; Cancel discards only the unsaved position proposal.
 
 Selected Demo Guide bubbles dismiss through their marker, Close icon, Escape or screenshot-background click. Dragging still applies the point without dismissing the instruction. Guide title and Markdown body edit in the bubble; the settings sheet contains destination, accessibility and appearance without duplicate content fields or numeric point controls. The point remains draggable with its existing keyboard alternative.
+
+Highlight position editing uses the rectangle itself as a grab surface while
+retaining move/resize handles and keyboard nudges. Compact Cancel/Settings icons
+sit beside the rectangle instead of a stage-wide placement banner. Highlight
+settings use the shared inspector sheet with a fixed Delete/Save icon footer;
+precise coordinate inputs and routine review copy are omitted. Its description
+remains screen-reader-only. Fresh-state and uncertain-save checks still guard
+saving, and deletion uses a compact confirmation with Undo guidance.
