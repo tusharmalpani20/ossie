@@ -15,8 +15,8 @@ import { DocumentPdfOptions, defaultDocumentPdfOptions } from './DocumentPdfOpti
 import './document-export.css';
 
 type Props = { contentId: string; projectId: string; publications: DocumentPublication[]; initialPublicationId?: string; active: boolean; busy: boolean; actionContainer?: HTMLElement | null; onAccessLost(): void };
-const defaults: DocumentExportOptions = { includeContents: true, includeSourceLinks: true, includeCaptions: true, themeColors: true };
-const labels: Record<keyof DocumentExportOptions, string> = { includeContents: 'Table of contents', includeSourceLinks: 'Source page links', includeCaptions: 'Annotation captions', themeColors: 'Theme colors' };
+const defaults: DocumentExportOptions = { includeContents: true, includeSourceLinks: false, includeCaptions: true, themeColors: true };
+const labels: Record<Exclude<keyof DocumentExportOptions, 'includeSourceLinks'>, string> = { includeContents: 'Table of contents', includeCaptions: 'Annotation captions', themeColors: 'Theme colors' };
 
 export function DocumentExportPanel(props: Props) {
   const id = useId();
@@ -89,7 +89,8 @@ export function DocumentExportPanel(props: Props) {
     const runtime = controller.current;
     if (!active.current || !runtime || !source || !review) return;
     setDownloadStatus('');
-    const common = { source, publicationTheme: review.publicationTheme, publicationFontPair: review.publicationFontPair, options };
+    // Legacy Publications may retain source URLs; the current Download UI never includes them.
+    const common = { source, publicationTheme: review.publicationTheme, publicationFontPair: review.publicationFontPair, options: { ...options, includeSourceLinks: false } };
     const artifact = await runtime.prepare(format === 'pdf' ? { ...common, format, pdf } : { ...common, format });
     if (artifact) await download();
   }
@@ -139,7 +140,7 @@ export function DocumentExportPanel(props: Props) {
     <details className="document-export-settings"><summary>Options</summary>
       <div className="document-export-settings-body">
         {format === 'pdf' && <DocumentPdfOptions id={id} value={pdf} disabled={disabled} onChange={value => { changedConfiguration(); setPdf(value); }} />}
-        <fieldset disabled={disabled} className="document-export-options"><legend>Include</legend>{(Object.keys(labels) as (keyof DocumentExportOptions)[]).map(key => <label key={key}><Checkbox disabled={disabled} checked={options[key]} onCheckedChange={checked => { changedConfiguration(); setOptions(value => ({ ...value, [key]: checked })); }} />{key === 'themeColors' && format === 'markdown' ? 'Theme colors for annotations' : labels[key]}</label>)}</fieldset>
+        <fieldset disabled={disabled} className="document-export-options"><legend>Include</legend>{(Object.keys(labels) as (keyof typeof labels)[]).map(key => <label key={key}><Checkbox disabled={disabled} checked={options[key]} onCheckedChange={checked => { changedConfiguration(); setOptions(value => ({ ...value, [key]: checked })); }} />{key === 'themeColors' && format === 'markdown' ? 'Theme colors for annotations' : labels[key]}</label>)}</fieldset>
         {review && <p className="document-export-source-note">Theme: {appearancePresets[review.publicationTheme].label}{format !== 'markdown' && ` · ${appearanceFontPairs[review.publicationFontPair].label}`}</p>}
         {outputName && <p className="document-export-filename">{outputName}</p>}
         <p className="document-export-source-note">Downloaded files stay available after access changes.</p>

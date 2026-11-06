@@ -354,7 +354,7 @@ export function DocumentScreenshotAttachmentDialog({
           <>
             <p role="status">
               {view.currentMatches
-                ? "The Step now uses the selected screenshot. Its instruction and source link are unchanged."
+                ? "Screenshot attached. The Step’s instruction is unchanged."
                 : "The attachment was confirmed earlier. The current Draft has newer changes; the receipt does not claim this image remains current."}
             </p>
             {view.outcome?.content.generation === generation &&
@@ -517,8 +517,8 @@ export function DocumentScreenshotAttachmentDialog({
                   </div>
                 )}
                 <p className="attachment-policy">
-                  Attach adds this image to this Step. Its instruction, source
-                  link and position remain. Original files, other Steps, retained
+                  Attach adds this image to this Step. Its instruction and position
+                  remain. Original files, other Steps, retained
                   history and existing Publications stay unchanged.
                 </p>
                 {conflict && (

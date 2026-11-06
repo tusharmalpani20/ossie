@@ -230,7 +230,7 @@ export function DocumentScreenshotRemovalDialog({
             : "Remove this Step’s screenshot?"}
         </DialogTitle>
         <DialogDescription>
-          {stepTitle} keeps its instruction, source link and position in the
+          {stepTitle} keeps its instruction and position in the
           Document.
         </DialogDescription>
         {error && (

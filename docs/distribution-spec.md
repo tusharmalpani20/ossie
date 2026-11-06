@@ -20,7 +20,7 @@ Any website may embed a public Link; the embedding origin does not grant access 
 
 ## Exports
 
-Document export includes PDF, packaged HTML, and packaged Markdown in the first release; Word/DOCX is later. Export dialog states format, page size/orientation where relevant, include cover/contents/source links, background/image quality, and download progress/failure. Export renders the chosen immutable Publication by default; exporting a Draft is clearly labeled and requires Project edit access. HTML/Markdown packages include their referenced media rather than broken hotlinks. Stream downloads where practical; any necessary temporary output remains Project-authorized and is promptly cleaned up.
+Document export includes PDF, packaged HTML, and packaged Markdown in the first release; Word/DOCX is later. Export dialog states format, page size/orientation where relevant, include cover/contents, background/image quality, and download progress/failure. Export renders the chosen immutable Publication by default; exporting a Draft is clearly labeled and requires Project edit access. HTML/Markdown packages include their referenced media rather than broken hotlinks. Stream downloads where practical; any necessary temporary output remains Project-authorized and is promptly cleaned up.
 
 Demo distribution initially uses links and embeds. Video, audio/video, and GIF export are deferred. Do not show an enabled video-export path in the initial Share UI. Future output must not claim that interactive hotspots survive in a video.
 
@@ -55,9 +55,11 @@ The [self-hosting contract](self-hosting-spec.md) records deployment configurati
 One deployment can configure public base URL, database URL, and local media root. The accepted authentication direction uses opaque server-side sessions with independent random cookie credentials, rather than a ULID or a signing key as the session secret. Configure a stable environment key only if another signed payload needs one. Document installation and operator-managed backup/restore procedures before claiming production readiness; built-in backup, proxy/TLS setup, and upgrade/rollback UI are deferred. Organization records remain isolated on all server queries and media paths. The extension connects to one selected instance at a time and discovers its capabilities; no hard-coded Ossie cloud endpoint. Generated link/embed URLs use that instance's configured public base URL. Local file storage is the first implementation; no cloud account is required.
 
 Document Step screenshot exports use explicit alternative text when present, or
-the Step title when it is blank. Decorative screenshots remain silent. Legacy
-captured source links remain exportable for existing immutable Publications; new
-captured Document Steps no longer acquire that separate source-link field.
+the Step title when it is blank. Decorative screenshots remain silent.
+The Document Download UI omits the retired source-page-link option and submits
+exports with separate source links disabled. Backend export contracts retain
+legacy source-link support for existing immutable Publications; new captured
+Document Steps no longer acquire that separate source-link field.
 
 ## Markdown-authored bodies
 

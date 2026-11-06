@@ -387,8 +387,7 @@ export function ContentDraft({
             )}
             {active?.step && !asset && (
               <p className="content-note">
-                This Step has no screenshot. Its instruction and source link
-                remain available.
+                This Step has no screenshot. Its instruction remains available.
               </p>
             )}
             {asset &&
