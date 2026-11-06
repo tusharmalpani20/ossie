@@ -212,3 +212,5 @@
 }
 .demo-duplicate-source-name { overflow-wrap: anywhere; }
 .demo-duplicate-thumbnail { width: 160px; max-height: 100px; object-fit: contain; border: 1px solid var(--border); border-radius: var(--radius); }
+
+.demo-duplicate-dialog .demo-move-controls { grid-template-columns: minmax(0, 1fr); }
