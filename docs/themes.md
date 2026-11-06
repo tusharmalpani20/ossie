@@ -1,6 +1,6 @@
 # Ossie brand and organization themes
 
-Status: initial six-theme design target. These are distinct systems, not six hue swaps. An Organization Admin selects an **internal app theme** and a separate **current publication theme**, each with one of the six curated display/body font pairs. Internal appearance covers portal, editor, and extension; publication appearance covers public readers and embeds. Every public Link uses the Organization's current publication choice. A later change restyles existing Links without changing immutable Publication content or storing a per-Link theme snapshot. The detailed setting states and save contract are in [appearance-flow.md](appearance-flow.md).
+Status: current six-theme and four-typography contract. Each theme has its own palette, geometry, depth and card motif. An Organization Admin selects an **internal app theme** and a separate **current publication theme**, each with one of four curated typography directions. Internal appearance covers portal, editor, and extension; publication appearance covers public readers and embeds. Every public Link uses the Organization's current publication choice. A later change restyles existing Links without changing immutable Publication content or storing a per-Link theme snapshot. The detailed setting states and save contract are in [appearance-flow.md](appearance-flow.md). Historical verification below applies to the recorded versions, not automatically to this refresh.
 
 ## Brand stays constant
 
@@ -14,16 +14,29 @@ highlight, border and radius tokens; the literal emoji remains unchanged.
 
 ## Six presets
 
-Display names are Ossie Pop, Confetti Club, After Hours, Citrus Rush, Paper & Ink, and Quiet Tide. Stored preset/font-pair IDs remain `ossie-pop`, `confetti`, `midnight-signal`, `citrus-field`, `atelier`, and `quiet-current`, respectively. This naming update does not migrate saved choices or change the palettes.
+Display names are Iris, Guava, Moonstone, Fern, Mulberry, and Lagoon. Their stored preset IDs remain `ossie-pop`, `confetti`, `midnight-signal`, `citrus-field`, `atelier`, and `quiet-current`, respectively. Saved IDs need no migration; they resolve to the refreshed names and visual recipes. Primary actions use white text except Moonstone, which uses dark ink `#171925`.
 
-| Preset | Mood and use | Palette roles | Typography | Shape, depth, icons, illustration | Motion character |
-| --- | --- | --- | --- | --- | --- |
-| **Ossie Pop** (default) | Playful purple studio; bold and colorful without drowning content | Ground `#FAFAFF`; ink `#1F0F4D`; primary `#6C4DF6`; soft `#E9E4FF`; highlight `#FFC845`; action contrast `#FFFFFF` | Bricolage Grotesque 700–800 display; DM Sans 400–700 body | 2px ink borders, 10px corners, selective 4px offset shadows; rounded line icons; layered SVG cut-paper shapes with purple/yellow/coral accents | Short snappy entrances and tactile press; no perpetual bounce |
-| **Confetti Club** | Colorful editorial party for upbeat teams | Ground `#FFFDF6`; ink `#22203B`; primary `#EE3D91`; soft `#FFE4F2`; secondary `#21B6A8`; highlight `#FFD54F` | Bricolage Grotesque display; DM Sans body | 12px corners, 2px borders, irregular sticker accents used sparingly; solid filled icons in key CTAs; playful geometric SVGs | Staggered small reveals, spring only on celebratory completion |
-| **After Hours** | Cool nocturnal control room for technical demos | Ground `#101525`; surface `#1B2235`; ink `#F3F5FF`; primary `#9A8BFF`; soft `#2C3350`; highlight `#5EE0D6` | Sora display; Manrope body | 8px corners, 1px cool borders, subtle elevation rather than hard shadows; fine-stroke icons; luminous grid/line SVGs | Crisp fades and directional stage transitions, little bounce |
-| **Citrus Rush** | Bright daylight, sporty and optimistic | Ground `#F6F9ED`; ink `#182E24`; primary `#287F4D`; soft `#DFF3C7`; highlight `#F6C64A`; secondary `#F27F56` | Archivo Black display; Archivo body | 6px corners, sturdy 2px borders, shallow offset shadows; bold simple icons; botanical/fruit-cut SVG forms | Quick slides and small directional progress cues |
-| **Paper & Ink** | Warm paper, considered craft and storytelling | Ground `#F5F0E7`; ink `#332B2A`; primary `#7C4D67`; soft `#EBDEE5`; highlight `#C99B56`; surface `#FFFCF7` | Fraunces display; Source Sans 3 body | 4px corners, 1px lines, little shadow, ruled separators; delicate outline icons; printmaking SVG texture | Gentle fades and slower section transitions; no overshoot |
-| **Quiet Tide** | Subtle, spacious, calm professional reading | Ground `#F8FAFC`; ink `#26384A`; primary `#436B9A`; soft `#E7EFF8`; highlight `#C8D9EB`; surface `#FFFFFF` | Newsreader display; Work Sans body | 12px corners, 1px muted borders, almost no shadow; restrained stroke icons; sparse contour SVGs | Mostly instant state changes with soft opacity transitions |
+| Preset | Mood and use | Palette roles | Suggested typography | Shape, depth and card motif |
+| --- | --- | --- | --- | --- |
+| **Iris** (default) | Original purple identity with a quieter studio feel | Ground `#FAFAFF`; surface `#FFFFFF`; ink `#1F0F4D`; primary `#6C4DF6`; soft `#E9E4FF`; highlight `#FFC845` | Studio · Instrument Sans | 2px muted-purple borders, 12px corners, selective 2px offset shadows; layered folder and paper motif with honey-gold details |
+| **Guava** | Warm ceramic, terracotta and cool mint | Ground `#FFF8F3`; surface `#FFFCF9`; ink `#402C28`; primary `#B14D35`; soft `#F5DED1`; highlight `#C6DED6` | Character · Bricolage Grotesque / DM Sans | 2px warm borders, 16px corners, shallow 3px clay shadow; fruit-cut and leaf motif |
+| **Moonstone** | Dark ink with periwinkle and quiet jade accents | Ground `#171925`; surface `#222536`; ink `#EEEFF7`; primary `#B9ACFF`; soft `#323149`; highlight `#92D9C7` | Studio · Instrument Sans | 1px cool borders, 10px corners, soft elevation; orbital moon and fine-line motif |
+| **Fern** | Linen, forest green and a small lilac flourish | Ground `#F5F7F0`; surface `#FEFFF9`; ink `#21392D`; primary `#38624D`; soft `#E5EDDF`; highlight `#D9C9EE` | Companion · Plus Jakarta Sans | 2px green borders, 8px corners, shallow 2px botanical shadow; layered leaves and stem motif |
+| **Mulberry** | Rose paper, plum ink and pale citron | Ground `#FBF6F7`; surface `#FFFCFD`; ink `#382C36`; primary `#7C3E66`; soft `#F0DFEB`; highlight `#D8DF9B` | Editorial · Literata / Instrument Sans | 1px fine plum borders, 4px corners, minimal soft shadow; ruled paper and pen motif |
+| **Lagoon** | Sea glass, deep teal and soft coral | Ground `#F2F8F7`; surface `#FCFFFE`; ink `#173B3B`; primary `#176B68`; soft `#DBEEEA`; highlight `#F2B8A2` | Companion · Plus Jakarta Sans | 1px muted-teal borders, 18px corners, light diffuse shadow; flowing waves and coral sun motif |
+
+## Four typography directions
+
+Color and typography are independent. A theme's suggested pair supplies its CSS default; selecting a color card preserves the Admin's current font choice. The picker lists these four options once each, with the direction name, actual families and a live sample:
+
+| Direction | Heading / body | Canonical stored font-pair ID |
+| --- | --- | --- |
+| **Studio** (default) | Instrument Sans / Instrument Sans | `ossie-pop` |
+| **Companion** | Plus Jakarta Sans / Plus Jakarta Sans | `citrus-field` |
+| **Character** | Bricolage Grotesque / DM Sans | `confetti` |
+| **Editorial** | Literata / Instrument Sans | `atelier` |
+
+The existing `midnight-signal` font-pair ID is an alias of Studio; `quiet-current` is an alias of Companion. All six historical wire IDs remain accepted, while only four distinct directions appear in the picker. This refresh changes the families attached to those stable IDs; it does not rewrite saved settings or operation receipts. The same registry supplies preview, live app, reader and export typography. **Reset to defaults** stages Iris plus Studio for the active scope, then requires an explicit Save.
 
 The default uses purple as the brand anchor, but component color still follows meaning: danger stays danger, success stays success, and a selected item has a shape/mark cue. The octopus purple persists even in non-purple themes; it is the cross-theme application identity rather than a token to override.
 
@@ -33,7 +46,9 @@ Theme registration lives once in `packages/ui`: named preset ID, display/body fo
 
 Minimum tokens: ground, surface, raised surface, text, muted text, border, strong border, primary, primary text, subtle primary, focus ring, success, warning, danger, disabled surface/text, overlay, selection, radius small/medium/large, border width, shadow, font display/body, motion fast/normal/slow. Each preset needs contrast-tested pairs for body text, muted text, buttons, badges, links, focus, error, and disabled explanatory text. Theme change preview must not make edit controls unreadable.
 
-[Slice163](../plans/163-shared-theme-border-width.md) now supplies an explicit
+The following slice records describe historical verification of shared mechanics and earlier palettes. They do not establish browser or contrast acceptance for the refreshed recipes above.
+
+[Slice163](../plans/163-shared-theme-border-width.md) supplies an explicit
 `--border-width` in every preset and shares it across decorative control borders.
 Actual1280/320px checks verify all six widths, nested resets, caller overrides and
 native control/panel behavior. [Slice162](../plans/162-dark-capture-attachment.md)
@@ -82,7 +97,7 @@ bytes and metadata, with44px actions and exact focus return. Thin1px insets and
 the2px dashed upload boundary keep their separate purpose. Complete contrast,
 all-device and all-surface design acceptance remain separate.
 
-Theme select UI has separate Internal app and Publication controls, each showing six named preview cards with sample heading, Button, field, color chips, and empty-state SVG. It offers representative portal/editor/extension and public reader/embed previews, two saved-current labels, unsaved change status, Save/Cancel, and a permission state for non-Admins. Admin chooses a curated display/body pair from the six preset families for each choice; unrestricted arbitrary font mixing/upload is later work. The ten preset font packages are installed and self-hosted through Fontsource; their typefaces use OFL licenses in the package metadata. Keep the license notices in distributed builds. Organization selection and atomic persistence are implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records remaining all-surface/theme/accessibility limits; no deployment or complete visual acceptance is claimed.
+Theme select UI has separate Internal app and Publication controls, each showing six distinct preview cards with a mood, sample heading/action, color chips and its own decorative motif. It offers representative portal/editor/extension and public reader/embed previews, separate saved-current summaries, conditional Save/Discard controls, Reset to defaults and a permission state for non-Admins. The typography picker offers the four directions above, with a heading, paragraph and numeric specimen below it; unrestricted arbitrary font mixing/upload is later work. Five active font families are installed and self-hosted through Fontsource: Instrument Sans, Plus Jakarta Sans, Bricolage Grotesque, DM Sans and Literata. Their installed OFL license notices remain in distributed builds. Organization selection and atomic persistence were implemented locally in [slice080](../plans/080-organization-appearance.md), including separate choices, fresh authorization, exact recovery and bounded browser checks. That plan records its historical all-surface/theme/accessibility limits; it is not proof of this refresh, deployment or complete visual acceptance.
 
 Portal and extension builds retain the installed font notices unchanged under `dist/font-licenses/`, using one shared build hook and a package index. [Slice090](../plans/090-font-notices.md) records exact output verification and its distribution/deployment limits.
 
@@ -94,4 +109,4 @@ Use Motion for React for stage/overlay transitions that need interruption, layou
 
 The Doop theme comparison frame must show the same actual content in all six presets, including Button, Select open state, invalid input, card, empty-state SVG, and reader step. Representative portal, editor, reader, embed, and extension screens should be updated for the default and at least one contrasting subtle/dark preset so the token system is credible. Browser implementation later requires contrast, keyboard, 200% zoom, and reduced-motion review in every preset.
 
-Citrus Field primary actions use `#287F4D` with white text. Slice080 native audits found the earlier `#2D8F57`/white pair below4.5:1 for normal action text (4.055:1); the shared token correction provides4.961:1 without changing the preset's typography, geometry or other palette roles. Older static Doop frames may retain the earlier green; their composition remains the reference, while this contrast correction applies centrally to all shared controls and exported styles.
+Historical Citrus Field contrast correction: slice080 replaced `#2D8F57`/white (4.055:1) with `#287F4D`/white (4.961:1). Fern now uses the different `#38624D` primary shown above. Older static Doop frames retain earlier names, fonts or palettes; their interaction anatomy remains useful, but historical contrast results must not be reused as proof of the refreshed colors.
