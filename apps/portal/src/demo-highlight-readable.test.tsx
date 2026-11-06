@@ -10,10 +10,11 @@ import { groups } from "./draft-editor-fields";
 const highlight: DemoHighlight = { id: "h1", type: "highlight", title: "<Navigation>", tooltip: "<script>alert('test')</script>\nPlain text", rect: { x: .1, y: .2, width: .3, height: .4 }, style: "scrim", intensity: "high", color: "highlight", enabled: true };
 const draft: DemoDraft = { schemaVersion: 1, kind: "demo", title: "Demo", summary: "", cover: null, chapters: [{ id: "chapter", title: "Chapter", screens: [{ id: "screen", title: "Screen", assetId: "asset", altText: "Screenshot", width: 800, height: 600, fit: "contain", overlays: [highlight] }] }] };
 
-test("Highlight rendering exposes its name and escaped focus-readable tooltip without a navigation control", () => {
+test("Highlight rendering exposes its name and escaped screen-reader description without a navigation control", () => {
   const html = renderToStaticMarkup(<DemoHighlightTarget highlight={highlight} />);
   expect(html).toContain('role="img" aria-label="&lt;Navigation&gt;" tabindex="0" aria-describedby=');
-  expect(html).toContain('role="tooltip" tabindex="0"');
+  expect(html).toContain('class="sr-only"');
+  expect(html).not.toContain('role="tooltip"');
   expect(html).toContain("&lt;script&gt;");
   expect(html).not.toContain("<script>");
   expect(html).not.toContain("<button");

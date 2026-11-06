@@ -109,7 +109,7 @@ target; coherent App Save, stage/player and Publish acceptance remain required.
 | Type | Stage treatment | Inspector fields and validation |
 | --- | --- | --- |
 | Guide bubble/hotspot | Anchored bubble or marker near a screenshot target, with visible selected handles | Title/body, target, placement, pointer visibility, trigger, destination, accessible text |
-| Highlight | Bounded outline/scrim around target | Target geometry, visual intensity/color token, optional tooltip text; maintain screenshot legibility |
+| Highlight | Bounded outline/scrim around target | Target geometry, visual intensity/color token, optional screen-reader description; maintain screenshot legibility |
 | Text note | Readable caption on stage | Rich text subset, placement, contrast, accessible text; no script/HTML injection |
 | CTA button | Clear call-to-action within Demo frame | Button text, next/Screen/Chapter/URL/end destination, theme style, accessible name |
 | Chapter jump | Navigation prompt or control | Existing Chapter destination and label; prevent deleted destination |
@@ -327,3 +327,10 @@ Undo were checked in the live editor. An independent source/screenshot review
 found and prompted fixes for raw Markdown bubbles, navigation focus, and stage
 fit; the child reviewer had no live browser surface. This is a presentation
 comparison, not a claim of Storylane feature parity or complete theme/device QA.
+
+
+Guide targets use unnumbered circular beacons. Playback pulses the outer ring
+without moving or resizing the hit target; reduced motion keeps a static ring.
+Editor targets retain the same circle with a steady selection treatment.
+Highlights keep their authored descriptions available to screen readers without
+showing a separate popup on hover or focus.

@@ -8,8 +8,3 @@
 .demo-highlight-scrim .demo-highlight-rectangle { background: color-mix(in srgb, var(--demo-highlight-color) var(--demo-highlight-emphasis), transparent); }
 .demo-highlight-hit:focus-visible { outline: none; }
 .demo-highlight-hit:focus-visible + .demo-highlight-rectangle { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.demo-highlight-tooltip { display: none; position: absolute; z-index: 5; inset-inline: 4px; bottom: 4px; box-sizing: border-box; max-height: calc(50% - 4px); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .5rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--foreground); pointer-events: auto; font-size: .875rem; }
-.demo-highlight-hover-open { pointer-events: auto; }
-.demo-highlight-target:focus-within .demo-highlight-tooltip, .demo-highlight-hover-open .demo-highlight-tooltip { display: block; }
-
-.demo-highlight-target.demo-highlight-dismissed .demo-highlight-tooltip { display: none; }

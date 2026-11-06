@@ -17,7 +17,7 @@ export function DemoHighlightFields({ value, numbers, errors, disabled, onChange
         aria-describedby={`demo-highlight-name-help${errors.title ? ' demo-highlight-name-error' : ''}`}
         onChange={event => onChange({...value, title: event.target.value})} />
     </Field>
-    <Field id="demo-highlight-tooltip" label="Tooltip (optional)" help={`${highlightCharacterCount(value.tooltip)}/4,000 characters. Shown when a viewer focuses or points at this Highlight.`} error={errors.tooltip}>
+    <Field id="demo-highlight-tooltip" label="Screen-reader description (optional)" help={`${highlightCharacterCount(value.tooltip)}/4,000 characters. Read by screen readers; hidden visually.`} error={errors.tooltip}>
       <Textarea id="demo-highlight-tooltip" value={value.tooltip} disabled={disabled} aria-invalid={!!errors.tooltip}
         aria-describedby={`demo-highlight-tooltip-help${errors.tooltip ? ' demo-highlight-tooltip-error' : ''}`}
         onChange={event => onChange({...value, tooltip: event.target.value})} />

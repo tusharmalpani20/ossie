@@ -255,10 +255,10 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           if(!pointVisible(sourcePoint))return null;
           const point=projected(sourcePoint);
           return playback ? <Button key={guide.id} variant="noShadow" size="icon"
-          className="demo-guide-target" disabled={positionDisabled || placing} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
+          className="demo-guide-target demo-guide-playback-target" disabled={positionDisabled || placing} aria-label={`Follow Guide ${index + 1}: ${guide.accessibleText}`}
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%`, transform: `translate(-${point.x * 100}%, -${point.y * 100}%)` }}
           onFocus={() => playback.onSelect(guide.id)} onClick={() => playback.onActivate(guide.id)}>
-          <span className="demo-guide-point" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}>{index + 1}</span>
+          <span aria-hidden="true" className="demo-guide-point demo-guide-hotspot" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />
         </Button> : position ? <Button key={guide.id} variant="noShadow" size="icon"
           className="demo-guide-target" disabled={positionDisabled || placing} aria-pressed={selectedGuideId === guide.id}
           aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} aria-describedby={placement ? "demo-guide-placement-help" : "demo-guide-stage-help"}
@@ -297,11 +297,11 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           } }}
           onPointerCancel={position.cancel} onLostPointerCapture={position.cancel}
           onKeyDown={event => { if (position.key(guide.id, event.key, event.shiftKey, screen.crop)) event.preventDefault(); }}>
-          <span className="demo-guide-point" style={(() => { const point = projected(selectedGuideId === guide.id && position.preview ? position.preview : guide.point);
-            return { left: `${point.x * 100}%`, top: `${point.y * 100}%` }; })()}>{index + 1}</span>
-        </Button> : <span key={guide.id} className="demo-guide-point"
+          <span aria-hidden="true" className="demo-guide-point demo-guide-hotspot" style={(() => { const point = projected(selectedGuideId === guide.id && position.preview ? position.preview : guide.point);
+            return { left: `${point.x * 100}%`, top: `${point.y * 100}%` }; })()} />
+        </Button> : <span key={guide.id} className="demo-guide-point demo-guide-hotspot"
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
-          role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`}>{index + 1}</span>;})}
+          role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} />;})}
         {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} disabled={positionDisabled} />)}
         {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" size="icon" className="demo-guide-target demo-guide-provisional"
           aria-label="Proposed Guide point" aria-describedby="demo-guide-placement-help"
