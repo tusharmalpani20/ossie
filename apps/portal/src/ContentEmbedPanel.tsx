@@ -11,6 +11,8 @@ import {
   type DemoPublication,
   type DocumentPublication,
 } from "@ossie/shared";
+import { Copy, ExternalLink } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -36,7 +38,7 @@ export type ContentEmbedPanelProps = ContentEmbedPanelCommonProps & (
 );
 type PreviewState = "loading" | "ready" | "unavailable" | "error" | "blocked";
 function timestamp(value: string) {
-  return new Date(value).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) + " UTC";
+  return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 function linkStatus(link: DocumentLink | DemoLink, now: number) {
   return link.revokedAt ? "Revoked" : link.expiresAt && Date.parse(link.expiresAt) <= now ? "Expired" : "Active at last refresh";
@@ -68,6 +70,7 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
   const [online, setOnline] = useState(() => navigator.onLine);
   const [now, setNow] = useState(Date.now());
   const [copy, setCopy] = useState("");
+  const [showCode, setShowCode] = useState(false);
   const [copying, setCopying] = useState(false);
   const [testError, setTestError] = useState("");
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -148,7 +151,8 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
     } catch {
       if (sequence === copySequence.current) {
         setCopy("Clipboard access was denied. Select the code below and copy it manually.");
-        snippetField.current?.focus(); snippetField.current?.select();
+        setShowCode(true);
+        requestAnimationFrame(() => { snippetField.current?.focus(); snippetField.current?.select(); });
       }
     } finally { if (sequence === copySequence.current) setCopying(false); }
   }
@@ -162,65 +166,69 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
     setTestError("");
   }
 
-  if (!props.links.length && !props.verified) return <section className="document-embed-panel document-share-notice"><h2>Link review is not verified</h2><p>Wait for the current Link review, or refresh to retry. Embed configuration will become available after the review is confirmed.</p><Button variant="neutral" onClick={props.onRefresh} disabled={props.busy}>Refresh Links</Button></section>;
-  if (!props.links.length) return <section className="document-embed-panel document-share-notice"><h2>No Link to embed yet</h2><p>{props.publications.length ? "Create a public Link in the Link tab, then choose it here. Each embed serves that Link’s recorded Publication." : `Publish this ${contentLabel} and create a public Link before configuring an embed.`}</p></section>;
+  if (!props.links.length && !props.verified) return <section className="document-embed-panel document-share-notice"><h2>Couldn’t load links</h2><p>Refresh to try again.</p><Button variant="neutral" onClick={props.onRefresh} disabled={props.busy}>Refresh Links</Button></section>;
+  if (!props.links.length) return <section className="document-embed-panel document-share-notice"><h2>No links yet</h2><p>{props.publications.length ? "Create a link in the Link tab to embed it here." : `Publish this ${contentLabel} and create a link first.`}</p></section>;
   return <section className="document-embed-panel" aria-label={`${contentLabel} Embed configuration`}>
-    <Field id={`${id}-link`} label="Choose Link">
+    <Field id={`${id}-link`} label="Link">
       <Select value={chosen?.id ?? ""} onValueChange={value => setChosenId(String(value))} disabled={props.busy}>
-        <SelectTrigger id={`${id}-link`}><SelectValue>{chosen ? `${chosen.name} · ${status}` : 'Choose Link'}</SelectValue></SelectTrigger>
-        <SelectContent>{props.links.map(link => <SelectItem key={link.id} value={link.id}>{link.name} · {linkStatus(link, now)}</SelectItem>)}</SelectContent>
+        <SelectTrigger id={`${id}-link`}><SelectValue>{chosen ? `${chosen.name}${activeLink ? '' : ` · ${status}`}` : 'Choose a link'}</SelectValue></SelectTrigger>
+        <SelectContent>{props.links.map(link => <SelectItem key={link.id} value={link.id}>{link.name}{linkStatus(link, now) === 'Active at last refresh' ? '' : ` · ${linkStatus(link, now)}`}</SelectItem>)}</SelectContent>
       </Select>
     </Field>
-    <div className="document-share-publication">
-      <h2>Embed “{chosen?.name}”</h2>
-      <p>{publication ? `${publication.title} · Published ${timestamp(publication.publishedAt)}` : "The recorded Publication is unavailable."}</p>
-      <p>{status} · {chosen?.expiresAt ? `Expires ${timestamp(chosen.expiresAt)}` : "No expiry"}</p>
-      <p>Uses the current publication theme. Draft edits do not change this copy.</p>
-    </div>
-    {props.readOnly && <p className="document-share-notice">You can configure and copy embeds. Link changes require a Project Owner or Organization Admin.</p>}
-    {!props.verified && <div className="document-share-notice"><p>Refresh the Link review before copying or testing this embed.</p><Button variant="neutral" onClick={props.onRefresh} disabled={props.busy}>Refresh Links</Button></div>}
+    {publication && <p className="document-embed-note">Published {timestamp(publication.publishedAt)}{chosen?.expiresAt ? ` · Expires ${timestamp(chosen.expiresAt)}` : ''}</p>}
+    {props.readOnly && <p className="document-embed-note">Link settings are read-only. You can still copy embed code.</p>}
+    {!props.verified && <div className="document-share-notice"><p>Refresh links to check availability.</p><Button variant="neutral" onClick={props.onRefresh} disabled={props.busy}>Refresh Links</Button></div>}
     <fieldset className="document-embed-sizing" disabled={props.busy}>
-      <legend>Inline size</legend>
+      <legend>Size</legend>
       <RadioGroup value={sizing} onValueChange={value => setSizing(value as "responsive" | "fixed")} className="document-embed-radios">
         <label><RadioGroupItem value="responsive" /> Responsive width</label><label><RadioGroupItem value="fixed" /> Fixed size</label>
       </RadioGroup>
     </fieldset>
+    {(widthError || heightError) && sizing === "responsive" && <p role="alert" className="document-share-notice">Choose Fixed size to correct the dimensions before copying.</p>}
+    {sizing === "fixed" && <div className="document-embed-dimensions">
+      <Field id={`${id}-width`} label="Width (px)" error={widthError}>
+        <Input id={`${id}-width`} value={width} disabled={props.busy} inputMode="numeric" onChange={event => setWidth(event.target.value)} aria-invalid={!!widthError} aria-describedby={fieldDescription(`${id}-width`, undefined, widthError)} />
+      </Field>
+      <Field id={`${id}-height`} label="Height (px)" error={heightError}>
+        <Input id={`${id}-height`} value={height} disabled={props.busy} inputMode="numeric" onChange={event => setHeight(event.target.value)} aria-invalid={!!heightError} aria-describedby={fieldDescription(`${id}-height`, undefined, heightError)} />
+      </Field>
+    </div>}
+    <details className="document-embed-options">
+      <summary>More options{titleError ? " · Check title" : ""}</summary>
+      <div className="document-embed-option-fields">
+        <Field id={`${id}-title`} label="Accessible title" help="Describes the embed to screen readers." error={titleError}>
+          <Input id={`${id}-title`} value={title} disabled={props.busy} maxLength={255} onChange={event => { titleEdited.current = true; setTitle(event.target.value); }} aria-invalid={!!titleError} aria-describedby={fieldDescription(`${id}-title`, "help", titleError)} />
+        </Field>
+        <Field id={`${id}-chrome`} label="Controls" help="The document keeps its publication theme.">
+          <Select value={chrome} onValueChange={value => setChrome(value as DocumentEmbedChrome)} disabled={props.busy}>
+            <SelectTrigger id={`${id}-chrome`} aria-describedby={`${id}-chrome-help`}><SelectValue>{chrome === 'current' ? 'Match document' : chrome === 'light' ? 'Light' : 'Dark'}</SelectValue></SelectTrigger>
+            <SelectContent><SelectItem value="current">Match document</SelectItem><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem></SelectContent>
+          </Select>
+        </Field>
+      </div>
+    </details>
     <div className="document-embed-preview">
-      <h3>Preview on your page</h3>
-      <p>Authenticated preview and Test views do not add public views.</p>
-      {props.active && available ? <div className="document-embed-preview-viewport"><iframe key={previewKey} ref={iframe} src={previewUrl} title={`Private preview: ${publication?.title ?? defaultTitle}`} referrerPolicy="no-referrer" className="document-embed-frame" style={previewSizing.sizing === "fixed" ? { width: previewSizing.width, height: previewSizing.height } : { width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 240 }} /></div> : <div className="document-embed-placeholder"><p>{!online ? "You are offline. Reconnect to load the preview." : !activeLink ? "This Link is revoked or expired. Its embeds are unavailable." : "Refresh Links to verify the preview."}</p></div>}
-      {!online && <p role="status">You are offline. The last confirmed preview may remain visible; reconnect to check current availability.</p>}
+      <div className="document-embed-preview-heading"><h3>Preview</h3><div className="document-embed-actions">
+        <IconButton label="Open preview in new tab" variant="neutral" onClick={openTest} disabled={!available || props.busy || !online}><ExternalLink aria-hidden="true" /></IconButton>
+        <IconButton label={copying ? "Copying embed code…" : "Copy embed code"} onClick={copyCode} disabled={!canCopy || copying}><Copy aria-hidden="true" /></IconButton>
+      </div></div>
+      <p className="document-embed-note">Private preview · Views aren’t counted.</p>
+      {props.active && available ? <div className="document-embed-preview-viewport"><iframe key={previewKey} ref={iframe} src={previewUrl} title={`Private preview: ${publication?.title ?? defaultTitle}`} referrerPolicy="no-referrer" className="document-embed-frame" style={previewSizing.sizing === "fixed" ? { width: previewSizing.width, height: previewSizing.height } : { width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 240 }} /></div> : <div className="document-embed-placeholder"><p>{!online ? "You’re offline. Reconnect to load the preview." : !activeLink ? "This link has expired or been revoked." : "Refresh links to load the preview."}</p></div>}
+      {!online && <p role="status">You’re offline. Reconnect to check availability.</p>}
       {props.active && available && online && previewState !== "ready" && <div role="status" className="document-embed-preview-status">
-        <p>{previewState === "loading" ? "Loading the authenticated preview…" : previewState === "unavailable" ? "The preview is unavailable. Link expiry, revocation or changed access may prevent reading it." : previewState === "error" ? "The preview could not be refreshed. Check your connection and retry." : "The preview has not responded. Framing restrictions or a connection failure may prevent it from loading; this does not confirm Link revocation."}</p>
+        <p>{previewState === "loading" ? "Loading preview…" : previewState === "unavailable" ? "Preview unavailable. Refresh links to check access." : previewState === "error" ? "Couldn’t load the preview. Check your connection and retry." : "Preview didn’t respond. Your connection or site settings may be blocking it."}</p>
         {previewState !== "loading" && <Button variant="neutral" onClick={() => { setAttempt(value => value + 1); props.onRefresh(); }} disabled={props.busy}>Retry preview</Button>}
       </div>}
+      {copy && <p role="status" className="document-share-copy">{copy}</p>}
+      {testError && <p role="alert" className="document-share-notice">{testError}</p>}
     </div>
-    {(widthError || heightError) && sizing === "responsive" && <p role="alert" className="document-share-notice">The saved fixed dimensions need correction. Choose Fixed size and repair the marked fields before copying code. The preview keeps its last valid size.</p>}
-    <div className="document-embed-dimensions">
-      <Field id={`${id}-width`} label="Width" error={widthError}>
-        <Input id={`${id}-width`} value={sizing === "responsive" ? "100%" : width} readOnly={sizing === "responsive"} disabled={props.busy} inputMode="numeric" onChange={event => setWidth(event.target.value)} aria-invalid={!!widthError} aria-describedby={fieldDescription(`${id}-width`, undefined, widthError)} />
+    <details className="document-embed-source" open={showCode} onToggle={event => setShowCode(event.currentTarget.open)}>
+      <summary>Show embed code</summary>
+      <Field id={`${id}-code`} label="Embed code">
+        <Textarea ref={snippetField} id={`${id}-code`} className="document-embed-code" readOnly value={snippet} placeholder="Check the settings to generate embed code." />
       </Field>
-      <Field id={`${id}-height`} label="Height" error={heightError}>
-        <Input id={`${id}-height`} value={sizing === "responsive" ? "Auto · 16:9" : height} readOnly={sizing === "responsive"} disabled={props.busy} inputMode="numeric" onChange={event => setHeight(event.target.value)} aria-invalid={!!heightError} aria-describedby={fieldDescription(`${id}-height`, undefined, heightError)} />
-      </Field>
-    </div>
-    <p>{sizing === "responsive" ? "Responsive width uses a 16:9 aspect ratio and a minimum height of 240 pixels." : "Fixed sizes use pixels. A fixed width can overflow a narrow host page."}</p>
-    <Field id={`${id}-title`} label="Iframe title" help={`Describe the ${contentLabel} for people using a screen reader.`} error={titleError}>
-      <Input id={`${id}-title`} value={title} disabled={props.busy} maxLength={255} onChange={event => { titleEdited.current = true; setTitle(event.target.value); }} aria-invalid={!!titleError} aria-describedby={fieldDescription(`${id}-title`, "help", titleError)} />
-    </Field>
-    <Field id={`${id}-chrome`} label="Viewer chrome" help="Changes viewer controls only. The current publication theme and fonts stay in use.">
-      <Select value={chrome} onValueChange={value => setChrome(value as DocumentEmbedChrome)} disabled={props.busy}>
-        <SelectTrigger id={`${id}-chrome`} aria-describedby={`${id}-chrome-help`}><SelectValue>{chrome === 'current' ? 'Current theme' : chrome === 'light' ? 'Light controls' : 'Dark controls'}</SelectValue></SelectTrigger>
-        <SelectContent><SelectItem value="current">Current theme</SelectItem><SelectItem value="light">Light controls</SelectItem><SelectItem value="dark">Dark controls</SelectItem></SelectContent>
-      </Select>
-    </Field>
-    <Field id={`${id}-code`} label="Embed code" help="This public embed follows the chosen Link’s expiry and revocation.">
-      <Textarea ref={snippetField} id={`${id}-code`} className="document-embed-code" readOnly value={snippet} aria-describedby={`${id}-code-help`} placeholder="Correct the configuration to generate embed code." />
-    </Field>
-    {mixedContent && <p className="document-share-notice">This instance’s public URL uses HTTP. An HTTPS host may block it as mixed content; use an HTTPS public base URL for those sites.</p>}
-    {copy && <p role="status" className="document-share-copy">{copy}</p>}
-    {testError && <p role="alert" className="document-share-notice">{testError}</p>}
-    <div className="document-embed-actions"><Button variant="neutral" onClick={openTest} disabled={!available || props.busy || !online}>Open private Test view</Button><Button onClick={copyCode} disabled={!canCopy || copying}>{copying ? "Copying…" : "Copy embed code"}</Button></div>
-    <p>A host page cannot grant Link access. Revoking or expiring this Link also stops its public embeds.</p>
+    </details>
+    <p className="document-embed-note">The embed stops working if this link expires or is revoked.</p>
+    {mixedContent && <p className="document-embed-note">HTTP embeds may be blocked on HTTPS websites.</p>}
   </section>;
 }

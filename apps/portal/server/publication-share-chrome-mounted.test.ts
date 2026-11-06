@@ -44,6 +44,7 @@ import{LinkExpiryField}from'${resolve('apps/portal/src/LinkExpiryField.tsx')}';
 import{ContentShareDialog}from'${resolve('apps/portal/src/ContentShareDialog.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';
 const params=new URL(location.href).searchParams,mode=params.get('mode')||'empty',phase=['pending','unknown','confirmed'].includes(mode)?mode:'review',noop=()=>{};window.chromeCallbacks=[];
+if(params.has('denyClipboard'))Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw new Error('Clipboard denied')}}});
 const existingLinks=${JSON.stringify(existingLinks)},publications=${JSON.stringify(publications)},emptyReview=${JSON.stringify(review(empty))},readyReview=${JSON.stringify(review(ready))},versionsReview={...readyReview,publications,latestPublication:publications[0],changedSincePublication:false},linkReview={links:[],canManage:true,publicBaseUrl:location.origin,organizationSlug:'fixture',projectSlug:'fixture',publication:null,publications:[]};
 function App(){const[open,setOpen]=useState(true),record=(name,value)=>window.chromeCallbacks.push({name,...(value===undefined?{}:{value})}),close=()=>{record('close');setOpen(false)};
 if(mode==='saved-actions')return <SavedActions/>;
@@ -256,3 +257,37 @@ native('saved Document Publish and Share open their real read-only review flows 
   }
   expect(writes).toEqual([]);
 },60_000);
+
+
+native('Embed puts the preview first, hides code and advanced fields, and keeps copy recovery usable',async()=>{
+  for(const width of [1280,390]){
+    await browser('set','viewport',String(width),'844');
+    await browser('open',server.url.href+'?mode=share-existing&denyClipboard');
+    await browser('wait','.document-share-row-compact');
+    await browser('find','role','tab','click','--name','Embed','--exact');
+    await browser('wait','.document-embed-panel');
+    expect(await evaluate("document.querySelector('.document-embed-panel .document-share-publication')===null")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-embed-options').open")).toBe(false);
+    expect(await evaluate("document.querySelector('.document-embed-source').open")).toBe(false);
+    expect(await evaluate("document.querySelector('.document-embed-dimensions')===null")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-embed-frame').getAttribute('src').startsWith('/_preview/documents/')")).toBe(true);
+    expect(await evaluate("[...document.querySelectorAll('.document-embed-actions button')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')}))")).toEqual([{label:'Open preview in new tab',text:'',icon:true},{label:'Copy embed code',text:'',icon:true}]);
+    await browser('find','role','radio','click','--name','Fixed size','--exact');
+    await browser('find','label','Width (px)','fill','800');
+    await browser('find','label','Height (px)','fill','600');
+    expect(await evaluate("document.querySelector('.document-embed-code').value")).toContain('width="800" height="600"');
+    await browser('find','label','Width (px)','fill','0');
+    expect(await evaluate("document.querySelector('button[aria-label=\"Copy embed code\"]').disabled")).toBe(true);
+    await browser('find','label','Width (px)','fill','800');
+    await browser('click','.document-embed-options summary');
+    await browser('find','label','Accessible title','fill','Training guide');
+    expect(await evaluate("document.querySelector('.document-embed-code').value")).toContain('title="Training guide"');
+    await click('Copy embed code');
+    await browser('wait','--text','Clipboard access was denied. Select the code below and copy it manually.');
+    expect(await evaluate("document.querySelector('.document-embed-source').open")).toBe(true);
+    expect(await evaluate("document.activeElement===document.querySelector('.document-embed-code')")).toBe(true);
+    expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+    expect(await evaluate('window.chromeCallbacks')).toEqual([]);
+  }
+  expect(writes).toEqual([]);
+},90_000);
