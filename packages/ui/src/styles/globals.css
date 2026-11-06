@@ -52,7 +52,8 @@
 * { box-sizing: border-box; }
 html { font-family: var(--font-body); color: var(--foreground); background: var(--background); }
 /* Extension pages give body a browser font; declare the scoped token rather than inheriting html. */
-body { margin: 0; min-width: 320px; font-family: var(--font-body); }
+/* A 320px viewport may have less usable width with traditional scrollbars. */
+body { margin: 0; min-width: min(320px, 100%); font-family: var(--font-body); }
 button, input, select, textarea { font: inherit; }
 /* Native buttons do not default to a pointer; share the affordance across surfaces. */
 :is(button, a[href], summary, select, input[type="checkbox"], input[type="radio"], [role="button"], [role="menuitem"], [role="option"], [role="tab"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]) { cursor: pointer; }
