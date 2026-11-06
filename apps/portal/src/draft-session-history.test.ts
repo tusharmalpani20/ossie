@@ -21,6 +21,7 @@ import {
 } from "@tiptap/y-tiptap";
 import { getDocumentBody } from "@ossie/shared";
 import { documentBodyExtensions } from "./document-body-schema";
+import { formatMarkdown } from "./document-markdown-format";
 import { DraftSessionHistory, type MoveHistory } from "./draft-session-history";
 
 function room() {
@@ -75,7 +76,10 @@ test("inserted native body groups remain applicable after nested parent Undo/Red
     state = state.apply(state.tr.insertText("Original body", 1));
     binding._prosemirrorChanged(state.doc);
     actor.stopCapturing();
-    state = state.apply(state.tr.addMark(1, 14, schema.marks.bold!.create()));
+    // Markdown source has no rich-text marks. Exercise the actual toolbar's
+    // source transformation so formatting remains a separate native Undo group.
+    const format = formatMarkdown(state.doc.textContent, 0, 13, "bold");
+    state = state.apply(state.tr.insertText(format.text, format.from + 1, format.to + 1));
     binding._prosemirrorChanged(state.doc);
     actor.stopCapturing();
     binding.destroy();
@@ -87,31 +91,20 @@ test("inserted native body groups remain applicable after nested parent Undo/Red
       return block;
     };
     await history.run("undo", nativeOnly);
-    expect(body()?.body.content[0]).toEqual({
-      type: "paragraph",
-      content: [{ type: "text", text: "Original body" }],
-    });
+    expect(body()?.body.content[0]).toEqual({ type: "markdown", text: "Original body" });
     await history.run("undo", nativeOnly);
-    expect(body()?.body.content[0]).toEqual({ type: "paragraph", content: [] });
+    expect(body()?.body.content[0]).toEqual({ type: "markdown", text: "" });
     await history.run("undo", nativeOnly);
     expect(body()).toBeUndefined();
     await history.run("redo", nativeOnly);
     expect(body()?.id).toBe(id);
     await history.run("redo", nativeOnly);
-    expect(body()?.body.content[0]).toEqual({
-      type: "paragraph",
-      content: [{ type: "text", text: "Original body" }],
-    });
+    expect(body()?.body.content[0]).toEqual({ type: "markdown", text: "Original body" });
     await history.run("redo", nativeOnly);
-    expect(body()?.body.content[0]).toEqual({
-      type: "paragraph",
-      content: [
-        { type: "text", text: "Original body", marks: [{ type: "bold" }] },
-      ],
-    });
+    expect(body()?.body.content[0]).toEqual({ type: "markdown", text: "**Original body**" });
     await history.run("undo", nativeOnly);
     await history.run("undo", nativeOnly);
-    expect(body()?.body.content[0]).toEqual({ type: "paragraph", content: [] });
+    expect(body()?.body.content[0]).toEqual({ type: "markdown", text: "" });
     await history.run("undo", nativeOnly);
     expect(body()).toBeUndefined();
     expect(history.unavailable).toBe("");

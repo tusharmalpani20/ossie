@@ -1,5 +1,52 @@
 # Local manual testing
 
+## Document follow-up — 2026-11-06
+
+Live localhost verification used the explicitly named disposable Document
+“Document validation — disposable” in the existing Project. Original Documents
+and Links were not edited. A generated sample PNG was uploaded through the real
+file chooser, selected from the Project Library and attached to a new Step.
+Mixed Markdown rendered headings, ordinary paragraphs, bold/italic and lists.
+Highlight save, Undo and Redo succeeded. True Redaction created a separate
+800×500 image with opaque black pixels; its saved reader and private Publication
+showed the derivative. Shared framed-image clipping was checked in the editor.
+
+Publishing saved a private snapshot, and Read published copy opened it. Actual
+PDF, HTML ZIP and Markdown ZIP downloads succeeded; both ZIPs contained local
+media and the authored checklist. Download Options no longer exposes separate
+source-page links. History listed attachment, annotation Undo/Redo and redaction;
+restoring the current historical version created a confirmed new history record.
+Two same-account tabs synchronized a summary edit and displayed one account
+badge; closing the peer removed its presence. The disposable Document, original
+sample image and derivative remain available for review.
+
+On the existing shared Document, Fixed width=0 followed by Responsive immediately
+hid the fixed fields and enabled Copy embed code; the authenticated preview loaded
+the published Document. Narrow390px layout kept the header Close, configuration,
+preview actions and footer reachable. No existing Link was changed. The editor's
+framed screenshot reports8px radius with overflow hidden; its bitmap and overlay
+now share the same clipped edge. Workspace typecheck/build and focused regression
+checks passed; existing Vite large-chunk warnings remain.
+
+Focused isolated checks also cover reconnect guards, retained work, actor Undo,
+peer-prose preservation, Restore recovery, Markdown selection and deduplicated
+presence. These do not replace two separate authenticated users testing concurrent
+same-field edits, structural conflicts, revocation and reconnection. Actual
+screen-reader announcements and installed-extension browser-restart capture
+remain unverified. No live server outage, permission removal, new public Link,
+expiry or revoke was induced in this pass. Demos remain a separate follow-up.
+
+Focused commands: `bun test` for `draft-reconnect`, `draft-peer-undo`,
+`draft-session-history`, `draft-history-feedback`, `document-restore-recovery`,
+`document-markdown-format`, `document-editor-people` and server
+`collaboration-presence` passed41 tests/250 assertions. The isolated native
+`OSSIE_BROWSER_ACCEPTANCE=1 bun test apps/portal/server/document-body-toolbar-mounted.test.ts`
+passed5 tests/90 assertions. Responsive Embed regression passed1 mounted test/39
+assertions at1280/390 widths; shared Embed contracts passed5 tests/67 assertions.
+Export compatibility checks passed58 tests/350 assertions. No skips were reported
+in the41-case unit or5-case Markdown browser runs. The native Undo fixture now
+formats actual Markdown source instead of applying retired rich-text marks.
+
 Slice191 starts the existing local development services with the preserved
 private `.env.local` configuration. Open **http://127.0.0.1:5173/** and sign in
 with your own account. API health/readiness on4000 and the Portal entry on5173
