@@ -200,6 +200,10 @@ export function ContentDraft({
       />
     );
   const { content, draft } = result;
+  const updatedMetadata = <p className="content-meta">
+    Updated {new Date(content.updatedAt).toLocaleDateString()} by{" "}
+    {content.updatedBy.name}
+  </p>;
   return (
     <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : " content-draft-demo"}`}>
       <div className="collection-heading content-preview-heading">
@@ -231,10 +235,7 @@ export function ContentDraft({
           </Button>
         </div>
       )}
-      <p className="content-meta">
-        Updated {new Date(content.updatedAt).toLocaleDateString()} by{" "}
-        {content.updatedBy.name}
-      </p>
+      {draft.kind === "document" && updatedMetadata}
       {!itemCount ? (
         <div className="collection-state content-preview-empty">
           <EmptyStateIllustration
@@ -263,6 +264,7 @@ export function ContentDraft({
             onFailure={async () => { try { return await callbacks.current.checkAuthority(); } catch (failure) { setError(contentError(failure)); return false; } }} />
         </div>
       )}
+      {draft.kind === "demo" && updatedMetadata}
     </section>
   );
 }

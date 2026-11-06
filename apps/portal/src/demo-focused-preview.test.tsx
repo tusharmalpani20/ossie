@@ -56,3 +56,10 @@ test('focused notes start collapsed while preserving complete readable content',
   expect(html).toContain('Read the entire delivery agreement.');
   expect(html).not.toContain('<details open');
 });
+
+
+test('focused chapter picker precedes the screen and appears only once', () => {
+  const html = renderToStaticMarkup(<DemoPlayback {...props} focusedPreview hideIdentity />);
+  expect(html.indexOf('demo-preview-chapter-navigation')).toBeLessThan(html.indexOf('demo-preview-screen-heading'));
+  expect(html.match(/id="demo-preview-chapter"/g)).toHaveLength(1);
+});

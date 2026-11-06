@@ -102,3 +102,10 @@
      instruction below browsing controls so it cannot move their hit targets. */
   .demo-preview-focused .demo-preview-instruction { order: 1; }
 }
+
+/* Chapter selection belongs before the captured screen; secondary history stays below it. */
+.demo-preview-chapter-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.demo-preview-chapter-navigation > label { color: var(--muted-foreground); font-size: 13px; }
+.demo-preview-chapter-navigation > button { width: min(100%, 360px); min-width: 0; }
+.demo-preview-focused .demo-preview-navigation { display: flex; flex-wrap: wrap; }
+.content-draft-demo > .content-meta { padding-top: 8px; border-top: 1px solid var(--border); }

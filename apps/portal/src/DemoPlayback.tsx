@@ -101,6 +101,11 @@ function Playback(props: Props) {
     // An outbound destination is always an explicit link; hotspot clicks never launch a window.
     setResult(next.externalUrl ? { state: next.state, error: "Use the external link below to open this destination in a new tab." } : next);
   }
+  const chapterNavigation = <>
+    <label htmlFor="demo-preview-chapter">{focusedPreview ? "Chapter" : "Chapter navigation"}</label><Select open={verified && !result.state.complete && chapterOpen} onOpenChange={setChapterOpen} items={draft.chapters.map(chapter => ({ value: chapter.id, label: `${chapter.title}${chapter.screens.length ? "" : " · Empty"}` }))} disabled={!verified || result.state.complete} value={current?.chapter.id ?? null} onValueChange={value => { if (value) act({ type: "chapter", chapterId: value }); }}>
+        <SelectTrigger id="demo-preview-chapter"><SelectValue placeholder="Choose a Chapter" /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{chapter.screens.length ? "" : " · Empty"}</SelectItem>)}</SelectContent>
+      </Select>
+  </>;
   const content = <>
     {(!focusedPreview || !props.hideIdentity) && <div className="demo-preview-title">{!historical && !props.hideIdentity && <div><h1 ref={focusedPreview ? undefined : heading} tabIndex={-1}>{draft.title}</h1><p>{draft.summary}</p></div>}
       {!focusedPreview && <span>{result.state.complete ? `Finish reached · ${sourceLabel}` : `Screen ${index >= 0 ? index + 1 : 0} of ${sequence.length} · ${sourceLabel}`}</span>}</div>}
@@ -109,6 +114,7 @@ function Playback(props: Props) {
         : props.privatePreviewMediaBase !== undefined ? props.privatePreviewMediaBase : `/api/projects/${encodeURIComponent(props.projectId)}/media`;
       return `${base}/${encodeURIComponent(assetId)}/original`;
     }} />
+    {focusedPreview && <div className="demo-preview-chapter-navigation">{chapterNavigation}</div>}
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
       {readOnly && <EmptyStateIllustration kind="demos" />}
@@ -144,9 +150,7 @@ function Playback(props: Props) {
           ? <IconButton label="Skip Screen" variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}><SkipForward /></IconButton>
           : <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>)}</div>
       {!publicFinishHint && !result.state.complete && index === sequence.length - 1 && index >= 0 && (!focusedPreview || !finishLabels.length) && <p className="demo-preview-finish-note">{focusedPreview ? "Add a Finish action in the editor to complete this Demo." : "The last Screen needs an explicit Finish action to complete the Demo."}</p>}
-      <label htmlFor="demo-preview-chapter">{focusedPreview ? "Chapter" : "Chapter navigation"}</label><Select open={verified && !result.state.complete && chapterOpen} onOpenChange={setChapterOpen} items={draft.chapters.map(chapter => ({ value: chapter.id, label: `${chapter.title}${chapter.screens.length ? "" : " · Empty"}` }))} disabled={!verified || result.state.complete} value={current?.chapter.id ?? null} onValueChange={value => { if (value) act({ type: "chapter", chapterId: value }); }}>
-        <SelectTrigger id="demo-preview-chapter"><SelectValue placeholder="Choose a Chapter" /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{chapter.screens.length ? "" : " · Empty"}</SelectItem>)}</SelectContent>
-      </Select>{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
+      {!focusedPreview && chapterNavigation}{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
     </div>
   </>;
   return focusedPreview ? <div className="demo-preview-focused">{content}</div> : content;
