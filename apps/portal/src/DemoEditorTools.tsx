@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { Plus, MousePointer2, Scan, Type, SquareMousePointer, Move } from 'lucide-react';
+import { Plus, MousePointer2, Scan, Type, SquareMousePointer, Settings2 } from 'lucide-react';
 import './demo-editor-tools.css';
 
 export type DemoEditorToolsProps = {
@@ -35,7 +35,7 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
   ] as const;
   return <div className="demo-tool-actions">
     <p className="sr-only">{context}</p>
-    {screenshot && positionKind && <small className="sr-only">Click to select. Double-click or press F2 to edit position.</small>}
+    {screenshot && positionKind && <small className="sr-only">Drag to move and save. Double-click or press F2 for settings.</small>}
     <div className="demo-stage-actions">
       <IconButton variant="neutral" label="Add Screen" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>
       {screenshot && tools.map(tool => <IconButton key={tool.key} ref={tool.ref}
@@ -43,8 +43,8 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
         label={`Add ${tool.label}`} aria-pressed={activePlacement === tool.key}
         disabled={insertionDisabled || !mediaReady} onClick={tool.onClick}><tool.Icon aria-hidden="true" /></IconButton>)}
       {screenshot && positionKind && onEditPosition && <IconButton variant="neutral"
-        label={`Edit ${positionKind} position`} disabled={insertionDisabled || !mediaReady}
-        onClick={onEditPosition}><Move aria-hidden="true" /></IconButton>}
+        label={`${positionKind} settings`} disabled={insertionDisabled || !mediaReady}
+        onClick={onEditPosition}><Settings2 aria-hidden="true" /></IconButton>}
       {children}
     </div>
   </div>;

@@ -78,7 +78,7 @@ test("shared rectangle controls name Highlight proposals while keeping CTA defau
   expect(panel).not.toContain("style and action");
 });
 
-test("Highlight placement offers the whole area for dragging and nearby controls without changing CTA placement", () => {
+test("all rectangle kinds offer a drag area while saved selections can expose handles without masking content", () => {
   const callbacks = { onRect: () => {}, onReview: () => {}, onCancel: () => {}, bounds: () => null, resetKey: "source" };
   const html = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} kind="Highlight" disabled
     controls={<button type="button">Highlight settings</button>} {...callbacks} />);
@@ -89,7 +89,13 @@ test("Highlight placement offers the whole area for dragging and nearby controls
   expect(html).toContain('aria-label="Resize proposed Highlight rectangle from bottom right"');
   expect(html).toContain('disabled=""');
   const cta = renderToStaticMarkup(<DemoCtaPlacementTarget rect={highlight.rect} {...callbacks} />);
-  expect(cta).not.toContain('Drag Highlight area');
+  expect(cta).toContain('aria-label="Drag CTA area"');
+  const note = renderToStaticMarkup(<DemoCtaPlacementTarget kind="Text note" rect={highlight.rect} {...callbacks} />);
+  expect(note).toContain('aria-label="Drag Text note area"');
+  const selected = renderToStaticMarkup(<DemoCtaPlacementTarget surface={false} autoFocus={false} rect={highlight.rect} {...callbacks} />);
+  expect(selected).not.toContain('aria-label="Drag CTA area"');
+  expect(selected).not.toContain('autofocus=');
+  expect(selected).toContain('Resize proposed CTA rectangle from bottom right');
   expect(cta).not.toContain('role="toolbar"');
 });
 

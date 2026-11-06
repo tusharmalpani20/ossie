@@ -1,3 +1,4 @@
+import type { DemoOverlayDragHandlers } from "./useDemoOverlayDrag";
 import { useId } from "react";
 import { Button } from "@ossie/ui/components/button";
 import type { DemoHighlight } from "@ossie/shared";
@@ -13,19 +14,20 @@ function hitAxis(start: number, size: number) {
 }
 
 /** Playback stays passive; editor selection never activates a destination. */
-export function DemoHighlightTarget({ highlight, onSelect, onInspect, onEditPosition, selected, disabled }: { highlight: DemoHighlight; onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; selected?: boolean; disabled?: boolean }) {
+export function DemoHighlightTarget({ highlight, onSelect, onInspect, onEditPosition, selected, disabled, drag }: { drag?: DemoOverlayDragHandlers; highlight: DemoHighlight; onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; selected?: boolean; disabled?: boolean }) {
   const descriptionId = useId();
   const horizontal = hitAxis(highlight.rect.x, highlight.rect.width), vertical = hitAxis(highlight.rect.y, highlight.rect.height);
   return <div className={`demo-highlight-target demo-highlight-${highlight.style} demo-highlight-${highlight.intensity} demo-highlight-color-${highlight.color}`}>
     {onSelect ? <Button variant="noShadow" size="icon" type="button"
       className="demo-highlight-hit" aria-label={`Select Highlight: ${highlight.title}`} aria-pressed={!!selected}
       disabled={disabled} aria-describedby={highlight.tooltip ? descriptionId : undefined}
-      data-demo-overlay-id={highlight.id}
+      data-demo-overlay-id={highlight.id} {...drag}
       onFocus={() => { if (!disabled) onSelect(); }} onClick={onEditPosition ? onSelect : onInspect ?? onSelect}
-      onDoubleClick={() => { if (!disabled) onEditPosition?.(); }}
+      onDoubleClick={() => { if (!disabled) (onInspect ?? onEditPosition)?.(); }}
       onKeyDown={event => {
+        drag?.onKeyDown?.(event); if (event.defaultPrevented) return;
         if (event.key === "F2" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !disabled && onEditPosition) {
-          event.preventDefault(); onEditPosition();
+          event.preventDefault(); (onInspect ?? onEditPosition)();
         }
       }}
       style={{ left: horizontal.start, top: vertical.start, width: horizontal.extent, height: vertical.extent, background: "transparent", border: 0, padding: 0, boxShadow: "none" }} />

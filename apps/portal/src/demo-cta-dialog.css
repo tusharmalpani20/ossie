@@ -12,3 +12,15 @@
 
 .demo-cta-card-dialog [data-slot="dialog-title"] {font-family:var(--font-display);font-size:28px;line-height:1.15;font-weight:700;}
 .demo-cta-card-dialog [data-slot="dialog-description"] {color:var(--muted-ink);font-weight:400;}
+
+/* Overlay settings share one full-height drawer and a fixed action footer. */
+.demo-overlay-settings { display: grid; align-content: start; gap: 20px; min-width: 0; }
+.demo-overlay-settings .draft-label-field { align-content: start; gap: 8px; }
+.demo-overlay-settings > label { display: grid; gap: 8px; font-weight: 700; }
+.demo-overlay-settings fieldset { min-width: 0; display: grid; gap: 12px; }
+.demo-overlay-settings fieldset legend { font-weight: 700; margin-bottom: 8px; }
+.demo-overlay-settings [role="radiogroup"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.demo-overlay-settings [role="radiogroup"] > label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.demo-overlay-settings-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 24px; margin: 0 -24px -24px; border-top: 1px solid var(--border); background: var(--secondary-background); }
+.demo-overlay-settings-footer > :first-child:not(:last-child) { margin-right: auto; }
+@media (max-width: 639px) { .demo-overlay-settings-footer { padding: 16px; margin: 0 -16px -16px; } }

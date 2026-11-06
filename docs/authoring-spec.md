@@ -369,3 +369,7 @@ Saved Document inspection presents all sections and blocks in normal page flow, 
 Private Draft preview shows the entire Document as section headings and content cards in a single scrolling surface. Contents opens section/block navigation; no Step-only progress or separate reading-mode selection is shown. Preview does not publish or change existing Links.
 
 Saved Document details expose Publish and Share directly beside the other header actions. Both reuse the existing reviewed-source and authorized sharing flows without starting an editing session. A review repair action opens the editor; uncertain writes keep navigation/edit actions blocked until reconciled. Return controls identify the saved Document rather than claiming to return to an editor.
+
+### Demo overlay editing interaction
+
+Existing screenshot Highlights, Text notes and CTAs can be dragged directly and save on release through the semantic change/history flow. Guide points retain their direct autosave behavior. Click selects; double-click opens the overlay settings drawer. Text-note names and Markdown bodies save as typed; CTA style/destination changes use the drawer’s Save action. Native text editing does not trigger structural review requests on each keystroke. Settings drawers share compact icon actions and preserve the existing unknown-save recovery checks.

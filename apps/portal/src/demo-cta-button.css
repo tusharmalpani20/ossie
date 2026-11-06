@@ -4,3 +4,6 @@
 /* A focused action must paint its own label above overlapping saved buttons. */
 .demo-cta-anchor:focus-within { z-index: 5; }
 .demo-cta-button:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -4px; }
+.demo-cta-settings { position:absolute; right:0; bottom:calc(100% + 8px); z-index:5; }
+.demo-cta-button[data-demo-overlay-id], .demo-text-note-name[data-demo-overlay-id], .demo-highlight-hit[data-demo-overlay-id] { touch-action:none; cursor:grab; }
+.demo-cta-button[data-demo-overlay-id]:active, .demo-text-note-name[data-demo-overlay-id]:active, .demo-highlight-hit[data-demo-overlay-id]:active { cursor:grabbing; }

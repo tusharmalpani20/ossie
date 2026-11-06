@@ -1,13 +1,12 @@
 import { overlappingDemoCtas } from "./demo-cta-overlap";
 import { DemoCtaOverlapNotice } from "./DemoCtaOverlapNotice";
 import './demo-cta-dialog.css';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {validateDemoCtaSave,validateDemoGuideDestination,type DemoCta,type DemoCtaRect,type DemoCtaSave,type DemoDraft} from '@ossie/shared';
-import {Button} from '@ossie/ui/components/button';
-import {Field} from '@ossie/ui/components/field';
-import {Input} from '@ossie/ui/components/input';
 import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@ossie/ui/components/select';
-import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@ossie/ui/components/dialog';
+import {IconButton} from '@ossie/ui/components/icon-button';
+import {RefreshCw, Save, Trash2} from 'lucide-react';
+import {DraftEditorInspector} from './DraftEditorInspector';
 import type {StructureView} from './draft-structure-controller';
 import {DemoCtaDestinationInput,type CtaDestinationProposal} from './DemoCtaDestinationInput';
 import {describeDemoGuideDestination} from './demo-guide-destination-description';
@@ -15,12 +14,12 @@ import {ctaRectFields,ctaRectPercentages,parseCtaRectPercentages,type CtaRectFie
 const findCta=(draft:DemoDraft,id:string)=>draft.chapters.flatMap(c=>c.screens).flatMap(s=>s.overlays).find((o):o is DemoCta=>o.id===id&&o.type==='cta');
 const proposal=(cta:DemoCta|undefined):CtaDestinationProposal=>({type:cta?.destination.type??'finish',target:cta?.destination.type==='screen'?cta.destination.screenId:cta?.destination.type==='chapter'?cta.destination.chapterId:cta?.destination.type==='url'?cta.destination.url:''});
 const bundle=(cta:DemoCta):DemoCtaSave=>validateDemoCtaSave({rect:cta.rect,style:cta.style,destination:cta.destination});
-export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onRect,onPrepare,onSave,onCheck,onReview,onClose}:{
+export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onPrepare,onSave,onCheck,onReview,onClose,onDelete,children}:{
  draft:DemoDraft;ctaId:string;rect:DemoCtaRect;state:StructureView;stale:boolean;connected:boolean;
  onRect:(rect:DemoCtaRect)=>void;
  onPrepare:(ctaId:string)=>Promise<{draft:DemoDraft;cta:DemoCta;before:DemoCtaSave;revision:number}>;
  onSave:(ctaId:string,before:DemoCtaSave,after:DemoCtaSave,revision:number)=>Promise<void>;
- onCheck:()=>void;onReview:()=>void;onClose:(saved?:boolean)=>void;
+ onCheck:()=>void;onReview:()=>void;onClose:(saved?:boolean)=>void;onDelete?:()=>void;children?:ReactNode;
 }){
  const current=findCta(draft,ctaId);
  const owner=draft.chapters.flatMap(chapter=>chapter.screens).find(screen=>screen.overlays.some(overlay=>overlay.id===ctaId&&overlay.type==='cta'));
@@ -35,7 +34,7 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onRect
  const isCurrentRender=()=>alive.current&&activeRender.current===renderBinding;
  const context=useRef({connected,stale,ctaId});
  const latest=useRef({draft,ctaId,stale,connected});latest.current={draft,ctaId,stale,connected};
- const heading=useRef<HTMLHeadingElement>(null);
+ const trigger=useRef<HTMLButtonElement|null>(null);
  const parsed=parseCtaRectPercentages(numbers,baseRect.current),changed=JSON.stringify(snapshot)!==JSON.stringify(draft),locked=working||state.pending||state.unknown;
  let after:DemoCtaSave|null=null,description:ReturnType<typeof describeDemoGuideDestination>|null=null,destinationError='';
  try{
@@ -56,18 +55,14 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onRect
   }catch(reason){if(alive.current)setError(reason instanceof Error?reason.message:'The CTA settings could not be reviewed.');}
   finally{busy.current=false;if(alive.current)setWorking(false);}
  }
- useEffect(()=>{alive.current=true;void prepare();return()=>{alive.current=false;epoch.current++;};},[]);
+ const prepareRef=useRef(prepare);prepareRef.current=prepare;
+ useEffect(()=>{alive.current=true;const mountedEpoch=epoch.current;queueMicrotask(()=>{if(alive.current&&mountedEpoch===epoch.current)void prepareRef.current();});return()=>{alive.current=false;epoch.current++;};},[]);
  useEffect(()=>{const previous=context.current;context.current={connected,stale,ctaId};if(previous.connected===connected&&previous.stale===stale&&previous.ctaId===ctaId)return;epoch.current++;if(!state.pending&&!state.unknown)setRevision(null);},[connected,stale,ctaId]);
- useEffect(()=>{if(locked)heading.current?.focus();},[locked]);
  useEffect(()=>{
   // A valid numeric edit already belongs to the stage. External stage edits replace the fallback.
   const value=parseCtaRectPercentages(numbers,baseRect.current).rect;
   if(JSON.stringify(value)!==JSON.stringify(rect)){baseRect.current={...rect};setNumbers(ctaRectPercentages(rect));setErrors(previous=>({destination:previous.destination}));}
  },[rect.x,rect.y,rect.width,rect.height]);
- function changeNumber(key:CtaRectField,value:string){
-  if(!isCurrentRender()||stale||locked||!current||busy.current)return;
-  const next={...numbers,[key]:value};setNumbers(next);setErrors(previous=>({...previous,[key]:undefined}));const parsed=parseCtaRectPercentages(next,baseRect.current);if(parsed.rect)onRect(parsed.rect);
- }
  function submit(){
   if(!isCurrentRender()||locked||busy.current||stale||!connected||changed||state.conflict||!current||revision===null||!before||noChange)return;
   const next={...parsed.errors,...(destinationError?{destination:destinationError}:{})};setErrors(next);
@@ -75,29 +70,31 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onRect
   busy.current=true;setWorking(true);setError('');
   void onSave(ctaId,structuredClone(before),structuredClone(after),revision).then(()=>{if(alive.current){onClose(true);}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:'The CTA could not be saved.');}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
  }
+ // Native text saves independently. Recheck only when a staged settings change needs saving.
  const disabled=stale||locked||!current;
- const reviewed=before?describeDemoGuideDestination(snapshot,ctaId,before.destination):null;
- return <Dialog open onOpenChange={open=>{if(isCurrentRender()&&!open&&!locked&&!busy.current)onClose(false);}}>
-  <DialogContent className={`demo-guide-insert-dialog demo-cta-dialog${cardKind?' demo-cta-card-dialog':''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={()=>false}>
-   <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?(cardKind?'Card action Save not confirmed':'CTA Save not confirmed'):cardKind?'Edit card action':'Edit CTA position & action'}</DialogTitle><DialogDescription>Review “{current?.title??'Unavailable CTA'}” before saving {cardKind?'its button style and action':'its position and action'}.</DialogDescription></div>
-   <div className="demo-ordering-review">
-    <div className="demo-reviewed-gap">{cardKind&&<p><strong>{owner?.title}</strong></p>}<strong>Button text</strong><p>{current?.title??'Unavailable CTA'}</p><strong>Accessible name</strong><p>{current?.accessibleText??'Unavailable CTA'}</p></div>
-    {!cardKind&&<div className="demo-cta-coordinate-fields">{ctaRectFields.map(key=><Field key={key} id={`demo-cta-save-${key}`} label={`${key==='x'?'X':key==='y'?'Y':key==='width'?'Width':'Height'} (%)`} help={key==='width'||key==='height'?'Greater than 0; keep the rectangle within the image.':'From 0 to 100.'} error={errors[key]}><Input id={`demo-cta-save-${key}`} inputMode="decimal" value={numbers[key]} disabled={disabled} aria-invalid={!!errors[key]} aria-describedby={`demo-cta-save-${key}-help${errors[key]?` demo-cta-save-${key}-error`:''}`} onChange={event=>changeNumber(key,event.target.value)} onBlur={()=>{if(isCurrentRender()&&!disabled&&!busy.current)setErrors(previous=>({...previous,[key]:parseCtaRectPercentages(numbers,baseRect.current).errors[key]}));}}/></Field>)}</div>}
-    <div className="demo-guide-insert-fields"><label>Button style<Select items={[{value:'primary',label:'Primary'},{value:'neutral',label:'Neutral'}]} value={style} disabled={disabled} onValueChange={value=>{if(isCurrentRender()&&!disabled&&!busy.current&&(value==='primary'||value==='neutral'))setStyle(value);}}><SelectTrigger aria-label="CTA button style"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
-    {cardKind==='finish'?<div className="demo-reviewed-gap"><strong>Explicit Finish action</strong><p>The viewer activates this button to complete the Demo. Arriving at this card does not complete it.</p></div>:<DemoCtaDestinationInput draft={snapshot} value={destination} disabled={disabled} error={errors.destination??''} onChange={value=>{if(!isCurrentRender()||disabled||busy.current)return;setDestination(value);setErrors(previous=>({...previous,destination:undefined}));}}/>}</div>
-    {!cardKind && parsed.rect && <DemoCtaOverlapNotice overlaps={overlappingDemoCtas(owner?.overlays ?? [], parsed.rect, ctaId)} />}
-    {before&&!cardKind&&<div className="demo-reviewed-gap"><strong>Reviewed position</strong><p>{ctaRectFields.map(key=>`${key.toUpperCase()} ${ctaRectPercentages(before.rect)[key]}%`).join(' · ')}</p></div>}
-    {reviewed&&<div className="demo-reviewed-gap"><strong>Reviewed action</strong><p>{reviewed.choice} → {reviewed.target}</p><p>Style: {before?.style==='primary'?'Primary':'Neutral'}</p></div>}
-    {description&&<div className="demo-reviewed-gap"><strong>Proposed action</strong><p>{description.choice} → {description.target}</p><p>Style: {style==='primary'?'Primary':'Neutral'}</p></div>}
-    {!current&&<p role="alert" className="form-error">The owning CTA or Screen is unavailable. Cancel and choose a visible CTA.</p>}
-    {stale&&<p role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before reopening.</p>}
-    {!connected&&!state.unknown&&<p role="status">Reconnect and review the current settings. Your proposed {cardKind?'style and action':'position, style and action'} are retained.</p>}
-    {!locked&&current&&(changed||state.conflict||revision===null)&&<div role="alert" className="form-error demo-move-stale-review"><p>Review the current Draft before saving. Your proposed settings are retained.</p><Button variant="neutral" disabled={stale||!connected} onClick={()=>void prepare()}>Review current settings</Button></div>}
-    {noChange&&!locked&&revision!==null&&!changed&&<p role="status">The proposed settings match the reviewed CTA.</p>}
-    {state.unknown&&<><p role="status">The outcome is unconfirmed. Check this exact Save before continuing.</p>{!cardKind&&<Button variant="neutral" disabled={state.pending} onClick={()=>{if(isCurrentRender()&&!state.pending)onCheck();}}>Check CTA outcome</Button>}</>}
-    {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
-   </div>
-   <div className="demo-dialog-actions demo-ordering-actions"><Button variant={cardKind?"outline":"neutral"} disabled={locked} onClick={()=>{if(isCurrentRender()&&!locked)onClose(false);}}>Cancel</Button>{cardKind&&state.unknown?<Button disabled={state.pending} onClick={()=>{if(isCurrentRender()&&!state.pending)onCheck();}}>Check action outcome</Button>:<Button disabled={disabled||!connected||changed||state.conflict||revision===null||noChange} onClick={submit}>{working||state.pending?revision===null?'Reviewing settings…':cardKind?'Saving action…':'Saving CTA…':cardKind?'Save action':'Save CTA'}</Button>}</div>
-  </DialogContent>
- </Dialog>;
+ const needsReview=(changed&&!noChange)||state.conflict||revision===null||!!state.error;
+ return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
+  title={state.unknown?'Save not confirmed':cardKind?'Button settings':'CTA settings'} trigger={trigger}
+  onOpenChange={open=>{if(isCurrentRender()&&!open&&!locked&&!busy.current)onClose(false);}}
+  footer={<footer className="demo-overlay-settings-footer">
+   {onDelete&&<IconButton label="Delete CTA" variant="danger" disabled={disabled||!connected} onClick={onDelete}><Trash2/></IconButton>}
+   {state.unknown?<IconButton label="Check CTA status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
+    :needsReview?<IconButton label={working?'Checking…':'Refresh CTA'} disabled={disabled||!connected} onClick={()=>void prepare()}><RefreshCw/></IconButton>
+    :<IconButton label={locked?'Saving…':'Save CTA'} disabled={disabled||!connected||noChange} onClick={submit}><Save/></IconButton>}
+  </footer>}>
+  <div className="demo-overlay-settings">
+   {children??<p><strong>{current?.title??'Unavailable CTA'}</strong></p>}
+   <label>Button style<Select items={[{value:'primary',label:'Primary'},{value:'neutral',label:'Neutral'}]} value={style} disabled={disabled} onValueChange={value=>{if(isCurrentRender()&&!disabled&&!busy.current&&(value==='primary'||value==='neutral'))setStyle(value);}}><SelectTrigger aria-label="CTA button style"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
+   {cardKind==='finish'?<p>This button completes the Demo.</p>:<DemoCtaDestinationInput draft={snapshot} value={destination} disabled={disabled} error={errors.destination??''} onChange={value=>{if(!isCurrentRender()||disabled||busy.current)return;setDestination(value);setErrors(previous=>({...previous,destination:undefined}));}}/>}
+   {description&&<p className="content-note">Goes to: {description.target}</p>}
+   {!cardKind&&parsed.rect&&<DemoCtaOverlapNotice overlaps={overlappingDemoCtas(owner?.overlays??[],parsed.rect,ctaId)}/>}
+   {!current&&<p role="alert" className="form-error">This CTA is no longer available.</p>}
+   {stale&&<p role="status">Reopen settings from the current draft.</p>}
+   {!connected&&!state.unknown&&<p role="status">Reconnect to save. Your changes are kept here.</p>}
+   {!locked&&changed&&!noChange&&<p role="status">The CTA changed. Refresh before saving.</p>}
+   {state.unknown&&<p role="status">Check whether your changes saved before continuing.</p>}
+   {noChange&&!locked&&!changed&&<p className="sr-only" role="status">All changes saved.</p>}
+   {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
+  </div>
+ </DraftEditorInspector>;
 }

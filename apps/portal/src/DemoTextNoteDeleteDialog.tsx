@@ -1,9 +1,9 @@
 import './demo-cta-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import type { DemoDraft } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { ArrowLeft, RefreshCw, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
-import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import type { StructureView } from './draft-structure-controller';
 import { assertTextNoteDeletionReview, textNoteContext, textNoteReviewKey, type DemoTextNoteDeletionReview } from './demo-text-note-dialog-review';
 
@@ -47,7 +47,7 @@ export function DemoTextNoteDeleteDialog({draft,noteId,state,stale,connected,onP
     } catch (reason) { if (alive.current) setError(reason instanceof Error?reason.message:'The Text note could not be reviewed.'); }
     finally { busy.current=false; if (alive.current) setWorking(false); }
   }
-  useEffect(()=>{alive.current=true; void prepare(); return ()=>{alive.current=false;epoch.current++;};},[]);
+  useEffect(()=>{alive.current=true;const mountedEpoch=epoch.current;queueMicrotask(()=>{if(alive.current&&mountedEpoch===epoch.current)void prepare();});return()=>{alive.current=false;epoch.current++;};},[]);
   useEffect(()=>{if ((!connected||stale||targetChanged)&&!state.unknown&&!state.pending) setRevision(null);},[connected,stale,targetChanged,state.unknown,state.pending]);
   useEffect(()=>{if (locked) heading.current?.focus();},[locked]);
   function submit() {
@@ -60,42 +60,25 @@ export function DemoTextNoteDeleteDialog({draft,noteId,state,stale,connected,onP
     }).catch(reason=>{if (alive.current) {setRevision(null);setError(reason instanceof Error?reason.message:'The Text note could not be deleted.');}})
       .finally(()=>{busy.current=false;if (alive.current) setWorking(false);});
   }
-  function describe(value: DemoDraft, label: string) {
-    const target=textNoteContext(value,id);
-    if (!target.note||!target.placement||!target.screen||!target.chapter) return null;
-    const name=(neighbour:string|null)=>target.screen!.overlays.find(overlay=>overlay.id===neighbour)?.title??'Unavailable Overlay';
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><h3>{label}</h3>
-      <p>{value.title} · {target.chapter.title}</p><p><strong>Screen:</strong> {target.screen.title}</p>
-      <p>{target.placement.previousOverlayId?`After “${name(target.placement.previousOverlayId)}”`:'At the Screen’s Overlay start'}{target.placement.nextOverlayId?` · Before “${name(target.placement.nextOverlayId)}”`:' · At the Screen’s Overlay end'}</p>
-      <p><strong>Name:</strong> <span className="demo-guide-body">{target.note.title}</span></p>
-      <p><strong>Source position:</strong> X {target.note.rect.x*100}% · Y {target.note.rect.y*100}% · Width {target.note.rect.width*100}% · Height {target.note.rect.height*100}%</p>
-      <div role="region" tabIndex={0} aria-label={`${label}: ${target.note.title} rich body`}><strong>Rich body:</strong><DocumentBodyRenderer body={target.note.body}/></div>
-    </div>;
-  }
-  return <Dialog open onOpenChange={open=>{if (!open&&!locked&&!busy.current) onClose();}}>
-    <DialogContent className="demo-screen-move-dialog demo-guide-delete-dialog demo-cta-dialog" initialFocus={heading} showCloseButton={!locked}
+  return <Dialog open onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose();}}>
+    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={()=>confirmed.current?false:trigger.current?.isConnected&&trigger.current.getClientRects().length?trigger.current:document.getElementById('demo-selected-heading')}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Text note deletion not confirmed':changed||state.conflict?'The Text note changed':'Delete Text note?'}</DialogTitle>
-        <DialogDescription>{state.unknown?'The original review stays locked until this attempt’s outcome is known.':`Remove “${selected.note?.title??'Unavailable Text note'}” from this Draft.`}</DialogDescription></div>
-      <div className="demo-ordering-review">
-        <div className={`demo-deletion-snapshots${!locked&&needsReview&&current.note&&changed?' demo-deletion-comparing':''}`}>
-          {describe(snapshot,changed?'Original reviewed Text note':'Full Text note to remove')}
-          {!locked&&needsReview&&current.note&&changed&&describe(draft,'Current Text note for fresh review')}
-        </div>
-        <p>The full name, rich body and rectangle stay retained for Undo and history.</p>
-        {!locked&&targetChanged&&<p role="alert" className="form-error">The selected Text note or its Screen changed. Cancel and open a new deletion review.</p>}
-        {!locked&&!current.note&&<p role="alert" className="form-error">This Text note is no longer available. Cancel and choose another note.</p>}
-        {!connected&&!state.unknown&&<p role="status">Reconnect and review the current Text note before deleting. Your full review is retained.</p>}
-        {!locked&&needsReview&&current.note&&<div role="alert" className="form-error demo-move-stale-review"><p>{changed||state.conflict?'The Text note or reviewed Screen context changed. Review the current full note before confirming again.':'Review the current Text note before confirming deletion.'}</p>
-          <Button variant="neutral" disabled={stale||!connected||targetChanged} onClick={()=>void prepare()}>Review current Text note</Button></div>}
-        {stale&&<p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
+      <div className="demo-lifecycle-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Deletion not confirmed':'Delete Text note?'}</DialogTitle>
+        <DialogDescription>{state.unknown?'Check its status before trying again.':`Delete “${selected.note?.title??'this Text note'}”?`}</DialogDescription></div>
+      <div className="demo-lifecycle-scroll">
+        <p>You can undo this deletion.</p>
+        {!locked&&targetChanged&&<p role="alert" className="form-error">The selected Text note changed. Reopen this dialog.</p>}
+        {!current.note&&<p role="alert" className="form-error">This Text note is no longer available.</p>}
+        {!connected&&!state.unknown&&<p role="status">Reconnect before deleting.</p>}
+        {!locked&&needsReview&&current.note&&<div role="alert" className="form-error demo-move-stale-review"><p>{changed||state.conflict?'The Text note changed. Refresh before deleting.':'Refresh the Text note before deleting.'}</p>
+          <IconButton label="Refresh Text note" disabled={stale||!connected||targetChanged} onClick={()=>void prepare()}><RefreshCw/></IconButton></div>}
+        {stale&&<p role="status">Reopen this dialog from the current draft.</p>}
         {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
-        {state.unknown&&<p role="status">Name, body, position and dismissal are paused until the outcome is known. Checking does not send another Delete.</p>}
+        {state.unknown&&<p role="status">Checking status won’t delete again.</p>}
       </div>
-      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        {/* The original submission Promise stays open through uncertainty; only a running GET locks Check. */}
-        {state.unknown?<Button disabled={state.pending} onClick={onCheck}>{state.pending?'Checking deletion…':'Check deletion outcome'}</Button>:
-          <Button variant="danger" disabled={locked||stale||!connected||needsReview||!current.note} onClick={submit}>{state.pending||working?revision===null?'Reviewing Text note…':'Deleting Text note…':'Delete Text note'}</Button>}
+      <div className="demo-dialog-actions demo-lifecycle-actions"><IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft/></IconButton>
+        {state.unknown?<IconButton label="Check deletion status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
+          :<IconButton label={locked?'Deleting Text note…':'Delete Text note'} variant="danger" disabled={locked||stale||!connected||needsReview||!current.note} onClick={submit}><Trash2/></IconButton>}
       </div>
     </DialogContent>
   </Dialog>;

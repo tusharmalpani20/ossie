@@ -1,3 +1,5 @@
+import {IconButton} from '@ossie/ui/components/icon-button';
+import {Settings2} from 'lucide-react';
 import {useEffect,useId,useRef,type ReactNode} from 'react';
 import type {DemoCardScreen} from '@ossie/shared';
 import {Button,buttonVariants} from '@ossie/ui/components/button';
@@ -26,9 +28,11 @@ export function DemoCardStage({screen,onReady,selectedGuideId,onSelectGuide,onIn
   {url&&<div className="demo-card-external-destination"><p>External destination · Opens a new tab</p><p>Destination: {url}</p></div>}
   {!playback&&!onSelectGuide?<span className={buttonVariants({variant:action.style==='neutral'?'neutral':'default'})}>{action.title}</span>:<Button variant={action.style==='neutral'?'neutral':'default'} disabled={disabled}
    aria-label={url?`${action.accessibleText} · Opens a new tab`:action.accessibleText} aria-pressed={playback?undefined:selectedGuideId===action.id}
-   onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):()=>{(onInspectGuide??onSelectGuide)?.(action.id);}}
+   onFocus={select} onClick={url?select:playback?()=>playback.onActivate(action.id):select}
+   onDoubleClick={()=>{if(!playback&&!disabled)onInspectGuide?.(action.id);}}
    {...(url?{nativeButton:false,render:<a href={disabled?undefined:url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/>}:{})}>
    {action.title}
   </Button>}
+  {!playback&&onInspectGuide&&selectedGuideId===action.id&&<IconButton label="CTA settings" variant="neutral" disabled={disabled} onClick={()=>onInspectGuide(action.id)}><Settings2 /></IconButton>}
  </section>;
 }

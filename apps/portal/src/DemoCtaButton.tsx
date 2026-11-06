@@ -1,3 +1,6 @@
+import type { DemoOverlayDragHandlers } from "./useDemoOverlayDrag";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { Settings2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DemoCta } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -5,7 +8,8 @@ import { fitDemoCtaButton } from "./demo-cta-layout";
 import "./demo-cta-button.css";
 
 /** Source rectangle stays intact; only the rendered button fits the current stage. */
-export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, onEditPosition, onActivate, externalUrl }: {
+export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, onEditPosition, onActivate, externalUrl, drag }: {
+  drag?: DemoOverlayDragHandlers;
   cta: DemoCta; disabled?: boolean; selected?: boolean;
   onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; onActivate?: () => void; externalUrl?: string | null;
 }) {
@@ -42,18 +46,20 @@ export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, on
     <Button className="demo-cta-button" variant={cta.style === "neutral" ? "neutral" : "default"}
       disabled={disabled} aria-label={cta.accessibleText} aria-pressed={onActivate || externalUrl ? undefined : selected}
       aria-describedby={fit?.overflow?`demo-cta-overflow-${cta.id}`:undefined}
-      data-demo-overlay-id={onSelect ? cta.id : undefined}
+      data-demo-overlay-id={onSelect ? cta.id : undefined} {...(!onActivate && !externalUrl ? drag : undefined)}
       onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? (editPosition ? onSelect : onInspect ?? onSelect)}
-      onDoubleClick={() => { if (!disabled) editPosition?.(); }}
+      onDoubleClick={() => { if (!disabled && !onActivate && !externalUrl) (onInspect ?? editPosition)?.(); }}
       onKeyDown={event => {
+        drag?.onKeyDown?.(event); if (event.defaultPrevented) return;
         if (event.key === "F2" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !disabled && editPosition) {
-          event.preventDefault(); editPosition();
+          event.preventDefault(); (onInspect ?? editPosition)();
         }
       }}
       {...(externalUrl ? { nativeButton: false, render: <a href={disabled ? undefined : externalUrl}
         target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" /> } : {})}>
       <span ref={label}>{cta.title}</span>{externalUrl && <span className="sr-only"> · Opens a new tab</span>}
     </Button>
+    {selected && onInspect && !onActivate && !externalUrl && <span className="demo-cta-settings"><IconButton density="compact" label="CTA settings" variant="neutral" disabled={disabled} onClick={onInspect}><Settings2 /></IconButton></span>}
     {fit?.overflow&&<span id={`demo-cta-overflow-${cta.id}`} className="sr-only">Full button label: {cta.title}.</span>}
   </div>;
 }

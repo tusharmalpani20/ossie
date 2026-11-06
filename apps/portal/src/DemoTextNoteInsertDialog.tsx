@@ -1,8 +1,9 @@
 import './demo-cta-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import { validateDemoTextNoteInput, type DemoDraft, type DemoTextNoteInput, type DemoTextNotePlacement } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { Plus, RefreshCw } from 'lucide-react';
+import { DraftEditorInspector } from './DraftEditorInspector';
 import { Field } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import type { StructureView } from './draft-structure-controller';
@@ -21,10 +22,10 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
   const [revision,setRevision] = useState<number|null>(null);
   const [title,setTitle] = useState(''), [nameError,setNameError] = useState('');
   const [error,setError] = useState(''), [working,setWorking] = useState(false);
-  const alive = useRef(true), busy = useRef(false), confirmed = useRef(false), epoch = useRef(0);
-  const heading = useRef<HTMLHeadingElement>(null), input = useRef<HTMLInputElement>(null);
-  const trigger = useRef(document.activeElement as HTMLElement|null);
-  const current = textNoteEndContext(draft,id), reviewed = textNoteEndContext(snapshot,id);
+  const alive = useRef(true), busy = useRef(false), epoch = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement|null>(null);
+  const current = textNoteEndContext(draft,id);
   const latest = useRef({draft,screenId,connected,imageReady,stale,present:!!current.screen});
   const next = {draft,screenId,connected,imageReady,stale,present:!!current.screen};
   // Fence disconnect/reconnect and owner retirement during an asynchronous review,
@@ -50,9 +51,14 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
     } catch (reason) { if (alive.current) setError(reason instanceof Error?reason.message:'The Text note position could not be reviewed.'); }
     finally { busy.current=false; if (alive.current) setWorking(false); }
   }
-  useEffect(()=>{alive.current=true; void prepare(); return ()=>{alive.current=false; epoch.current++;};},[]);
+  useEffect(()=>{
+    alive.current=true;
+    const mountedEpoch=epoch.current;
+    // Development StrictMode replays effects; only the surviving mount starts its read.
+    queueMicrotask(()=>{if(alive.current&&mountedEpoch===epoch.current)void prepare();});
+    return ()=>{alive.current=false; epoch.current++;};
+  },[]);
   useEffect(()=>{if ((!connected||!imageReady||stale||targetChanged)&&!state.pending&&!state.unknown) setRevision(null);},[connected,imageReady,stale,targetChanged,state.pending,state.unknown]);
-  useEffect(()=>{if (locked) heading.current?.focus();},[locked]);
   function submit() {
     if (busy.current || locked || stale || !connected || !imageReady || needsReview || !placement || !current.screen || revision===null) return;
     // A valid unit rectangle isolates the shared Name grammar from placement errors.
@@ -64,42 +70,32 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
     catch { setError('Review the source rectangle before adding a Text note.'); return; }
     busy.current=true; setWorking(true); setError('');
     void onCreate(proposal,{...placement},revision).then(()=>{
-      if (alive.current) { confirmed.current=true; onClose(true); }
+      if (alive.current) { onClose(true); }
     }).catch(reason=>{if (alive.current) { setRevision(null); setError(reason instanceof Error?reason.message:'The Text note could not be added.'); }})
       .finally(()=>{busy.current=false; if (alive.current) setWorking(false);});
   }
-  function gap(value: typeof current, label: string) {
-    const previous=value.screen?.overlays.at(-1);
-    return <div className="demo-reviewed-gap"><strong>{label}</strong><p>{previous?`After “${previous.title}”`:'First Overlay'} · At the end of this Screen’s Overlays</p></div>;
-  }
-  return <Dialog open onOpenChange={open=>{if (!open&&!locked&&!busy.current) onClose(false);}}>
-    <DialogContent className="demo-guide-insert-dialog demo-cta-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={()=>confirmed.current?false:trigger.current?.isConnected&&trigger.current.getClientRects().length?trigger.current:document.getElementById('demo-selected-heading')}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Text note insertion not confirmed':'Add Text note'}</DialogTitle>
-        <DialogDescription>{reviewed.screen?.title??'Unavailable Screen'} · Proposed note · Not added</DialogDescription></div>
-      <div className="demo-ordering-review">
-        <Field id="demo-new-text-note-name" label="Name (required)" help={`Use a visible name that identifies this caption. ${[...title].length}/1,000 characters.`} error={nameError}>
-          <Input id="demo-new-text-note-name" ref={input} required value={title} disabled={stale||locked||targetChanged} aria-invalid={!!nameError}
-            aria-describedby={`demo-new-text-note-name-help${nameError?' demo-new-text-note-name-error':''}`} onChange={event=>{setTitle(event.target.value);setNameError('');}} />
-        </Field>
-        <div className="demo-reviewed-gap"><strong>Initial body is empty</strong><p>The new note starts with an empty paragraph. After adding it, edit the name and rich body with autosave.</p></div>
-        <div className="demo-reviewed-gap"><strong>Reviewed source position</strong><p>X {(rect.x*100).toFixed(1)}% · Y {(rect.y*100).toFixed(1)}% · Width {(rect.width*100).toFixed(1)}% · Height {(rect.height*100).toFixed(1)}%</p></div>
-        {gap(reviewed,changed?'Original reviewed Overlay position':'Reviewed Overlay position')}
-        {!current.screen&&<p role="alert" className="form-error">The owning Screen is unavailable. Cancel and choose a visible Screen.</p>}
-        {targetChanged&&<p role="alert" className="form-error">The selected Screen changed. Cancel and open a new Text note review.</p>}
-        {stale&&<p role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before reopening.</p>}
-        {!imageReady&&!state.unknown&&<div role="status"><p>Load or retry this Screen’s screenshot before reviewing or adding. Your proposed name and rectangle are retained.</p><Button variant="neutral" disabled={locked||stale||!connected||targetChanged||!current.screen} onClick={onRetryImage}>Retry screenshot</Button></div>}
-        {!connected&&!state.unknown&&<p role="status">Reconnect and review the current order. Your proposed name and rectangle are retained.</p>}
-        {!locked&&current.screen&&needsReview&&<div className="form-error demo-move-stale-review" role="alert"><p>Review the current Draft before adding. Your proposed name and rectangle are retained.</p>
-          {changed&&gap(current,'Current order for fresh review')}<Button variant="neutral" disabled={stale||!connected||!imageReady||targetChanged} onClick={()=>void prepare()}>Review current position</Button></div>}
-        {state.unknown&&<p role="status">Check this exact attempt before continuing. Checking does not send another Add.</p>}
-        {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
-      </div>
-      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={()=>onClose(false)}>Cancel</Button>
-        {/* The original submission Promise stays open through uncertainty; only a running GET locks Check. */}
-        {state.unknown?<Button disabled={state.pending} onClick={onCheck}>{state.pending?'Checking outcome…':'Check Text note outcome'}</Button>:
-          <Button disabled={locked||stale||!connected||!imageReady||needsReview||!current.screen} onClick={submit}>{working||state.pending?revision===null?'Reviewing position…':'Adding Text note…':'Add Text note'}</Button>}
-      </div>
-    </DialogContent>
-  </Dialog>;
+  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
+    title={state.unknown?'Save not confirmed':'Add Text note'} trigger={trigger}
+    onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
+    initialFocus={()=>input.current}
+    footer={<footer className="demo-overlay-settings-footer">
+      {state.unknown?<IconButton label="Check Text note status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
+        :needsReview?<IconButton label={working?'Checking…':'Refresh Text note'} disabled={locked||stale||!connected||!imageReady||targetChanged||!current.screen} onClick={()=>void prepare()}><RefreshCw/></IconButton>
+        :<IconButton label={locked?'Adding Text note…':'Add Text note'} disabled={locked||stale||!connected||!imageReady||!current.screen} onClick={submit}><Plus/></IconButton>}
+    </footer>}>
+    <div className="demo-overlay-settings">
+      <Field id="demo-new-text-note-name" label="Title" error={nameError}>
+        <Input id="demo-new-text-note-name" ref={input} required maxLength={1000} value={title} disabled={stale||locked||targetChanged} aria-invalid={!!nameError}
+          aria-describedby={nameError?'demo-new-text-note-name-error':undefined} onChange={event=>{setTitle(event.target.value);setNameError('');}}/>
+      </Field>
+      {!current.screen&&<p role="alert" className="form-error">This Screen is no longer available.</p>}
+      {targetChanged&&<p role="alert" className="form-error">The selected Screen changed. Reopen the Text note.</p>}
+      {stale&&<p role="status">Reopen the Text note from the current draft.</p>}
+      {!imageReady&&!state.unknown&&<div role="status"><p>Load the screenshot to continue.</p><IconButton label="Retry screenshot" disabled={locked||stale||!connected||targetChanged||!current.screen} onClick={onRetryImage}><RefreshCw/></IconButton></div>}
+      {!connected&&!state.unknown&&<p role="status">Reconnect to save. Your changes are kept here.</p>}
+      {!locked&&changed&&<p role="status">The Screen changed. Refresh before adding.</p>}
+      {state.unknown&&<p role="status">Check whether the Text note was added before continuing.</p>}
+      {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
+    </div>
+  </DraftEditorInspector>;
 }

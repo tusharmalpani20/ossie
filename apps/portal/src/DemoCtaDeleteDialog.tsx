@@ -1,10 +1,9 @@
 import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
-import { type DemoScreenshotScreen, type DemoDraft, type DemoCta, type DemoCtaPlacement } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { demoNavigation, type DemoScreenshotScreen, type DemoDraft, type DemoCta, type DemoCtaPlacement } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
-import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import { demoCtaPlacement } from "./draft-demo-cta-result";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -66,40 +65,28 @@ export function DemoCtaDeleteDialog({ draft, ctaId, state, stale, connected, onP
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The CTA could not be deleted."); })
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
-  function describe(value: DemoDraft, label: string) {
-    const target = context(value, ctaId);
-    if (!target.cta || !target.placement || !target.screen || !target.chapter) return null;
-    const name = (id: string | null) => target.screen!.overlays.find(cta => cta.id === id)?.title ?? "Unavailable Overlay";
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><h3>{label}</h3>
-      <p>{value.title} · {target.chapter.title}</p><p><strong>Screen:</strong> {target.screen.title}</p>
-      <p>{target.placement.previousOverlayId ? `After “${name(target.placement.previousOverlayId)}”` : "At the Screen’s Overlay start"}{target.placement.nextOverlayId ? ` · Before “${name(target.placement.nextOverlayId)}”` : " · At the Screen’s Overlay end"}</p>
-      <DemoRetainedGuideReview draft={value} guide={target.cta} />
-    </div>;
-  }
-  return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-guide-delete-dialog demo-cta-dialog" initialFocus={heading} showCloseButton={!locked}
-      finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "CTA deletion awaiting confirmation" : changed || state.conflict ? "The CTA changed" : "Delete CTA?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "This attempt has no confirmed outcome yet. The reviewed CTA remains visible below." : `Remove “${selected.cta?.title ?? "Unavailable CTA"}” from this Draft.`}</DialogDescription></div>
-      <div className="demo-ordering-review">
-      <div className={`demo-deletion-snapshots${!locked && needsReview && current.cta && changed ? " demo-deletion-comparing" : ""}`}>
-        {describe(snapshot, changed ? "Original reviewed CTA" : "CTA to remove")}
-        {!locked && needsReview && current.cta && changed && describe(draft, "Current CTA for fresh review")}
+  const previousIssues=new Set(demoNavigation(snapshot).issues.map(issue=>JSON.stringify(issue)));
+  const interruptsNavigation=demoNavigation(after).issues.some(issue=>!previousIssues.has(JSON.stringify(issue)));
+  return <Dialog open onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose();}}>
+    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+      finalFocus={()=>confirmed.current?false:trigger.current?.isConnected&&trigger.current.getClientRects().length?trigger.current:document.getElementById('demo-selected-heading')}>
+      <div className="demo-lifecycle-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Deletion not confirmed':'Delete CTA?'}</DialogTitle>
+        <DialogDescription>{state.unknown?'Check its status before trying again.':`Delete “${selected.cta?.title??'this CTA'}”?`}</DialogDescription></div>
+      <div className="demo-lifecycle-scroll">
+        <p>The Screen and screenshot stay. You can undo this deletion.</p>
+        {interruptsNavigation&&<p className="content-note">This removes a route through your demo. Add another Guide or action before publishing.</p>}
+        {!current.cta&&<p role="alert" className="form-error">This CTA is no longer available.</p>}
+        {!connected&&!state.unknown&&<p role="status">Reconnect before deleting.</p>}
+        {!locked&&needsReview&&current.cta&&<div role="alert" className="form-error demo-move-stale-review"><p>{changed||state.conflict?'The CTA changed. Refresh before deleting.':'Refresh the CTA before deleting.'}</p>
+          <IconButton label="Refresh CTA" disabled={stale||!connected} onClick={()=>void prepare()}><RefreshCw/></IconButton></div>}
+        {stale&&<p role="status">Reopen this dialog from the current draft.</p>}
+        {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
+        {state.unknown&&<p role="status">Checking status won’t delete again.</p>}
       </div>
-      <p>The full CTA stays retained for Undo and history. Its Screen and screenshot stay unchanged. Existing Publications do not change.</p>
-      <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong><p>Surviving Overlays keep their saved destinations and resolved Next targets.</p><DemoNavigationIssues draft={after} /></div>
-      {!locked && !current.cta && <p className="form-error" role="alert">This CTA is no longer available. Cancel and choose another CTA.</p>}
-      {!connected && !state.unknown && <p role="status">Reconnect and review the current CTA before deleting. Your full review is retained.</p>}
-      {!locked && needsReview && current.cta && <div className="form-error demo-move-stale-review" role="alert">
-        <p>{changed || state.conflict ? "The CTA or reviewed navigation changed. Review the current full CTA before confirming again." : "Review the current CTA before confirming deletion."}</p>
-        <Button disabled={stale || !connected} onClick={() => void prepare()}>Review current CTA</Button></div>}
-      {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
-      {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      {state.unknown && <><p role="status">Editing is paused until the outcome is known. Checking does not send another Delete request.</p>
-        <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button></>}
+      <div className="demo-dialog-actions demo-lifecycle-actions"><IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft/></IconButton>
+        {state.unknown?<IconButton label="Check deletion status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
+          :<IconButton label={locked?'Deleting CTA…':'Delete CTA'} variant="danger" disabled={locked||stale||!connected||needsReview||!current.cta} onClick={submit}><Trash2/></IconButton>}
       </div>
-      <div className="demo-dialog-actions demo-ordering-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || !connected || needsReview || !current.cta} onClick={submit}>{state.unknown ? state.pending ? "Checking deletion…" : "Delete CTA" : state.pending || working ? revision === null ? "Reviewing CTA…" : "Deleting CTA…" : "Delete CTA"}</Button></div>
     </DialogContent>
   </Dialog>;
 }

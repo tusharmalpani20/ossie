@@ -1,3 +1,4 @@
+import { useDemoOverlayDrag } from "./useDemoOverlayDrag";
 import { ScreenshotLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { useDemoCropFocusVisibility } from "./useDemoCropFocusVisibility";
@@ -40,6 +41,8 @@ type Props = DemoScreenMediaScope & {
   guideActionSummary?: string;
   onGuideFitChange?: (clipped: boolean) => void;
   onEditPosition?: (id: string) => void;
+  onMoveOverlay?: (id: string, before: DemoCtaRect, after: DemoCtaRect) => Promise<void>;
+  onOverlayGesture?: (active: boolean) => void;
   playback?: { onActivate: (id: string) => void; onSelect: (id: string) => void; externalUrl?: (id: string) => string | null };
   positionDisabled?: boolean;
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
@@ -65,7 +68,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onDismissGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onDismissGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, onMoveOverlay, onOverlayGesture, playback, positionDisabled, appearance, onReady, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
@@ -78,12 +81,22 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const visibleWidth = screen.width * sourceViewport.width, visibleHeight = screen.height * sourceViewport.height;
   const projected = (point: GuidePoint) => projectGuidePoint(point, sourceViewport);
   const pointVisible = (point: GuidePoint) => { const value=projected(point);return value.x>=0&&value.x<=1&&value.y>=0&&value.y<=1; };
+  const image = useRef<HTMLImageElement>(null);
+  const rectangleDrag = useDemoOverlayDrag({
+    resetKey: `${screen.id}:${screen.assetId}:${cropKey}:${zoom}:${availableWidth}:${geometryEpoch}:${JSON.stringify(screen.overlays.filter(item => item.type !== "guide"))}`,
+    disabled: !!positionDisabled || !!playback || !loaded || !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement,
+    bounds: () => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null,
+    select: id => onSelectGuide?.(id), save: playback ? undefined : onMoveOverlay, onGesture: onOverlayGesture,
+  });
   const rectangles = screen.overlays.filter((overlay): overlay is Exclude<DemoOverlay, DemoGuide> => overlay.type !== "guide").map(overlay => {
-    const rect = overlay.type === "cta" && ctaPlacement?.editingCtaId === overlay.id ? ctaPlacement.rect
+    const rect = rectangleDrag.preview?.id === overlay.id ? rectangleDrag.preview.rect : overlay.type === "cta" && ctaPlacement?.editingCtaId === overlay.id ? ctaPlacement.rect
       : overlay.type === "highlight" && highlightPlacement?.editingHighlightId === overlay.id ? highlightPlacement.rect
       : overlay.type === "text" && textNotePlacement?.editingNoteId === overlay.id ? textNotePlacement.rect : overlay.rect;
     return {...overlay, rect};
   }).filter(overlay => !!intersectDemoCropRectangle(overlay.rect, screen.crop));
+  function originalRectangle(id: string, fallback: DemoCtaRect) {
+    const item = screen.overlays.find(item=>item.id===id); return item && item.type!=="guide" ? item.rect : fallback;
+  }
   const placing = !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement;
   const placingOnlyNote = !!textNotePlacement && !placement && !ctaPlacement && !highlightPlacement;
   const viewport = useRef<HTMLDivElement>(null);
@@ -124,7 +137,6 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   }, []);
   useEffect(() => { onGuideFitChange?.(bubbleFit.clipped || bubbleFit.overlapsTarget); }, [bubbleFit.clipped, bubbleFit.overlapsTarget, onGuideFitChange]);
   const failure = useRef(onFailure);
-  const image = useRef<HTMLImageElement>(null);
   const proposed = useRef<HTMLButtonElement>(null);
   const ready = useRef(onReady);
   ready.current = onReady;
@@ -178,6 +190,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     <span>{loaded ? Object.entries(fitCopy).filter(([key]) => bubbleFit[key as keyof typeof bubbleFit]).map(([, text]) => text).join(" ") : null}</span>
   </span> : null;
   return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`} style={{ "--demo-stage-aspect": visibleWidth / visibleHeight } as CSSProperties}>
+    {rectangleDrag.error && <p role="alert" className="form-error">{rectangleDrag.error}</p>}
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
     </div>}
@@ -233,6 +246,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           }} />
         {loaded && rectangles.map(guide => guide.type === "text" ? <DemoTextNoteCaption key={guide.id} note={guide}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
+          drag={rectangleDrag.handlers(guide.id, originalRectangle(guide.id, guide.rect))}
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
           onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} /> : guide.type === "highlight" ? <DemoHighlightTarget key={guide.id}
@@ -240,13 +254,22 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           onSelect={!playback && onSelectGuide ? () => onSelectGuide(guide.id) : undefined}
           onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
-          selected={selectedGuideId === guide.id} disabled={positionDisabled || placing} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
+          selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
+          drag={rectangleDrag.handlers(guide.id, originalRectangle(guide.id, guide.rect))} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
           disabled={positionDisabled || placing || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}
           onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
+          drag={rectangleDrag.handlers(guide.id, originalRectangle(guide.id, guide.rect))}
           externalUrl={playback?.externalUrl?.(guide.id)} /> : null)}
+        {loaded && !playback && !placing && onMoveOverlay && rectangles.filter(item=>item.id===selectedGuideId).map(item=><DemoCtaPlacementTarget key={`handles:${item.id}`}
+          kind={item.type==="highlight"?"Highlight":item.type==="text"?"Text note":"CTA"} surface={false} autoFocus={false}
+          rect={item.rect} onRect={rect=>rectangleDrag.propose(item.id, originalRectangle(item.id,item.rect),rect)}
+          onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),rect)}
+          onGesture={onOverlayGesture} onReview={()=>onInspectGuide?.(item.id)} onCancel={()=>{rectangleDrag.cancel();onDismissGuide?.();}} disabled={positionDisabled}
+          resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${JSON.stringify(originalRectangle(item.id,item.rect))}`}
+          bounds={()=>image.current?displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height):null} />)}
         {loaded && ctaPlacement && !placement && !highlightPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...ctaPlacement}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
@@ -284,6 +307,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
               else (guideEditor ? onSelectGuide : onInspectGuide ?? onSelectGuide)?.(guide.id);
             }
           }}
+          onDoubleClick={() => { if (!positionDisabled && !placing) onInspectGuide?.(guide.id); }}
           onPointerDown={event => {
             if (event.button !== 0 || !image.current) return;
             const bounds = displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height);
