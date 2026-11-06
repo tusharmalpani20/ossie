@@ -65,7 +65,7 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSele
     if (!drag.moving || index === movingIndex) return undefined;
     const amount = movingIndex < beforeIndex && index > movingIndex && index < beforeIndex ? -1
       : movingIndex > beforeIndex && index >= beforeIndex && index < movingIndex ? 1 : 0;
-    return { transform: `translate${vertical ? 'Y' : 'X'}(${amount * (vertical ? 192 : 188)}px)` };
+    return { transform: `translate${vertical ? 'Y' : 'X'}(${amount * (vertical ? 208 : 188)}px)` };
   }
   if (!chapter) return null;
   return <section className="demo-screen-navigator" aria-label="Demo screen navigation">

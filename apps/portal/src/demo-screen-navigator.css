@@ -18,7 +18,7 @@
 .demo-screen-navigator-tile[data-drop-before]::before, .demo-screen-navigator-track[data-drop-end]::after { content: ''; position: absolute; top: 0; bottom: 4px; width: 3px; background: var(--main); border-radius: 2px; pointer-events: none; }
 .demo-screen-navigator-tile[data-drop-before]::before { left: -4px; }
 .demo-screen-navigator-track[data-drop-end]::after { right: 0; }
-.demo-screen-navigator-insert { display: grid; place-items: center; flex: 0 0 44px; min-width: 44px; height: 116px; }
+.demo-screen-navigator-insert { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 0 0 44px; min-width: 44px; height: 116px; }
 .demo-screen-navigator-insert button { width: 44px; height: 44px; padding: 10px; box-shadow: none; border-color: transparent; background: transparent; color: var(--muted-ink); }
 .demo-screen-navigator-insert button:hover, .demo-screen-navigator-insert button:focus-visible { border-color: var(--border); background: var(--accent); color: var(--foreground); }
 .demo-screen-navigator-empty { color: var(--muted-ink); margin: 8px 0; }
@@ -41,7 +41,9 @@
   .demo-screen-navigator-tile { display: flex; flex-direction: column; flex: none; width: 100%; touch-action: pan-x; }
   .demo-screen-navigator-tile .demo-outline-screen-row { width: 100%; }
   .demo-screen-navigator-tile .demo-outline-screen-button { width: 100%; height: 144px; }
-  .demo-screen-navigator-insert { width: 100%; height: 44px; flex-basis: 44px; }
+  /* Leave room for the shared button's press-down motion between thumbnails. */
+  .demo-screen-navigator-insert { width: 100%; height: 60px; flex-basis: 60px; padding-block: 8px; }
+  .demo-screen-navigator-insert::before, .demo-screen-navigator-insert::after { content: ''; flex: 1; border-top: 1px dashed var(--border); opacity: .3; }
   .demo-screen-navigator-tile[data-drop-before]::before, .demo-screen-navigator-track[data-drop-end]::after { top: -3px; bottom: auto; left: 0; right: 0; width: auto; height: 3px; }
   .demo-screen-navigator-track[data-drop-end]::after { top: auto; bottom: 0; }
 }
