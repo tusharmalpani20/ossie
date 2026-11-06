@@ -108,4 +108,6 @@
 .demo-preview-chapter-navigation > label { color: var(--muted-foreground); font-size: 13px; }
 .demo-preview-chapter-navigation > button { width: min(100%, 360px); min-width: 0; }
 .demo-preview-focused .demo-preview-navigation { display: flex; flex-wrap: wrap; }
-.content-draft-demo > .content-meta { padding-top: 8px; border-top: 1px solid var(--border); }
+.demo-preview-navigation-metadata { margin-inline-start: auto; text-align: end; min-width: 0; }
+.demo-preview-navigation-metadata .content-meta { margin: 0; font-size: 12px; }
+@media (max-width: 640px) { .demo-preview-navigation-metadata { flex-basis: 100%; margin-inline-start: 0; text-align: start; } }

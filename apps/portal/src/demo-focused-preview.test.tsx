@@ -63,3 +63,13 @@ test('focused chapter picker precedes the screen and appears only once', () => {
   expect(html.indexOf('demo-preview-chapter-navigation')).toBeLessThan(html.indexOf('demo-preview-screen-heading'));
   expect(html.match(/id="demo-preview-chapter"/g)).toHaveLength(1);
 });
+
+
+test('saved Demo attribution sits once inside browsing navigation', () => {
+  const html = renderToStaticMarkup(<DemoPlayback {...props} focusedPreview hideIdentity navigationMetadata={<p>Updated by Sample Author</p>} />);
+  const navigation = html.slice(html.indexOf('class="demo-preview-navigation"'));
+  expect(navigation).toContain('aria-label="Previous"');
+  expect(navigation).toContain('demo-preview-navigation-metadata');
+  expect(navigation).toContain('Updated by Sample Author');
+  expect(html.match(/Updated by Sample Author/g)).toHaveLength(1);
+});

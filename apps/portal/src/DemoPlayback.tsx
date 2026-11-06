@@ -1,5 +1,5 @@
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SkipForward } from "lucide-react";
 import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -32,6 +32,7 @@ type Props = DemoScreenMediaScope & {
   initialFocusPreventScroll?: boolean;
   focusedPreview?: boolean;
   hideIdentity?: boolean;
+  navigationMetadata?: ReactNode;
 };
 /** A loaded canonical snapshot has an independent, read-only viewer journey. */
 export function DemoPlayback(props: Props) {
@@ -149,6 +150,7 @@ function Playback(props: Props) {
         {!result.state.complete && (focusedPreview
           ? <IconButton label="Skip Screen" variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}><SkipForward /></IconButton>
           : <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>)}</div>
+      {props.navigationMetadata && <div className="demo-preview-navigation-metadata">{props.navigationMetadata}</div>}
       {!publicFinishHint && !result.state.complete && index === sequence.length - 1 && index >= 0 && (!focusedPreview || !finishLabels.length) && <p className="demo-preview-finish-note">{focusedPreview ? "Add a Finish action in the editor to complete this Demo." : "The last Screen needs an explicit Finish action to complete the Demo."}</p>}
       {!focusedPreview && chapterNavigation}{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
     </div>

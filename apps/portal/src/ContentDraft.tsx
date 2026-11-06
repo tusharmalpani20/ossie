@@ -259,12 +259,11 @@ export function ContentDraft({
       ) : (
         <div className="demo-private-preview saved-demo-playback">
           <DemoPlayback draft={draft} projectId={projectId} snapshotKey={`saved:${id}:${content.generation}`}
-            verified={!loading && !error && !lifecycleOpen} context="review" focusedPreview hideIdentity initialFocusPreventScroll
+            verified={!loading && !error && !lifecycleOpen} context="review" focusedPreview hideIdentity initialFocusPreventScroll navigationMetadata={updatedMetadata}
             closeLabel="Back to Demos" onClose={onBack}
             onFailure={async () => { try { return await callbacks.current.checkAuthority(); } catch (failure) { setError(contentError(failure)); return false; } }} />
         </div>
       )}
-      {draft.kind === "demo" && updatedMetadata}
     </section>
   );
 }

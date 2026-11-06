@@ -336,5 +336,6 @@ Highlights keep their authored descriptions available to screen readers without
 showing a separate popup on hover or focus.
 
 Focused Demo viewers place Chapter selection above the current Screen. The saved
-Demo page keeps its authored summary beneath the title and moves updated-by
-metadata below the walkthrough, so navigation has priority over record details.
+Demo page keeps its authored summary beneath the title and places updated-by
+metadata at the far right of the Previous/Skip row. At narrow widths, attribution
+wraps below those controls, without a separate divider.
