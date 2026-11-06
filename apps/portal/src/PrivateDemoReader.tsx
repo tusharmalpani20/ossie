@@ -20,6 +20,7 @@ type Props = {
   onAccessLost(): void;
   onFailure(reason: unknown): Promise<boolean>;
   finalFocus(): HTMLElement | null;
+  returnLabel?: string;
 };
 
 /** Current Organization presentation is independent of the fixed saved content. */
@@ -45,7 +46,7 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
       initialFocus={heading} finalFocus={props.finalFocus}>
       <DialogTitle className="sr-only">{label}</DialogTitle>
       <DialogDescription className="sr-only">Browse the fixed saved Demo with Guides, Previous, Skip and Chapter navigation. Only an explicit Finish action completes the journey. Return to the publication review without editing content.</DialogDescription>
-      <header className="private-demo-reader-header"><Brand /><IconButton label="Back to review" variant="neutral" onClick={props.onClose}><BackActionIcon /></IconButton></header>
+      <header className="private-demo-reader-header"><Brand /><IconButton label={props.returnLabel ?? "Back to review"} variant="neutral" onClick={props.onClose}><BackActionIcon /></IconButton></header>
       <div className="private-demo-reader-body">
         <section className="private-demo-reader-context">
           <h2 ref={heading} tabIndex={-1}>{label}</h2>

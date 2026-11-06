@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { validateDocumentLinkRenameProposal, validateDemoLinkRenameProposal, type DocumentLink, type DemoLink } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -72,29 +73,26 @@ export function ContentLinkRenamePanel({ link, links, onBack }: Props) {
             onChange={event => { setName(event.target.value); setError(""); }} />
         </Field>
       </form>
-      {links.busy && <section className="document-share-notice" role="status"><strong>{phase === "unknown" ? "Check before another action" : "Saving your change…"}</strong><p>{phase === "unknown" ? "The request may have finished. Check this exact operation before trying again; its outcome is separate from the latest Link name." : "Keep this review open until the result is confirmed."}</p></section>}
+      {links.busy && <section className="document-share-notice" role="status"><strong>{phase === "unknown" ? "Check before another action" : "Saving your change…"}</strong><p>{phase === "unknown" ? "The save may have completed. Check its status before trying again." : "Waiting for confirmation."}</p></section>}
       {(view.error || links.error) && <p className="form-error" role="alert">{view.error || links.error}</p>}
-      {links.loading && <p role="status" aria-busy="true">Refreshing current Link and permission…</p>}
+      {links.loading && <p role="status" aria-busy="true">Refreshing Link…</p>}
       {!links.online && <p className="content-note">Reconnect to review, rename or check this Link.</p>}
       {readOnly && <p className="content-note">Read-only. A Project Owner or Organization Admin can rename Links. Your proposed name is retained.</p>}
       {!receipt && !links.busy && (needsReview || stale) && <section className="document-share-notice">
-        <strong>Review current Link before trying again</strong>
-        {links.currentVerified && !links.loading && current && <p>Current name: {current.name} · Revision {current.revision}. Reviewed name: {reviewed.name} · Revision {reviewed.revision}.</p>}
-        <p>Your proposed name is retained. Reviewing current details does not submit it.</p>
-        <Button variant="neutral" disabled={!links.online || links.loading || view.tombstoned} onClick={() => void reviewCurrent()}>Review current Link</Button>
+        <p>Refresh this Link before saving. Your entered name is kept.</p>
+        <IconButton label="Refresh current Link" variant="neutral" disabled={!links.online || links.loading || view.tombstoned} onClick={() => void reviewCurrent()}><RefreshCw /></IconButton>
       </section>}
       {receipt && <section className="document-share-notice" role="status">
         <strong>Name saved: {receipt.name}</strong>
-        <p>This confirms the exact rename at revision {receipt.revision}. The Link address and existing view history are unchanged.</p>
-        <p>{links.currentVerified && !links.loading && current ? `Latest confirmed name: ${current.name} · Revision ${current.revision}.` : "Refresh Links to verify the latest name and access status."}</p>
+        <p>The Link address stays the same.</p>
       </section>}
     </div>
     <footer className="document-share-footer">
-      <Button variant="neutral" disabled={links.busy} onClick={onBack}>{receipt ? "Done" : "Cancel"}</Button>
-      {phase === "unknown" ? <Button disabled={!links.online} onClick={() => void links.check()}>Check Link status</Button>
-        : phase === "pending" ? <Button disabled>Saving…</Button>
-        : !receipt && <Button type="submit" form="content-link-rename" disabled={!links.canManage || !links.online || links.loading || stale || needsReview || name === reviewed.name}>{phase === "failed" ? "Retry save" : "Save"}</Button>}
-      {receipt && <Button variant="neutral" disabled={!links.online || links.loading} onClick={() => void links.refresh()}>Refresh Links</Button>}
+      <IconButton label={receipt ? "Done" : "Cancel"} variant="neutral" disabled={links.busy} onClick={onBack}><ArrowLeft /></IconButton>
+      {phase === "unknown" ? <IconButton label="Check Link status" disabled={!links.online} onClick={() => void links.check()}><RefreshCw /></IconButton>
+        : phase === "pending" ? <IconButton label="Saving…" disabled><Save /></IconButton>
+        : !receipt && <IconButton label={phase === "failed" ? "Retry save" : "Save"} type="submit" form="content-link-rename" disabled={!links.canManage || !links.online || links.loading || stale || needsReview || name === reviewed.name}><Save /></IconButton>}
+      {receipt && <IconButton label="Refresh Links" variant="neutral" disabled={!links.online || links.loading} onClick={() => void links.refresh()}><RefreshCw /></IconButton>}
     </footer>
   </>;
 }

@@ -23,7 +23,6 @@ import {
   DialogTitle,
 } from "@ossie/ui/components/dialog";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
-import { Textarea } from "@ossie/ui/components/textarea";
 import { Input } from "@ossie/ui/components/input";
 import type { useDocumentLinks } from "./useDocumentLinks";
 import type { useDemoLinks } from "./useDemoLinks";
@@ -41,15 +40,14 @@ import { ContentLinkRenamePanel } from "./ContentLinkRenamePanel";
 import { DemoEmbedPanel } from "./DemoEmbedPanel";
 import { DocumentEmbedPanel } from "./DocumentEmbedPanel";
 import { DocumentExportPanel } from "./DocumentExportPanel";
-import { publicationTimestamp } from "./publication-timestamp";
 import "./document-share.css";
 import { navigate } from "./navigation";
 import { shareLinkAnalyticsParams } from "./shared-links-navigation";
-/** Documents use labelled icon controls; Demo keeps its existing text actions. */
-function ShareDialogAction({ documentMode, label, icon, ...props }: Omit<ComponentProps<typeof Button>, "children"> & {
-  documentMode: boolean; label: string; icon: ReactNode;
+/** Sharing actions use the same labelled icons for Documents and Demos. */
+function ShareDialogAction({ label, icon, ...props }: Omit<ComponentProps<typeof Button>, "children"> & {
+  label: string; icon: ReactNode;
 }) {
-  return documentMode ? <IconButton label={label} {...props}>{icon}</IconButton> : <Button {...props}>{label}</Button>;
+  return <IconButton label={label} {...props}>{icon}</IconButton>;
 }
 function timestamp(value: string) {
   return (
@@ -88,7 +86,6 @@ export type ContentShareDialogProps = ContentShareDialogCommonProps & (
 );
 /** Public Links address immutable copies; this flow never writes editor history. */
 export function ContentShareDialog(props: ContentShareDialogProps) {
-  const documentMode = props.contentKind === "document";
   const contentLabel = props.contentKind === "document" ? "Document" : "Demo";
   const [tab, setTab] = useState("link");
   const [exportActions, setExportActions] = useState<HTMLDivElement | null>(null);
@@ -179,10 +176,10 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     copySequence.current++;
   }, [props.contentId, props.projectId, props.contentKind, props.initialLinkId]);
   useEffect(() => {
-    if (!documentMode || !props.open || !review || !links.currentVerified || links.loading || busy || defaultEntryApplied.current === entryKey) return;
+    if (!props.open || !review || !links.currentVerified || links.loading || busy || defaultEntryApplied.current === entryKey) return;
     defaultEntryApplied.current = entryKey;
     if (review.links.length && !props.initialLinkId) setShowForm(false);
-  }, [documentMode, props.open, review, links.currentVerified, links.loading, busy, entryKey, props.initialLinkId]);
+  }, [props.open, review, links.currentVerified, links.loading, busy, entryKey, props.initialLinkId]);
   useEffect(() => {
     if (!props.open) { initialLinkApplied.current = null; return; }
     if (!props.initialLinkId || !review || !links.currentVerified || links.loading || busy || rename || duplicate
@@ -402,15 +399,6 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
       if (copySequence.current === attempt) setCopying(false);
     }
   };
-  const selectLink = (link: DocumentLink | DemoLink) => {
-    copySequence.current++;
-    setEntryError("");
-    setCopying(false);
-    setSelected(link);
-    setCopy("");
-    setShowForm(false);
-    setRevoke(null);
-  };
   const createFocus = useRef(false);
   useLayoutEffect(() => {
     if (showForm && createFocus.current) { createFocus.current = false; nameInput.current?.focus(); }
@@ -428,7 +416,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     setSlug(candidate);
     setExpiry(''); links.dismiss();
   }
-  const analyticsAction = !revoke && <ShareDialogAction documentMode={documentMode} label={`View ${contentLabel} analytics`} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
+  const analyticsAction = !revoke && <ShareDialogAction label={`View ${contentLabel} analytics`} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
             onClick={() => {
               props.onClose();
               if (props.onAnalytics) { props.onAnalytics(); return; }
@@ -447,7 +435,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
     >
       <DialogContent
         ref={popup}
-        className={`document-share-dialog${documentMode ? " document-share-compact" : ""}`}
+        className="document-share-dialog document-share-compact"
         onPointerDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
         onKeyDownCapture={() => { if (view.phase === "pending") slugFocusIntent.current = false; }}
         onFocusCapture={() => {
@@ -466,16 +454,13 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
           {(!rename && !activeDuplicate || view.accessDenied) && <DialogTitle ref={heading} tabIndex={-1}>
             {title}
           </DialogTitle>}
-          {(!rename && !activeDuplicate || view.accessDenied) && <DialogDescription className={documentMode && !revoke ? "sr-only" : undefined}>
+          {(!rename && !activeDuplicate || view.accessDenied) && <DialogDescription className={!revoke ? "sr-only" : undefined}>
             {revoke
               ? "After confirmation, readers and embeds using this Link become unavailable. Other Links and the published copy remain."
-              : documentMode ? "Share a link, embed on a website, or download a file."
-              : tab === "export" ? "Download an immutable Publication or an explicitly reviewed saved Draft. Prepare the file, then choose Download."
-              : "Share one immutable published copy. Draft edits and later publications do not change existing Links."}
+              : "Share a link or embed on a website."}
           </DialogDescription>}
         </header>
         <div className="document-share-body">
-          {!documentMode && analyticsAction}
           <Tabs value={tab} onValueChange={value => { if (!busy && !revoke && value) setTab(String(value)); }}>
             <div className="document-share-choice-toolbar">
             <TabsList aria-label="Share options" className="document-share-tabs">
@@ -483,7 +468,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               <TabsTrigger value="embed" disabled={busy || !!revoke}>Embed</TabsTrigger>
               {props.contentKind === "document" && <TabsTrigger value="export" disabled={busy || !!revoke}>Download</TabsTrigger>}
             </TabsList>
-            {documentMode && analyticsAction}
+            {analyticsAction}
             </div>
           {(selection.error || links.error || view.error) && (
             <p className="form-error" role="alert">
@@ -527,89 +512,18 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               {target && showForm && !revoke && (
                 <section className="document-share-publication">
                   <strong>{target.title}</strong>
-                  <p hidden={documentMode}>Published {new Date(target.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>
-                  {documentMode && review ? <div className="publication-version-picker">
+                  {review ? <div className="publication-version-picker">
                     <label htmlFor="share-publication-version">Published version</label>
                     <div><Select value={publicationId} onValueChange={value => setPublicationId(String(value))} disabled={busy || props.publicationPreviewLoading}>
                       <SelectTrigger id="share-publication-version"><SelectValue>{publishedVersionLabel(target.publishedAt, target.id === review.publication?.id)}</SelectValue></SelectTrigger>
                       <SelectContent>{selection.candidates.map(p => <SelectItem key={p.id} value={p.id}>{publishedVersionLabel(p.publishedAt, p.id === review.publication?.id)} · {p.publishedBy.name}</SelectItem>)}</SelectContent>
                     </Select>{props.onPreviewPublication && <IconButton label="Preview selected published version" variant="neutral" disabled={busy || props.publicationPreviewLoading} onClick={() => props.onPreviewPublication?.(target.id)}><PreviewActionIcon /></IconButton>}</div>
-                  </div> : review && selection.candidates.length > 1 && (
-                    <div
-                      className="document-share-targets"
-                      aria-label="Choose published copy"
-                    >
-                      {selection.candidates.map((p) => (
-                        <Button
-                          key={p.id}
-                          variant="neutral"
-                          aria-pressed={p.id === publicationId}
-                          disabled={busy}
-                          onClick={() => setPublicationId(p.id)}
-                        >
-                          {p.title} · {publicationTimestamp(p.publishedAt)}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                  </div> : null}
                   {props.publicationPreviewLoading && <p role="status">Loading published version…</p>}
                   {props.publicationPreviewError && <p role="alert" className="form-error">{props.publicationPreviewError}</p>}
                 </section>
               )}
-              {!documentMode && displayed && url && !showForm && !revoke && (
-                <section className="document-share-publication">
-                  <h2>{displayed.name}</h2>
-                  <p>
-                    {
-                      review?.publications.find(
-                        (p) => p.id === displayed.publicationId,
-                      )?.title
-                    }{" "}
-                    · Public ·{" "}
-                    {displayed.expiresAt
-                      ? `Expires ${timestamp(displayed.expiresAt)}`
-                      : "No expiry"}
-                  </p>
-                  <p>
-                    {links.currentVerified && liveSelected
-                      ? status(displayed)
-                      : "Current access status unverified"}{" "}
-                  </p>
-                  {copy && (
-                    <p role="status" className="document-share-copy">
-                      {copy}
-                    </p>
-                  )}
-                  <label htmlFor="document-share-url">Full public URL</label>
-                  <Textarea
-                    id="document-share-url"
-                    className="document-share-url"
-                    readOnly
-                    value={url}
-                    rows={3}
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                  <p>The readable address is public and can be guessed.</p>
-                  <div className="document-share-actions">
-                    <Button
-                      variant="neutral"
-                      disabled={copying}
-                      onClick={() => void copyUrl()}
-                    >
-                      {copying ? "Copying…" : "Copy Link"}
-                    </Button>
-                    <a
-                      className="document-share-open"
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Open reader ↗
-                    </a>
-                  </div>
-                </section>
-              )}
-              {documentMode && displayed && url && !showForm && !revoke && !review?.links.some(link => link.id === displayed.id) && <section className="document-share-publication">
+              {displayed && url && !showForm && !revoke && !review?.links.some(link => link.id === displayed.id) && <section className="document-share-publication">
                 <strong>{displayed.name}</strong><p>Link created. Refresh to check its current status.</p>
                 <IconButton label={`Copy Link: ${displayed.name}`} variant="neutral" disabled={copying} onClick={() => void copyUrl()}><CopyLinkIcon /></IconButton>
                 {copy && <p role="status">{copy}</p>}
@@ -637,58 +551,33 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                   </p>
                 </section>
               )}
-              {review && !revoke && (!documentMode || !showForm) && (
+              {review && !revoke && !showForm && (
                 <section className="document-share-list">
                   {!!review.links.length && <div className="document-share-list-heading"><h2>Links</h2>
-                    {documentMode && !showForm && <IconButton label="Create another Link" variant="neutral" disabled={busy || !links.canManage || !links.online} onClick={startAnotherLink}>
+                    {!showForm && <IconButton label="Create another Link" variant="neutral" disabled={busy || !links.canManage || !links.online} onClick={startAnotherLink}>
                       <Plus aria-hidden="true" />
                     </IconButton>}
                   </div>}
-                  {documentMode && copy && <p role="status">{copy}</p>}
+                  {copy && <p role="status">{copy}</p>}
                   {review.links.map((link) => (
-                    <article key={link.id} className={`document-share-row${documentMode ? " document-share-row-compact" : ""}`}>
+                    <article key={link.id} className="document-share-row document-share-row-compact">
                       <div className="document-share-row-details">
                       <strong>{link.name}</strong>
-                      {documentMode ? <p>{links.currentVerified && !links.busy ? status(link) : `Last confirmed: ${status(link)}`}
+                      <p>{links.currentVerified && !links.busy ? status(link) : `Last confirmed: ${status(link)}`}
                         {link.expiresAt ? ` · Expires ${timestamp(link.expiresAt)}` : ' · No expiry'}
-                        <span className="document-share-row-version">{publishedVersionLabel(review.publications.find(p => p.id === link.publicationId)!.publishedAt, false)}</span></p> : <>
-                      <p>
-                        {
-                          review.publications.find(
-                            (p) => p.id === link.publicationId,
-                          )?.title
-                        }{" "}
-                        · Published{" "}
-                        {publicationTimestamp(
-                          review.publications.find(
-                            (p) => p.id === link.publicationId,
-                          )!.publishedAt,
-                        )}
-                      </p>
-                      <p>
-                        {links.currentVerified && !links.busy
-                          ? status(link)
-                          : `Last confirmed: ${status(link)}`}{" "}
-                        · Public ·{" "}
-                        {link.expiresAt
-                          ? `Expires ${timestamp(link.expiresAt)}`
-                          : "No expiry"}
-                      </p>
-                      </>}
+                        <span className="document-share-row-version">{publishedVersionLabel(review.publications.find(p => p.id === link.publicationId)!.publishedAt, false)}</span></p>
                       </div>
                       <div className="document-share-actions document-share-row-actions">
-                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `View analytics: ${link.name}` : 'View analytics'} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
+                        <ShareDialogAction label={`View analytics: ${link.name}`} icon={<AnalyticsActionIcon />} variant="neutral" disabled={busy || !links.currentVerified}
                           onClick={() => {
                             props.onClose();
                             if (props.onAnalytics) { props.onAnalytics(link.id); return; }
                             const params=shareLinkAnalyticsParams({contentId:props.contentId,linkId:link.id,kind:props.contentKind});
                             navigate(`/projects/${props.projectId}?${params}`);
                           }} />
-                        {documentMode ? <>
                           <IconButton label={`Copy Link: ${link.name}`} variant="neutral" disabled={busy || copying} onClick={() => void copyUrl(linkUrl(review.publicBaseUrl, link))}><CopyLinkIcon /></IconButton>
                           <IconButton label={`Open Link: ${link.name}`} variant="neutral" disabled={busy} onClick={() => window.open(linkUrl(review.publicBaseUrl, link), '_blank', 'noopener,noreferrer')}><OpenLinkIcon /></IconButton>
-                        </> : <Button variant="neutral" disabled={busy} onClick={() => selectLink(link)}>View / Copy Link</Button>}
-                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `Duplicate Link: ${link.name}` : 'Duplicate'} icon={<DuplicateActionIcon />} id={`content-link-duplicate-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
+                        <ShareDialogAction label={`Duplicate Link: ${link.name}`} icon={<DuplicateActionIcon />} id={`content-link-duplicate-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
                           onClick={event => {
                             if (isBusy() || !review) return;
                             const published = review.publications.find(item => item.id === link.publicationId);
@@ -697,14 +586,14 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                             setRename(null); setRevoke(null);
                             setDuplicate({ link: structuredClone(link), publication: structuredClone(published), url: linkUrl(review.publicBaseUrl, link) });
                           }} />
-                        <ShareDialogAction documentMode={documentMode} label={documentMode ? `Rename Link: ${link.name}` : 'Rename…'} icon={<EditActionIcon />} id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
+                        <ShareDialogAction label={`Rename Link: ${link.name}`} icon={<EditActionIcon />} id={`content-link-rename-${link.id}`} variant="neutral" disabled={!links.canManage || busy || !links.online}
                           onClick={event => {
                             renameInvoker.current = event.currentTarget;
                             setRename(structuredClone(link));
                             links.dismiss();
                           }} />
                         {!link.revokedAt && (
-                          <ShareDialogAction documentMode={documentMode} label={documentMode ? `Revoke Link: ${link.name}` : 'Revoke…'} icon={<DeleteActionIcon />}
+                          <ShareDialogAction label={`Revoke Link: ${link.name}`} icon={<DeleteActionIcon />}
                             variant="danger" disabled={!links.canManage || busy || !links.online}
                             onClick={() => {
                               setRevoke(structuredClone(link));
@@ -735,7 +624,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
                 >
                   <div className="document-share-form-heading">
                     <div className="document-share-list-heading"><h2>{review.links.length ? "Create another Link" : "Create a Link"}</h2>
-                    {documentMode && !!review.links.length && <IconButton label="Back to links" variant="neutral" disabled={busy} onClick={() => setShowForm(false)}><BackActionIcon /></IconButton>}
+                    {!!review.links.length && <IconButton label="Back to links" variant="neutral" disabled={busy} onClick={() => setShowForm(false)}><BackActionIcon /></IconButton>}
                     </div>
                     {target && <p className="document-share-public-access">Anyone with the link can view this {contentLabel.toLowerCase()}.</p>}
                   </div>
@@ -824,34 +713,31 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
         </div>
         <footer className="document-share-footer">
           <div className="document-export-footer" ref={setExportActions} hidden={tab !== "export" || view.accessDenied} />
-          {documentMode && tab !== "export" && !busy && !view.accessDenied && (
-            <ShareDialogAction documentMode label="Refresh Links" icon={<RefreshAnalyticsIcon />} variant="neutral"
+          {tab !== "export" && !busy && !view.accessDenied && (
+            <ShareDialogAction label="Refresh Links" icon={<RefreshAnalyticsIcon />} variant="neutral"
               disabled={links.loading || !links.online} onClick={() => void links.refresh()} />
           )}
           {tab === "link" && (view.phase === "unknown" ? (
-            <ShareDialogAction documentMode={documentMode} label="Check Link status" icon={<RefreshAnalyticsIcon />}
+            <ShareDialogAction label="Check Link status" icon={<RefreshAnalyticsIcon />}
               disabled={!links.online} onClick={() => void links.check()} />
           ) : view.phase === "pending" ? (
-            <ShareDialogAction documentMode={documentMode} disabled icon={<RefreshAnalyticsIcon />}
+            <ShareDialogAction disabled icon={<RefreshAnalyticsIcon />}
               label={view.proposal?.action === "revoke" ? "Revoking…" : view.proposal?.action === "rename" ? "Saving…" : "Creating…"} />
           ) : revoke ? (
             <>
-              <ShareDialogAction documentMode={documentMode} label="Cancel" icon={<CancelChangesActionIcon />}
+              <ShareDialogAction label="Cancel" icon={<CancelChangesActionIcon />}
                 variant="neutral" onClick={() => setRevoke(null)} />
-              <ShareDialogAction documentMode={documentMode} label="Revoke Link" icon={<DeleteActionIcon />} variant="danger"
+              <ShareDialogAction label="Revoke Link" icon={<DeleteActionIcon />} variant="danger"
                 disabled={!reviewedRevoke || !links.canManage || !links.online}
                 onClick={() => void links.revoke({ linkId: revoke.id, revision: revoke.revision })} />
             </>
           ) : !review?.canManage ? null : showForm ? (
-            <ShareDialogAction documentMode={documentMode} label={documentMode ? "Create Link" : "Create Link ↗"} icon={<ShareActionIcon />}
+            <ShareDialogAction label="Create Link" icon={<ShareActionIcon />}
               type="submit" form="document-share-create" disabled={!target || !links.canManage || !links.online} />
-          ) : documentMode && review.links.length ? null : (
-            <ShareDialogAction documentMode={documentMode} label="Create another Link" icon={<ShareActionIcon />}
+          ) : review.links.length ? null : (
+            <ShareDialogAction label="Create another Link" icon={<ShareActionIcon />}
               disabled={!links.canManage} onClick={startAnotherLink} />
           ))}
-          {!documentMode && tab !== "export" && !busy && !view.accessDenied && (
-            <Button variant="neutral" disabled={links.loading || !links.online} onClick={() => void links.refresh()}>Refresh Links</Button>
-          )}
         </footer>
         </div>
       </DialogContent>
