@@ -1,4 +1,6 @@
 import type { DemoDraft, DemoScreenPlacement } from '@ossie/shared';
+import { Plus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { Button } from '@ossie/ui/components/button';
 import { VirtualList } from '@ossie/ui/components/virtual-list';
 import type { Group } from './draft-editor-fields';
@@ -27,10 +29,13 @@ type OutlineRow = { key: string; group: Group } | {
 
 /** Separate gap rows preserve VirtualList's keyboard destination and exact anchor. */
 function outlineRows(groups: Group[], draft: DemoDraft): OutlineRow[] {
-  const visible = new Set(groups.map(group => group.id));
+  // Contents navigates screens; overlays are edited on their selected screen.
+  const destinations = new Set(["draft", ...draft.chapters.flatMap(chapter => [chapter.id, ...chapter.screens.map(screen => screen.id)])]);
+  const navigationGroups = groups.filter(group => destinations.has(group.id));
+  const visible = new Set(navigationGroups.map(group => group.id));
   const ends = new Map<string, OutlineRow>();
   for (const chapter of draft.chapters) {
-    const ids = [chapter.id, ...chapter.screens.flatMap(screen => [screen.id, ...screen.overlays.map(overlay => overlay.id)])];
+    const ids = [chapter.id, ...chapter.screens.map(screen => screen.id)];
     const last = ids.reverse().find(id => visible.has(id));
     if (!last) continue;
     ends.set(last, {
@@ -43,7 +48,7 @@ function outlineRows(groups: Group[], draft: DemoDraft): OutlineRow[] {
       },
     });
   }
-  return groups.flatMap(group => {
+  return navigationGroups.flatMap(group => {
     const row: OutlineRow = { key: group.id, group };
     const end = ends.get(group.id);
     return end ? [row, end] : [row];
@@ -55,10 +60,12 @@ export function DemoOutline({ groups, draft, selectedScreenId, activeId, editorS
   const rows = outlineRows(groups, draft);
   const screens = new Map(draft.chapters.flatMap(chapter => chapter.screens)
     .map((screen, index) => [screen.id, { screen, position: index + 1 }]));
-  return <VirtualList items={rows} getKey={row => row.key} label="Demo Chapters, Screens and overlays"
+  return <VirtualList items={rows} getKey={row => row.key} label="Demo Chapters and Screens"
     resetKey={`${editorScope}:${rows.map(row => row.key).join(':')}`} renderItem={row => {
-      if (!('group' in row)) return <Button variant="outline" className="demo-outline-insertion"
-        disabled={insertionDisabled} onClick={() => onInsert({ ...row.placement })}>{row.title}</Button>;
+      if (!('group' in row)) return <div className="demo-outline-insertion">
+        <IconButton label={row.title} variant="neutral" disabled={insertionDisabled}
+          onClick={() => onInsert({ ...row.placement })}><Plus aria-hidden="true" /></IconButton>
+      </div>;
       const group = row.group;
       const preview = screens.get(group.id);
       return preview ? <DemoOutlineScreenRow screen={preview.screen} position={preview.position} label={group.title}

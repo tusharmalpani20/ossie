@@ -1,8 +1,15 @@
 .demo-outline-insertion {
-  width: 100%;
-  min-height: 44px;
-  height: auto;
-  padding-block: 10px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding-block: 8px 12px;
+}
+/* Chapter-end insertion also separates the next chapter from this screen group. */
+.demo-outline-insertion::before, .demo-outline-insertion::after {
+  content: '';
+  flex: 1;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  opacity: .4;
 }

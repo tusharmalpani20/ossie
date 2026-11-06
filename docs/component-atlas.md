@@ -387,3 +387,15 @@ transition. Dropping uses the same reviewed move transaction and Undo as Move.
 Escape cancels the gesture; keyboard users retain Move and Up/Down/Home/End
 navigation reveals offscreen thumbnails. Cross-Chapter moves remain available
 from Move to Chapter. Narrow windows retain a collapsible horizontal strip.
+
+Demo settings retain the selected Screen behind the sheet and restore that
+selection on close. Title and Description precede the compact Cover section;
+routine character counts are screen-reader-only while validation and unconfirmed
+saves stay visible. The cover picker uses one desktop search/filter/sort/action
+row, automatic search plus Enter/Search, and a conditional Clear control that
+resets the query, type and sort. Candidate rows show the image, name and dimensions;
+pagination carries the visible count. Cover changes still require explicit Save
+or Cancel after selection; opening and cancelling the picker does not change the
+saved cover.
+
+Demo Contents lists Demo settings, Chapters, and Screen cards without individual overlay rows. Chapter-end insertion uses a labelled plus icon between horizontal rules to separate chapters; overlay controls remain on the selected stage.
