@@ -3,6 +3,7 @@ import { ArrowLeft, Settings2, Undo2, Redo2 } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
+import { useDemoThumbnailMove } from "./useDemoThumbnailMove";
 import { DemoScreenNavigator } from "./DemoScreenNavigator";
 import { DocumentEditorPeople } from './DocumentEditorPresence';
 import { overlappingDemoCtas } from "./demo-cta-overlap";
@@ -305,6 +306,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     collaboration.boundary();
     return !cover.hasProposals() && orderingReady.current && !collaboration.hasUnconfirmedChanges();
   }
+  const thumbnailMove = useDemoThumbnailMove({ collaboration, scopeKey: inspectorScope, disabled: orderingUnavailable, begin: beginOrdering,
+    confirmed: id => { setSelected(id); setNotice("Screen moved."); } });
   const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
   const historyDisabled = capture.isOpen || unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings;
@@ -712,10 +715,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         dismissInverse={collaboration.dismissCaptureBatchError} unavailable={collaboration.historyUnavailable}
         direction={historyDirection} busy={moving} skip={() => collaboration.skipHistory(historyDirection)} />
     {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => setSelected("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
+    {thumbnailMove.error && !collaboration.demoScreenMove.error && <p className="form-error" role="alert">{thumbnailMove.error}</p>}
     {!draft ? <div className="workspace-card" aria-busy="true"><p>{collaboration.error ? "The shared Draft is not available yet." : "Connecting to the shared Draft…"}</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <DemoScreenNavigator draft={draft} projectId={receipt.content.projectId} selectedScreenId={screen?.id}
-          onSelect={selectItem} onMediaFailure={mediaFailure} disabled={orderingUnavailable} />
+          onSelect={selectItem} onMediaFailure={mediaFailure} disabled={orderingUnavailable || thumbnailMove.pending}
+          insertionDisabled={insertionDisabled || capture.isOpen || thumbnailMove.pending} onInsert={openInsertionAt} scopeKey={inspectorScope} onGestureStart={beginOrdering} onMove={(id, snapshot, to) => thumbnailMove.move(id, snapshot, to)} />
         <div className="demo-editor-stage">
           <div className={`demo-editor-screen-heading${screen && "cardKind" in screen ? " sr-only" : ""}`} style={screen && !("cardKind" in screen) ? { maxWidth: `${480 * screen.width * (screen.crop?.width ?? 1) / (screen.height * (screen.crop?.height ?? 1))}px` } : undefined}><h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
 </div>

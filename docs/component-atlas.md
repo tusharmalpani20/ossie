@@ -378,3 +378,12 @@ fields on the screenshot; its settings icon opens an on-demand sheet at all
 widths. Position and appearance are disclosed as advanced controls, and repair
 shortcuts reveal their target before focusing it. Fit stage uses natural page
 scrolling; explicit zoom retains a bounded panning viewport.
+
+Desktop Demo thumbnails occupy an open left rail beside the stage, with Chapter
+selection above and a labelled plus control at each insertion gap. The complete
+thumbnail lifts during dragging; neighbours animate into the proposed gap and
+the rail scrolls near its edges. Reduced-motion preferences disable the shifting
+transition. Dropping uses the same reviewed move transaction and Undo as Move.
+Escape cancels the gesture; keyboard users retain Move and Up/Down/Home/End
+navigation reveals offscreen thumbnails. Cross-Chapter moves remain available
+from Move to Chapter. Narrow windows retain a collapsible horizontal strip.

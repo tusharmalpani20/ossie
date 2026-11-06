@@ -2,6 +2,14 @@
 
 Status: Screen moves are implemented by [slice053](../plans/053-demo-screen-moves.md), and Chapter moves by [slice054](../plans/054-demo-chapter-moves.md). [Slice099](../plans/099-demo-direct-ordering.md) adds dedicated drag handles choosing reviewed gaps before explicit confirmation, keyboard alternatives and fixed narrow actions. Composed and actual two-account ordering/history checks pass; broader recovery, input and accessibility coverage remains incomplete. This expands [demo-authoring-spec.md](demo-authoring-spec.md). Screens in the [Doop reference](design-reference.md) illustrate the flow; they do not prove persistence, authorization, or keyboard behavior.
 
+Current editor refinement: desktop screen thumbnails form a left rail beside the
+stage. Dragging within the Chapter applies the dropped adjacent gap through the
+existing reviewed move transaction, without opening a second dialog. The source,
+revision and order must still match before applying; uncertain outcomes retain
+the existing Check recovery. Undo restores the prior order. Insertion controls
+between thumbnails open the existing Add Screen flow at that exact gap. The Move
+chooser remains available for keyboard and cross-Chapter moves.
+
 ## User goal and starting point
 
 An authorized editor can move a Screen within its Chapter, move it to another Chapter, or change Chapter order without recreating captured media or rebuilding Overlays. The desktop Chapter rail and narrow Screen picker must show the selected item, its current position, and an explicit **Move** action. A drag handle may provide a quick route, but keyboard and touch users get a chooser with the same destinations. A Screen can also move using Move up/down actions where that is clearer. The destination chooser names both Chapter and insertion position before confirmation.

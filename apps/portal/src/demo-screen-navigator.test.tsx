@@ -15,7 +15,7 @@ function fixture() {
 }
 function render(draft: DemoDraft, selectedScreenId?: string, disabled = false) {
   return renderToStaticMarkup(<DemoScreenNavigator draft={draft} projectId="private-project" selectedScreenId={selectedScreenId}
-    onSelect={() => {}} onMediaFailure={async () => false} disabled={disabled} />);
+    insertionDisabled={disabled} onInsert={() => {}} scopeKey="test-room" onGestureStart={() => true} onMove={async () => {}} onSelect={() => {}} onMediaFailure={async () => false} disabled={disabled} />);
 }
 
 test('screen navigation opens with the selected chapter and an on-demand strip', () => {
@@ -45,4 +45,18 @@ test('an empty chapter stays navigable without inventing screen or media request
   expect(html).toContain('Find an order');
   expect(html).not.toContain('<img');
   expect(html).not.toContain('aria-label="Screen ');
+});
+
+test('desktop rail shows screens immediately and provides every insertion gap', () => {
+  const previous = globalThis.matchMedia;
+  globalThis.matchMedia = (media: string) => Object.assign(new EventTarget(), { matches: true, media, onchange: null, addListener() {}, removeListener() {} });
+  try {
+    const draft = fixture(), html = render(draft, draft.chapters[1]!.screens[0]!.id);
+    expect(html).toContain('aria-label="Screens in Review the order"');
+    expect(html).toContain('aria-label="Screen 2: Order screen 2"');
+    expect(html).toContain('aria-label="Screen 3: Order screen 3"');
+    expect(html).toContain('aria-label="Add screen at the start"');
+    expect(html).toContain('aria-label="Add screen after screen 2"');
+    expect(html).toContain('aria-label="Add screen after screen 3"');
+  } finally { globalThis.matchMedia = previous; }
 });
