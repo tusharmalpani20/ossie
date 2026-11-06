@@ -1,6 +1,5 @@
 /* Native date controls follow the actual control surface, not the OS preference. */
 :root, [data-ossie-theme] { --native-control-color-scheme: light; }
-[data-ossie-theme="midnight-signal"] { --native-control-color-scheme: dark; }
 
 /* A theme changes semantic tokens; shared components never carry a hard-coded palette. */
 :root,
@@ -16,38 +15,163 @@
   --highlight: #ffc845;
   --highlight-foreground: #1f0f4d;
   --ink: #1f0f4d;
-  --border: #1f0f4d;
+  --border: #594879;
   --border-width: 2px;
-  --radius: 10px;
-  --shadow: 4px 4px 0 var(--border);
+  --radius: 12px;
+  --shadow: 2px 2px 0 var(--border);
   --focus-ring: #6c4df6;
   --hero-glow: #e9e4ff;
   --hero-accent: #6c4df6;
   --eyebrow: #ffc845;
   --demo-card: #dff7f5;
-  --error: #b51f51;
+  --error: #aa1845;
   --error-foreground: #ffffff;
 }
 
-/* All shared controls consume these names; presets change their values once here. */
-[data-ossie-theme="confetti"] { --border-width:2px; --background:#fffdf6; --foreground:#22203b; --surface:#ffffff; --secondary-background:#ffe4f2; --main:#c71669; --main-foreground:#ffffff; --muted-ink:#56506b; --accent:#ffe4f2; --ink:#22203b; --border:#22203b; --radius:12px; --shadow:4px 4px 0 var(--border); --focus-ring:#a40852; --hero-glow:#ffe4f2; --hero-accent:#c71669; --eyebrow:#ffd54f; --highlight:#ffd54f; --highlight-foreground:#22203b; --demo-card:#d9f5ef; --error:#ad1b45; --error-foreground:#ffffff; }
-[data-ossie-theme="midnight-signal"] { --border-width:1px; --background:#101525; --foreground:#f3f5ff; --surface:#1b2235; --secondary-background:#2c3350; --main:#9a8bff; --main-foreground:#101525; --muted-ink:#c0c7e1; --accent:#2c3350; --ink:#f3f5ff; --border:#75809f; --radius:8px; --shadow:0 6px 24px #0006; --focus-ring:#bdb3ff; --hero-glow:#2c3350; --hero-accent:#b7acff; --eyebrow:#5ee0d6; --highlight:#5ee0d6; --highlight-foreground:#101525; --demo-card:#243c46; --error:#ff729b; --error-foreground:#101525; }
-[data-ossie-theme="citrus-field"] { --border-width:2px; --background:#f6f9ed; --foreground:#182e24; --surface:#ffffff; --secondary-background:#dff3c7; --main:#287f4d; --main-foreground:#ffffff; --muted-ink:#3e5e4c; --accent:#dff3c7; --ink:#182e24; --border:#182e24; --radius:6px; --shadow:3px 3px 0 var(--border); --focus-ring:#236f43; --hero-glow:#dff3c7; --hero-accent:#236f43; --eyebrow:#f6c64a; --highlight:#f6c64a; --highlight-foreground:#182e24; --demo-card:#fce4d9; --error:#a32a43; --error-foreground:#ffffff; }
-[data-ossie-theme="atelier"] { --border-width:1px; --background:#f5f0e7; --foreground:#332b2a; --surface:#fffcf7; --secondary-background:#ebdee5; --main:#7c4d67; --main-foreground:#ffffff; --muted-ink:#625453; --accent:#ebdee5; --ink:#332b2a; --border:#91817c; --radius:4px; --shadow:0 2px 7px #332b2a20; --focus-ring:#7c4d67; --hero-glow:#ebdee5; --hero-accent:#7c4d67; --eyebrow:#e3bf86; --highlight:#c99b56; --highlight-foreground:#332b2a; --demo-card:#e9e1d4; --error:#a62948; --error-foreground:#ffffff; }
-[data-ossie-theme="quiet-current"] { --border-width:1px; --background:#f8fafc; --foreground:#26384a; --surface:#ffffff; --secondary-background:#e7eff8; --main:#436b9a; --main-foreground:#ffffff; --muted-ink:#526579; --accent:#e7eff8; --ink:#26384a; --border:#a6b6c8; --radius:12px; --shadow:0 2px 8px #26384a14; --focus-ring:#436b9a; --hero-glow:#e7eff8; --hero-accent:#436b9a; --eyebrow:#dce8f3; --highlight:#c8d9eb; --highlight-foreground:#26384a; --demo-card:#e9f4f4; --error:#a6284c; --error-foreground:#ffffff; }
+/* Stored IDs remain stable; the curated names and recipes can evolve together. */
+/* Guava — warm ceramic, mint accents and softly rounded, tactile edges. */
+[data-ossie-theme="confetti"] {
+  --background: #fff8f3;
+  --foreground: #402c28;
+  --surface: #fffcf9;
+  --secondary-background: #f5ded1;
+  --main: #b14d35;
+  --main-foreground: #ffffff;
+  --muted-ink: #705048;
+  --accent: #f5ded1;
+  --highlight: #c6ded6;
+  --highlight-foreground: #402c28;
+  --ink: #402c28;
+  --border: #865f54;
+  --border-width: 2px;
+  --radius: 16px;
+  --shadow: 0 3px 0 #e4c9bc;
+  --focus-ring: #b14d35;
+  --hero-glow: #f5ded1;
+  --hero-accent: #b14d35;
+  --eyebrow: #c6ded6;
+  --demo-card: #e6f0e9;
+  --error: #a62143;
+  --error-foreground: #ffffff;
+}
+
+/* Moonstone — dark ink, luminous periwinkle and a quiet jade highlight. */
+[data-ossie-theme="midnight-signal"] {
+  --native-control-color-scheme: dark;
+  --background: #171925;
+  --foreground: #eeeff7;
+  --surface: #222536;
+  --secondary-background: #323149;
+  --main: #b9acff;
+  --main-foreground: #171925;
+  --muted-ink: #babbd0;
+  --accent: #323149;
+  --highlight: #92d9c7;
+  --highlight-foreground: #171925;
+  --ink: #eeeff7;
+  --border: #81839e;
+  --border-width: 1px;
+  --radius: 10px;
+  --shadow: 0 8px 24px #080b1640;
+  --focus-ring: #b9acff;
+  --hero-glow: #323149;
+  --hero-accent: #b9acff;
+  --eyebrow: #92d9c7;
+  --demo-card: #263e40;
+  --error: #ff8ead;
+  --error-foreground: #171925;
+}
+
+/* Fern — linen grounds, forest-green structure and a small lilac flourish. */
+[data-ossie-theme="citrus-field"] {
+  --background: #f5f7f0;
+  --foreground: #21392d;
+  --surface: #fefff9;
+  --secondary-background: #e5eddf;
+  --main: #38624d;
+  --main-foreground: #ffffff;
+  --muted-ink: #4c6253;
+  --accent: #e5eddf;
+  --highlight: #d9c9ee;
+  --highlight-foreground: #21392d;
+  --ink: #21392d;
+  --border: #5c735e;
+  --border-width: 2px;
+  --radius: 8px;
+  --shadow: 2px 2px 0 #cdd9c9;
+  --focus-ring: #38624d;
+  --hero-glow: #e5eddf;
+  --hero-accent: #38624d;
+  --eyebrow: #d9c9ee;
+  --demo-card: #eee7f6;
+  --error: #a32242;
+  --error-foreground: #ffffff;
+}
+
+/* Mulberry — rose paper, fine plum lines and pale-citron details. */
+[data-ossie-theme="atelier"] {
+  --background: #fbf6f7;
+  --foreground: #382c36;
+  --surface: #fffcfd;
+  --secondary-background: #f0dfeb;
+  --main: #7c3e66;
+  --main-foreground: #ffffff;
+  --muted-ink: #6d5365;
+  --accent: #f0dfeb;
+  --highlight: #d8df9b;
+  --highlight-foreground: #382c36;
+  --ink: #382c36;
+  --border: #97738a;
+  --border-width: 1px;
+  --radius: 4px;
+  --shadow: 0 2px 8px #382c3614;
+  --focus-ring: #7c3e66;
+  --hero-glow: #f0dfeb;
+  --hero-accent: #7c3e66;
+  --eyebrow: #d8df9b;
+  --demo-card: #eff0d9;
+  --error: #a52348;
+  --error-foreground: #ffffff;
+}
+
+/* Lagoon — sea-glass surfaces, flowing corners and a soft coral accent. */
+[data-ossie-theme="quiet-current"] {
+  --background: #f2f8f7;
+  --foreground: #173b3b;
+  --surface: #fcfffe;
+  --secondary-background: #dbeeea;
+  --main: #176b68;
+  --main-foreground: #ffffff;
+  --muted-ink: #456461;
+  --accent: #dbeeea;
+  --highlight: #f2b8a2;
+  --highlight-foreground: #173b3b;
+  --ink: #173b3b;
+  --border: #62837d;
+  --border-width: 1px;
+  --radius: 18px;
+  --shadow: 0 4px 12px #173b3b12;
+  --focus-ring: #176b68;
+  --hero-glow: #dbeeea;
+  --hero-accent: #176b68;
+  --eyebrow: #f2b8a2;
+  --demo-card: #fae7de;
+  --error: #a22545;
+  --error-foreground: #ffffff;
+}
 
 /* Generated font rules: appearanceFontCss() in lib/appearance.ts. */
 :root,
-[data-ossie-theme="ossie-pop"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="ossie-pop"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
 [data-ossie-theme="confetti"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
-[data-ossie-theme="midnight-signal"] { --font-display:"Sora Variable",sans-serif; --font-body:"Manrope Variable",sans-serif; }
-[data-ossie-theme="citrus-field"] { --font-display:"Archivo Black",sans-serif; --font-body:"Archivo Variable",sans-serif; }
-[data-ossie-theme="atelier"] { --font-display:"Fraunces Variable",serif; --font-body:"Source Sans 3 Variable",sans-serif; }
-[data-ossie-theme="quiet-current"] { --font-display:"Newsreader Variable",serif; --font-body:"Work Sans Variable",sans-serif; }
+[data-ossie-theme="midnight-signal"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="citrus-field"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="atelier"] { --font-display:"Literata Variable",ui-serif, Georgia, serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="quiet-current"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
 
-[data-ossie-font-pair="ossie-pop"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="ossie-pop"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
 [data-ossie-font-pair="confetti"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
-[data-ossie-font-pair="midnight-signal"] { --font-display:"Sora Variable",sans-serif; --font-body:"Manrope Variable",sans-serif; }
-[data-ossie-font-pair="citrus-field"] { --font-display:"Archivo Black",sans-serif; --font-body:"Archivo Variable",sans-serif; }
-[data-ossie-font-pair="atelier"] { --font-display:"Fraunces Variable",serif; --font-body:"Source Sans 3 Variable",sans-serif; }
-[data-ossie-font-pair="quiet-current"] { --font-display:"Newsreader Variable",serif; --font-body:"Work Sans Variable",sans-serif; }
+[data-ossie-font-pair="midnight-signal"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="citrus-field"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="atelier"] { --font-display:"Literata Variable",ui-serif, Georgia, serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="quiet-current"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }

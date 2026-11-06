@@ -1,27 +1,29 @@
 import { expect, test } from 'bun:test';
 import { dirname, resolve } from 'node:path';
 import { appearancePresetIds, appearanceFontPairIds } from '@ossie/shared';
-import { appearancePresets, appearanceFontPairs, appearanceFontCss } from './appearance';
+import { appearancePresets, appearanceFontPairs, appearanceFontCss, selectableAppearanceFontPairIds } from './appearance';
 
 test('registered presets and approved pairs cover the wire IDs without inventing another font', () => {
   expect(Object.keys(appearancePresets)).toEqual([...appearancePresetIds]);
   expect(Object.keys(appearanceFontPairs)).toEqual([...appearanceFontPairIds]);
   for (const id of appearancePresetIds) expect(appearanceFontPairs[appearancePresets[id].defaultFontPair]).toBeDefined();
-  expect(appearanceFontPairs.confetti.display).toBe(appearanceFontPairs['ossie-pop'].display);
-  expect(appearanceFontPairs.confetti.body).toBe(appearanceFontPairs['ossie-pop'].body);
+  expect(appearanceFontPairs['midnight-signal']).toBe(appearanceFontPairs['ossie-pop']);
+  expect(appearanceFontPairs['quiet-current']).toBe(appearanceFontPairs['citrus-field']);
 });
 
-test('font picker labels identify typography independently of color themes', () => {
-  expect(Object.values(appearanceFontPairs).map(pair => pair.label)).toEqual([
-    'Bricolage Grotesque / DM Sans', 'Bricolage Grotesque / DM Sans',
-    'Sora / Manrope', 'Archivo Black / Archivo', 'Fraunces / Source Sans 3', 'Newsreader / Work Sans',
+test('font picker offers four distinct directions independently of the six color themes', () => {
+  expect(selectableAppearanceFontPairIds.map(id => ({ name: appearanceFontPairs[id].name, label: appearanceFontPairs[id].label }))).toEqual([
+    { name: 'Studio', label: 'Instrument Sans' },
+    { name: 'Companion', label: 'Plus Jakarta Sans' },
+    { name: 'Character', label: 'Bricolage Grotesque / DM Sans' },
+    { name: 'Editorial', label: 'Literata / Instrument Sans' },
   ]);
 });
 
 test('exportable font metadata resolves installed font faces, local resources and licenses', async () => {
   const uiRoot = resolve(import.meta.dir, '../..');
   const fonts = new Set(Object.values(appearanceFontPairs).flatMap(pair => [pair.display, pair.body]));
-  expect(fonts.size).toBe(10);
+  expect(fonts.size).toBe(5);
   for (const font of fonts) {
     const stylesheetPath = Bun.resolveSync(font.stylesheet, uiRoot);
     const css = await Bun.file(stylesheetPath).text();
@@ -54,7 +56,8 @@ function luminance(hex: string): number {
 
 test.each([...appearancePresetIds])('primary-action normal text meets 4.5:1 contrast in %s', async preset => {
   const css = await Bun.file(resolve(import.meta.dir, '../styles/themes.css')).text();
-  const palette = new RegExp(`\\[data-ossie-theme="${preset}"\\]\\s*\\{([^}]+)\\}`).exec(css)?.[1];
+  const palette = [...css.matchAll(new RegExp(`\\[data-ossie-theme="${preset}"\\]\\s*\\{([^}]+)\\}`, 'g'))]
+    .map(match => match[1]!).find(declarations => /--main\s*:/.test(declarations));
   if (!palette) throw new Error(`Missing actual CSS palette: ${preset}`);
   const token = (name: string) => {
     const value = new RegExp(`--${name}\\s*:\\s*(#[0-9a-f]+)\\s*;`, 'i').exec(palette)?.[1];

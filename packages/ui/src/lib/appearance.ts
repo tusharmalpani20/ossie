@@ -11,7 +11,7 @@ export type AppearanceFont = {
   fallback: string;
 };
 export type AppearancePreset = { label: string; defaultFontPair: AppearanceFontPairId };
-export type AppearanceFontPair = { label: string; display: AppearanceFont; body: AppearanceFont };
+export type AppearanceFontPair = { name: string; label: string; display: AppearanceFont; body: AppearanceFont };
 
 function font(packageName: string, family: string, fallback = 'sans-serif'): AppearanceFont {
   const stylesheet = `${packageName}/wght.css`;
@@ -19,43 +19,31 @@ function font(packageName: string, family: string, fallback = 'sans-serif'): App
 }
 const bricolage = font('@fontsource-variable/bricolage-grotesque', 'Bricolage Grotesque Variable', 'ui-sans-serif, system-ui, sans-serif');
 const dmSans = font('@fontsource-variable/dm-sans', 'DM Sans Variable', 'ui-sans-serif, system-ui, sans-serif');
-const archivoBlack: AppearanceFont = {
-  family: 'Archivo Black', packageName: '@fontsource/archivo-black', fallback: 'sans-serif',
-  // The app keeps its existing Latin subset; standalone exports retain full coverage.
-  stylesheet: '@fontsource/archivo-black/400.css', appStylesheet: '@fontsource/archivo-black/latin-400.css',
-};
+const instrument = font('@fontsource-variable/instrument-sans', 'Instrument Sans Variable', 'ui-sans-serif, system-ui, sans-serif');
+const jakarta = font('@fontsource-variable/plus-jakarta-sans', 'Plus Jakarta Sans Variable', 'ui-sans-serif, system-ui, sans-serif');
+const literata = font('@fontsource-variable/literata', 'Literata Variable', 'ui-serif, Georgia, serif');
+const studio: AppearanceFontPair = { name: 'Studio', label: 'Instrument Sans', display: instrument, body: instrument };
+const companion: AppearanceFontPair = { name: 'Companion', label: 'Plus Jakarta Sans', display: jakarta, body: jakarta };
 
-/** Six approved whole pairs; Pop and Confetti deliberately share the same font resources. */
+/** One visible choice per direction. Stored aliases still resolve without a data migration. */
+export const selectableAppearanceFontPairIds = ['ossie-pop', 'citrus-field', 'confetti', 'atelier'] as const satisfies readonly AppearanceFontPairId[];
+
+/** Stable persisted IDs now resolve to four curated directions and five font resources. */
 export const appearanceFontPairs: Readonly<Record<AppearanceFontPairId, AppearanceFontPair>> = {
-  'ossie-pop': { label: 'Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
-  confetti: { label: 'Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
-  'midnight-signal': {
-    label: 'Sora / Manrope',
-    display: font('@fontsource-variable/sora', 'Sora Variable'),
-    body: font('@fontsource-variable/manrope', 'Manrope Variable'),
-  },
-  'citrus-field': {
-    label: 'Archivo Black / Archivo', display: archivoBlack,
-    body: font('@fontsource-variable/archivo', 'Archivo Variable'),
-  },
-  atelier: {
-    label: 'Fraunces / Source Sans 3',
-    display: font('@fontsource-variable/fraunces', 'Fraunces Variable', 'serif'),
-    body: font('@fontsource-variable/source-sans-3', 'Source Sans 3 Variable'),
-  },
-  'quiet-current': {
-    label: 'Newsreader / Work Sans',
-    display: font('@fontsource-variable/newsreader', 'Newsreader Variable', 'serif'),
-    body: font('@fontsource-variable/work-sans', 'Work Sans Variable'),
-  },
+  'ossie-pop': studio,
+  confetti: { name: 'Character', label: 'Bricolage Grotesque / DM Sans', display: bricolage, body: dmSans },
+  'midnight-signal': studio,
+  'citrus-field': companion,
+  atelier: { name: 'Editorial', label: 'Literata / Instrument Sans', display: literata, body: instrument },
+  'quiet-current': companion,
 };
 export const appearancePresets: Readonly<Record<AppearancePresetId, AppearancePreset>> = {
-  'ossie-pop': { label: 'Ossie Pop', defaultFontPair: 'ossie-pop' },
-  confetti: { label: 'Confetti Club', defaultFontPair: 'confetti' },
-  'midnight-signal': { label: 'After Hours', defaultFontPair: 'midnight-signal' },
-  'citrus-field': { label: 'Citrus Rush', defaultFontPair: 'citrus-field' },
-  atelier: { label: 'Paper & Ink', defaultFontPair: 'atelier' },
-  'quiet-current': { label: 'Quiet Tide', defaultFontPair: 'quiet-current' },
+  'ossie-pop': { label: 'Iris', defaultFontPair: 'ossie-pop' },
+  confetti: { label: 'Guava', defaultFontPair: 'confetti' },
+  'midnight-signal': { label: 'Moonstone', defaultFontPair: 'ossie-pop' },
+  'citrus-field': { label: 'Fern', defaultFontPair: 'citrus-field' },
+  atelier: { label: 'Mulberry', defaultFontPair: 'atelier' },
+  'quiet-current': { label: 'Lagoon', defaultFontPair: 'citrus-field' },
 };
 
 /** Deterministic font-only block shipped at the end of themes.css; no palette duplication. */

@@ -75,8 +75,8 @@ test('font-only publication appearance changes reject stale Prepare and package 
   const { unzipSync, strFromU8 } = await import('fflate');
   const archive = unzipSync(new Uint8Array(await fresh.arrayBuffer()));
   expect(strFromU8(archive['index.html']!)).toContain('data-ossie-font-pair="atelier"');
-  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Fraunces Variable'");
-  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Source Sans 3 Variable'");
+  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Literata Variable'");
+  expect(strFromU8(archive['styles.css']!)).toContain("font-family: 'Instrument Sans Variable'");
 });
 async function member(s: Setup, label: string) {
   const actor = await fixture.signup(label);

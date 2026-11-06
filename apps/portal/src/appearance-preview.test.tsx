@@ -8,8 +8,8 @@ const current: SavedAppearanceChoice = { preset: 'ossie-pop', fontPair: 'ossie-p
 
 test('trying a preset keeps the saved preset identified with exactly one selection', () => {
   const html = renderToStaticMarkup(<AppearancePresetCards scope="internal" choice={{ preset: 'confetti', fontPair: 'confetti' }} current={current} editable disabled={false} onSelect={() => {}} />);
-  expect(html).toContain('aria-label="Ossie Pop, current preset"');
-  expect(html).toContain('aria-label="Confetti Club, preview"');
+  expect(html).toContain('aria-label="Iris, current preset"');
+  expect(html).toContain('aria-label="Guava, preview"');
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
   expect(html).toContain('✓ Trying');
 });
@@ -48,8 +48,8 @@ test('top summary follows the staged theme and fonts while naming the saved base
   expect(html).toContain('data-ossie-theme="confetti"');
   expect(html).toContain('data-ossie-font-pair="atelier"');
   expect(html).toContain('Preview · not saved');
-  expect(html).toContain('Saved: Ossie Pop');
-  expect(html).toContain('Fraunces');
+  expect(html).toContain('Saved: Iris');
+  expect(html).toContain('Literata');
 });
 
 test('summary returns to saved styling when no preview is supplied', () => {

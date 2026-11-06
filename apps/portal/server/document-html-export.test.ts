@@ -124,10 +124,9 @@ test('an independently selected approved pair is packaged under neutral colors w
   })).bytes);
   expect(strFromU8(archive['index.html']!)).toContain('data-ossie-theme="midnight-signal" data-ossie-font-pair="quiet-current"');
   const css = strFromU8(archive['styles.css']!);
-  expect(css).toContain("font-family: 'Newsreader Variable'");
-  expect(css).toContain("font-family: 'Work Sans Variable'");
-  expect(css).not.toContain("font-family: 'Sora Variable'");
-  expect(Object.keys(archive).some(path => path.startsWith('fonts/') && path.includes('newsreader') && path.endsWith('.woff2'))).toBe(true);
+  expect(css).toContain("font-family: 'Plus Jakarta Sans Variable'");
+  expect(css).not.toContain("font-family: 'Instrument Sans Variable'");
+  expect(Object.keys(archive).some(path => path.startsWith('fonts/') && path.includes('plus-jakarta-sans') && path.endsWith('.woff2'))).toBe(true);
   expect(archive['media/asset-1.gif']).toEqual(new Uint8Array(input.assets[0]!.bytes));
 });
 test("offline archive escapes author input, includes local animated selected media/fonts and ordered crop/annotations", async () => {
