@@ -1,5 +1,5 @@
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SkipForward } from "lucide-react";
 import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -57,6 +57,9 @@ function Playback(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const focusedInitially = useRef(false);
   const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
+  // One canvas for the whole journey prevents card/capture transitions from moving navigation.
+  const capture = sequence.map(item => item.screen).find(screen => !("cardKind" in screen));
+  const stageAspect = capture && "width" in capture ? capture.width / capture.height : 16 / 10;
   const current = sequence.find(item => item.screen.id === result.state.screenId);
   const index = sequence.findIndex(item => item.screen.id === result.state.screenId);
   const overlays: DemoOverlay[] = current?.screen.overlays ?? [];
@@ -127,10 +130,10 @@ function Playback(props: Props) {
         <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined} className={focusedPreview && "cardKind" in current.screen ? "sr-only" : "demo-preview-screen-title"}>{current.screen.title}</h2>
         {focusedPreview && <span>Screen {index + 1} of {sequence.length}</span>}
       </div>
-      {<DemoScreenStage onGuideFitChange={setGuideClipped} {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
+      <div className={focusedPreview ? "demo-playback-stage" : undefined} style={focusedPreview ? { "--demo-playback-aspect": stageAspect } as CSSProperties : undefined}><DemoScreenStage onGuideFitChange={setGuideClipped} {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
         selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready || destination?.status === "broken"} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
-        playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready) act({ type: "guide", guideId: id }); } }} />}
+        playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready) act({ type: "guide", guideId: id }); } }} /></div>
       {(!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${guideClipped || pointOutsideCrop ? " demo-preview-needs-fallback" : ""}${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
         {guide ? <><div className="demo-preview-instruction-copy"><h3>{guide.title}</h3>{guide.type === "guide" && guide.body && <DemoGuideBody body={guide.body} />}</div>
           {destination?.status === "external" ? <><p>External destination · Opens a new tab</p>{guide.type === "cta" && <p>Destination: {destination.url}</p>}{guide.type === "cta" ? <Button variant={guide.style === "neutral" ? "neutral" : "default"} disabled={!ready} nativeButton={false} render={<a href={ready ? destination.url! : undefined} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} aria-label={guide.accessibleText}>{guide.title}<span className="sr-only"> · Opens a new tab</span></Button> : <a className="demo-preview-outbound" href={ready ? destination.url! : undefined} aria-disabled={!ready} target="_blank" rel="noopener noreferrer">{destination.url}</a>}</>

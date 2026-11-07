@@ -373,3 +373,5 @@ Saved Document details expose Publish and Share directly beside the other header
 ### Demo overlay editing interaction
 
 Existing screenshot Highlights, Text notes and CTAs can be dragged directly and save on release through the semantic change/history flow. Guide points retain their direct autosave behavior. Click selects; double-click opens the overlay settings drawer. Text-note names and Markdown bodies save as typed; CTA style/destination changes use the drawer’s Save action. Native text editing does not trigger structural review requests on each keystroke. Settings drawers share compact icon actions and preserve the existing unknown-save recovery checks.
+
+Focused Demo playback uses a single canvas width and aspect ratio (from the first captured screen, or 16:10 for card-only Demos) for Welcome, screenshot and Finish screens. Progress retains the same row and alignment. Longer authored card content remains scrollable inside that canvas instead of shifting browsing controls.
