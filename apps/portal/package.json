@@ -40,7 +40,8 @@
     "remark-gfm": "^4.0.1",
     "sharp": "^0.35.5",
     "y-protocols": "1.0.6",
-    "yjs": "13.6.33"
+    "yjs": "13.6.33",
+    "@ossie/brand": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.2",

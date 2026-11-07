@@ -14,6 +14,7 @@
       "name": "@ossie/extension",
       "version": "0.1.0",
       "dependencies": {
+        "@ossie/brand": "workspace:*",
         "@ossie/shared": "workspace:*",
         "@ossie/ui": "workspace:*",
         "lucide-react": "^1.22.0",
@@ -36,6 +37,7 @@
       "dependencies": {
         "@hocuspocus/provider": "4.7.0",
         "@hocuspocus/server": "4.7.0",
+        "@ossie/brand": "workspace:*",
         "@ossie/shared": "workspace:*",
         "@ossie/ui": "workspace:*",
         "@tiptap/core": "3.31.4",
@@ -74,6 +76,18 @@
         "@vitejs/plugin-react": "^5.1.2",
         "tailwindcss": "^4.3.2",
         "vite": "^7.3.0",
+      },
+    },
+    "packages/brand": {
+      "name": "@ossie/brand",
+      "version": "0.1.0",
+      "dependencies": {
+        "react": "^19.2.0",
+      },
+      "devDependencies": {
+        "@types/react": "^19.2.2",
+        "sharp": "^0.35.5",
+        "typescript": "^5.9.2",
       },
     },
     "packages/shared": {
@@ -300,6 +314,8 @@
     "@lifeomic/attempt": ["@lifeomic/attempt@3.1.0", "", {}, "sha512-QZqem4QuAnAyzfz+Gj5/+SLxqwCAw2qmt7732ZXodr6VDWGeYLG6w1i/vYLa55JQM9wRuBKLmXmiZ2P0LtE5rw=="],
 
     "@napi-rs/lzma-linux-x64-gnu": ["@napi-rs/lzma-linux-x64-gnu@1.5.1", "", { "os": "linux", "cpu": "x64" }, "sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ=="],
+
+    "@ossie/brand": ["@ossie/brand@workspace:packages/brand"],
 
     "@ossie/extension": ["@ossie/extension@workspace:apps/extension"],
 

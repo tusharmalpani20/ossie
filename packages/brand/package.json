@@ -1,0 +1,24 @@
+{
+  "name": "@ossie/brand",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./components": "./src/components.tsx",
+    "./styles.css": "./src/styles.css",
+    "./build": "./build/assets.ts"
+  },
+  "scripts": {
+    "generate": "bun build/generate.ts && bun build/generate-icons.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.2",
+    "typescript": "^5.9.2",
+    "sharp": "^0.35.5"
+  }
+}

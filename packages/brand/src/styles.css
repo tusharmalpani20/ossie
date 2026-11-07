@@ -1,0 +1,3 @@
+/* Brand colors belong to @ossie/brand's asset palettes. Global semantic UI
+   tokens remain owned by @ossie/ui; importing the kit never overrides them. */
+.ossie-brand-icon { object-fit: contain; flex-shrink: 0; }
