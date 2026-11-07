@@ -106,9 +106,9 @@
   </g></g>
   <g data-part="state-accents" aria-hidden="true">
     <g data-part="activity-dots">
-      <circle cx="424" cy="118" r="7" fill="#3E3067" opacity="0.35" data-dot="1" />
-      <circle cx="455" cy="118" r="7" fill="#3E3067" opacity="0.65" data-dot="2" />
-      <circle cx="486" cy="118" r="7" fill="#3E3067" opacity="1" data-dot="3" />
+      <circle cx="424" cy="118" r="7" fill="#92D9C7" opacity="0.35" data-dot="1" />
+      <circle cx="455" cy="118" r="7" fill="#92D9C7" opacity="0.65" data-dot="2" />
+      <circle cx="486" cy="118" r="7" fill="#92D9C7" opacity="1" data-dot="3" />
     </g>
   </g>
 <style>[data-part="activity-dots"]>*{animation:brand-motion-working 1.35s ease-in-out infinite}

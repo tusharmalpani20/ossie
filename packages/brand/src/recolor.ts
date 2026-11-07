@@ -25,6 +25,15 @@ export function recolorBrandSvg(svg: string, theme: BrandTheme, direction: Brand
       return tag.replace(/fill="[^"]*"/, `fill="${palette.accent}"`);
     });
   }
+  // Floating marks sit on the theme ground, unlike facial ink on the light body.
+  // Moonstone needs its jade accent here so dots, sleep marks and hearts remain visible.
+  const accents = recolored.indexOf('<g data-part="state-accents"');
+  if (brandThemeColors[theme].dark && accents >= 0) {
+    const floating = recolored.slice(accents).replace(/(fill|stroke)="(#[\da-f]{6})"/gi, (paint, attribute: string, color: string) =>
+      [palette.ink, palette.shade].some(ink => ink.toLowerCase() === color.toLowerCase())
+        ? `${attribute}="${palette.accent}"` : paint);
+    recolored = recolored.slice(0, accents) + floating;
+  }
   // Square app/favicon tiles are surfaces, separate from cream eyes and suction cups.
   const tile = direction === 'current' ? palette.tile : brandThemeColors[theme].soft;
   return recolored.replace(/(<rect width="512" height="512" rx="112" fill=")[^"]+("\s*\/>)/g,

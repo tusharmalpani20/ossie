@@ -117,7 +117,7 @@
     </g>
   </g>
   <g data-part="state-accents" aria-hidden="true">
-    <path d="M507 212 C513 219 516 226 516 234" fill="none" stroke="#3E3067" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7" data-part="wave-line-1" />
-    <path d="M522 203 C529 213 533 224 532 236" fill="none" stroke="#3E3067" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" data-part="wave-line-2" />
+    <path d="M507 212 C513 219 516 226 516 234" fill="none" stroke="#92D9C7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".7" data-part="wave-line-1" />
+    <path d="M522 203 C529 213 533 224 532 236" fill="none" stroke="#92D9C7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".45" data-part="wave-line-2" />
   </g>
 </svg>

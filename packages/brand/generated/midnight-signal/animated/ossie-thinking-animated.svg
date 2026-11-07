@@ -110,9 +110,9 @@
   </g></g>
   <g data-part="state-accents" aria-hidden="true">
     <g data-part="thought-dots">
-      <circle cx="435" cy="185" r="6" fill="#F8F5FF" stroke="#171925" stroke-width="2.7" data-dot="1" />
-      <circle cx="458" cy="157" r="10" fill="#F8F5FF" stroke="#171925" stroke-width="2.7" data-dot="2" />
-      <circle cx="491" cy="119" r="15" fill="#F8F5FF" stroke="#171925" stroke-width="2.7" data-dot="3" />
+      <circle cx="435" cy="185" r="6" fill="#F8F5FF" stroke="#92D9C7" stroke-width="2.7" data-dot="1" />
+      <circle cx="458" cy="157" r="10" fill="#F8F5FF" stroke="#92D9C7" stroke-width="2.7" data-dot="2" />
+      <circle cx="491" cy="119" r="15" fill="#F8F5FF" stroke="#92D9C7" stroke-width="2.7" data-dot="3" />
     </g>
   </g>
 <style>[data-part="thought-dots"]>*{animation:brand-motion-thought 2s ease-in-out infinite}

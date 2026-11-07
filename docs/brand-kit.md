@@ -128,3 +128,31 @@ violations. Extension build/typecheck and portal Vite bundling pass. The require
 workspace check stopped on unrelated TypeScript errors in concurrently modified
 DemoScreenStage.tsx (`settingsDisabled`) and useDemoPublicationFlow.tsx (`finalFocus`);
 those files were left untouched by the brand work.
+
+## Final package audit
+
+The final audit checks all 144 combinations (three directions × six themes ×
+eight animations) in real Chromium SVG documents: every expected animation is
+active, visible properties change through sampled phases, and all stop with
+reduced motion. All 696 generated SVGs parse with unique IDs and valid references;
+all 174 default aliases exactly match their full-palette counterparts.
+
+Welcome was independently checked as 90 actual SVG image renders and at 37 points
+through each of the 18 waves. Its outline and clip remain synchronized, with no
+seams, duplicated hand or detached cups observed. All 63,936 sampled suction-cup
+boundary points remained inside the body.
+
+The audit found and fixed one issue: Moonstone floating marks reused dark facial
+ink and disappeared on dark ground. Wave lines, thought outlines, activity dots,
+sleep marks and hearts now use the existing jade accent in all three directions.
+Facial ink and pale eyes stay unchanged. A focused regression test covers this.
+
+Shared app-icon consumers omit a direction override and use full palette. All 30
+public icon artifacts and 30 distribution copies match the current generator.
+Installed extension identity icons remain full-palette Iris; its action toolbar
+uses the confirmed Organization theme. Installed-extension behavior was traced
+in source and built assets, without a fresh Chrome installation session.
+
+Package/toolbar tests (14), native brand browser tests (3), and the full workspace
+check pass; the latter includes 2,983 fast tests and both production builds. The
+previously recorded Demo type errors no longer block this final workspace check.

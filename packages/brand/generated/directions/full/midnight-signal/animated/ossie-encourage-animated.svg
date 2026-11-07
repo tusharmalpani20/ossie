@@ -105,7 +105,7 @@
     </g>
   </g></g>
   <g data-part="state-accents" aria-hidden="true">
-    <path d="M468 143 C461 137 448 128 448 119 C448 111 457 106 464 112 L468 116 L472 112 C479 106 488 111 488 119 C488 128 475 137 468 143 Z" fill="#171925" data-part="encouragement-heart" />
+    <path d="M468 143 C461 137 448 128 448 119 C448 111 457 106 464 112 L468 116 L472 112 C479 106 488 111 488 119 C488 128 475 137 468 143 Z" fill="#92D9C7" data-part="encouragement-heart" />
   </g>
 <style>.brand-motion-body{animation:brand-motion-encourage 4s ease-in-out infinite}
 [data-part="encouragement-heart"]{transform-box:fill-box;transform-origin:center;animation:brand-motion-heart 2s ease-in-out infinite}

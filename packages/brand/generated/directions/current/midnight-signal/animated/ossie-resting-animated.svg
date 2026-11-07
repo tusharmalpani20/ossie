@@ -88,8 +88,8 @@
   </g></g>
   <g data-part="state-accents" aria-hidden="true">
     <g data-part="sleep-marks">
-      <path d="M429 165 H441 L429 179 H442" fill="none" stroke="#3E3067" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55" data-part="sleep-mark-1" />
-      <path d="M460 120 H479 L460 141 H480" fill="none" stroke="#3E3067" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8" data-part="sleep-mark-2" />
+      <path d="M429 165 H441 L429 179 H442" fill="none" stroke="#92D9C7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55" data-part="sleep-mark-1" />
+      <path d="M460 120 H479 L460 141 H480" fill="none" stroke="#92D9C7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".8" data-part="sleep-mark-2" />
     </g>
   </g>
 <style>.brand-motion-body{transform-box:view-box;transform-origin:50% 94%;animation:brand-motion-breathe 4.8s ease-in-out infinite}
