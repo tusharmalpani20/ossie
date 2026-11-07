@@ -1,3 +1,4 @@
+import { BrandFavicon, OssieIcon } from "@ossie/brand/components";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, BookOpen, MousePointer2, Share2 } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -17,7 +18,7 @@ export function Brand({ onNavigate }: { onNavigate?: () => void } = {}) {
         onNavigate();
       }
     }}>
-      <img src="/brand/ossie-app-icon-64.png" alt="" />
+      <OssieIcon className="ossie-brand-icon" /><BrandFavicon />
       <span>Ossie</span>
     </a>
   );

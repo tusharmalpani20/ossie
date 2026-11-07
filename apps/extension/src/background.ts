@@ -1,4 +1,5 @@
 import { CaptureAdmission } from './capture-admission';
+import { createToolbarIconSync } from './toolbar-icon';
 import { StepScreenshotCaptureStorage } from './step-screenshot-capture-storage';
 import { StepScreenshotCapturePreparation } from './step-screenshot-capture-preparation';
 import { StepScreenshotCaptureController, StepScreenshotCaptureControllerError } from './step-screenshot-capture-controller';
@@ -34,6 +35,12 @@ const ready = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEX
 let serial: Promise<unknown> = ready;
 let authorityOverlay: StoredConnection | null = null;
 let screenshotAuthorityTransitions = 0;
+const syncToolbarIcon = createToolbarIconSync(details => chrome.action.setIcon(details));
+function updateToolbarIcon(value: StoredConnection) {
+  if (typeof chrome.action?.setIcon !== 'function') return;
+  void syncToolbarIcon(value.credential && value.user && !value.signoutUnknown
+    ? value.organization?.internalTheme : undefined);
+}
 async function read(): Promise<StoredConnection> {
   if (authorityOverlay) return structuredClone(authorityOverlay);
   return storedConnection((await chrome.storage.local.get(storageKey))[storageKey]);
@@ -57,14 +64,14 @@ async function save(value: StoredConnection) {
     if (chrome.storage.session) void stepScreenshotPreparation.retireReady().catch(() => {});
     await editorBroker.clear();
   }
-  try { await chrome.storage.local.set({ [storageKey]: value }); authorityOverlay = null; }
+  try { await chrome.storage.local.set({ [storageKey]: value }); authorityOverlay = null; updateToolbarIcon(value); }
   catch { throw new BrokerError("Device storage could not save the connection. Free space and check the original instance before trying again."); }
   } finally { screenshotAuthorityTransitions--; }
 }
 async function saveAuthority(value: StoredConnection) {
   // An authoritative removal must clear the display even when local persistence fails.
   try { await save(value); }
-  catch (failure) { authorityOverlay = structuredClone(value); throw new BrokerError((failure as Error).message, 0, {}, safe(value)); }
+  catch (failure) { authorityOverlay = structuredClone(value); updateToolbarIcon(value); throw new BrokerError((failure as Error).message, 0, {}, safe(value)); }
 }
 function safe(value: StoredConnection): ConnectionState {
   return { instance: value.instance, user: value.user, sessionExpiresAt: value.sessionExpiresAt, organization: value.organization, project: value.project, pendingSignIn: !!value.handoff, exchangeUnknown: !!value.handoff?.exchangeUnknown, signoutUnknown: value.signoutUnknown };
@@ -707,3 +714,8 @@ chrome.commands?.onCommand?.addListener(command=>{
   if(command==='pause-capture')void ready.then(async()=>{const state=await capture.state();if(state?.status==='recording')return capture.pause();if(state&&state.status!=='saved')return capture.resume();}).catch(()=>{});
 });
 void refreshCaptureShortcut();
+// Restore the toolbar when Chrome starts a fresh service worker. Register this
+// read in the same queue as connection changes so startup cannot apply stale scope.
+if (typeof chrome.action?.setIcon === 'function') {
+  serial = serial.then(async () => { updateToolbarIcon(await read()); }).catch(() => {});
+}

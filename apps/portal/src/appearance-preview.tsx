@@ -1,3 +1,4 @@
+import { OssieIcon } from "@ossie/brand/components";
 import { useState } from 'react';
 import { appearancePresetIds, type AppearanceChoice, type SavedAppearanceChoice } from '@ossie/shared';
 import { appearancePresets } from '@ossie/ui/lib/appearance';
@@ -57,7 +58,7 @@ export function AppearanceSurfacePreview({ choice, scope }: { choice: Appearance
       <TabsList aria-label="Preview surface">{surfaces.map(value => <TabsTrigger key={value} value={value}>{value}</TabsTrigger>)}</TabsList>
     </Tabs>
     <div key={`${choice.preset}:${choice.fontPair}:${selected}`} className={`appearance-preview-stage${selected === 'Extension' ? ' appearance-extension-sample' : ''}`}>
-      <div className="appearance-sample-brand"><img src="/brand/ossie-app-icon-64.png" alt="Ossie" /><strong>Ossie / Sample Organization</strong></div>
+      <div className="appearance-sample-brand"><OssieIcon theme={choice.preset} label="Ossie" /><strong>Ossie / Sample Organization</strong></div>
       {scope === 'publication' ? <>
         <h3>Find a Wikipedia article</h3><p>Seven steps · Published today · {selected === 'Embed' ? 'Embedded guide' : 'Public reader'}</p>
         <article><strong>{step}. {step === 1 ? 'Open Wikipedia' : 'Check article references'}</strong><p>{step === 1 ? 'Use the search field to find a topic and inspect its sources.' : 'Follow a source link to verify the claim.'}</p><SampleCapture /></article>

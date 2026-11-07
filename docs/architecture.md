@@ -43,6 +43,7 @@ Ossie is one Git repository and one Bun workspace. The portal and browser extens
 | `apps/portal` | Portal UI and Bun HTTP server |
 | `apps/extension` | Browser extension UI, broker and bounded capture runtime |
 | `packages/ui` | Shared themed components and semantic style tokens |
+| `packages/brand` | Supplied 2D A1 kit, theme-aware mascot/icon assets and shared brand rendering |
 | `packages/shared` | Types and validation shared across app boundaries |
 | `docs` | Product and technical documentation |
 | `plans` | Delivery plans |
@@ -52,6 +53,8 @@ PostgreSQL is the durable database. The local development database is `ossie_reb
 `DATABASE_URL` belongs in the ignored `.env.local` file, never in Git. Only database credentials needed by this new app were carried from the old local environment. Old cookie and JWT secrets were not copied into a system that does not use them.
 
 Turborepo is intentionally absent. Bun workspaces are sufficient for this two-app starting point.
+
+Brand artwork is owned by the local `@ossie/brand` workspace package, alongside `@ossie/ui`. Portal and extension use the same A1 geometry and curated six-theme brand palettes. Application semantic tokens remain owned by UI. The complete original kit remains packaged; current integration changes existing brand/icon placements without introducing mascot states or animations into product flows. See [brand-kit.md](brand-kit.md).
 
 The entry schema and route boundaries are now implemented; see [server documentation](../apps/portal/server/README.md) and [implementation status](implementation-status.md). PostgreSQL transactions atomically persist entry mutations and audit records. Session and invitation credentials are independent random values with only digests stored. Slices 013–017 add bounded label/body collaboration, Document carets, guarded block moves and stable Text insertion history below.
 

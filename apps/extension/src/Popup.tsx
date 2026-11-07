@@ -1,3 +1,4 @@
+import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
@@ -271,7 +272,7 @@ export function Popup() {
     >
       <header className="extension-header">
         <div className="extension-brand">
-          <img className="extension-mark" src="/icons/ossie-48.png" alt="" />
+          <OssieIcon className="extension-mark" size={34} />
           Ossie
         </div>
         {state?.instance && (

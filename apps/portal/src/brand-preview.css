@@ -1,0 +1,16 @@
+.brand-review { min-height: 100dvh; padding: clamp(18px, 4vw, 48px); background: var(--background); color: var(--foreground); }
+.brand-review header { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+.brand-review h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+.brand-review h2 { font-size: 22px; font-weight: 700; margin: 28px 0 16px; }
+.brand-review h3 { text-transform: capitalize; font-weight: 700; margin: 12px 0; }
+.brand-review p { color: var(--muted-ink); }
+.brand-review-controls { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.brand-review-controls > label:first-child { display: grid; gap: 8px; width: 220px; }
+.brand-review-motion { display: flex; align-items: center; gap: 10px; }
+.brand-review-controls p { max-width: 440px; }
+.brand-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 20px; }
+.brand-review-grid article { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; border: var(--border-width) solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--foreground); }
+.brand-review-icons { display: flex; flex-wrap: wrap; align-items: end; gap: 24px; }
+.brand-review-icons figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+
+.brand-review-logo { width: 100%; height: 120px; object-fit: contain; }
