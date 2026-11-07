@@ -85,3 +85,19 @@ reviewed with a modeled signed-out session, and the extension header was reviewe
 outside Chrome's installed-extension runtime. These are brand/UI checks, not
 new authentication or installed-extension end-to-end acceptance. The Doop server
 was unavailable during this pass, so no fresh Doop comparison is claimed.
+
+## Color and motion exploration
+
+`/brand-color-preview.html` is a second development-only review page. It compares
+the shipped tonal treatment with two-color accents and a full-theme-palette
+study. Its theme selector shows four swatches for each preset; labeled hex values
+are read from the existing UI theme tokens rather than a second palette registry.
+The studies keep the original geometry, with pale eyes retained in dark themes.
+
+This page also prototypes motion for all eight expressions: Curious sway,
+Welcome arm wave, Thinking/Working blinking dots, Celebrate hop/confetti, Wink
+sparkle, Resting breathing/sleep marks and Encourage heartbeat. Animation can be
+switched off; reduced-motion preferences select genuinely static image sources.
+Downloads preserve the selected study as isolated SVGs. These are review options,
+not replacements for package assets or new animations in product flows. The
+original review page and current application branding remain unchanged.
