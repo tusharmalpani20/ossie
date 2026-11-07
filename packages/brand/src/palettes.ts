@@ -1,10 +1,11 @@
+import themeColors from './theme-colors.generated.json';
 /** Brand colours are owned here; Organization theme IDs remain unchanged. */
-export const brandThemes = ["ossie-pop", "confetti", "midnight-signal", "citrus-field", "atelier", "quiet-current"] as const;
-export type BrandTheme = typeof brandThemes[number];
+import { brandThemes, type BrandTheme } from './themes';
+export { brandThemes, type BrandTheme } from './themes';
 
 export interface BrandPalette {
   label: string;
-  /** Three related character tones: body, underside/shade, facial ink. */
+  /** Character paints: body, underside/shade and facial ink. Full palette shares deep ink. */
   body: string;
   shade: string;
   ink: string;
@@ -14,7 +15,7 @@ export interface BrandPalette {
   accent: string;
 }
 
-export const brandPalettes: Record<BrandTheme, BrandPalette> = {
+export const tonalBrandPalettes: Record<BrandTheme, BrandPalette> = {
   "ossie-pop": { label: "Iris", body: "#B69AF7", shade: "#7954C7", ink: "#41216D", cream: "#FFF8ED", tile: "#E9E4FF", night: "#251541", accent: "#FFC845" },
   confetti: { label: "Guava", body: "#D98F79", shade: "#B14D35", ink: "#632D24", cream: "#FFF6EC", tile: "#F5DED1", night: "#402C28", accent: "#C6DED6" },
   "midnight-signal": { label: "Moonstone", body: "#B9ACFF", shade: "#7E6CBF", ink: "#3E3067", cream: "#F8F5FF", tile: "#222536", night: "#171925", accent: "#92D9C7" },
@@ -26,3 +27,18 @@ export const brandPalettes: Record<BrandTheme, BrandPalette> = {
 export function isBrandTheme(value: unknown): value is BrandTheme {
   return typeof value === "string" && brandThemes.includes(value as BrandTheme);
 }
+
+export const brandDirections = ['current', 'accent', 'full'] as const;
+export type BrandDirection = typeof brandDirections[number];
+export const defaultBrandDirection: BrandDirection = 'full';
+export interface BrandThemeColors {
+  primary: string; deep: string; soft: string; accent: string; dark: boolean;
+}
+export const brandThemeColors = themeColors as Record<BrandTheme, BrandThemeColors>;
+
+/** Full theme is the public default; tonal colors remain available through direction=current. */
+export const brandPalettes = Object.fromEntries(brandThemes.map(theme => {
+  const tonal = tonalBrandPalettes[theme], colors = brandThemeColors[theme];
+  return [theme, { ...tonal, body: colors.primary, shade: colors.deep, ink: colors.deep,
+    cream: colors.dark ? tonal.cream : colors.soft, tile: colors.soft, accent: colors.accent }];
+})) as Record<BrandTheme, BrandPalette>;

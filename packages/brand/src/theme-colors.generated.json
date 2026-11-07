@@ -1,0 +1,44 @@
+{
+  "ossie-pop": {
+    "primary": "#6C4DF6",
+    "deep": "#1F0F4D",
+    "soft": "#E9E4FF",
+    "accent": "#FFC845",
+    "dark": false
+  },
+  "confetti": {
+    "primary": "#B14D35",
+    "deep": "#402C28",
+    "soft": "#F5DED1",
+    "accent": "#C6DED6",
+    "dark": false
+  },
+  "midnight-signal": {
+    "primary": "#B9ACFF",
+    "deep": "#171925",
+    "soft": "#323149",
+    "accent": "#92D9C7",
+    "dark": true
+  },
+  "citrus-field": {
+    "primary": "#38624D",
+    "deep": "#21392D",
+    "soft": "#E5EDDF",
+    "accent": "#D9C9EE",
+    "dark": false
+  },
+  "atelier": {
+    "primary": "#7C3E66",
+    "deep": "#382C36",
+    "soft": "#F0DFEB",
+    "accent": "#D8DF9B",
+    "dark": false
+  },
+  "quiet-current": {
+    "primary": "#176B68",
+    "deep": "#173B3B",
+    "soft": "#DBEEEA",
+    "accent": "#F2B8A2",
+    "dark": false
+  }
+}

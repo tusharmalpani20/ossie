@@ -3,24 +3,24 @@
   <desc id="ossie-encourage-desc">Ossie offers a reassuring look and gentle smile, accompanied by a small purple heart.</desc>
   <defs>
     <linearGradient id="ossie-encourage-rear-left-arm-colour" gradientUnits="userSpaceOnUse" x1="133.371" y1="361.298" x2="106.237" y2="323.273">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="ossie-encourage-raised-arm-underside-colour" gradientUnits="userSpaceOnUse" x1="409.406" y1="313.379" x2="326.610" y2="279.426">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="ossie-encourage-lower-left-underside-colour" gradientUnits="userSpaceOnUse" x1="127.695" y1="339.048" x2="117.998" y2="476.389">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="ossie-encourage-front-and-right-undersides-colour" gradientUnits="userSpaceOnUse" x1="338.004" y1="401.974" x2="210.439" y2="529.459">
-      <stop offset="0" stop-color="#7E6CBF" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <radialGradient id="ossie-encourage-right-curl-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(24 0 0 32 391 471)">
-      <stop offset="0" stop-color="#3E3067" stop-opacity="0.18" />
-      <stop offset="1" stop-color="#3E3067" stop-opacity="0" />
+      <stop offset="0" stop-color="#171925" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#171925" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="ossie-encourage-right-eye-cream-colour" gradientUnits="userSpaceOnUse" x1="309.419" y1="125.378" x2="252.420" y2="152.153">
       <stop offset="0" stop-color="#F8F5FF" />
@@ -77,34 +77,34 @@
       <g data-part="left-eye">
         <path data-part="left-eye-base" fill="#F8F5FF" fill-rule="evenodd" d="M 190.5 235.591 C 179.706 232.916 169.693 225.88 164.976 217.655 C 163.349 214.82 162.001 212.95 161.978 213.5 C 161.894 215.566 156.942 206.283 155.31 201 C 152.901 193.205 153.121 179.21 155.766 171.894 C 158.378 164.671 162.025 158.944 167.229 153.894 C 172.863 148.426 178.301 145.394 186.025 143.414 C 195.411 141.008 204.278 141.96 213.571 146.373 C 217.586 148.28 222.911 151.72 225.403 154.017 C 237.829 165.471 243.699 182.566 241.022 199.5 C 238.792 213.604 230.563 225.79 219.237 231.759 C 213.063 235.013 205.142 237.051 199.201 236.915 C 197.165 236.868 193.25 236.272 190.5 235.591 Z" />
         <g data-part="left-eye-features" clip-path="url(#ossie-encourage-left-eye-shape)">
-          <path d="M159.135 210.027 C155.207 203.038 153.594 196.094 153.669 186.5 C153.746 176.681 155.714 169.582 160.431 162.11 C163.773 156.815 170.209 150.548 175.469 147.465 C181.931 143.678 191.387 141.661 199.5 142.339 C210.6 143.3 221.8 149.2 229.2 158.1 C220.6 153.0 212.6 149.2 202.282 149.56 C196.994 148.683 188.597 150.474 181.328 154.029 C174.364 157.436 166.45 165.373 163.083 172.329 C160.692 177.269 158.044 188.644 158.017 194.09 C158.008 196.065 158.901 201.201 160.001 205.505 C161.102 209.809 161.857 213.476 161.679 213.654 C161.501 213.832 160.357 212.2 159.135 210.027 Z" fill="#3E3067" data-part="left-upper-lid" />
-          <ellipse cx="201" cy="190" rx="19.5" ry="26" fill="#3E3067" transform="rotate(-24 201 190)" data-part="left-pupil" />
+          <path d="M159.135 210.027 C155.207 203.038 153.594 196.094 153.669 186.5 C153.746 176.681 155.714 169.582 160.431 162.11 C163.773 156.815 170.209 150.548 175.469 147.465 C181.931 143.678 191.387 141.661 199.5 142.339 C210.6 143.3 221.8 149.2 229.2 158.1 C220.6 153.0 212.6 149.2 202.282 149.56 C196.994 148.683 188.597 150.474 181.328 154.029 C174.364 157.436 166.45 165.373 163.083 172.329 C160.692 177.269 158.044 188.644 158.017 194.09 C158.008 196.065 158.901 201.201 160.001 205.505 C161.102 209.809 161.857 213.476 161.679 213.654 C161.501 213.832 160.357 212.2 159.135 210.027 Z" fill="#171925" data-part="left-upper-lid" />
+          <ellipse cx="201" cy="190" rx="19.5" ry="26" fill="#171925" transform="rotate(-24 201 190)" data-part="left-pupil" />
         </g>
       </g>
       <g data-part="right-eye">
         <path data-part="right-eye-base" fill="url(#ossie-encourage-right-eye-cream-colour)" fill-rule="evenodd" d="M 274.168 174.311 C 271.655 173.422 267.137 170.253 263.403 166.76 C 258.588 162.256 255.956 158.698 252.944 152.62 C 250.418 147.522 248.442 141.705 247.638 136.999 C 245.978 127.288 246.317 111.723 248.306 106.348 C 252.077 96.157 259.434 89.295 269.068 86.984 C 278.484 84.725 289.968 88.243 297.638 95.737 C 302.784 100.765 310.439 114.626 312.442 122.541 C 314.651 131.271 313.983 147.781 311.122 155.153 C 307.767 163.801 303.006 169.341 295.863 172.911 C 291.051 175.315 288.441 175.983 284.09 175.921 C 281.016 175.878 276.551 175.153 274.168 174.311 Z" />
         <g data-part="right-eye-features" clip-path="url(#ossie-encourage-right-eye-shape)">
-          <path d="M246.014 123.5 C246.811 113.14 247.672 108.346 248.442 106.164 C251.92 96.306 259.469 89.287 269.068 86.984 C280.2 84.3 293.1 89.1 301.2 100.1 C290.9 94.5 282.9 92.4 274.4 94.3 C262.99 97.399 259.752 99.627 256.743 102.844 C251.554 108.391 250.316 110.497 247.834 118 L246.014 123.5 Z" fill="#3E3067" data-part="right-upper-lid" />
-          <ellipse cx="281" cy="135" rx="17" ry="23.5" fill="#3E3067" transform="rotate(-24 281 135)" data-part="right-pupil" />
+          <path d="M246.014 123.5 C246.811 113.14 247.672 108.346 248.442 106.164 C251.92 96.306 259.469 89.287 269.068 86.984 C280.2 84.3 293.1 89.1 301.2 100.1 C290.9 94.5 282.9 92.4 274.4 94.3 C262.99 97.399 259.752 99.627 256.743 102.844 C251.554 108.391 250.316 110.497 247.834 118 L246.014 123.5 Z" fill="#171925" data-part="right-upper-lid" />
+          <ellipse cx="281" cy="135" rx="17" ry="23.5" fill="#171925" transform="rotate(-24 281 135)" data-part="right-pupil" />
         </g>
       </g>
     </g>
     <g data-part="expression">
-      <path d="M143 136 C148 122 161 116 173 119" fill="none" stroke="#3E3067" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" data-part="left-eyebrow" />
-      <path d="M229 67 C238 59 251 59 261 65" fill="none" stroke="#3E3067" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" data-part="right-eyebrow" />
-      <path d="M250 218 C260 228 277 221 283 210" fill="none" stroke="#3E3067" stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round" data-part="smile" />
+      <path d="M143 136 C148 122 161 116 173 119" fill="none" stroke="#171925" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" data-part="left-eyebrow" />
+      <path d="M229 67 C238 59 251 59 261 65" fill="none" stroke="#171925" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" data-part="right-eyebrow" />
+      <path d="M250 218 C260 228 277 221 283 210" fill="none" stroke="#171925" stroke-width="6.1" stroke-linecap="round" stroke-linejoin="round" data-part="smile" />
     </g>
     <g data-part="suction-cups">
-      <path data-part="raised-arm-cup-220" fill="url(#ossie-encourage-raised-arm-cup-220-colour)" fill-rule="evenodd" d="M 405.357 231.008 C 402.561 229.88 400 226.16 400 223.228 C 400 216.729 407.224 209.973 414.968 209.229 C 419.219 208.821 420.184 209.093 422.425 211.334 C 423.869 212.778 425 215.049 425 216.504 C 425 221.886 420.3 227.723 413.768 230.452 C 409.631 232.181 408.455 232.259 405.357 231.008 Z" />
-      <path data-part="raised-arm-cup-247" fill="url(#ossie-encourage-raised-arm-cup-247-colour)" fill-rule="evenodd" d="M 389.402 259.669 C 387.212 257.786 386.603 256.264 386.228 251.731 C 385.86 247.302 386.235 245.147 388.007 241.485 C 391.799 233.653 399.797 231.709 403.703 237.669 C 406.117 241.354 405.847 249.419 403.132 254.741 C 401.082 258.759 396.829 262 393.605 262 C 392.784 262 390.892 260.951 389.402 259.669 Z" />
-      <path data-part="raised-arm-cup-281" fill="url(#ossie-encourage-raised-arm-cup-281-colour)" fill-rule="evenodd" d="M 387.629 291.971 C 384.649 288.429 383.552 283.669 384.263 277.362 C 384.88 271.888 389.007 267 393.013 267 C 395.678 267 398.799 269.654 400.875 273.684 C 402.603 277.039 402.281 287.134 400.354 290.027 C 397.923 293.678 395.941 295 392.898 295 C 391.097 295 389.316 293.976 387.629 291.971 Z" />
-      <path data-part="left-arm-cup-99" fill="url(#ossie-encourage-left-arm-cup-99-colour)" fill-rule="evenodd" d="M 91.364 435.886 C 88.995 434.677 87 431.004 87 427.853 C 87 426.724 88.495 424.305 90.321 422.479 C 93.977 418.823 98.959 417.395 104.457 418.426 C 108.145 419.118 112 423.033 112 426.088 C 112 428.977 110.081 432.339 107.227 434.451 C 104.165 436.717 94.676 437.575 91.364 435.886 Z" />
-      <path data-part="left-arm-cup-71" fill="url(#ossie-encourage-left-arm-cup-71-colour)" fill-rule="evenodd" d="M 65.27 451.306 C 64.043 451.064 62.088 449.659 60.925 448.183 C 59.344 446.178 58.933 444.572 59.299 441.828 C 60.487 432.92 70.899 426.259 78.604 429.479 C 82.295 431.021 84.002 433.619 83.996 437.684 C 83.986 445.448 73.66 452.96 65.27 451.306 Z" />
-      <path data-part="right-arm-cup-346" fill="url(#ossie-encourage-right-arm-cup-346-colour)" fill-rule="evenodd" d="M 341.367 471.082 C 334.75 467.047 333.086 460.823 337.455 456.455 C 342.367 451.542 353.459 454.33 356.822 461.323 C 358.5 464.813 357.517 469.524 354.698 471.499 C 351.731 473.577 345.12 473.37 341.367 471.082 Z" />
-      <path data-part="right-arm-cup-373" fill="url(#ossie-encourage-right-arm-cup-373-colour)" fill-rule="evenodd" d="M 368.5 476.046 C 364.837 474.531 361.812 470.34 361.707 466.635 C 361.571 461.847 363.605 458.416 367.742 456.452 C 372.486 454.201 377.487 455.287 381.679 459.479 C 384.38 462.18 385 463.579 385 466.977 C 385 470.26 384.375 471.779 382.077 474.077 C 379.715 476.439 378.324 476.988 374.827 476.937 C 372.447 476.902 369.6 476.501 368.5 476.046 Z" />
+      <path data-part="raised-arm-cup-220" fill="#92D9C7" fill-rule="evenodd" d="M 405.357 231.008 C 402.561 229.88 400 226.16 400 223.228 C 400 216.729 407.224 209.973 414.968 209.229 C 419.219 208.821 420.184 209.093 422.425 211.334 C 423.869 212.778 425 215.049 425 216.504 C 425 221.886 420.3 227.723 413.768 230.452 C 409.631 232.181 408.455 232.259 405.357 231.008 Z" />
+      <path data-part="raised-arm-cup-247" fill="#92D9C7" fill-rule="evenodd" d="M 389.402 259.669 C 387.212 257.786 386.603 256.264 386.228 251.731 C 385.86 247.302 386.235 245.147 388.007 241.485 C 391.799 233.653 399.797 231.709 403.703 237.669 C 406.117 241.354 405.847 249.419 403.132 254.741 C 401.082 258.759 396.829 262 393.605 262 C 392.784 262 390.892 260.951 389.402 259.669 Z" />
+      <path data-part="raised-arm-cup-281" fill="#92D9C7" fill-rule="evenodd" d="M 387.629 291.971 C 384.649 288.429 383.552 283.669 384.263 277.362 C 384.88 271.888 389.007 267 393.013 267 C 395.678 267 398.799 269.654 400.875 273.684 C 402.603 277.039 402.281 287.134 400.354 290.027 C 397.923 293.678 395.941 295 392.898 295 C 391.097 295 389.316 293.976 387.629 291.971 Z" />
+      <path data-part="left-arm-cup-99" fill="#92D9C7" fill-rule="evenodd" d="M 91.364 435.886 C 88.995 434.677 87 431.004 87 427.853 C 87 426.724 88.495 424.305 90.321 422.479 C 93.977 418.823 98.959 417.395 104.457 418.426 C 108.145 419.118 112 423.033 112 426.088 C 112 428.977 110.081 432.339 107.227 434.451 C 104.165 436.717 94.676 437.575 91.364 435.886 Z" />
+      <path data-part="left-arm-cup-71" fill="#92D9C7" fill-rule="evenodd" d="M 65.27 451.306 C 64.043 451.064 62.088 449.659 60.925 448.183 C 59.344 446.178 58.933 444.572 59.299 441.828 C 60.487 432.92 70.899 426.259 78.604 429.479 C 82.295 431.021 84.002 433.619 83.996 437.684 C 83.986 445.448 73.66 452.96 65.27 451.306 Z" />
+      <path data-part="right-arm-cup-346" fill="#92D9C7" fill-rule="evenodd" d="M 341.367 471.082 C 334.75 467.047 333.086 460.823 337.455 456.455 C 342.367 451.542 353.459 454.33 356.822 461.323 C 358.5 464.813 357.517 469.524 354.698 471.499 C 351.731 473.577 345.12 473.37 341.367 471.082 Z" />
+      <path data-part="right-arm-cup-373" fill="#92D9C7" fill-rule="evenodd" d="M 368.5 476.046 C 364.837 474.531 361.812 470.34 361.707 466.635 C 361.571 461.847 363.605 458.416 367.742 456.452 C 372.486 454.201 377.487 455.287 381.679 459.479 C 384.38 462.18 385 463.579 385 466.977 C 385 470.26 384.375 471.779 382.077 474.077 C 379.715 476.439 378.324 476.988 374.827 476.937 C 372.447 476.902 369.6 476.501 368.5 476.046 Z" />
     </g>
   </g>
   <g data-part="state-accents" aria-hidden="true">
-    <path d="M468 143 C461 137 448 128 448 119 C448 111 457 106 464 112 L468 116 L472 112 C479 106 488 111 488 119 C488 128 475 137 468 143 Z" fill="#3E3067" data-part="encouragement-heart" />
+    <path d="M468 143 C461 137 448 128 448 119 C448 111 457 106 464 112 L468 116 L472 112 C479 106 488 111 488 119 C488 128 475 137 468 143 Z" fill="#171925" data-part="encouragement-heart" />
   </g>
 </svg>

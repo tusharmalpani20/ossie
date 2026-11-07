@@ -1,40 +1,63 @@
 # @ossie/brand
 
 Ossie's local workspace brand package. The complete supplied kit is preserved
-unchanged in `assets/`; `generated/` contains all 23 production SVG assets in each
-of the six Organization palettes. The original 3D files remain in `docs/brand/`
-as historical references.
+unchanged in `assets/`. The original 3D files remain in `docs/brand/` as historical
+references.
+
+**Full theme palette is the default across all six Organization themes.** It
+combines the theme's primary body color, deep shading, soft eye details and
+contrasting accents. Moonstone keeps pale eyes for readability. The earlier
+tonal (`current`) and two-color (`accent`) directions remain available alongside
+`full`.
 
 ```tsx
 import { OssieIcon, OssieMascot, BrandFavicon } from '@ossie/brand/components';
 import { getBrandAsset, getBrandSvg, brandStates, brandPalettes } from '@ossie/brand';
 
-<OssieIcon /> // Inherits the nearest data-ossie-theme; decorative by default.
+<OssieIcon /> // Full palette; inherits the nearest data-ossie-theme.
 <OssieIcon theme="citrus-field" label="Ossie" size={48} />
+<OssieIcon direction="accent" />
 <OssieMascot state="celebrate" size={180} animated label="All done" />
-<BrandFavicon /> // Mount in a page header; temporary reader owners restore on close.
+<OssieMascot state="resting" direction="current" animated />
+<BrandFavicon /> // Full palette; temporary reader owners restore on close.
 
-const wordmark = getBrandAsset({ theme: 'quiet-current', kind: 'logo', variant: 'wordmark' });
+const wordmark = getBrandAsset({
+  theme: 'quiet-current', kind: 'logo', variant: 'wordmark', direction: 'full',
+});
 ```
 
+`getBrandSvg` and `getBrandAsset` accept `direction: 'current' | 'accent' | 'full'`,
+as do `OssieIcon` and `OssieMascot`. Omitting it selects `full`. Existing app icons,
+favicons and generated raster icons therefore use the accepted full palette.
 Artwork is isolated in image elements, so repeated SVG IDs and motion selectors
-cannot collide. Three character tones preserve the face and silhouette, with
-separate pale details, surface tiles and theme accents. `src/palettes.ts` owns the
-curated colors; semantic application styling stays with `@ossie/ui`.
+cannot collide. Semantic application styling stays with `@ossie/ui`.
 
-Motion is opt-in and supported for Curious (Hello), Thinking, and Celebrate.
-Unsupported animated states fall back to their static assets. The React component
-selects static files whenever reduced motion is active, including live changes.
-The other expressions are packaged without being placed in new product states.
+Motion is opt-in for all eight states: Curious sway, Welcome arm wave,
+Thinking/Working blinking dots, Celebrate hop/confetti, Wink sparkle, Resting
+breathing/sleep marks and Encourage heartbeat. The React component selects static
+files whenever reduced motion is active, including live changes. These animations
+are packaged for later use; they are not added to new product states by default.
+
+`generated/{theme}/` contains the default full-palette outputs. All three
+directions are also exported under `generated/directions/{direction}/{theme}/`.
+Each theme/direction includes `animated/ossie-{state}-animated.svg` for all eight
+states. The source kit's original assets and examples remain untouched.
 
 Run `bun --cwd=packages/brand run generate` from the repository root after changing
-source SVGs or palettes. This rebuilds the catalog, theme SVGs, and raster browser/
-extension icons. `@ossie/brand/build` exports the server-only raster generator;
-it must not be imported into client code.
+source SVGs or palettes. This rebuilds the catalog, theme/direction SVGs, and raster
+browser/extension icons. `@ossie/brand/build` exports the server-only raster
+generator; it must not be imported into client code.
 
 For manual review, start the portal development server and open
-`/brand-preview.html`. It shows all eight expressions, optional motion, icon sizes,
-logo variants, downloads, and six-theme comparisons. It is a development page,
-not a product navigation destination or production build entry point.
+`/brand-preview.html` for the package default, all expressions and optional motion,
+icon sizes, logo variants and downloads. `/brand-color-preview.html` compares all
+three packaged directions, starts with full palette selected, and shows four color
+swatches for each theme. Both are development pages, not product navigation
+destinations or production build entry points.
 
 See `docs/brand-kit.md` for the adoption boundary and verification record.
+
+The Welcome wave bends one continuous arm, its underside, silhouette clip and
+suction cups together. It uses CSS path interpolation; SVG viewers without that
+capability retain the original rest pose. Browser and React reduced-motion
+handling also preserve the static rest artwork.

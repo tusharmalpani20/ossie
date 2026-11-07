@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 664 260" width="664" height="260" role="img" aria-labelledby="ossie-wordmark-reverse-title">
+  <title id="ossie-wordmark-reverse-title">Ossie wordmark — reverse</title>
+  <desc>Ossie logo using the approved A1 Curious mascot and an original rounded lowercase vector wordmark.</desc>
+  <g data-part="ossie-wordmark" fill="none" stroke="#FFF5F7" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" transform="translate(20 20)">
+    <path data-letter="o" d="M126 135 A54 56 0 1 1 18 135 A54 56 0 1 1 126 135 Z" />
+    <path data-letter="s-first" d="M248 83 C233 70 203 68 187 83 C167 102 185 120 208 126 L224 131 C245 137 255 149 250 166 C244 188 209 198 181 181" />
+    <path data-letter="s-second" d="M248 83 C233 70 203 68 187 83 C167 102 185 120 208 126 L224 131 C245 137 255 149 250 166 C244 188 209 198 181 181" transform="translate(126 0)" />
+    <path data-letter="i-stem" d="M428 83 V189" />
+    <path data-letter="i-dot" d="M445 24 A17 17 0 1 1 411 24 A17 17 0 1 1 445 24 Z" fill="#FFF5F7" stroke="none" />
+    <path data-letter="e" d="M588 172 C576 186 558 193 542 193 C507 193 484 169 484 135 C484 101 508 77 542 77 C574 77 594 98 594 131 H485" />
+  </g>
+</svg>

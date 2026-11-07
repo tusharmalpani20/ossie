@@ -14,48 +14,48 @@
     </style>
   <defs>
     <linearGradient id="motion-hello-ossie-curious-rear-left-arm-colour" gradientUnits="userSpaceOnUse" x1="133.371" y1="361.298" x2="106.237" y2="323.273">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-raised-arm-underside-colour" gradientUnits="userSpaceOnUse" x1="409.406" y1="313.379" x2="326.610" y2="279.426">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-lower-left-underside-colour" gradientUnits="userSpaceOnUse" x1="127.695" y1="339.048" x2="117.998" y2="476.389">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-front-and-right-undersides-colour" gradientUnits="userSpaceOnUse" x1="338.004" y1="401.974" x2="210.439" y2="529.459">
-      <stop offset="0" stop-color="#7E6CBF" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <radialGradient id="motion-hello-ossie-curious-right-curl-shade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(24 0 0 32 391 471)">
-      <stop offset="0" stop-color="#3E3067" stop-opacity="0.18" />
-      <stop offset="1" stop-color="#3E3067" stop-opacity="0" />
+      <stop offset="0" stop-color="#171925" stop-opacity="0.18" />
+      <stop offset="1" stop-color="#171925" stop-opacity="0" />
     </radialGradient>
     <linearGradient id="motion-hello-ossie-curious-left-eye-ink-colour" gradientUnits="userSpaceOnUse" x1="213.332" y1="143.083" x2="206.836" y2="217.027">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-right-eye-cream-colour" gradientUnits="userSpaceOnUse" x1="309.419" y1="125.378" x2="252.420" y2="152.153">
       <stop offset="0" stop-color="#F8F5FF" />
       <stop offset="1" stop-color="#F8F5FF" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-right-eye-ink-colour" gradientUnits="userSpaceOnUse" x1="311.260" y1="135.662" x2="260.618" y2="87.972">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-left-eyebrow-colour" gradientUnits="userSpaceOnUse" x1="160.470" y1="137.807" x2="146.899" y2="117.779">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-right-eyebrow-colour" gradientUnits="userSpaceOnUse" x1="245.689" y1="47.715" x2="231.958" y2="70.241">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-smile-colour" gradientUnits="userSpaceOnUse" x1="279.708" y1="227.035" x2="263.885" y2="207.278">
-      <stop offset="0" stop-color="#3E3067" />
-      <stop offset="1" stop-color="#3E3067" />
+      <stop offset="0" stop-color="#171925" />
+      <stop offset="1" stop-color="#171925" />
     </linearGradient>
     <linearGradient id="motion-hello-ossie-curious-raised-arm-cup-220-colour" gradientUnits="userSpaceOnUse" x1="421.486" y1="224.261" x2="402.336" y2="215.111">
       <stop offset="0" stop-color="#F8F5FF" />
@@ -115,13 +115,13 @@
         <path data-part="smile" fill="url(#motion-hello-ossie-curious-smile-colour)" fill-rule="evenodd" d="M 253 228.316 C 247.469 225.484 246.225 223.71 247.92 221.073 C 248.69 219.874 249.706 219.84 254.263 220.859 C 257.268 221.532 261.546 221.776 263.855 221.407 C 266.147 221.041 270.351 219.337 273.196 217.62 C 277.197 215.208 279.004 213.253 281.163 209 C 282.699 205.975 284.204 202.243 284.508 200.707 C 285.163 197.391 287.399 196.257 289.63 198.108 C 290.918 199.177 291.144 200.855 290.774 206.613 C 290.417 212.177 289.639 214.987 287.303 219.143 C 285.586 222.199 282.475 225.789 280.062 227.5 C 276.275 230.185 274.922 230.533 267.166 230.816 C 259.296 231.102 257.995 230.873 253 228.316 Z" />
       </g>
       <g data-part="suction-cups">
-        <path data-part="raised-arm-cup-220" fill="url(#motion-hello-ossie-curious-raised-arm-cup-220-colour)" fill-rule="evenodd" d="M 405.357 231.008 C 402.561 229.88 400 226.16 400 223.228 C 400 216.729 407.224 209.973 414.968 209.229 C 419.219 208.821 420.184 209.093 422.425 211.334 C 423.869 212.778 425 215.049 425 216.504 C 425 221.886 420.3 227.723 413.768 230.452 C 409.631 232.181 408.455 232.259 405.357 231.008 Z" />
-        <path data-part="raised-arm-cup-247" fill="url(#motion-hello-ossie-curious-raised-arm-cup-247-colour)" fill-rule="evenodd" d="M 389.402 259.669 C 387.212 257.786 386.603 256.264 386.228 251.731 C 385.86 247.302 386.235 245.147 388.007 241.485 C 391.799 233.653 399.797 231.709 403.703 237.669 C 406.117 241.354 405.847 249.419 403.132 254.741 C 401.082 258.759 396.829 262 393.605 262 C 392.784 262 390.892 260.951 389.402 259.669 Z" />
-        <path data-part="raised-arm-cup-281" fill="url(#motion-hello-ossie-curious-raised-arm-cup-281-colour)" fill-rule="evenodd" d="M 387.629 291.971 C 384.649 288.429 383.552 283.669 384.263 277.362 C 384.88 271.888 389.007 267 393.013 267 C 395.678 267 398.799 269.654 400.875 273.684 C 402.603 277.039 402.281 287.134 400.354 290.027 C 397.923 293.678 395.941 295 392.898 295 C 391.097 295 389.316 293.976 387.629 291.971 Z" />
-        <path data-part="left-arm-cup-99" fill="url(#motion-hello-ossie-curious-left-arm-cup-99-colour)" fill-rule="evenodd" d="M 91.364 435.886 C 88.995 434.677 87 431.004 87 427.853 C 87 426.724 88.495 424.305 90.321 422.479 C 93.977 418.823 98.959 417.395 104.457 418.426 C 108.145 419.118 112 423.033 112 426.088 C 112 428.977 110.081 432.339 107.227 434.451 C 104.165 436.717 94.676 437.575 91.364 435.886 Z" />
-        <path data-part="left-arm-cup-71" fill="url(#motion-hello-ossie-curious-left-arm-cup-71-colour)" fill-rule="evenodd" d="M 65.27 451.306 C 64.043 451.064 62.088 449.659 60.925 448.183 C 59.344 446.178 58.933 444.572 59.299 441.828 C 60.487 432.92 70.899 426.259 78.604 429.479 C 82.295 431.021 84.002 433.619 83.996 437.684 C 83.986 445.448 73.66 452.96 65.27 451.306 Z" />
-        <path data-part="right-arm-cup-346" fill="url(#motion-hello-ossie-curious-right-arm-cup-346-colour)" fill-rule="evenodd" d="M 341.367 471.082 C 334.75 467.047 333.086 460.823 337.455 456.455 C 342.367 451.542 353.459 454.33 356.822 461.323 C 358.5 464.813 357.517 469.524 354.698 471.499 C 351.731 473.577 345.12 473.37 341.367 471.082 Z" />
-        <path data-part="right-arm-cup-373" fill="url(#motion-hello-ossie-curious-right-arm-cup-373-colour)" fill-rule="evenodd" d="M 368.5 476.046 C 364.837 474.531 361.812 470.34 361.707 466.635 C 361.571 461.847 363.605 458.416 367.742 456.452 C 372.486 454.201 377.487 455.287 381.679 459.479 C 384.38 462.18 385 463.579 385 466.977 C 385 470.26 384.375 471.779 382.077 474.077 C 379.715 476.439 378.324 476.988 374.827 476.937 C 372.447 476.902 369.6 476.501 368.5 476.046 Z" />
+        <path data-part="raised-arm-cup-220" fill="#92D9C7" fill-rule="evenodd" d="M 405.357 231.008 C 402.561 229.88 400 226.16 400 223.228 C 400 216.729 407.224 209.973 414.968 209.229 C 419.219 208.821 420.184 209.093 422.425 211.334 C 423.869 212.778 425 215.049 425 216.504 C 425 221.886 420.3 227.723 413.768 230.452 C 409.631 232.181 408.455 232.259 405.357 231.008 Z" />
+        <path data-part="raised-arm-cup-247" fill="#92D9C7" fill-rule="evenodd" d="M 389.402 259.669 C 387.212 257.786 386.603 256.264 386.228 251.731 C 385.86 247.302 386.235 245.147 388.007 241.485 C 391.799 233.653 399.797 231.709 403.703 237.669 C 406.117 241.354 405.847 249.419 403.132 254.741 C 401.082 258.759 396.829 262 393.605 262 C 392.784 262 390.892 260.951 389.402 259.669 Z" />
+        <path data-part="raised-arm-cup-281" fill="#92D9C7" fill-rule="evenodd" d="M 387.629 291.971 C 384.649 288.429 383.552 283.669 384.263 277.362 C 384.88 271.888 389.007 267 393.013 267 C 395.678 267 398.799 269.654 400.875 273.684 C 402.603 277.039 402.281 287.134 400.354 290.027 C 397.923 293.678 395.941 295 392.898 295 C 391.097 295 389.316 293.976 387.629 291.971 Z" />
+        <path data-part="left-arm-cup-99" fill="#92D9C7" fill-rule="evenodd" d="M 91.364 435.886 C 88.995 434.677 87 431.004 87 427.853 C 87 426.724 88.495 424.305 90.321 422.479 C 93.977 418.823 98.959 417.395 104.457 418.426 C 108.145 419.118 112 423.033 112 426.088 C 112 428.977 110.081 432.339 107.227 434.451 C 104.165 436.717 94.676 437.575 91.364 435.886 Z" />
+        <path data-part="left-arm-cup-71" fill="#92D9C7" fill-rule="evenodd" d="M 65.27 451.306 C 64.043 451.064 62.088 449.659 60.925 448.183 C 59.344 446.178 58.933 444.572 59.299 441.828 C 60.487 432.92 70.899 426.259 78.604 429.479 C 82.295 431.021 84.002 433.619 83.996 437.684 C 83.986 445.448 73.66 452.96 65.27 451.306 Z" />
+        <path data-part="right-arm-cup-346" fill="#92D9C7" fill-rule="evenodd" d="M 341.367 471.082 C 334.75 467.047 333.086 460.823 337.455 456.455 C 342.367 451.542 353.459 454.33 356.822 461.323 C 358.5 464.813 357.517 469.524 354.698 471.499 C 351.731 473.577 345.12 473.37 341.367 471.082 Z" />
+        <path data-part="right-arm-cup-373" fill="#92D9C7" fill-rule="evenodd" d="M 368.5 476.046 C 364.837 474.531 361.812 470.34 361.707 466.635 C 361.571 461.847 363.605 458.416 367.742 456.452 C 372.486 454.201 377.487 455.287 381.679 459.479 C 384.38 462.18 385 463.579 385 466.977 C 385 470.26 384.375 471.779 382.077 474.077 C 379.715 476.439 378.324 476.988 374.827 476.937 C 372.447 476.902 369.6 476.501 368.5 476.046 Z" />
       </g>
     </g>
   </g>

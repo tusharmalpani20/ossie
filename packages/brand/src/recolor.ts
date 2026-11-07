@@ -1,9 +1,9 @@
-import { brandPalettes, type BrandTheme } from "./palettes";
+import { brandPalettes, tonalBrandPalettes, brandThemeColors, type BrandDirection, type BrandTheme } from "./palettes";
 
 /** Recolour only paint attributes. Geometry, opacity, masks and animation remain intact. */
-export function recolorBrandSvg(svg: string, theme: BrandTheme): string {
-  const palette = brandPalettes[theme];
-  const recolored = svg.replace(/(fill|stroke|stop-color)="(#[\da-f]{6})"/gi, (_attribute, name: string, color: string) => {
+export function recolorBrandSvg(svg: string, theme: BrandTheme, direction: BrandDirection = 'full'): string {
+  const palette = direction === 'full' ? brandPalettes[theme] : tonalBrandPalettes[theme];
+  let recolored = svg.replace(/(fill|stroke|stop-color)="(#[\da-f]{6})"/gi, (_attribute, name: string, color: string) => {
     const hex = color.toLowerCase();
     const [r, g, b] = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
     let replacement = color;
@@ -18,7 +18,15 @@ export function recolorBrandSvg(svg: string, theme: BrandTheme): string {
     }
     return `${name}="${replacement}"`;
   });
+  if (direction !== 'current') {
+    recolored = recolored.replace(/<path\b[^>]*data-part="([^"]+)"[^>]*>/g, (tag, part: string) => {
+      const cup = /^(raised-arm|left-arm|right-arm)-cup-/.test(part);
+      if (!cup && !(direction === 'accent' && part === 'rear-left-arm')) return tag;
+      return tag.replace(/fill="[^"]*"/, `fill="${palette.accent}"`);
+    });
+  }
   // Square app/favicon tiles are surfaces, separate from cream eyes and suction cups.
+  const tile = direction === 'current' ? palette.tile : brandThemeColors[theme].soft;
   return recolored.replace(/(<rect width="512" height="512" rx="112" fill=")[^"]+("\s*\/>)/g,
-    `$1${palette.tile}$2`);
+    `$1${tile}$2`);
 }
