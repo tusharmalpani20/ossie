@@ -6,7 +6,9 @@ Ossie is a tool for capturing workflows and creating shareable Documents and gui
 
 - `apps/portal`: React portal and Bun HTTP server
 - `apps/extension`: browser extension
+- `apps/landing`: separate static React landing page for ossie.io
 - `packages/ui`: shared themed components and styles
+- `packages/brand`: shared Ossie artwork, icons and optional mascot animations
 - `packages/shared`: shared types and helpers
 - `docs`: product and technical documentation
 - `plans`: implementation plans
@@ -20,6 +22,12 @@ Requires Bun 1.4+, PostgreSQL, and the `pgx_ulid` PostgreSQL extension.
 3. `bun run dev`
 
 The portal opens at `http://localhost:5173`. Its `/api` HTTP requests and live Draft WebSocket connections proxy to the Bun server on port 4000. If an editor remains on “Connecting…” after changing the proxy configuration, restart `bun run dev` and reload the editor. The extension's development page runs on port 5174. Build the extension with `bun --cwd apps/extension run build` and load `apps/extension/dist` as an unpacked browser extension. See the [extension runtime guide](apps/extension/README.md); the development page does not verify extension permissions or the background broker.
+
+Run the landing page separately with `bun run dev:landing` at `http://localhost:5175`.
+It needs no database or API server. Set `VITE_APP_URL` to the portal's base URL
+when developing locally; the default is `https://app.ossie.io`. Build it with
+`bun --cwd=apps/landing run build`; `apps/landing/dist` is an independent static
+hosting artifact. See the [landing app guide](apps/landing/README.md).
 
 Run `bun run check` before committing.
 

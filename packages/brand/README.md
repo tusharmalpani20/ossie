@@ -43,6 +43,25 @@ directions are also exported under `generated/directions/{direction}/{theme}/`.
 Each theme/direction includes `animated/ossie-{state}-animated.svg` for all eight
 states. The source kit's original assets and examples remain untouched.
 
+Static web surfaces with a fixed theme can import individual generated SVGs
+through the package instead of loading the runtime theme catalog:
+
+```tsx
+import logo from '@ossie/brand/generated/ossie-pop/logos/ossie-logo-horizontal.svg';
+import welcome from '@ossie/brand/generated/ossie-pop/animated/ossie-welcome-animated.svg';
+import welcomeStill from '@ossie/brand/generated/ossie-pop/states/ossie-welcome.svg';
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcSet={welcomeStill} />
+  <img src={welcome} alt="" width={133} height={143} />
+</picture>
+```
+
+A bundler such as Vite emits only the imported assets. The browser selects the
+static source when reduced motion is preferred, including preference changes.
+The landing app uses this path because its branding stays Iris; app surfaces
+that change themes continue to use the runtime components.
+
 Run `bun --cwd=packages/brand run generate` from the repository root after changing
 source SVGs or palettes. This rebuilds the catalog, theme/direction SVGs, and raster
 browser/extension icons. `@ossie/brand/build` exports the server-only raster

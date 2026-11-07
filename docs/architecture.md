@@ -36,12 +36,13 @@ local loopback operation, not a firewall or supported container/platform recipe.
 
 Startup configuration in [slice089](../plans/089-startup-configuration.md) validates production database/public-origin requirements and existing media configuration before connecting/migrating. Canonical root origin is shared by API/collaboration; development retains optional database and explicit loopback HTTP. Database-dependent media verification remains after migration. Synthetic actual-entry tests prove invalid configuration fails before SQL construction and no-database development stays unready. Actual isolated PostgreSQL entry acceptance now verifies all71 migrations, private media write/remove probes and health/readiness responses, and refuses a non-directory media root before listening. Ongoing disk health, deployed proxy/TLS and supported release readiness remain separate.
 
-Ossie is one Git repository and one Bun workspace. The portal and browser extension are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service.
+Ossie is one Git repository and one Bun workspace. The portal, browser extension and separate landing page are React applications built with Vite. The portal's production assets and its secure HTTP routes are served by `Bun.serve`, without a separate Fastify service. The landing page builds to independent static assets for ossie.io and links to the portal at app.ossie.io; it does not depend on the portal server or database.
 
 | Folder | Responsibility |
 | --- | --- |
 | `apps/portal` | Portal UI and Bun HTTP server |
 | `apps/extension` | Browser extension UI, broker and bounded capture runtime |
+| `apps/landing` | Static marketing page, responsive product illustrations and shared brand motion |
 | `packages/ui` | Shared themed components and semantic style tokens |
 | `packages/brand` | Supplied 2D A1 kit, theme-aware mascot/icon assets and shared brand rendering |
 | `packages/shared` | Types and validation shared across app boundaries |
@@ -52,7 +53,7 @@ PostgreSQL is the durable database. The local development database is `ossie_reb
 
 `DATABASE_URL` belongs in the ignored `.env.local` file, never in Git. Only database credentials needed by this new app were carried from the old local environment. Old cookie and JWT secrets were not copied into a system that does not use them.
 
-Turborepo is intentionally absent. Bun workspaces are sufficient for this two-app starting point.
+Turborepo is intentionally absent. Bun workspaces manage the applications and shared packages.
 
 Brand artwork is owned by the local `@ossie/brand` workspace package, alongside `@ossie/ui`. Portal and extension use the same A1 geometry and curated six-theme brand palettes. Application semantic tokens remain owned by UI. The complete original kit remains packaged; current integration changes existing brand/icon placements without introducing mascot states or animations into product flows. See [brand-kit.md](brand-kit.md).
 

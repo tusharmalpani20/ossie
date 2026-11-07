@@ -10,9 +10,10 @@
     "dev:server": "bun --watch apps/portal/server/index.ts",
     "dev:portal": "bun --cwd=apps/portal run dev",
     "dev:extension": "bun --cwd=apps/extension run dev",
-    "build": "bun --cwd=apps/portal run build && bun --cwd=apps/extension run build",
+    "dev:landing": "bun --cwd=apps/landing run dev",
+    "build": "bun --cwd=apps/portal run build && bun --cwd=apps/extension run build && bun --cwd=apps/landing run build",
     "check": "bun run typecheck && bun run build",
-    "typecheck": "bun --cwd=apps/portal run typecheck && bun --cwd=apps/extension run typecheck && bun --cwd=packages/shared run typecheck && bun --cwd=packages/ui run typecheck",
+    "typecheck": "bun --cwd=apps/portal run typecheck && bun --cwd=apps/extension run typecheck && bun --cwd=packages/shared run typecheck && bun --cwd=packages/ui run typecheck && bun --cwd=apps/landing run typecheck",
     "start": "bun apps/portal/server/index.ts"
   },
   "devDependencies": {
