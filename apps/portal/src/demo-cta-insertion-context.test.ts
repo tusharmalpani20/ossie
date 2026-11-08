@@ -1,6 +1,7 @@
 import { requireScreenshot } from "./test-demo-screenshot";
 import { expect,test } from "bun:test";
 import { buildCaptureDraft,createId,decodeDraft,initialDemoCta } from "@ossie/shared";
+import { describeNewDemoGuide } from "./demo-guide-insertion-context";
 import { demoCtaInsertionContext,describeNewDemoCta } from "./demo-cta-insertion-context";
 function fixture(){
   const draft=decodeDraft(buildCaptureDraft("demo","Local CTA review","Summary",["Welcome","Continue"].map(instruction=>({assetId:createId(),width:800,height:600,instruction,altText:"Screenshot",sourceUrl:null,click:{x:.5,y:.5}}))).state);
@@ -48,5 +49,19 @@ test("authored card action cannot become an arbitrary CTA insertion parent", asy
   expect(textNoteEndContext(draft,card.id).screen).toBeUndefined();
   expect(textNoteEndContext(draft,card.id).placement).toBeNull();
   expect(()=>describeNewDemoCta(draft,card.id,createId(),rect,{type:"finish"})).toThrow("screenshot Screen");
+  expect(JSON.stringify(draft)).toBe(before);
+});
+
+test("new Guide can stay or choose a route before insertion without changing the Draft", () => {
+  const draft=fixture(),before=JSON.stringify(draft),screen=requireScreenshot(draft.chapters[0]!.screens[0]!),last=requireScreenshot(draft.chapters[0]!.screens[1]!);
+  const describe=(destination:Parameters<typeof describeNewDemoGuide>[3])=>describeNewDemoGuide(draft,screen.id,createId(),destination);
+  expect(describe({type:"none"}).route.status).toBe("stay");
+  expect(describe({type:"next"}).route.targetScreenId).toBe(last.id);
+  expect(describe({type:"screen",screenId:last.id}).route.targetScreenId).toBe(last.id);
+  expect(describe({type:"chapter",chapterId:draft.chapters[0]!.id}).route.targetScreenId).toBe(screen.id);
+  expect(describe({type:"url",url:"https://example.test/help"}).target).toBe("https://example.test/help");
+  expect(describe({type:"finish"}).route.status).toBe("finish");
+  expect(describeNewDemoGuide(draft,last.id,createId(),{type:"next"}).error).toBe("There is no next Screen.");
+  expect(()=>describeNewDemoGuide(draft,createId(),createId(),{type:"none"})).toThrow("screenshot Screen");
   expect(JSON.stringify(draft)).toBe(before);
 });
