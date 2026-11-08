@@ -1,7 +1,7 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { collectionReadError } from "./collection-read-error";
-import { useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, Search } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Field } from "@ossie/ui/components/field";
@@ -49,6 +49,15 @@ export function ProjectMediaPicker({
   refreshKey?: number;
   onMetadata?: (metadata: { projectId: string; maxFileBytes: number } | null) => void;
 }) {
+  const gallery = targetName === 'Screen', compact = gallery || targetName === 'Cover';
+  const container = useRef<HTMLElement>(null), [columns, setColumns] = useState(1);
+  useLayoutEffect(() => {
+    const node = container.current;
+    if (!gallery || !node) return;
+    const resize = () => { const width = node.clientWidth; setColumns(width >= 720 ? 3 : width >= 440 ? 2 : 1); };
+    resize(); const observer = new ResizeObserver(resize); observer.observe(node);
+    return () => observer.disconnect();
+  }, [gallery]);
   const [q, setQ] = useState(""),
     [applied, setApplied] = useState(""),
     [filter, setFilter] = useState("all"),
@@ -129,7 +138,7 @@ export function ProjectMediaPicker({
     { value: "name", label: "Name" },
   ];
   return (
-    <section className={`replacement-picker${targetName === 'Cover' ? ' replacement-picker-cover' : ''}`}>
+    <section ref={container} className={`replacement-picker${compact ? ' replacement-picker-compact' : ''}${gallery ? ' replacement-picker-gallery' : ''}${targetName === 'Cover' ? ' replacement-picker-cover' : ''}`}>
       <div className="replacement-picker-toolbar">
       <div className="replacement-picker-search">
       <label htmlFor="replacement-media-search">{targetName === 'Cover' ? 'Search images' : mode === "gif" ? "Search Project GIFs" : "Search Project media"}</label>
@@ -193,12 +202,12 @@ export function ProjectMediaPicker({
           </Select>
         </Field>
       </div>
-      {targetName === 'Cover' && <div className="replacement-picker-toolbar-actions">
+      {compact && <div className="replacement-picker-toolbar-actions">
         <IconButton label="Search images" variant="neutral" onClick={() => { setApplied(q.trim()); setPage(1); }}><Search aria-hidden="true" /></IconButton>
         {hasFilters && <ClearFiltersButton variant="neutral" label="Clear search and filters" onClick={clearFilters} />}
       </div>}
       </div>
-      {targetName !== 'Cover' && (applied || filter !== "all") && (
+      {!compact && (applied || filter !== "all") && (
         <div className="replacement-actions">
           <p>
             Search {applied ? `“${applied}” · ` : ""}
@@ -233,11 +242,11 @@ export function ProjectMediaPicker({
         </div>
       ) : (
         <>
-          <h3 ref={heading} tabIndex={-1} className={targetName === 'Cover' ? 'sr-only' : undefined}>
+          <h3 ref={heading} tabIndex={-1} className={compact ? 'sr-only' : undefined}>
             {mode === "gif" ? "Project GIFs" : "Project media"} · {result.totalAll} {mode === "gif" ? "GIF" : "asset"}
             {result.totalAll === 1 ? "" : "s"}
           </h3>
-          <p role="status" className={targetName === 'Cover' ? 'sr-only' : undefined}>
+          <p role="status" className={compact ? 'sr-only' : undefined}>
             {updating ? "Updating · Last confirmed: " : ""}
             {result.total} matching ·{" "}
             {result.total ? (result.page - 1) * result.pageSize + 1 : 0}–
@@ -261,6 +270,8 @@ export function ProjectMediaPicker({
           ) : (
             <VirtualList
               items={result.items}
+              columns={gallery ? columns : 1}
+              fill={gallery}
               getKey={(asset) => asset.id}
               label={mode === "gif" ? "Project GIF candidates" : "Replacement media candidates"}
               total={result.total}
@@ -269,19 +280,21 @@ export function ProjectMediaPicker({
               renderItem={(asset) => (
                 <Button
                   className="replacement-media-row"
+                  title={gallery ? asset.title : undefined}
                   variant="neutral"
                   disabled={disabled || updating || asset.id === currentAssetId}
                   aria-pressed={selected?.id === asset.id}
                   onClick={() => onChoose(asset)}
                 >
                   <PickerThumbnail key={asset.id} projectId={projectId} assetId={asset.id} />
+                  {gallery && selected?.id === asset.id && <span className="replacement-selected-mark" aria-hidden="true"><Check /></span>}
                   <span>
                     <strong>{asset.title}</strong>
                     <span>
                       {asset.width} × {asset.height}
                       {targetName !== 'Cover' && <> · {mediaBytes(asset.byteSize)} · {mediaOrigin(asset.sourceType)}</>}
                     </span>
-                    <span className={targetName === 'Cover' && asset.id !== currentAssetId && selected?.id !== asset.id ? 'sr-only' : undefined}>
+                    <span className={gallery || targetName === 'Cover' && asset.id !== currentAssetId && selected?.id !== asset.id ? 'sr-only' : undefined}>
                       {asset.id === currentAssetId
                         ? `${targetName === "Cover" ? "Current cover image" : "Current screenshot"} · Choose a different image`
                         : selected?.id === asset.id

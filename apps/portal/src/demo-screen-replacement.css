@@ -1,4 +1,13 @@
-.demo-screen-move-dialog.demo-screen-replace-dialog { width: min(64rem, calc(100vw - 2rem)); max-width: 64rem; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.demo-screen-move-dialog.demo-screen-replace-dialog {
+ width: min(64rem, calc(100vw - 2rem)); max-width: 64rem;
+ height: min(56rem, calc(100dvh - 2rem)); max-height: calc(100dvh - 2rem);
+ display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+}
+.demo-replacement-header { display: grid; gap: 16px; padding: 24px; flex: none; }
+.demo-replacement-header [data-slot="dialog-title"] { padding-right: 44px; }
+/* Only content scrolls; the reviewed operation's actions remain reachable. */
+.demo-replacement-body { display: grid; align-content: start; gap: 16px; padding: 0 24px 24px; min-height: 0; overflow-y: auto; flex: 1 1 auto; }
+.demo-replacement-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background); flex: none; }
 .demo-screen-replace-dialog :is(p, li, strong, label, legend, h3) { overflow-wrap: anywhere; }
 .demo-screen-replace-dialog .demo-dialog-actions { flex-wrap: wrap; }
 .demo-screen-replace-dialog button { min-height: 44px; white-space: normal; }
@@ -14,8 +23,13 @@
 .demo-replacement-warning, .demo-replacement-selection { padding: 1rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--secondary); }
 .demo-screen-replace-dialog .content-image-error { width: 100%; min-width: 0; }
 @media (max-width: 700px) {
- .demo-screen-move-dialog.demo-screen-replace-dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - 1rem); padding: 1rem; }
+ .demo-screen-move-dialog.demo-screen-replace-dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - 1rem); height: calc(100dvh - 1rem); padding: 0; }
+ .demo-replacement-header { padding: 16px; }
+ .demo-replacement-body { padding: 0 16px 16px; }
+ .demo-replacement-actions { padding: 16px; }
  .demo-replacement-comparison { grid-template-columns: minmax(0, 1fr); }
  .demo-screen-replace-dialog .demo-dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
  .demo-replacement-source { padding: .75rem; }
 }
+
+.demo-replacement-body[data-picker] { display: flex; flex-direction: column; overflow: hidden; }

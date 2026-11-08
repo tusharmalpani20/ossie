@@ -11,6 +11,8 @@ export type VirtualListProps<T> = {
   resetKey: string;
   hideKeyboardHelp?: boolean;
   rowGap?: number;
+  columns?: number;
+  fill?: boolean;
 };
 
 const action = 'button,a[href],input:not([type="hidden"]),select,textarea,summary,[contenteditable="true"],:is([role="button"],[role="link"],[role="checkbox"],[role="radio"],[role="switch"],[role="tab"],[role="menuitem"])[tabindex]';
@@ -26,7 +28,7 @@ function rowAction(row: HTMLElement, sequential = false) {
 }
 
 /** Server pagination bounds fetched data; this viewport bounds mounted rows. */
-export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = true, rowGap = 12 }: VirtualListProps<T>) {
+export function VirtualList<T>({ items, getKey, renderItem, label, total, offset = 0, resetKey, hideKeyboardHelp = true, rowGap = 12, columns = 1, fill = false }: VirtualListProps<T>) {
   const viewport = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const rows = useRef(new Map<string, HTMLDivElement>());
@@ -37,6 +39,7 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
   const focusedIndex = items.findIndex(item => getKey(item) === focusedKey);
   const virtualizer = useVirtualizer({
     count: items.length,
+    lanes: columns,
     getScrollElement: () => viewport.current,
     estimateSize: () => 140,
     // Responsive hidden ancestors report zero. Keep a positive estimate so the
@@ -100,8 +103,10 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     const row = target.closest<HTMLElement>("[data-virtual-row]");
     const index = row ? items.findIndex(item => getKey(item) === row.dataset.virtualRow) : activeIndex;
     let next: number;
-    if (event.key === "ArrowDown") next = Math.min(items.length - 1, index + 1);
-    else if (event.key === "ArrowUp") next = Math.max(0, index - 1);
+    if (event.key === "ArrowDown") next = Math.min(items.length - 1, index + columns);
+    else if (event.key === "ArrowUp") next = Math.max(0, index - columns);
+    else if (columns > 1 && event.key === "ArrowRight") next = Math.min(items.length - 1, index + 1);
+    else if (columns > 1 && event.key === "ArrowLeft") next = Math.max(0, index - 1);
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = items.length - 1;
     else if (event.key === "Enter" && target === row) { rowAction(row)?.click(); event.preventDefault(); return; }
@@ -112,11 +117,11 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
     setActiveKey(key); setFocusTarget(key);
     virtualizer.scrollToIndex(next, { align: "auto" });
   }
-  return <div>
-    <p id={helpId} className={hideKeyboardHelp ? "sr-only" : "mb-2 text-xs text-[var(--muted-ink)]"}>Use Up/Down or Home/End to reach every result. Enter opens a focused row. Tab moves between actions or leaves the list.</p>
+  return <div style={fill ? { display: "flex", flexDirection: "column", minHeight: 0, flex: "1 1 auto" } : undefined}>
+    <p id={helpId} className={hideKeyboardHelp ? "sr-only" : "mb-2 text-xs text-[var(--muted-ink)]"}>{columns > 1 ? "Use Arrow keys or Home/End to reach every result." : "Use Up/Down or Home/End to reach every result."} Enter opens a focused row. Tab moves between actions or leaves the list.</p>
     <div ref={viewport} role="list" aria-label={label} aria-describedby={helpId} tabIndex={-1}
       className="relative overflow-auto rounded-base focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-      style={{ maxHeight: "var(--virtual-list-max-height, min(480px,60dvh))", height: Math.min(480, virtualizer.getTotalSize()) }}
+      style={{ maxHeight: fill ? "none" : "var(--virtual-list-max-height, min(480px,60dvh))", height: fill ? 0 : Math.min(480, virtualizer.getTotalSize()), ...(fill ? { flex: "1 1 auto", minHeight: 0 } : {}) }}
       onKeyDown={keyDown} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedKey(null); }}>
       <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
         {virtualizer.getVirtualItems().map(item => {
@@ -127,7 +132,7 @@ export function VirtualList<T>({ items, getKey, renderItem, label, total, offset
             ref={element => { if (element) rows.current.set(key, element); else rows.current.delete(key); virtualizer.measureElement(element); }}
             onFocusCapture={() => { setActiveKey(key); setFocusedKey(key); }}
             className="absolute top-0 left-0 w-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
-            style={{ transform: `translateY(${item.start}px)`, paddingBottom: rowGap }}>
+            style={{ transform: `translateY(${item.start}px)`, paddingBottom: rowGap, ...(columns > 1 ? { left: `${item.lane * 100 / columns}%`, width: `${100 / columns}%`, paddingInline: 6 } : {}) }}>
             {renderItem(value, item.index)}
           </div>;
         })}

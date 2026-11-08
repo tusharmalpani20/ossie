@@ -2,6 +2,9 @@ import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from 'react';
 import { demoNavigation, type DemoDraft, type DemoScreen, type DemoScreenshotScreen } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { BackActionIcon, PreviewActionIcon, RefreshAnalyticsIcon } from '@ossie/ui/components/ossie-action-icons';
+import { Image } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { Field } from '@ossie/ui/components/field';
 import { Textarea } from '@ossie/ui/components/textarea';
@@ -79,12 +82,13 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
         <DialogContent className="demo-screen-move-dialog demo-screen-replace-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
+            <header className="demo-replacement-header">
             <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Replacement not confirmed' : reviewing ? needsReview ? 'Screen changed' : 'Replace this Screen’s screenshot?' : 'Select Project media'}</DialogTitle>
-            <DialogDescription>{state.unknown ? 'This exact proposal may already be saved. Check its outcome before continuing.' : 'Choose an existing Project image, then review its dimensions, description and Overlay geometry.'}</DialogDescription>
+            <DialogDescription>{state.unknown ? 'This exact proposal may already be saved. Check its outcome before continuing.' : reviewing ? 'Review the replacement image and existing Overlays before saving.' : 'Choose an image from this Project.'}</DialogDescription>
+            </header>
+            <div className="demo-replacement-body" data-picker={!reviewing && !!source ? true : undefined}>
             {!reviewing && source ? <><ProjectMediaPicker projectId={projectId} currentAssetId={source?.assetId ?? null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" />
-                {selected && <p className="demo-replacement-selection">Selected: <strong>{selected.filename}</strong> · {selected.width} × {selected.height}</p>}
-                <div className="demo-dialog-actions"><Button variant="neutral" onClick={onClose} disabled={locked}>Cancel</Button>
-                    <Button disabled={locked || stale || !connected || !current || !selected || selected.id === current.assetId} onClick={() => void prepare()}>{preparing ? 'Reviewing Screen…' : 'Review selected image'}</Button></div></> : source && destination && <>
+                </> : source && destination && <>
                 <p className="demo-replacement-selection">Selected from Project Media Library: <strong>{selected!.filename}</strong> · {selected!.width} × {selected!.height}</p>
                 <div className="demo-replacement-comparison">{describe(snapshot, source, state.unknown ? 'Frozen source screenshot' : 'Originally reviewed screenshot')}{describe(snapshot, destination, 'Requested replacement screenshot', true)}</div>
                 {!locked && needsReview && current && describe(draft, current, 'Current Screen for fresh review')}
@@ -111,15 +115,27 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
                     {current && selected!.id === current.assetId && <p>The selected image is now the current screenshot. Choose a different image.</p>}
                 </div>}
                 {!locked && readyAsset !== destinationKey && <p role="status">The replacement original is not ready. Use its Retry action above. An unavailable current screenshot can still be repaired.</p>}
-                {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check replacement status</Button>}
-                <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-                    <Button variant="neutral" disabled={locked || stale} onClick={() => {setReviewing(false);setRevision(null);}}>Choose another image</Button>
-                    <Button disabled={locked || stale || !connected || needsReview || !current || revision === null || readyAsset !== destinationKey || selected!.id === current.assetId} onClick={submit}>{state.pending || working ? 'Replacing screenshot…' : 'Replace screenshot'}</Button></div>
+
             </>}
             {!source && <p className="form-error" role="alert">Choose a screenshot Screen to replace its image. Cards have no screenshot.</p>}
             {!connected && <p role="status">Reconnect before reviewing or confirming. Your chosen image and description are retained.</p>}
             {stale && <p role="status">This review belongs to an earlier Draft. Resolve an unknown outcome with Check before reopening.</p>}
             {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+            </div>
+            <footer className="demo-replacement-actions">
+                <IconButton label="Cancel" variant="neutral" onClick={onClose} disabled={locked}><BackActionIcon /></IconButton>
+                {!reviewing && source ? <IconButton label={preparing ? 'Reviewing Screen…' : 'Review selected image'}
+                    disabled={locked || stale || !connected || !current || !selected || selected.id === current.assetId}
+                    onClick={() => void prepare()}><PreviewActionIcon /></IconButton>
+                : source && destination && <>
+                    <IconButton label="Choose another image" variant="neutral" disabled={locked || stale}
+                        onClick={() => {setReviewing(false);setRevision(null);}}><Image /></IconButton>
+                    {state.unknown ? <IconButton label="Check replacement status" disabled={state.pending} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>
+                    : <IconButton label={state.pending || working ? 'Replacing screenshot…' : 'Replace screenshot'}
+                        disabled={locked || stale || !connected || needsReview || !current || revision === null || readyAsset !== destinationKey || selected!.id === current.assetId}
+                        onClick={submit}><RefreshAnalyticsIcon /></IconButton>}
+                </>}
+            </footer>
         </DialogContent>
     </Dialog>;
 }
