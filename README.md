@@ -29,7 +29,18 @@ when developing locally; the default is `https://app.ossie.io`. Build it with
 `bun --cwd=apps/landing run build`; `apps/landing/dist` is an independent static
 hosting artifact. See the [landing app guide](apps/landing/README.md).
 
-Run `bun run check` before committing.
+Run `bun run check` before committing. It runs type checking, fast tests and builds.
+`bun test` discovers every test; use the named lanes for routine work:
+
+- `bun run test:fast` (also `bun run test`): frontend, extension, shared code and tooling.
+- `bun run test:integration`: server contracts and real PostgreSQL/HTTP tests.
+- `bun run test:browser`: mounted browser acceptance and native PDF/export tests.
+- `bun run test:system`: separately provisioned installation, TLS, backup and fault scenarios.
+- `bun run test:all`: the complete discovered suite, with browser/artifact/export checks enabled.
+
+Narrow a lane with a filename substring, for example
+`bun run test:browser document-editor-chrome-mounted`. See [testing](docs/testing.md)
+for prerequisites, filtering, timing and the skipped operator scenarios.
 
 For the separately prepared empty local test instance and the ordered manual
 E2E checks, see [clean manual E2E testing](docs/manual-e2e-checklist.md). Its
