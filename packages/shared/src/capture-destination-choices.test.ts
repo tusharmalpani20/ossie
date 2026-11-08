@@ -115,3 +115,34 @@ test('structural entries do not reset known Step numbering within one received p
   expect(validateCaptureEntryPage({ ...wire, items: wire.items.map((item, index) => index === 2 ? { ...item, ordinal: 20 } : item) },
     { ...scope, parentId })).toBeNull();
 });
+test('native Demo parent page two clamps correctly and excludes hidden Chapter and Screen', () => {
+  const base = buildCaptureDraft('demo', 'Target', '', [input(), input()]), doc = new Y.Doc(); Y.applyUpdate(doc, base.state);
+  try {
+    const root = doc.getMap('draft'), chapters = root.get('chapters') as Y.Map<Y.Map<unknown>>, order = root.get('chapterOrder') as Y.Array<string>;
+    const ids = Array.from({ length: 26 }, () => ulid());
+    doc.transact(() => {
+      for (const key of ids) chapters.set(key, new Y.Map<unknown>([['id', key], ['title', new Y.Text('  Native Chapter  ')], ['screenOrder', new Y.Array<string>()], ['deleted', false]]));
+      order.push(ids);
+      const first = chapters.get(order.get(0))!, screens = root.get('screens') as Y.Map<Y.Map<unknown>>, entries = first.get('screenOrder') as Y.Array<string>;
+      screens.get(entries.get(0))!.set('deleted', true); entries.delete(0, 1);
+      chapters.get(ids[0]!)!.set('deleted', true); order.delete(1, 1);
+    });
+    const bytes = Y.encodeStateAsUpdate(doc), page = describeCaptureParents(bytes, 'demo', 999), { scope, content } = envelope('demo');
+    expect(page).toMatchObject({ total: 26, page: 2, pageSize: 25 }); expect(page.items).toHaveLength(1);
+    expect(page.items[0]).toEqual({ id: ids[25]!, title: '  Native Chapter  ', position: 26, entryCount: 0 });
+    expect(validateCaptureParentPage({ content, ...page }, { ...scope, page: 999 })).toEqual({ content, ...page });
+    expect(validateCaptureParentPage({ content, ...page, items: [{ ...page.items[0], position: 1 }] }, { ...scope, page: 999 })).toBeNull();
+    expect(() => describeCaptureEntries(bytes, 'demo', ids[0]!, 1)).toThrow(DocumentMoveConflict);
+    const visible = describeCaptureEntries(bytes, 'demo', order.get(0), 1);
+    expect(visible.total).toBe(1); expect(visible.items[0]?.ordinal).toBe(1);
+    expect(Y.encodeStateAsUpdate(doc)).toEqual(bytes);
+  } finally { doc.destroy(); }
+});
+test('a full second entry page and its preceding label fit the 256KiB response ceiling', () => {
+  const base = buildCaptureDraft('document', 'Target', '', Array.from({ length: 51 }, () => ({ ...input(), instruction: '\u0001'.repeat(1000) })));
+  const parent = describeCaptureParents(base.state, 'document', 1).items[0]!, entries = describeCaptureEntries(base.state, 'document', parent.id, 2);
+  const { content, scope } = envelope('document'), wire = { content, ...entries };
+  expect(entries.items).toHaveLength(25); expect(entries.previous?.title).toHaveLength(1000);
+  expect(validateCaptureEntryPage(wire, { ...scope, parentId: parent.id, page: 2 })).not.toBeNull();
+  expect(new TextEncoder().encode(JSON.stringify(wire)).byteLength).toBeLessThan(256 * 1024);
+});
