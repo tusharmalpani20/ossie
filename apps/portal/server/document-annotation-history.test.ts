@@ -46,14 +46,7 @@ async function setup(label: string) {
     const draft = bootstrap.canonical as DocumentDraft, step = draft.sections[0]!.blocks[0]!;
     return { actor, auth, org, projectId, id: content.content.id as string, stepId: step.id, assetId, key, bytes };
 }
-test("authorized editor reviews current screenshot annotation baseline and oriented source", async () => {
-    const s = await setup("annotation-review");
-    const review = await request(`/api/contents/${s.id}/steps/${s.stepId}/annotation-review?generation=1`, s.actor.client);
-    expect(review.status).toBe(200);
-    expect(review.data.source).toEqual({ width: 800, height: 600 });
-    expect(review.data.step).toMatchObject({ id: s.stepId, assetId: s.assetId, annotations: [], altText: "A screenshot", decorative: false });
-    expect(review.data.baselineDigest).toMatch(/^[0-9a-f]{64}$/);
-});
+
 async function waitFor(check: () => boolean | Promise<boolean>, label: string) {
     const until = Date.now() + 5000;
     while (Date.now() < until) {

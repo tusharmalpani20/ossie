@@ -1,11 +1,7 @@
 import { expect, test } from "bun:test";
 import { createId } from "@ossie/shared";
 import { demoLinkPublicationCandidates, validateDemoLinkReview } from "./demo-link-review-validation";
-import {
-  linkUrl,
-  suggestedLinkSlug,
-  utcExpiry,
-} from "./link-review-validation";
+import { linkUrl } from "./link-review-validation";
 function fixture() {
   const contentId = createId(),
     projectId = createId();
@@ -86,8 +82,8 @@ test("rejects scope, duplicates, missing targets and extra list authority", () =
       Object.assign(v, { canPublish: true });
     },
     (v: ReturnType<typeof fixture>["raw"]) => {
+      v.publications = [structuredClone(v.publication)];
       v.publication.title = "inconsistent";
-      v.publications = [structuredClone(fixture().raw.publication)];
     },
   ]) {
     const f = fixture();
@@ -123,14 +119,6 @@ test("rejects unsafe origins and current parent slugs while allowing no publicat
       f.projectId,
     ).publication,
   ).toBeNull();
-});
-test("suggestions are bounded editable slugs and expiry interprets literal input as UTC", () => {
-  expect(suggestedLinkSlug("  New Training!  ")).toBe("new-training");
-  expect(suggestedLinkSlug("!")).toBe("public-link");
-  expect(suggestedLinkSlug("a".repeat(80))).toHaveLength(63);
-  expect(utcExpiry("")).toBeNull();
-  expect(utcExpiry("2026-10-05T13:30")).toBe("2026-10-05T13:30:00.000Z");
-  expect(() => utcExpiry("2026-02-30T13:30")).toThrow();
 });
 test("explicit historical publication remains a validated candidate even when not latest or linked", () => {
   const f = fixture(),

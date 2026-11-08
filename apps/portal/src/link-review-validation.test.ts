@@ -87,8 +87,8 @@ test("rejects scope, duplicates, missing targets and extra list authority", () =
       v.canPublish = true;
     },
     (v: any) => {
+      v.publications = [structuredClone(v.publication)];
       v.publication.title = "inconsistent";
-      v.publications = [structuredClone(fixture().raw.publication)];
     },
   ]) {
     const f = fixture();

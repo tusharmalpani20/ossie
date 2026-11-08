@@ -46,5 +46,14 @@ test("attachment proposal explicitly binds empty source and selected asset with 
     expect(JSON.parse(canonicalAttachmentProposal(proposal))).toEqual(proposal);
     for (const patch of [{ assetId: createId() }, { attachmentAssetId: null }, { attachmentAssetId: [proposal.attachmentAssetId] }, { confirmation: false }, { crop: null }, { altText: "\ud800" }, { decorative: "true" }])
         expect(() => canonicalAttachmentProposal({ ...proposal, ...patch } as never)).toThrow();
-    expect(canonicalAttachmentState({ assetId: proposal.attachmentAssetId, annotations: [], altText: proposal.altText, decorative: false })).toContain(proposal.attachmentAssetId);
+});
+test("attachment state binds every image presentation field into independent canonical bytes", () => {
+    const state = { assetId: "01ARZ3NDEKTSV4RRFFQ69G5FAX", annotations: [{ id: "01ARZ3NDEKTSV4RRFFQ69G5FAY", type: "box" as const,
+        x: .1, y: .2, width: .3, height: .4, label: "Target" }], altText: "Screenshot", decorative: false,
+        crop: { x: .1, y: .1, width: .8, height: .8 } };
+    const bytes = '{"assetId":"01ARZ3NDEKTSV4RRFFQ69G5FAX","annotations":[{"id":"01ARZ3NDEKTSV4RRFFQ69G5FAY","type":"box","x":0.1,"y":0.2,"width":0.3,"height":0.4,"label":"Target"}],"altText":"Screenshot","decorative":false,"crop":{"x":0.1,"y":0.1,"width":0.8,"height":0.8}}';
+    expect(canonicalAttachmentState(state)).toBe(bytes);
+    for (const patch of [{ assetId: "01ARZ3NDEKTSV4RRFFQ69G5FAZ" }, { annotations: [{ ...state.annotations[0]!, label: "Changed target" }] },
+        { altText: "Changed description" }, { decorative: true }, { crop: { ...state.crop, width: .7 } }])
+        expect(canonicalAttachmentState({ ...state, ...patch })).not.toBe(bytes);
 });

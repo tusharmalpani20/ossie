@@ -1,6 +1,6 @@
 import {expect,test} from 'bun:test';
 import * as Y from 'yjs';
-import {buildBlankDraft,buildCaptureDraft,createId,decodeDraft,canonicalDemoScreenProposal,createDemoCardScreen,canonicalInitialDemoCard,removeDemoScreen,restoreDemoScreen,createDemoScreen,createDemoCta,DRAFT_MAX_STATE_BYTES,type DemoScreenProposal} from './index';
+import {buildBlankDraft,buildCaptureDraft,createId,decodeDraft,canonicalDemoScreenProposal,createDemoCardScreen,initialDemoCard,createDemoCardNative,canonicalInitialDemoCard,removeDemoScreen,restoreDemoScreen,createDemoScreen,createDemoCta,DRAFT_MAX_STATE_BYTES,type DemoScreenProposal} from './index';
 import type {DemoCardInput} from './demo-card-model';
 const input:DemoCardInput={cardKind:'finish',title:' Finished ',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Your walkthrough is complete.'}]}]},action:{title:' Finish ',accessibleText:' Finish walkthrough ',style:'primary',destination:{type:'finish'}}};
 function blank(){const doc=new Y.Doc({gc:false});Y.applyUpdate(doc,buildBlankDraft('demo','Demo','').state);return doc;}
@@ -48,9 +48,16 @@ test('card creation refuses stale gaps and every record ID collision without a l
 test('hidden Screens and owned CTAs both count against creation caps',()=>{
  const doc=blank();try{
  const p=placement(doc);
- for(let i=0;i<200;i++){const id=createId();createDemoCardScreen(doc,id,createId(),input,p,{});removeDemoScreen(doc,id,p,{});}
- const root=doc.getMap('draft');expect((root.get('screens') as Y.Map<unknown>).size).toBe(200);expect((root.get('overlays') as Y.Map<unknown>).size).toBe(200);
- const before=Y.encodeStateAsUpdate(doc);let updates=0;doc.on('update',()=>updates++);
+ const root=doc.getMap('draft'),screens=root.get('screens') as Y.Map<Y.Map<unknown>>,overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>;
+ // Build the retained cap fixture once, rather than revalidating the growing
+ // whole Draft for 200 unrelated create/remove operations.
+ doc.transact(()=>{for(let i=0;i<200;i++){
+  const id=createId(),actionId=createId(),native=createDemoCardNative(initialDemoCard(id,actionId,input));
+  native.screen.set('deleted',true);screens.set(id,native.screen);overlays.set(actionId,native.action);
+ }});
+ expect(screens.size).toBe(200);expect(overlays.size).toBe(200);
+ const before=Y.encodeStateAsUpdate(doc),draft=decodeDraft(before);if(draft.kind!=='demo')throw Error('Expected Demo');expect(draft.chapters[0]!.screens).toEqual([]);
+ let updates=0;doc.on('update',()=>updates++);
  expect(()=>createDemoCardScreen(doc,createId(),createId(),input,p,{})).toThrow();expect(updates).toBe(0);expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
  }finally{doc.destroy();}
 });
@@ -67,10 +74,13 @@ test('retained native byte overflow is refused before allocating live card recor
 test('full Overlay cap refuses a card even when there is room for another Screen',()=>{
  const doc=blank();try{
  const p=placement(doc),screenId=createId();createDemoScreen(doc,screenId,{assetId:createId(),title:'Screen',altText:'Image'},10,10,p,{});
- let previousOverlayId:string|null=null;
- for(let i=0;i<200;i++){const id=createId();createDemoCta(doc,id,{...input.action,rect:{x:0,y:0,width:1,height:1}},{screenId,previousOverlayId,nextOverlayId:null},{});previousOverlayId=id;}
- const root=doc.getMap('draft');expect((root.get('screens') as Y.Map<unknown>).size).toBe(1);expect((root.get('overlays') as Y.Map<unknown>).size).toBe(200);
- const before=Y.encodeStateAsUpdate(doc);let updates=0;doc.on('update',()=>updates++);
+ const firstId=createId();createDemoCta(doc,firstId,{...input.action,rect:{x:0,y:0,width:1,height:1}},{screenId,previousOverlayId:null,nextOverlayId:null},{});
+ const root=doc.getMap('draft'),overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>,screen=(root.get('screens') as Y.Map<Y.Map<unknown>>).get(screenId)!,order=screen.get('overlayOrder') as Y.Array<string>,first=overlays.get(firstId)!;
+ // Clone one legal native CTA; the final decode validates the complete fixture.
+ doc.transact(()=>{for(let i=1;i<200;i++){const id=createId(),cta=first.clone();cta.set('id',id);overlays.set(id,cta);order.push([id]);}});
+ expect((root.get('screens') as Y.Map<unknown>).size).toBe(1);expect(overlays.size).toBe(200);
+ const before=Y.encodeStateAsUpdate(doc),draft=decodeDraft(before);if(draft.kind!=='demo')throw Error('Expected Demo');expect(draft.chapters[0]!.screens[0]!.overlays).toHaveLength(200);
+ let updates=0;doc.on('update',()=>updates++);
  expect(()=>createDemoCardScreen(doc,createId(),createId(),input,placement(doc),{})).toThrow();expect(updates).toBe(0);expect(Y.encodeStateAsUpdate(doc)).toEqual(before);
  }finally{doc.destroy();}
 });
