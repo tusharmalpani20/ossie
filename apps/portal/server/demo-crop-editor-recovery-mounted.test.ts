@@ -441,7 +441,7 @@ native('actual App cropped Guide Fix and actor Undo Redo lead to Publish and imm
         await browser('press','Escape');await browser('wait','--fn',`!document.querySelector('.document-editor-inspector-sheet[role=dialog]')`);
       }
     };
-    await croppedGuideRepairJourney({id:s.id,actorId:owner.userId,session,pin:repairPin,browser,evaluate,click,
+    const expectedRepairPoint=await croppedGuideRepairJourney({id:s.id,actorId:owner.userId,session,pin:repairPin,browser,evaluate,click,
       fill:(label,value)=>browser('find','label',label,'fill',value).then(()=>{}),closeDetails,
       waitRevision:async(id,revision)=>until(async()=>(await pin(id)).draft[0].revision===revision,'Guide revision'),request,
       openScreen:async(id,width)=>{
@@ -453,7 +453,6 @@ native('actual App cropped Guide Fix and actor Undo Redo lead to Publish and imm
     });
     // The helper checks local X60/Y70 input, explicit Apply and the exact known
     // .6/.7 result before returning that expectation for literal conservation.
-    const expectedRepairPoint={x:.6,y:.7};
     guide.point=expectedRepairPoint;
     expect(demoPublicationReadiness(repaired).ready).toBe(true);expect(demoPublicationReadiness(repaired).issues).toEqual([]);
     const projectedPoint={x:(expectedRepairPoint.x-crop.x)/crop.width,y:(expectedRepairPoint.y-crop.y)/crop.height};

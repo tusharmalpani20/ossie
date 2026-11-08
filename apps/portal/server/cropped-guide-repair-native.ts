@@ -80,28 +80,60 @@ export async function croppedGuideRepairJourney<T extends CropRepairPin>(p: Port
     await p.openScreen(p.id, width);
     // Closing the inspector removes its role before its overlay finishes exiting.
     await p.browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>a.effect?.getComputedTiming().iterations!==Infinity&&(a.playState==='running'||a.pending))");
-    await p.browser('scroll', 'up', '10000'); await p.click('Review & publish');
-    await p.browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Fix Guide position'&&!button.disabled)");
+    await p.browser('scroll', 'up', '10000'); await p.click('Publish');
+    await p.browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.getAttribute('aria-label')?.startsWith('Fix Guide position:')&&!button.disabled)", '--timeout', '5000');
     const line = (await p.browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Fix Guide position:'));
     const ref = line?.match(/\bref=(\w+)/)?.[1];
     if (!ref) throw Error('Actual cropped Guide publication issue is unavailable');
     await p.browser('click', `@${ref}`);
-    await p.browser('wait', '--fn', "document.querySelectorAll('[role=dialog]').length===1&&document.activeElement?.id==='demo-guide-x'");
-    const focus = await p.evaluate("(()=>{const target=document.activeElement,rect=target.getBoundingClientRect(),inner=target.closest('.document-editor-inspector-fields').getBoundingClientRect();return {id:target.id,disabled:target.disabled,rect:rect.toJSON(),inner:inner.toJSON()}})()");
-    expect(focus.disabled).toBe(false);
-    expect(focus.rect.top >= focus.inner.top && focus.rect.bottom <= focus.inner.bottom && focus.rect.left >= 0 && focus.rect.right <= width).toBe(true);
-    expect(await p.pin()).toEqual(before);
+    await p.browser('wait', '--fn', "!document.querySelector('.document-publication-dialog[role=dialog]')", '--timeout', '5000');
+    await p.browser('wait','--fn',"document.activeElement?.id==='demo-guide-point-repair'&&!!document.activeElement.closest('[role=dialog]')",'--timeout','5000');
+    const focus = await p.evaluate(`(() => {
+      const target=document.getElementById('demo-guide-point-repair'),rect=target?.getBoundingClientRect(),dialog=target?.closest('[role=dialog]');
+      return {available:!!target&&!target.disabled&&!target.closest('[inert]')&&!!rect&&rect.width>0&&rect.height>0&&rect.top>=0&&rect.bottom<=innerHeight&&rect.left>=0&&rect.right<=innerWidth,
+        focused:target===document.activeElement,insideSettings:!!dialog&&dialog.textContent.includes('Guide settings'),
+        hit:!!target&&!!rect&&target.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)),
+        numericPositionFields:!!dialog?.querySelector('#demo-guide-x,#demo-guide-y'),rect:rect?.toJSON()};
+    })()`);
     await Bun.write(`/tmp/${p.session}-publication165-${width}-focus.json`, JSON.stringify(focus, null, 2));
+    // Publication Fix opens the stage-based repair control without changing
+    // the crop or making an excluded original target appear inside it.
+    expect(focus).toMatchObject({available:true,focused:true,insideSettings:true,hit:true,numericPositionFields:false});
+    expect(await p.pin()).toEqual(before);
     await p.browser('screenshot', `/tmp/${p.session}-publication165-${width}-fix.png`);
-    if (width === 390) await p.closeDetails();
+    if (width === 390) {
+      await p.click('Choose new Guide position');
+      await p.browser('wait','--fn',"!document.querySelector('[role=dialog]')&&document.activeElement?.getAttribute('aria-label')==='Choose new Guide position'");
+      expect(await p.pin()).toEqual(before);
+      await p.browser('press','Escape');
+      await p.browser('wait','--fn',"document.activeElement?.id==='demo-guide-point-repair'&&!!document.activeElement.closest('[role=dialog]')");
+      expect(await p.pin()).toEqual(before);
+      await p.closeDetails();
+    }
   }
-  // Continue the final editor: reloading would discard the actor's in-memory Undo.
-  await p.fill('X position (%)', '60'); await p.fill('Y position (%)', '70');
-  await p.click('Apply position'); await p.waitRevision(p.id, before.content[0]!.revision + 1);
+  // Retain the actor's Undo session and choose the replacement directly on
+  // the cropped screenshot. Entering repair mode alone makes no saved write.
+  expect(await p.evaluate('innerWidth')).toBe(320);
+  await p.click('Choose new Guide position');
+  await p.browser('wait','--fn',"!document.querySelector('[role=dialog]')&&document.activeElement?.getAttribute('aria-label')==='Choose new Guide position'");
+  expect(await p.pin()).toEqual(before);
+  const localReview=await p.request(`/api/contents/${p.id}/publication-review`);
+  expect(localReview.status).toBe(200);
+  expect(localReview.data.readiness.issues).toEqual(expect.arrayContaining([expect.objectContaining({code:'guide-outside-crop'})]));
+  expect(await p.pin()).toEqual(before);
+  await p.browser('scrollintoview','.demo-screen-image');
+  const bounds=await p.evaluate(`(() => {const image=document.querySelector('.demo-screen-image img').getBoundingClientRect(),viewport=document.querySelector('.demo-screen-image').getBoundingClientRect();return {image:image.toJSON(),viewport:viewport.toJSON()};})()`);
+  // These source fractions are independently within the fixture's 40–90% crop.
+  const pointer={x:Math.round(bounds.image.left+bounds.image.width*.6),y:Math.round(bounds.image.top+bounds.image.height*.7)};
+  expect(pointer.x>=bounds.viewport.left&&pointer.x<=bounds.viewport.right&&pointer.y>=bounds.viewport.top&&pointer.y<=bounds.viewport.bottom).toBe(true);
+  const expectedPoint={x:(pointer.x-bounds.image.left)/bounds.image.width,y:(pointer.y-bounds.image.top)/bounds.image.height};
+  await p.browser('mouse','move',String(pointer.x),String(pointer.y));await p.browser('mouse','down');await p.browser('mouse','up');
+  await p.waitRevision(p.id, before.content[0]!.revision + 1);
+  await p.browser('wait','--fn',"!!document.querySelector('[role=dialog] #demo-guide-point-repair')");
   const corrected = structuredClone(original);
   const correctedGuide = corrected.chapters[0]!.screens[0]!.overlays[0]!;
   if (correctedGuide.type !== 'guide') throw Error('Expected same Guide');
-  correctedGuide.point = { x: .6, y: .7 };
+  correctedGuide.point={...expectedPoint};
   const saved = await p.pin(); transition(before, saved, corrected, p.actorId);
   const review = await p.request(`/api/contents/${p.id}/publication-review`);
   expect(review.status).toBe(200);
@@ -121,5 +153,6 @@ export async function croppedGuideRepairJourney<T extends CropRepairPin>(p: Port
   const redone = await p.pin(); transition(undone, redone, corrected, p.actorId);
   const redoReview=await p.request(`/api/contents/${p.id}/publication-review`);expect(redoReview.data.readiness.ready).toBe(true);expect(redoReview.data.readiness.issues).toEqual([]);
   await p.browser('screenshot', `/tmp/${p.session}-publication165-1280-redo.png`);
-  await Bun.write(`/tmp/${p.session}-publication165-proof.json`, JSON.stringify({ id: p.id, originalPoint: guide.point, correctedPoint: correctedGuide.point, revisions: [before, saved, undone, redone].map(pin => pin.content[0]!.revision), sourceRelative: true, cropUiAndPlayback: false }, null, 2));
+  await Bun.write(`/tmp/${p.session}-publication165-proof.json`, JSON.stringify({ id: p.id, originalPoint: guide.point, expectedPoint, correctedPoint: correctedGuide.point, correction:'choose an in-crop point on the retained screenshot', revisions: [before, saved, undone, redone].map(pin => pin.content[0]!.revision), sourceRelative: true, cropUiAndPlayback: false }, null, 2));
+  return {...expectedPoint};
 }
