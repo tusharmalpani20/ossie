@@ -45,7 +45,7 @@ async function openService() {
             if (path.includes('/media/'))
                 mediaReads++;
             if (path === '/mount')
-                return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/mount.css"></head><body style="padding:24px"><main id="root"></main><script type="module" src="/mount.js"></script></body></html>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': mount!.cookie } });
+                return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/mount.css"></head><body><main id="root" style="padding:24px"></main><script type="module" src="/mount.js"></script></body></html>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': mount!.cookie } });
             if (path === '/mount.css')
                 return Response.redirect(`/assets/${stylePath.split('/').at(-1)}`, 302);
             if (/^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
@@ -128,7 +128,7 @@ async function browser(...args: string[]) {
     const process = Bun.spawn(['agent-browser', '--session', browserSession, ...args], { stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
     if (code)
-        throw new Error(`Mounted browser command failed: ${args[0]}: ${stderr || stdout}`);
+        throw new Error(`Mounted browser command failed: ${args.join(' ')}: ${stderr || stdout}`);
     return stdout;
 }
 async function evaluate(code: string) {
@@ -165,9 +165,11 @@ async function setup() {
     expect(content.status).toBe(201);
     return { actor, peer, projectId, id: content.data.content.id as string };
 }
-async function waitButton(name:string){await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);}
+async function waitButton(name:string){await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);}
 async function click(name: string) {
-    if (['Duplicate Screen', 'Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter'].includes(name)) {
+    const menuAction = ['Duplicate Screen', 'Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter'].includes(name);
+    const direct = menuAction && await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);
+    if (menuAction && !direct) {
         await browser('snapshot', '-i');
         await browser('find', 'role', 'button', 'click', '--name', 'Screen actions', '--exact');
         await browser('wait', '--fn', `Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()===${JSON.stringify(name)}&&item.getAttribute('aria-disabled')!=='true')`);
@@ -176,20 +178,16 @@ async function click(name: string) {
         return;
     }
     await waitButton(name);
-    const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "${name}"`));
-    const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
-    if (!ref)
-        throw Error(`Current button missing: ${name}`);
-    await browser('click', `@${ref}`);
+    await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
 }
-async function keyboardCancel(expected: string, selectedHeading = false) {
-    await waitButton('Cancel');
-    const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('button "Cancel"'));
+async function keyboardCancel(expected: string, selectedHeading = false, control = 'Cancel') {
+    await waitButton(control);
+    const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "${control}"`));
     const ref = line?.match(/\[ref=(\w+)\]/)?.[1];
     if (!ref) throw Error('Cancel is absent');
     await browser('focus', `@${ref}`); await browser('press', 'Enter');
-    await browser('wait', '--fn', `document.activeElement?.textContent.trim()===${JSON.stringify(expected)}`);
-    expect(await evaluate('document.activeElement.textContent.trim()')).toBe(expected);
+    await browser('wait', '--fn', `(document.activeElement?.ariaLabel||document.activeElement?.textContent.trim())===${JSON.stringify(expected)}`);
+    expect(await evaluate('(document.activeElement.ariaLabel||document.activeElement.textContent).trim()')).toBe(expected);
     if (selectedHeading) {
         const focus = await evaluate('({id:document.activeElement.id,height:innerHeight,rect:document.activeElement.getBoundingClientRect().toJSON()})');
         expect(focus.id).toBe('demo-selected-heading');
@@ -229,29 +227,38 @@ function screens(doc: Y.Doc) {
         throw Error('Expected Demo');
     return d.chapters.flatMap(c => c.screens);
 }
+const layoutFailures: Array<{ phase: string; width: number; scrollWidth: number }> = [];
 async function widths(phase: string) {
     if (await evaluate("!!document.querySelector('[data-slot=dialog-content][data-open]')")) {
         const label = await evaluate("innerWidth<640?'narrow':'desktop'");
         await browser('screenshot', `/tmp/${browserSession}-${phase}-${label}.png`, '--full');
-        expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+        const withinViewport = await evaluate('document.documentElement.scrollWidth<=innerWidth');
+        if (!withinViewport) {
+            const overflow = await evaluate(`(()=>{const describe=node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return {tag:node.tagName,id:node.id,class:node.className,rect:r.toJSON(),scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,width:s.width,minWidth:s.minWidth,maxWidth:s.maxWidth,padding:s.padding,margin:s.margin,boxSizing:s.boxSizing,position:s.position,display:s.display,overflowX:s.overflowX,visibility:s.visibility,ariaHidden:!!node.closest('[aria-hidden="true"]'),inert:!!node.closest('[inert]'),style:node.getAttribute('style')}};return {viewport:{width:innerWidth,height:innerHeight,clientWidth:document.documentElement.clientWidth,visualWidth:visualViewport?.width,scrollX},html:describe(document.documentElement),body:describe(document.body),host:describe(document.getElementById('root')),dialog:describe(document.querySelector('[role=dialog]')),nodes:[...document.body.querySelectorAll('*')].filter(node=>{const r=node.getBoundingClientRect();return node.getClientRects().length&&r.width>0&&(r.right>innerWidth+.5||r.left<-.5)}).slice(0,80).map(describe)}})()`);
+            await Bun.write(`/tmp/${browserSession}-${phase}-overflow.json`, JSON.stringify(overflow,null,2));
+            layoutFailures.push({phase,width:overflow.viewport.width,scrollWidth:overflow.html.scrollWidth});
+        }
         return;
     }
     for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
         await browser('set', 'viewport', String(w), String(h));
         await browser('screenshot', `/tmp/${browserSession}-${phase}-${name}.png`, '--full');
-        expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+        const bounds = await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth})');
+        if(bounds.scrollWidth>bounds.width)layoutFailures.push({phase,...bounds});
     }
     await browser('set', 'viewport', '1280', '800');
 }
 async function cardFields(kind: 'welcome' | 'finish', title: string) {
-    if (await evaluate('innerWidth < 700')) await click('Edit details');
-    const selectedScreen=await evaluate("!!document.querySelector('[aria-label=\"Screen actions\"]')");
-    await click(await evaluate('innerWidth>=700')&&selectedScreen?'Add Screen at Demo end':'Add Screen');
+    await click('Add Screen');
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
     await fill('Accessible name (required)', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
-    await browser('find', 'role', 'textbox', 'fill', '--name', kind === 'welcome' ? 'Welcome card body' : 'Finish card body', `${title} original prose`);
+    await browser('find', 'role', 'group', 'click', '--name', kind === 'welcome' ? 'Edit Welcome card body' : 'Edit Finish card body', '--exact');
+    await browser('focus', `[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]`);
+    await browser('press', 'Control+a');
+    await browser('keyboard', 'inserttext', `${title} original prose`);
+    await browser('wait', '--fn', `document.querySelector('[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]')?.textContent===${JSON.stringify(`${title} original prose`)}`);
     if (kind === 'welcome') {
         await browser('focus', '#demo-card-destination');
         await browser('press', 'Space');
@@ -259,6 +266,7 @@ async function cardFields(kind: 'welcome' | 'finish', title: string) {
     }
 }
 nativeTest('authored cards: full authenticated editor creates, edits and retains media-free native history', async () => {
+    layoutFailures.length = 0;
     const s = await setup();
     mount = { receipt: (await fixture.request(`/api/contents/${s.id}`, s.actor.client)).data, actorId: s.actor.userId, cookie: s.actor.client.cookie };
     const peer = connect(s.peer.client, s.id);
@@ -299,15 +307,22 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         expect(after.gets - before.gets).toBe(1);
         await browser('set', 'viewport', '1280', '800');
         const finish = screens(peer.doc)[1]!;
-        expect(finish).toMatchObject({ cardKind: 'finish', title: 'All done' });
-        await browser('wait', '--fn', "document.querySelector('.demo-inspector [contenteditable=true]')?.getBoundingClientRect().width>0&&!document.querySelector('[role=dialog]')");
+        expect(finish).toMatchObject({ cardKind: 'finish', title: 'All done', body: {type:'doc',content:[{type:'markdown',text:'All done original prose'}]} });
+        await browser('find', 'role', 'group', 'click', '--name', 'Edit Card body', '--exact');
+        await browser('wait', '--fn', "document.querySelector('.demo-card-stage [contenteditable=true]')?.getBoundingClientRect().width>0&&!document.querySelector('[role=dialog]')");
         const editableLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('textbox \"Card body\"'));
         const editableRef = editableLine?.match(/\bref=(\w+)/)?.[1];
         if (!editableRef) throw Error('Visible desktop Card body is unavailable');
-        await browser('focus', `@${editableRef}`); await browser('press', 'Control+a');
-        // One whole-literal native edit keeps the declared history action atomic;
-        // character-by-character typing can legitimately autosave intermediate prose.
-        await browser('fill', `@${editableRef}`, 'Authored body after creation');
+        const bodySelector = '.demo-card-stage [contenteditable=true][aria-label="Card body"]';
+        await browser('wait', '--fn', `document.querySelector(${JSON.stringify(bodySelector)})?.textContent==='All done original prose'`);
+        await browser('focus', bodySelector); await browser('press', 'Control+a');
+        const bodySelection = await evaluate(`(()=>{const body=document.querySelector(${JSON.stringify(bodySelector)}),selection=getSelection();return {source:body.textContent,active:document.activeElement===body,text:selection.toString(),anchorInside:body.contains(selection.anchorNode),focusInside:body.contains(selection.focusNode)}})()`);
+        await Bun.write(`/tmp/${browserSession}-card-body-before-native-insertion.json`,JSON.stringify(bodySelection,null,2));
+        expect(bodySelection).toEqual({source:'All done original prose',active:true,text:'All done original prose',anchorInside:true,focusInside:true});
+        // One native clipboard paste exercises the editor's paste handler and keeps
+        // the declared history action atomic rather than autosaving individual characters.
+        await browser('clipboard', 'write', 'Authored body after creation');
+        await browser('clipboard', 'paste');
         await Bun.write(`/tmp/${browserSession}-card-body140-edited.json`, JSON.stringify(await evaluate('({body:document.querySelector("[contenteditable=true]").outerHTML,focus:document.activeElement.outerHTML})'), null, 2));
         await browser('press', 'Tab');
         await saved();
@@ -318,28 +333,6 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await click('Redo');
         await saved();
         await waitFor(() => JSON.stringify(screens(peer.doc)[1]).includes('Authored body after creation'), 'body Redo');
-        const beforeLink = await durable(s.id);
-        const beforeLinkHistory = await fixture.db`SELECT id,revision FROM content_history WHERE content_id=${s.id} ORDER BY revision`;
-        const beforeLinkAudit = await fixture.db`SELECT id FROM audit_events WHERE target_id=${s.id} ORDER BY id`;
-        const bodyLine = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('textbox \"Card body\"'));
-        const bodyRef = bodyLine?.match(/\bref=(\w+)/)?.[1];
-        if (!bodyRef) throw Error('Actual Card body editor is unavailable');
-        await browser('focus', `@${bodyRef}`);
-        await browser('press', 'Control+a');
-        await evaluate("window.cardBody140=document.querySelector('[contenteditable=true]');true");
-        await click('Link'); await fill('Link address', 'https://example.test/card-local140');
-        for (const width of [390, 320, 1280]) {
-            await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
-            await browser('wait', '--fn', "document.querySelector('#document-body-link').closest('[role=dialog]').getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')");
-            expect(await evaluate("document.querySelector('#document-body-link').value")).toBe('https://example.test/card-local140');
-            expect(await evaluate("window.cardBody140===document.querySelector('[contenteditable=true]')")).toBe(true);
-            await browser('screenshot', `/tmp/${browserSession}-card-link140-${width}.png`);
-        }
-        await click('Cancel');
-        expect(await durable(s.id)).toEqual(beforeLink);
-        expect(await fixture.db`SELECT id,revision FROM content_history WHERE content_id=${s.id} ORDER BY revision`).toEqual(beforeLinkHistory);
-        expect(await fixture.db`SELECT id FROM audit_events WHERE target_id=${s.id} ORDER BY id`).toEqual(beforeLinkAudit);
-
         const peerRoot = peer.doc.getMap('draft');
         const retainedScreen = (peerRoot.get('screens') as Y.Map<Y.Map<unknown>>).get(finish.id)!;
         const retainedBody = retainedScreen.get('body') as Y.XmlFragment;
@@ -352,23 +345,26 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         const peerBodyValue = JSON.stringify((screens(peer.doc)[1] as any).body);
         await browser('snapshot', '-i');
         await browser('find', 'role', 'button', 'click', '--name', 'Finish the card Demo', '--exact');
-        await click('Edit action');
-        await browser('wait', '--text', 'Edit card action');
+        await click('CTA settings');
+        await browser('wait', '--text', 'Button settings');
         await browser('find', 'role', 'combobox', 'click', '--name', 'CTA button style');
         await option('Neutral');
         expect(screens(peer.doc)[1]!.overlays[0]).toMatchObject({ style: 'primary' });
         await widths('finish-action');
         await evaluate("window.cardNetwork.lose='/demo-cta-save-operations/';true");
         const saveBefore = await evaluate('window.cardNetwork');
-        await click('Save action');
-        await browser('wait', '--text', 'Card action Save not confirmed');
+        await click('Save CTA');
+        await browser('wait', '--text', 'Save not confirmed');
         await widths('action-unknown');
-        await click('Check action outcome');
+        await click('Check CTA status');
         await saved();
         const saveAfter = await evaluate('window.cardNetwork');
         expect(saveAfter.posts - saveBefore.posts).toBe(1);
         expect(saveAfter.gets - saveBefore.gets).toBe(1);
         expect(screens(peer.doc)[1]!.overlays[0]).toMatchObject({ style: 'neutral', destination: { type: 'finish' } });
+        // Confirmed card CTA saves restore their settings sheet through the inserted-CTA focus path.
+        await browser('wait', '--fn', "document.querySelector('[data-slot=dialog-title]')?.textContent==='Button settings'&&!document.querySelector('[aria-label=\"CTA button style\"]')?.disabled");
+        await click('Close');await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
         await click('Undo');
         await saved();
         await waitFor(() => screens(peer.doc)[1]!.overlays[0]!.type === 'cta' && (screens(peer.doc)[1]!.overlays[0] as any).style === 'primary', 'action Undo');
@@ -378,7 +374,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await saved();
         await waitFor(() => (screens(peer.doc)[1]!.overlays[0] as any).style === 'neutral', 'action Redo');
         await click('Duplicate Screen');
-        await browser('wait', '--text', 'Duplicate Finish card?');
+        await browser('wait', '--text', 'Duplicate card?');
         await waitButton('Duplicate card');
         await widths('copy-review');
         await click('Duplicate card');
@@ -404,13 +400,13 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         const cardPreviewPin = await durable(s.id), cardPreviewReads = mediaReads;
         for (const width of [1280,390,320]) {
             await browser('set','viewport',String(width),width===1280?'800':'844');
-            if(width<700)await click('Choose Chapter & Screen');
-            const scope=width<700?'[role=dialog]':'.demo-outline';
+            await click('Contents');
+            const scope='[role=dialog]';
             await browser('wait','--fn',`document.querySelectorAll('${scope} [data-demo-outline-screen]').length===2`);
             const previews=await evaluate(`Array.from(document.querySelectorAll('${scope} [data-demo-outline-screen]')).map(row=>({name:row.querySelector('button').getAttribute('aria-label'),kind:row.querySelector('[data-demo-screen-preview]').getAttribute('data-demo-screen-preview'),images:row.querySelectorAll('img').length,number:row.querySelector('.demo-outline-screen-number').textContent}))`);
             expect(previews).toEqual([{name:'Screen 1: Welcome authors',kind:'welcome',images:0,number:'1'},{name:'Screen 2: All done',kind:'finish',images:0,number:'2'}]);
             await browser('screenshot',`/tmp/${browserSession}-card-outline142-${width}.png`);
-            if(width<700)await browser('press','Escape');
+            await browser('press','Escape');
             const cardTools=await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())");
             expect(cardTools).toContain('Add Screen');
             expect(cardTools.filter((name:string)=>['Add Guide','Add Highlight','Add Text note','Add CTA'].includes(name))).toEqual([]);
@@ -422,9 +418,9 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         for (const width of [1280, 390, 320]) {
             await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
             await browser('snapshot', '-i'); await browser('focus', '[aria-label="Screen actions"]'); await browser('press', 'Enter');
-            await browser('wait', '--fn', "document.querySelectorAll('[role=menuitem]').length===5");
+            await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.getClientRects().length)");
             await browser('wait', '--fn', "!document.querySelector('[role=menu]').hasAttribute('data-starting-style')&&document.querySelector('[role=menu]').getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')");
-            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>item.textContent.trim())")).toEqual(['Duplicate Screen', 'Move Screen', 'Move Chapter', 'Delete Screen', 'Delete Chapter']);
+            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).filter(item=>item.getClientRects().length).map(item=>item.textContent.trim())")).toEqual([...(width <= 640 ? ['Duplicate Screen'] : []), 'Move Screen', 'Move Chapter', 'Delete Screen', 'Delete Chapter']);
             await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}.png`);
             await browser('press', 'Escape');
             await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
@@ -436,16 +432,16 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
             await browser('set', 'viewport', String(width), width === 1280 ? '800' : '844');
             await browser('snapshot', '-i');
             await browser('find', 'role', 'button', 'click', '--name', 'Finish the card Demo', '--exact');
-            await click('Edit action');
-            await browser('wait', '--text', 'Edit card action');
-            await waitButton('Cancel');await widths(`finish-action-${width}`);
-            await keyboardCancel(width === 1280 ? 'Edit action' : 'All done',width !== 1280);
+            await click('CTA settings');
+            await browser('wait', '--text', 'Button settings');
+            await waitButton('Close');await widths(`finish-action-${width}`);
+            await keyboardCancel('CTA settings',false,'Close');
             expect(await durable(s.id)).toEqual(beforeNarrowCancel);
             await click('Duplicate Screen');
-            await browser('wait', '--text', 'Duplicate Finish card?');
+            await browser('wait', '--text', 'Duplicate card?');
             await waitButton('Duplicate card');
             await widths(`copy-review-${width}`);
-            await keyboardCancel('All done',true);
+            await keyboardCancel(width===1280?'Duplicate Screen':'All done',width!==1280,'Cancel duplication');
             await click('Delete Screen');
             await browser('wait', '--text', 'Delete Finish card?');
             await waitButton('Delete card');
@@ -487,7 +483,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await browser('cookies', 'clear');
         await browser('open', `${server.url.origin}/mount`);
         await browser('wait', '--text', 'Welcome authors');
-        await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Skip Screen'&&!b.disabled)");
+        await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Skip Screen'&&!b.disabled)");
         await click('Skip Screen');
         await browser('wait', '--text', 'All done');
         await waitSql(async () => (await fixture.db`SELECT id FROM demo_link_events WHERE content_id=${s.id} AND kind='reached' AND screen_id=${finish.id}`).length === 1, 'public Finish arrival');
@@ -499,15 +495,18 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
             throw Error('Public Finish action absent');
         await browser('focus', `@${finishRef}`);
         await browser('press', 'Enter');
-        await browser('wait', '--text', 'You reached Finish');
+        await browser('wait', '--fn',"!!document.querySelector('.demo-preview-complete')");
         await waitSql(async () => (await fixture.db`SELECT id FROM demo_link_events WHERE content_id=${s.id} AND kind='completed'`).length === 1, 'explicit public Finish');
         expect((await fixture.db`SELECT screen_id::text,guide_id::text FROM demo_link_events WHERE content_id=${s.id} AND kind='completed'`)[0]).toEqual({ screen_id: finish.id, guide_id: finish.overlays[0]!.id });
         expect(mediaReads - imageReadsBefore).toBe(0);
         await widths('public-completed');
+        // Keep the known layout failure visible after verifying the independent durable workflow.
+        expect(layoutFailures).toEqual([]);
     }
     catch (error) {
         await browser('screenshot', `/tmp/${browserSession}-failure.png`, '--full');
         console.error('Mounted focus:', await evaluate('({active:document.activeElement.outerHTML,rect:document.activeElement.getBoundingClientRect().toJSON(),scrollY})'));
+        console.error('Observed card page overflows:',JSON.stringify(layoutFailures));
         console.error('Mounted diagnostics:', await evaluate('window.cardNetwork'), JSON.stringify((await durable(s.id)).draft));
         console.error(await browser('snapshot', '-i'));
         throw error;

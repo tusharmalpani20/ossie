@@ -15,6 +15,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { symlink } from 'node:fs/promises';
 import { CaptureController } from '../../extension/src/capture-controller';
+import type { StepScreenshotCaptureView } from '../../extension/src/step-screenshot-capture-controller';
 import { CaptureStorage } from '../../extension/src/capture-storage';
 import { CaptureError, type CaptureTransport } from '../../extension/src/capture-transport';
 import { CaptureEditorBroker, captureEditorCommand } from '../../extension/src/capture-editor-broker';
@@ -51,7 +52,7 @@ async function browser(...args: string[]) {
   browserStarted = true;
   const child = Bun.spawn(['agent-browser', '--session', session, ...args], { stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-  if (code) throw Error(`Handoff159 ${args[0]}: ${err || out}`);
+  if (code) throw Error(`Handoff159 ${args.join(' ')}: ${err || out}`);
   return out;
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
@@ -221,6 +222,9 @@ async function command(value: any): Promise<Response> {
     } else switch(value.action) {
       case 'refresh': await authority(); data=safeConnection(); break;
       case 'captureState': data=await controller.state(); break;
+      // This workflow fixture owns no screenshot-attachment record. Its idle
+      // read must not masquerade as an uncertain competing screenshot write.
+      case 'captureStepScreenshotState': data={phase:'empty'} satisfies StepScreenshotCaptureView; break;
       case 'captureStart': data=await controller.start(value.kind,value.destination); await broker.clear(); break;
       case 'capturePause': data=await controller.pause(); break;
       case 'captureReview': data=await controller.review(); break;
@@ -265,7 +269,7 @@ async function seed(color='#6C4DF6') {
   // subsequent Publish, but remain valid saved capture insertion targets.
   // Structural HTTP commands require a live, confirmed collaboration room.
   await browser('set','viewport','1280','800');await editor(id);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-stage-actions button')).some(b=>b.textContent.trim()==='Add Screen'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-stage-actions button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Add Screen'&&!b.disabled)`);
   const current=await request(`/api/contents/${id}`);expect(current.status).toBe(200);
   const added=await request(`/api/contents/${id}/demo-chapter-operations/${crypto.randomUUID()}`,{
     generation:1,action:'create',chapterId:null,chapter:{title:'Empty159'},
@@ -302,30 +306,33 @@ async function observedHint(id:string) {
   return hint!;
 }
 async function closeDetails() {
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>{const r=b.getBoundingClientRect();return b.textContent.trim()==='Done editing'&&!b.disabled&&r.width>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b})`);
-  await click('Done editing');
-  await browser('wait','--fn',`document.querySelectorAll('[role=dialog]').length===0`);
+  if(await evaluate("!!document.querySelector('.document-editor-inspector-sheet[role=dialog]')")) {
+    await browser('press','Escape');
+  }
+  // Role removal precedes the sheet's exit. Finish native disposal while this
+  // tab is foreground, before a background tab can suspend its animation.
+  await browser('wait','--fn',"!document.querySelector('.document-editor-inspector-sheet[role=dialog]')&&!document.getAnimations().some(a=>a.effect?.getComputedTiming().iterations!==Infinity&&(a.playState==='running'||a.pending))&&Array.from(document.querySelectorAll('[data-slot=dialog-overlay]')).every(node=>!node.getClientRects().length||getComputedStyle(node).pointerEvents==='none'||getComputedStyle(node).visibility==='hidden')");
 }
-async function chooseScreen(width:number) {
-  if(width<700)await click('Choose Chapter & Screen');
-  const container=width<700?'[role=dialog]':'.demo-outline';
+async function chooseScreen(_width:number) {
+  await click('Contents');
+  const container='.demo-contents-dialog';
   await browser('wait','--fn',`Array.from(document.querySelectorAll('${container} button')).some(b=>b.getAttribute('aria-label')==='Screen 1: Before159'&&!b.disabled)`);
   await browser('snapshot','-i','-s',container);
   await browser('find','role','button','click','--name','Screen 1: Before159','--exact');
-  if(width<700)await closeDetails();
+  await browser('wait','--fn',"!document.querySelector('.demo-contents-dialog')&&document.querySelector('.demo-screen-image img')?.naturalWidth===240");
 }
 async function gap(position:'middle'|'empty'|'end'|'first',id:string,width:number) {
   if(position==='first'){
-    if(width<700)await click('Choose Chapter & Screen');
+    await click('Contents');
     await browser('snapshot','-i');await browser('find','role','button','click','--name','Chapter: Empty159','--exact');
-    if(width<700)await closeDetails();
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-empty button')).some(b=>b.textContent.trim()==='Add Screen'&&!b.disabled)`);
+    await browser('wait','--fn',"!document.querySelector('.demo-contents-dialog')");
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-empty button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Add Screen'&&!b.disabled)`);
     const snapshot=await browser('snapshot','-i','-s','.demo-empty');
     const ref=snapshot.split('\n').find(line=>line.includes('button "Add Screen"'))?.match(/\bref=(\w+)/)?.[1];
     if(!ref)throw Error('No actual empty-stage first Screen action');await browser('click',`@${ref}`);
   }else if(position==='middle'){await chooseScreen(width);await click('Add Screen');}
   else {
-    if(width<700)await click('Choose Chapter & Screen');
+    await click('Contents');
     await click(position==='empty'?'Add Screen at end of Empty159':'Add Screen at Demo end');
   }
   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.querySelector('strong')?.textContent==='Capture'&&!b.disabled)`);
@@ -368,7 +375,7 @@ async function editor(id:string) {
 }
 async function popup() {
   await browser('open',`${server.url.origin}/popup.html`);
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Start Demo capture'&&!b.disabled)`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start Demo capture'&&!b.disabled)`);
   await click('Start Demo capture');
   await browser('snapshot','-i');await browser('find','role','radio','click','--name','Position from editor','--exact');
 }
@@ -426,27 +433,34 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     if(!hint)throw Error('No observed original gap');
     expect(await preparation.read((await authority()).scope)).toEqual(hint);
     await focus('Start capture','prepared-popup380');
+    const beforeStaleReview=reads.length;
     // A confirmed remote label edit leaves the original exact gap unchanged.
     // A surviving proposal remains its original revision, never fresh authority.
     await browser('tab','new',server.url.origin+'/__auth');const peerTab=await tabId();
     await browser('set','viewport','320','844');await editor(s.id);
     await click('More Demo actions');
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(b=>b.textContent.trim()==='Rename Demo'&&b.getClientRects().length>0&&b.getAttribute('aria-disabled')!=='true')`);
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(b=>(b.ariaLabel||b.textContent.trim())==='Rename Demo'&&b.getClientRects().length>0&&b.getAttribute('aria-disabled')!=='true')`);
     await browser('snapshot','-i');await browser('find','role','menuitem','click','--name','Rename Demo','--exact');
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=dialog] label')).some(label=>label.textContent.trim()==='Draft title'&&document.getElementById(label.htmlFor)?.matches('input:not(:disabled)'))`);
-    await browser('snapshot','-i');await browser('find','label','Draft title','fill','Peer title159');await browser('press','Tab');
-    await until(async()=>(await pin(s.id)).draft.revision===before.draft.revision+1,'native peer title save');await closeDetails();
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=dialog] label')).some(label=>label.textContent.trim()==='Title'&&document.getElementById(label.htmlFor)?.matches('input:not(:disabled)'))`);
+    await browser('snapshot','-i');await browser('find','label','Title','fill','Peer title159');await browser('press','Tab');
+    await until(async()=>(await pin(s.id)).draft.revision===before.draft.revision+1,'native peer title save');
+    const peerSaved=await pin(s.id);await closeDetails();expect(await pin(s.id)).toEqual(peerSaved);
     await browser('tab',editorTab);
     const retained=await evaluate(`Array.from(document.querySelectorAll('script[data-ossie-capture-editor-hint]')).map(node=>JSON.parse(node.textContent))`);
     expect(retained.length).toBeLessThanOrEqual(1);
     if(retained.length)expect(retained[0]).toEqual(hint);
-    await browser('tab',popupTab);await click('Review saved position');
-    await until(()=>reads.some(row=>row.path.includes('/capture-destinations/')&&row.status===409),'real stale destination 409');
-    await browser('wait','--fn',`!!document.querySelector('[role=alert]')&&Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Check editor position'&&!b.disabled)`);
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Start capture'&&b.disabled)`);
-    expect(reads.some(row=>row.path.includes('/capture-destinations/')&&row.status===409)).toBe(true);
+    await browser('tab',popupTab);
+    // Restoring popup focus can revalidate the retained proposal automatically.
+    // A real stale409 retires the checked controls before an explicit Review
+    // click; otherwise review the surviving checked position natively.
+    await browser('wait','--fn',`![...document.querySelectorAll('[role=status]')].some(node=>node.textContent.includes('Checking the editor position'))&&([...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Review saved position'&&!b.disabled)||(!!document.querySelector('[role=alert]')&&[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Check editor position'&&!b.disabled)))`);
+    if(await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Review saved position'&&!b.disabled)`))await click('Review saved position');
+    await until(()=>reads.slice(beforeStaleReview).some(row=>row.path.startsWith(`/api/extension/projects/${project}/capture-destinations/${s.id}/review?`)&&row.status===409),'real stale destination 409');
+    await browser('wait','--fn',`!!document.querySelector('[role=alert]')&&Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check editor position'&&!b.disabled)`);
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start capture'&&b.disabled)`);
+    expect(reads.slice(beforeStaleReview).some(row=>row.path.startsWith(`/api/extension/projects/${project}/capture-destinations/${s.id}/review?`)&&row.status===409)).toBe(true);
     expect(commands.filter(row=>row.action==='captureStart').length).toBe(0);
-    await browser('tab',peerTab);await click('Undo');
+    await browser('tab',peerTab);await closeDetails();expect(await pin(s.id)).toEqual(peerSaved);await click('Undo');
     await until(async()=>(await pin(s.id)).draft.revision===before.draft.revision+2,'native peer Undo');
     const afterPeer=await pin(s.id);
     expect(afterPeer.history.length).toBe(before.history.length+2);
@@ -515,11 +529,11 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     await browser('screenshot',join(evidence,'saved-popup320.png'));
     await browser('tab',editorTab);await click('Close');
-    await click('Choose Chapter & Screen');
+    await click('Contents');
     await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.getAttribute('aria-label')==='Screen 2: Inserted159'&&!b.disabled&&b.getClientRects().length>0)`);
     await browser('screenshot',join(evidence,'inserted-outline320.png'));await browser('press','Escape');
     await browser('wait','--fn',`document.querySelectorAll('[role=dialog]').length===0`);
-    const hasCheck=await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Check capture Undo availability')`);
+    const hasCheck=await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check capture Undo availability')`);
     if(hasCheck)await click('Check capture Undo availability');
     await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Undo'&&!b.disabled)`);
     await click('Undo');
@@ -586,10 +600,10 @@ native('a real changed Screen gap retires its hint; fresh denial and changed Pro
     before=changed;
     await click('Review saved position');
     await until(()=>reads.some(row=>row.path.includes(`/capture-destinations/${s.id}/review`)&&row.status===409),'actual changed-gap409');
-    await browser('wait','--fn',`!!document.querySelector('[role=alert]')&&Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Start capture'&&b.disabled)`);
+    await browser('wait','--fn',`!!document.querySelector('[role=alert]')&&Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start capture'&&b.disabled)`);
     expect(commands.some(row=>row.action==='captureStart')).toBe(false);
     await browser('tab',editorTab);await browser('set','viewport','380','844');
-    await browser('wait','--fn',`document.querySelectorAll('script[data-ossie-capture-editor-hint]').length===0&&Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Retry saved position check'&&b.disabled)`);
+    await browser('wait','--fn',`document.querySelectorAll('script[data-ossie-capture-editor-hint]').length===0&&Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Retry saved position check'&&b.disabled)`);
     await browser('screenshot',join(evidence,'changed-gap-editor380.png'));await click('Close');
     hint=await gap('middle',s.id,380);
     expect(hint.destination.placement).toEqual({chapterId:s.chapter,previousScreenId:s.previous,nextScreenId:peerScreen});
@@ -599,7 +613,7 @@ native('a real changed Screen gap retires its hint; fresh denial and changed Pro
     // This is real credential retirement, not a mocked authorization response.
     await extension('/api/extension/session/signout',{});
     await click('Review saved position');
-    await browser('wait','--fn',`!Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Start capture'&&!b.disabled)`);
+    await browser('wait','--fn',`!Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start capture'&&!b.disabled)`);
     await until(async()=>Object.keys(storedPreparation).length===0,'denied preparation cleared');
     expect(commands.some(row=>row.action==='captureStart')).toBe(false);expect(await local.read()).toBeNull();
     expect(await pin(s.id)).toEqual(before);
@@ -613,8 +627,8 @@ native('a real changed Screen gap retires its hint; fresh denial and changed Pro
     await browser('set','viewport','320','568');await popup();
     await browser('wait','--text','Check editor position');
     await until(async()=>Object.keys(storedPreparation).length===0,'changed-scope preparation cleared');
-    await browser('wait','--fn',`!document.body.textContent.includes('Checking the editor position…')&&Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Check editor position'&&!b.disabled)`);
-    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Start capture')?.disabled`)).toBe(true);
+    await browser('wait','--fn',`!document.body.textContent.includes('Checking the editor position…')&&Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check editor position'&&!b.disabled)`);
+    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>(b.ariaLabel||b.textContent.trim())==='Start capture')?.disabled`)).toBe(true);
     expect(commands.some(row=>row.action==='captureStart')).toBe(false);expect(await local.read()).toBeNull();
     expect(await pin(s.id)).toEqual(before);
     await focus('Check editor position','scope-changed320');

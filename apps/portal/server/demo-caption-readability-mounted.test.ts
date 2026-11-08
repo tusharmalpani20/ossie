@@ -147,7 +147,10 @@ async function capturedDemo() {
     }
     const overlays = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
     const body = overlays.get(note)!.get('body') as Y.XmlFragment;
-    const paragraph = body.get(0) as Y.XmlElement;
+    // Explicit retained rich body: this fixture tests complete legacy reading.
+    body.delete(0, body.length);
+    const paragraph = new Y.XmlElement('paragraph');
+    body.insert(0, [paragraph]);
     const bold = new Y.XmlText(); bold.insert(0, `Literal <caption${index + 1}> & bold.`, { bold: {} });
     const link = new Y.XmlText(); link.insert(0, `Safe note link${index + 1}`, { link: {
       href: `https://example.test/caption${index + 1}`, target: '_blank', rel: 'noopener noreferrer nofollow', class: null, title: null
@@ -181,6 +184,7 @@ async function focusStage(name: string) {
   await browser('focus', '@' + ref);
 }
 async function stageDiagnostic(index: number, phase: string) {
+  await browser('scrollintoview',`.demo-screen-image [aria-label="Finish CTA${index + 1}"]`);
   await focusStage(`Finish CTA${index + 1}`);
   await browser('wait', '--fn', `(()=>{const node=document.querySelector('.demo-screen-image [aria-label="Finish CTA${index + 1}"]'),r=node.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()`);
   const inspect = `(()=>{const cta=document.querySelector('.demo-screen-image [aria-label="Finish CTA${index + 1}"]'),note=document.querySelector('.demo-text-note-caption'),r=cta.getBoundingClientRect();return {width:innerWidth,height:innerHeight,cta:r.toJSON(),note:note.getBoundingClientRect().toJSON(),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.outerHTML,ctaHit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===cta,captionZ:getComputedStyle(note).zIndex,ctaZ:getComputedStyle(cta).zIndex,guideHit:(()=>{const guide=document.querySelector('.demo-screen-image .demo-guide-target'),rect=guide.getBoundingClientRect();return document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)?.closest('button')===guide})(),stageText:document.querySelector('.demo-screen-image').textContent,screen:document.querySelector('.demo-preview-screen-title').textContent}})()`;
@@ -200,6 +204,11 @@ async function waitScreen(index: number) {
   await browser('wait', '--fn', `document.querySelector('.demo-preview-screen-title')?.textContent===${JSON.stringify(index?'Note after CTA152':'Note before CTA152')}&&document.querySelector('.demo-screen-image img')?.naturalWidth===800`);
 }
 async function completeNotes(index: number, phase: string) {
+  if (await evaluate("!!document.querySelector('.demo-preview-notes-disclosure:not([open])')")) {
+    await browser('scrollintoview','.demo-preview-notes-disclosure > summary');
+    await browser('focus','.demo-preview-notes-disclosure > summary');await browser('press','Enter');
+    await browser('wait','--fn',"document.querySelector('.demo-preview-notes-disclosure').open");
+  }
   const snapshot=await browser('snapshot','-i','-s','.demo-preview-text-notes');
   expect(snapshot).toContain('region "Text notes"');
   const prose=await evaluate("(()=>{const region=document.querySelector('.demo-preview-text-notes'),stage=document.querySelector('.demo-screen-stage');return {text:region.textContent,headings:Array.from(region.querySelectorAll('h3,h4')).map(node=>node.textContent).filter(text=>text!=='Text notes'),strong:region.querySelector('strong')?.textContent,italic:region.querySelector('em')?.textContent,list:Array.from(region.querySelectorAll('li')).map(node=>node.textContent),links:Array.from(region.querySelectorAll('a')).map(node=>({raw:node.getAttribute('href'),href:node.href,target:node.target,rel:node.rel})),insideStage:!!region.closest('.demo-screen-stage'),overflow:document.documentElement.scrollWidth>innerWidth}})()");
@@ -212,7 +221,7 @@ async function completeNotes(index: number, phase: string) {
   const ref=snapshot.split('\n').find(line=>line.includes(`link "Tail safe note link${index+1}"`))?.match(/\bref=(\w+)/)?.[1];
   if(!ref)throw Error('Complete note safe link is unavailable');
   await browser('focus','@'+ref);await browser('press','PageDown');await browser('press','Shift+Tab');await browser('press','Tab');
-  await browser('wait','--fn',`(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return node.textContent==='Tail safe note link${index+1}'&&r.top>=0&&r.bottom<=Math.min(innerHeight,footer&&footer.height>0?footer.top:innerHeight)})()`);
+  await browser('wait','--fn',`(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return (node.ariaLabel||node.textContent.trim())==='Tail safe note link${index+1}'&&r.top>=0&&r.bottom<=Math.min(innerHeight,footer&&footer.height>0?footer.top:innerHeight)})()`);
   expect(await evaluate("!!document.querySelector('.demo-preview-complete')")).toBe(false);
   expect(await evaluate("document.querySelector('.demo-preview-screen-title').textContent")).toBe(index?'Note after CTA152':'Note before CTA152');
   await Bun.write(join(evidence,`${phase}-complete${index+1}.json`),JSON.stringify({prose,focus:await evaluate("({active:document.activeElement.outerHTML,rect:document.activeElement.getBoundingClientRect().toJSON(),width:innerWidth,height:innerHeight})")},null,2));
@@ -223,7 +232,7 @@ async function finishCta(index:number) {
   const snapshot=await browser('snapshot','-i','-s','.demo-screen-image');
   const ref=snapshot.split('\n').find(line=>line.includes(`button "Finish CTA${index+1}"`))?.match(/\bref=(\w+)/)?.[1];
   if(!ref)throw Error('Saved stage CTA unavailable');await browser('click','@'+ref);
-  await browser('wait','--text','You reached Finish');
+  await browser('wait','--fn',"!!document.querySelector('.demo-preview-complete')");
   expect(await evaluate("!!document.querySelector('.demo-preview-text-notes')")).toBe(false);
   await click('Restart Demo');await waitScreen(0);
 }

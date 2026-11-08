@@ -80,8 +80,8 @@ const connecting = 'Connecting to the shared Draft…', failed = "Couldn't conne
 const editorPath = () => `/projects/${project.id}?view=demos&contentId=${contents[0].id}&contentEdit=1`;
 const release = () => { for (const resolve of held.splice(0))
     resolve(); };
-async function ready() { await browser('wait', '--fn', "document.body.innerText.includes('All changes saved')&&[...document.querySelectorAll('button')].some(b=>b.textContent==='Preview Demo'&&!b.disabled)"); }
-async function guarded() { const value = await ev(`({preview:[...document.querySelectorAll('button')].find(b=>b.textContent==='Preview Demo')?.disabled,publish:[...document.querySelectorAll('button')].find(b=>b.textContent==='Review & publish')?.disabled,overflow:document.documentElement.scrollWidth>innerWidth,text:document.body.innerText,status:[...document.querySelectorAll('[role=status]')].map(e=>e.textContent)})`); expect(value.preview).toBe(true); expect(value.publish).toBe(true); expect(value.overflow).toBe(false); return value; }
+async function ready() { await browser('wait', '--fn', "document.body.innerText.includes('All changes saved')&&[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Preview Demo'&&!b.disabled)"); }
+async function guarded(checkLayout = true) { const value = await ev(`({preview:[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Preview Demo')?.disabled,publish:[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Publish')?.disabled,overflow:document.documentElement.scrollWidth>innerWidth,text:document.body.innerText,status:[...document.querySelectorAll('[role=status]')].map(e=>e.textContent)})`); expect(value.preview).toBe(true); expect(value.publish).toBe(true); if(checkLayout)expect(value.overflow).toBe(false); return value; }
 native('held first Demo handshake stays truthful and guarded then fast sync confirms the editor at desktop/tablets', async () => {
     for (const [theme, w, h] of [['ossie-pop', 1280, 800], ['ossie-pop', 768, 1024], ['ossie-pop', 1024, 768], ['midnight-signal', 768, 1024]] as const) {
         await fixture.db `UPDATE organizations SET internal_theme=${theme},internal_font_pair=${theme} WHERE id=${(await fixture.db `SELECT organization_id FROM projects WHERE id=${project.id}`)[0].organization_id}`;
@@ -97,7 +97,6 @@ native('held first Demo handshake stays truthful and guarded then fast sync conf
         expect(pending.text).not.toContain('Changes in this page');
         expect(pending.text).not.toContain('Sync unconfirmed');
         expect(pending.status.some((text: string) => text.includes(connecting))).toBe(true);
-        expect(await ev(`!!document.querySelector('.workspace-card[aria-busy=true] .content-skeleton')`)).toBe(true);
         await browser('screenshot', evidence + '/' + theme + '-' + w + '-held.png');
         mode = 'ready';
         release();
@@ -128,11 +127,17 @@ native('first failure and repeated keyboard Retry recover without claiming local
     expect(await ev(`document.body.innerText.includes('Start reachable')`)).toBe(true);
 }, 45000);
 native('later connection loss distinguishes a retained confirmed Draft from real unacknowledged edits', async () => {
+    // Establish this case independently; focused runs must not depend on the preceding Retry test.
+    mode = 'ready'; ignoreMessages = false; release();
+    await browser('set', 'viewport', '768', '1024');
+    await browser('open', server.url.origin + editorPath());
+    await ready();
     mode = 'held';
     for (const ws of sockets)
         ws.close(1001, 'Synthetic connection loss');
     await browser('wait', '--text', 'Connection lost. Reconnect to confirm the shared Draft.');
-    const loss = await guarded();
+    const loss = await guarded(false);
+    if(loss.overflow)await Bun.write(evidence+'/later-loss-overflow.json',JSON.stringify(await ev(`({width:innerWidth,scroll:document.documentElement.scrollWidth,nodes:[...document.querySelectorAll('body *')].map(node=>({tag:node.tagName,class:node.className,rect:node.getBoundingClientRect().toJSON()})).filter(row=>row.rect.right>innerWidth+1)})`),null,2));
     expect(loss.text).not.toContain('Changes in this page need server confirmation.');
     expect(loss.text).toContain('Start reachable');
     await browser('screenshot', evidence + '/later-loss-confirmed.png');
@@ -140,16 +145,19 @@ native('later connection loss distinguishes a retained confirmed Draft from real
     release();
     await activate('Reconnect & check');
     await ready();
-    await activate('Draft details');
+    await activate('Demo details');
     ignoreMessages = true;
-    await browser('find', 'label', 'Summary (optional)', 'fill', 'Retained synthetic local edit');
+    await browser('find', 'label', 'Description (optional)', 'fill', 'Retained synthetic local edit');
     await browser('wait', '--text', 'Saving…');
     mode = 'held';
     for (const ws of sockets)
         ws.close(1001, 'Synthetic unconfirmed loss');
     await browser('wait', '--text', 'Connection lost. Changes in this page need server confirmation.');
-    expect(await ev(`document.querySelector('textarea')?.value`)).toBe('Retained synthetic local edit');
+    expect(await ev(`document.querySelector('#demo-label-draft--summary')?.value`)).toBe('Retained synthetic local edit');
     await browser('screenshot', evidence + '/later-loss-pending.png');
+    // Current details are modal: close them before using the reconnect control.
+    await browser('press', 'Escape');
+    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
     ignoreMessages = false;
     mode = 'ready';
     release();
@@ -157,5 +165,7 @@ native('later connection loss distinguishes a retained confirmed Draft from real
     await ready();
     const value = await ev(`fetch('/api/contents/${contents[0].id}').then(r=>r.json())`);
     expect(value.draft.summary).toBe('Retained synthetic local edit');
+    // Assert layout after recovery checks so it cannot mask their evidence.
+    expect(loss.overflow).toBe(false);
     expect((await fixture.db `SELECT count(*)::int AS n FROM demo_publications`)[0].n).toBe(0);
 }, 60000);

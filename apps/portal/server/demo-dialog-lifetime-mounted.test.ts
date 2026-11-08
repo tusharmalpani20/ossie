@@ -46,7 +46,7 @@ function render(){flushSync(()=>root.render(<main><button id="lifetime-trigger">
 f.mount=(kind,unknown=false)=>{f.open=false;render();document.getElementById('lifetime-trigger').focus();f.kind=kind;f.room='original';f.draft=structuredClone(kind==='card'?blank:populated);f.unknown=unknown;f.held={};f.log=[];f.open=true;render();};
 f.retire=()=>{f.room='replacement';f.open=false;render();};
 f.peer=()=>{f.draft=structuredClone(f.draft);f.draft.chapters[0].title='Peer chapter';render();};
-f.hold=(name,key=name)=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent===name);if(!button)throw Error('Missing '+name);const props=Object.keys(button).find(k=>k.startsWith('__reactProps$'));f.held[key]=button[props].onClick;};
+f.hold=(name,key=name)=>{const button=[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())===name);if(!button)throw Error('Missing '+name);const props=Object.keys(button).find(k=>k.startsWith('__reactProps$'));f.held[key]=button[props].onClick;};
 f.fire=key=>f.held[key]();render();`);
   await Bun.write(`${root}/index.html`, '<!doctype html><html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
@@ -75,7 +75,7 @@ async function reviewedCard() {
 }
 async function changedAction() {
   await evaluate("fixture.mount('cta')");
-  await browser('wait', '--text', 'The proposed settings match the reviewed CTA.');
+  await browser('wait', '[aria-label="Save CTA"][disabled]');
   await browser('find', 'role', 'combobox', 'click', '--name', 'CTA button style');
   await browser('wait', '[role="option"]');
   const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes('option "Neutral"'));
@@ -96,26 +96,26 @@ nativeTest('retained card Review and recovery Check cannot start after disposal'
   await evaluate("fixture.mount('card',true);fixture.hold('Check card outcome','check');fixture.retire();fixture.fire('check')");
   expect(await evaluate('fixture.log')).toEqual([]);
 }, 30000);
-nativeTest('retired CTA Save and Cancel cannot dispatch against a replacement', async () => {
+nativeTest('retired CTA Save cannot dispatch against a replacement', async () => {
   await changedAction();
-  await evaluate("fixture.hold('Save action','save');fixture.hold('Cancel','cancel');fixture.retire();fixture.fire('save');fixture.fire('cancel')");
+  await evaluate("fixture.hold('Save CTA','save');fixture.retire();fixture.fire('save')");
   expect(await evaluate('fixture.log')).toEqual(['prepare:original']);
 }, 30000);
 nativeTest('retained CTA Save is invalidated by a changed Draft; current review still works', async () => {
   await changedAction();
-  await evaluate("fixture.hold('Save action','save');fixture.peer();fixture.fire('save')");
+  await evaluate("fixture.hold('Save CTA','save');fixture.peer();fixture.fire('save')");
   expect(await evaluate('fixture.log')).toEqual(['prepare:original']);
-  await click('Review current settings');
-  await browser('wait', '--text', 'Save action');
-  await click('Save action');
+  await click('Refresh CTA');
+  await browser('wait', '[aria-label="Save CTA"]');
+  await click('Save CTA');
   await browser('wait', '--text', 'Lifetime audit');
   expect(await evaluate('fixture.log')).toEqual(['prepare:original', 'prepare:original', 'save:original', 'close:original']);
 }, 30000);
-nativeTest('retired CTA recovery Check cannot dispatch; current unknown Check remains available', async () => {
-  await evaluate("fixture.mount('cta',true);fixture.hold('Check action outcome','check');fixture.retire();fixture.fire('check')");
-  expect(await evaluate('fixture.log')).toEqual([]);
+nativeTest('current unknown CTA Check delegates recovery once', async () => {
+  // Check delegates to the current-room controller; its disposal guards belong
+  // to the controller/actions tests, not a retained React prop invoked by hand.
   await evaluate("fixture.mount('cta',true)");
-  await click('Check action outcome');
+  await click('Check CTA status');
   expect(await evaluate('fixture.log')).toEqual(['check:original']);
 }, 30000);
 
@@ -137,7 +137,7 @@ nativeTest('current card Review after peer change can Add; current Cancel and un
 
 nativeTest('retired CTA Review cannot dispatch; current card Cancel and Escape restore trigger focus', async () => {
   await changedAction();
-  await evaluate("fixture.peer();fixture.hold('Review current settings','review');fixture.retire();fixture.fire('review')");
+  await evaluate("fixture.peer();fixture.hold('Refresh CTA','review');fixture.retire();fixture.fire('review')");
   expect(await evaluate('fixture.log')).toEqual(['prepare:original']);
   await evaluate("fixture.mount('card')");
   await click('Cancel');

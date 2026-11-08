@@ -39,7 +39,7 @@ async function openService() {
             if (path.includes('/media/'))
                 mediaReads++;
             if (path === '/mount')
-                return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/mount.css"></head><body style="padding:24px"><main id="root"></main><script type="module" src="/mount.js"></script></body></html>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': mount!.cookie } });
+                return new Response('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/mount.css"></head><body><main id="root" style="padding:24px"></main><script type="module" src="/mount.js"></script></body></html>', { headers: { 'Content-Type': 'text/html', 'Set-Cookie': mount!.cookie } });
             if (path === '/mount.css')
                 return Response.redirect(`/assets/${stylePath.split('/').at(-1)}`, 302);
             if (/^\/assets\/[a-zA-Z0-9_.-]+$/.test(path))
@@ -122,7 +122,7 @@ async function browser(...args: string[]) {
     const process = Bun.spawn(['agent-browser', '--session', browserSession, ...args], { stdout: 'pipe', stderr: 'pipe' });
     const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited]);
     if (code)
-        throw new Error(`Mounted browser command failed: ${args[0]}: ${stderr || stdout}`);
+        throw new Error(`Mounted browser command failed: ${args.join(' ')}: ${stderr || stdout}`);
     return stdout;
 }
 async function evaluate(code: string) {
@@ -158,7 +158,7 @@ async function setup() {
     expect(content.status).toBe(201);
     return { actor, peer, projectId, id: content.data.content.id as string };
 }
-async function waitButton(name:string){await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);}
+async function waitButton(name:string){await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);}
 async function click(name: string) {
     await waitButton(name);
     const line = (await browser('snapshot', '-i')).split('\n').find(line => line.includes(`button "${name}"`));
@@ -167,7 +167,7 @@ async function click(name: string) {
         throw Error(`Current button missing: ${name}`);
     await browser('click', `@${ref}`);
 }
-async function keyboardCancel(expected:string){await waitButton('Cancel');const lastSnapshot=await browser('snapshot','-i');const line=lastSnapshot.split('\n').find(line=>line.includes('button "Cancel"'));const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error('Cancel is absent');await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',`document.activeElement?.textContent.trim()===${JSON.stringify(expected)}`);expect(await evaluate('document.activeElement.textContent.trim()')).toBe(expected);}
+async function keyboardCancel(expected:string){await waitButton('Close');const lastSnapshot=await browser('snapshot','-i');const line=lastSnapshot.split('\n').find(line=>line.includes('button "Close"'));const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error('Settings Close is absent');await browser('focus',`@${ref}`);await browser('press','Enter');await browser('wait','--fn',`(document.activeElement?.ariaLabel||document.activeElement?.textContent.trim())===${JSON.stringify(expected)}`);expect(await evaluate('(document.activeElement.ariaLabel||document.activeElement.textContent).trim()')).toBe(expected);}
 async function option(name: string) { await role(name,'option'); }
 async function fill(label: string, value: string) { await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value); }
 async function saved() { await browser('wait', '--text', 'All changes saved'); }
@@ -178,17 +178,22 @@ function screens(doc: Y.Doc) {
         throw Error('Expected Demo');
     return d.chapters.flatMap(c => c.screens);
 }
+const layoutFailures:Array<{phase:string;width:number;scrollWidth:number}>=[];
+async function recordPageBounds(phase:string){
+ const bounds=await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth})');
+ if(bounds.scrollWidth>bounds.width)layoutFailures.push({phase,...bounds});
+}
 async function widths(phase: string) {
     if (await evaluate("!!document.querySelector('[data-slot=dialog-content][data-open]')")) {
         const label = await evaluate("innerWidth<640?'narrow':'desktop'");
         await browser('screenshot', `/tmp/${browserSession}-${phase}-${label}.png`);
-        expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+        await recordPageBounds(phase);
         return;
     }
     for (const [w, h, name] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
         await browser('set', 'viewport', String(w), String(h));
         await browser('screenshot', `/tmp/${browserSession}-${phase}-${name}.png`);
-        expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+        await recordPageBounds(phase);
     }
     await browser('set', 'viewport', '1280', '800');
 }
@@ -198,23 +203,27 @@ async function cardFields(kind: 'welcome' | 'finish', title: string) {
     await fill('Card title (required)', title);
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
     await fill('Accessible name (required)', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
-    await browser('find', 'role', 'textbox', 'fill', '--name', kind === 'welcome' ? 'Welcome card body' : 'Finish card body', `${title} original prose`);
+    await browser('find', 'role', 'group', 'click', '--name', kind === 'welcome' ? 'Edit Welcome card body' : 'Edit Finish card body', '--exact');
+    await browser('focus', `[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]`);
+    await browser('press', 'Control+a');
+    await browser('keyboard', 'inserttext', `${title} original prose`);
+    await browser('wait', '--fn', `document.querySelector('[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]')?.textContent===${JSON.stringify(`${title} original prose`)}`);
     if (kind === 'welcome') {
         await browser('focus', '#demo-card-destination');
         await browser('press', 'Space');
         await option('Finish');
     }
 }
-async function role(name:string, kind='button', keyboard=false){
+async function role(name:string, kind='button', keyboard=false,scope?:string){
  const end=Date.now()+5000;let ref:string|undefined,lastSnapshot='';
- while(Date.now()<end){lastSnapshot=await browser('snapshot','-i');const line=lastSnapshot.split('\n').find(l=>l.includes(`${kind} "${name}"`));ref=line?.match(/\bref=(\w+)/)?.[1];if(ref)break;}
+ while(Date.now()<end){lastSnapshot=await browser('snapshot','-i',...(scope?['-s',scope]:[]));const line=lastSnapshot.split('\n').find(l=>l.includes(`${kind} "${name}"`));ref=line?.match(/\bref=(\w+)/)?.[1];if(ref)break;}
  if(!ref)throw Error(`Missing ${kind}: ${name} from ${lastSnapshot}`);
  if(keyboard){await browser('focus',`@${ref}`);await browser('press',kind==='radio'?'Space':'Enter');}else await browser('click',`@${ref}`);
 }
 async function fillUrl(value:string){await browser('focus','#demo-new-cta-url');await browser('wait','--fn',"document.activeElement.id==='demo-new-cta-url'");await browser('fill','#demo-new-cta-url',value);await browser('wait','--fn',`document.getElementById('demo-new-cta-url').value===${JSON.stringify(value)}`);}
 async function destination(name:string){await role(name,'radio',true);await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=radio]')).some(r=>r.getAttribute('aria-checked')==='true'&&r.parentElement.textContent.trim()===${JSON.stringify(name)})`);}
 nativeTest('Welcome actions: real reviewed destinations, peer rereview, exact recovery and retained private Preview runtime',async()=>{
- const s=await setup(); mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie};
+ layoutFailures.length=0;const s=await setup(); mount={receipt:(await fixture.request(`/api/contents/${s.id}`,s.actor.client)).data,actorId:s.actor.userId,cookie:s.actor.client.cookie};
  const peer=connect(s.peer.client,s.id);
  try{
   await peer.ready();await browser('open',`${server.url.origin}/mount?contentId=${s.id}&contentEdit=1`);await saved();
@@ -224,53 +233,62 @@ nativeTest('Welcome actions: real reviewed destinations, peer rereview, exact re
   const welcome=screens(peer.doc)[0]!,finish=screens(peer.doc)[1]!;
   const action=()=>screens(peer.doc)[0]!.overlays[0] as any;
   const beforeChoices=await durable(s.id);if(beforeChoices.draft.kind!=='demo')throw Error('Expected Demo');const chapter=beforeChoices.draft.chapters[0]!;
-  await role('Screen 1: Welcome authors');await role('Continue the card Demo');await click('Edit action');await browser('wait','--fn',"document.activeElement?.textContent==='Edit card action'");await browser('wait','--text','The proposed settings match the reviewed CTA.');
+  await click('Contents');await browser('wait','[role=dialog]');
+  // The stage's disabled screen strip repeats the same label behind Contents.
+  await role('Screen 1: Welcome authors','button',false,'[role=dialog]');
+  await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+  await role('Continue the card Demo');await click('CTA settings');await browser('wait','--fn',"document.activeElement?.textContent==='Button settings'");await browser('wait','[aria-label="Save CTA"][disabled]');
   await browser('find','role','combobox','click','--name','CTA button style');await option('Neutral');
-  await destination('Specific Screen');await click('Save action');await browser('wait','--fn',"document.activeElement.id==='demo-new-cta-target'");expect(await evaluate('document.activeElement.id')).toBe('demo-new-cta-target');await browser('focus','#demo-new-cta-target');await browser('press','Space');
+  await destination('Specific Screen');await click('Save CTA');await browser('wait','--fn',"document.activeElement.id==='demo-new-cta-target'");expect(await evaluate('document.activeElement.id')).toBe('demo-new-cta-target');await browser('focus','#demo-new-cta-target');await browser('press','Space');
   await option(`${chapter.title} · All done`);
   expect(action()).toMatchObject({style:'primary',destination:{type:'finish'}});
   expect((await durable(s.id)).row.revision).toBe(beforeChoices.row.revision);
-  await widths('screen-review');await keyboardCancel('Edit action');
+  await widths('screen-review');await keyboardCancel('CTA settings');
   expect(action().destination).toEqual({type:'finish'});
-  async function open(){await click('Edit action');await browser('wait','--fn',"document.activeElement?.textContent==='Edit card action'");await browser('wait','--text','The proposed settings match the reviewed CTA.');}
-  async function save(expected:object){await click('Save action');await saved();await waitFor(()=>JSON.stringify(action().destination)===JSON.stringify(expected),'saved action destination');expect((await durable(s.id)).draft).toEqual(canonical(peer.doc));}
+  async function open(){await click('CTA settings');await browser('wait','--fn',"document.activeElement?.textContent==='Button settings'");await browser('wait','[aria-label="Save CTA"][disabled]');}
+  async function closeSavedSettings(){
+    // A confirmed card CTA save restores its settings sheet through the inserted-CTA focus path.
+    await browser('wait','--fn',"document.querySelector('[data-slot=dialog-title]')?.textContent==='Button settings'&&!document.querySelector('[aria-label=\"CTA button style\"]')?.disabled");
+    await click('Close');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+  }
+  async function save(expected:object){await click('Save CTA');await saved();await waitFor(()=>JSON.stringify(action().destination)===JSON.stringify(expected),'saved action destination');expect((await durable(s.id)).draft).toEqual(canonical(peer.doc));await closeSavedSettings();}
   await open();await destination('Specific Screen');await browser('focus','#demo-new-cta-target');await browser('press','Space');await option(`${chapter.title} · All done`);await save({type:'screen',screenId:finish.id});
   await open();await destination('Chapter');await browser('focus','#demo-new-cta-target');await browser('press','Space');await option(chapter.title);await save({type:'chapter',chapterId:chapter.id});
   await open();await destination('Next Screen');await save({type:'next'});
   await open();await destination('Finish');await save({type:'finish'});
   await browser('set','viewport','390','844');await open();await destination('External URL');
-  await fillUrl('javascript:alert(1)');await click('Save action');
+  await fillUrl('javascript:alert(1)');await click('Save CTA');
   await browser('wait','--text','Use an absolute HTTPS URL');expect(await evaluate('document.activeElement.id')).toBe('demo-new-cta-url');expect(action().destination).toEqual({type:'finish'});
   await fillUrl('https://example.test/workspace');await role('CTA button style','combobox');await option('Neutral');
   await widths('url-review');
   const rootMap=peer.doc.getMap('draft'),body=((rootMap.get('screens') as Y.Map<Y.Map<unknown>>).get(welcome.id)!.get('body') as Y.XmlFragment);
   const summary=rootMap.get('summary') as Y.Text;const retainedAction=(rootMap.get('overlays') as Y.Map<Y.Map<unknown>>).get(welcome.overlays[0]!.id)!;const retainedDestination=retainedAction.get('destination'),retainedRect=retainedAction.get('rect');
   peer.doc.transact(()=>{summary.delete(0,summary.length);summary.insert(0,'Peer summary retained');((body.get(0) as Y.XmlElement).get(0) as Y.XmlText).insert(0,'Peer body retained. ');});peer.provider.flushPendingUpdates();await peer.ready();
-  await browser('wait','--text','Review the current Draft before saving');
-  expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Save action').disabled")).toBe(true);
-  expect(await evaluate("document.getElementById('demo-new-cta-url').value")).toBe('https://example.test/workspace');const reviewLine=(await browser('snapshot','-i')).split('\n').find(l=>l.includes('button "Review current settings"'));const reviewRef=reviewLine?.match(/\bref=(\w+)/)?.[1];if(!reviewRef)throw Error('Missing peer review control');await browser('focus',`@${reviewRef}`);await widths('peer-stale');
-  await click('Review current settings');await waitButton('Save action');
+  await browser('wait','--text','The CTA changed. Refresh before saving.');
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Save CTA'&&!b.disabled)")).toBe(false);
+  expect(await evaluate("document.getElementById('demo-new-cta-url').value")).toBe('https://example.test/workspace');const reviewLine=(await browser('snapshot','-i')).split('\n').find(l=>l.includes('button "Refresh CTA"'));const reviewRef=reviewLine?.match(/\bref=(\w+)/)?.[1];if(!reviewRef)throw Error('Missing peer review control');await browser('focus',`@${reviewRef}`);await widths('peer-stale');
+  await click('Refresh CTA');await waitButton('Save CTA');
   const peerBody=JSON.stringify((screens(peer.doc)[0] as any).body),beforeLoss=await evaluate('window.cardNetwork');
-  await evaluate("window.cardNetwork.lose='/demo-cta-save-operations/';true");await click('Save action');await browser('wait','--text','Card action Save not confirmed');
-  await widths('unknown');expect(await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Cancel').disabled")).toBe(true);
-  await click('Check action outcome');await saved();const afterLoss=await evaluate('window.cardNetwork');
+  await evaluate("window.cardNetwork.lose='/demo-cta-save-operations/';true");await click('Save CTA');await browser('wait','--text','Save not confirmed');
+  await widths('unknown');await browser('press','Escape');expect(await evaluate("!!document.querySelector('[role=dialog]')&&document.querySelector('[data-slot=dialog-title]')?.textContent==='Save not confirmed'")).toBe(true);
+  await click('Check CTA status');await saved();await closeSavedSettings();const afterLoss=await evaluate('window.cardNetwork');
   expect(afterLoss.posts-beforeLoss.posts).toBe(1);expect(afterLoss.gets-beforeLoss.gets).toBe(1);expect(action()).toMatchObject({style:'neutral',destination:{type:'url',url:'https://example.test/workspace'}});
   await click('Undo');await saved();await waitFor(()=>action().destination.type==='finish','guarded Undo');expect(action().style).toBe('primary');
   expect(JSON.stringify((screens(peer.doc)[0] as any).body)).toBe(peerBody);expect(canonical(peer.doc).summary).toBe('Peer summary retained');
   await click('Redo');await saved();await waitFor(()=>action().destination.type==='url','guarded Redo');expect(action().style).toBe('neutral');
   expect(JSON.stringify((screens(peer.doc)[0] as any).body)).toBe(peerBody);
-  const beforePreview=await durable(s.id),publicBefore=await evaluate('window.cardNetwork.publicReads');await click('Preview Demo');await browser('wait','--text','Saved Draft preview');await browser('wait','--text','External destination · Opens a new tab');
+  const beforePreview=await durable(s.id),publicBefore=await evaluate('window.cardNetwork.publicReads');await click('Preview Demo');await browser('wait','[aria-label="Private Demo Draft preview"] .demo-card-stage');await browser('wait','--text','External destination · Opens a new tab');
   const outbound=await evaluate("(()=>{const a=document.querySelector('a[target=\"_blank\"]');return {href:a?.getAttribute('href'),rel:a?.getAttribute('rel'),policy:a?.getAttribute('referrerpolicy')}})()");
   expect(outbound).toEqual({href:'https://example.test/workspace',rel:'noopener noreferrer',policy:'no-referrer'});await widths('outbound-preview');
   expect((await durable(s.id)).row.revision).toBe(beforePreview.row.revision);await role('Back to editor');await saved();
   await open();await destination('Next Screen');await save({type:'next'});
-  await click('Preview Demo');await browser('wait','--text','Saved Draft preview');
+  await click('Preview Demo');await browser('wait','[aria-label="Private Demo Draft preview"] .demo-card-stage');
   await role('Continue the card Demo','button',true);await browser('wait','--text','All done');
-  expect(await evaluate("document.body.innerText.includes('You reached Finish')")).toBe(false);
-  await role('Finish the card Demo','button',true);await browser('wait','--text','You reached Finish');await widths('private-completed');
-  peer.doc.transact(()=>{summary.insert(summary.length,' refreshed');});peer.provider.flushPendingUpdates();await peer.ready();await browser('wait','--text','The saved Draft has changed');await widths('private-outdated');
-  await click('Reload saved Preview');await browser('wait','--text','Welcome authors');await browser('wait','--fn',"!document.body.innerText.includes('The saved Draft has changed')");
-  await role('Back to editor');await saved();await waitButton('Edit action');
+  expect(await evaluate("!!document.querySelector('.demo-preview-complete')")).toBe(false);
+  await role('Finish the card Demo','button',true);await browser('wait','--fn',"!!document.querySelector('.demo-preview-complete')");await widths('private-completed');
+  peer.doc.transact(()=>{summary.insert(summary.length,' refreshed');});peer.provider.flushPendingUpdates();await peer.ready();await browser('wait','--text','A newer saved version is available.');await widths('private-outdated');
+  await click('Reload saved Preview');await browser('wait','--text','Welcome authors');await browser('wait','--fn',"!document.body.innerText.includes('A newer saved version is available.')");
+  await role('Back to editor');await saved();await waitButton('CTA settings');
   expect(await evaluate("document.getElementById('demo-selected-heading').textContent")).toBe('Welcome authors');
   await click('Undo');await saved();await waitFor(()=>action().destination.type==='url','Preview preserves actor Undo');expect(canonical(peer.doc).summary).toBe('Peer summary retained refreshed');
   await click('Redo');await saved();await waitFor(()=>action().destination.type==='next','Preview preserves actor Redo');
@@ -283,6 +301,7 @@ nativeTest('Welcome actions: real reviewed destinations, peer rereview, exact re
   expect(await fixture.db`SELECT id FROM demo_link_events WHERE content_id=${s.id}`).toHaveLength(0);
   expect(await fixture.db`SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).toHaveLength(0);expect(mediaReads).toBe(0);expect(peer.prematureCloses()).toBe(0);
   console.info('Welcome mounted durable evidence:',JSON.stringify({revision:final.row.revision,history:history.length,ctaReceipts:(await fixture.db`SELECT operation_id FROM demo_cta_save_operations WHERE content_id=${s.id}`).length,screens:screens(peer.doc).length,screenshotPrefix:`/tmp/${browserSession}-`}));
+  expect(layoutFailures).toEqual([]);
  }catch(error){console.error(await browser('snapshot','-i'));throw error;}
  finally{try{await browser('close');}finally{await peer.close();}}
 },120000);

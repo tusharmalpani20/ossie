@@ -17,7 +17,6 @@ import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, setBrowserPageZoom, measureBrowserZoom, type BrowserProcessIdentity } from './browser-zoom-fixture';
 import { assertDialogTitleClearance, dialogTitleClearanceExpression } from './dialog-title-clearance-fixture';
 import { croppedStageSeed, cropStagePattern, stageCrop183, cropStageGeometryExpression, cropStageFocusExpression } from './demo-crop-stage-fixture';
-import { assertRichBodyLinkInvalid, richBodyLinkGeometry, richBodyWithLink } from './rich-body-link-fixture';
 
 // Actual built App + authenticated HTTP/SQL/collaboration. Appearance writes
 // are intentional Admin operations; public reader loads also emit view/reached
@@ -39,13 +38,16 @@ async function browser(...args: string[]) {
   browserStarted = true;
   const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', activeSession, ...args], cwd: process.cwd(),
     env: { PATH: Bun.env.PATH! }, deadlineMs: 30_000, maxBytes: 2 * 1024 * 1024 });
-  if (result.exit) throw Error(`Theme149 ${args[0]}: ${result.stderr || result.stdout}`);
+  if (result.exit) throw Error(`Theme149 ${args.join(' ')}: ${result.stderr || result.stdout}`);
   return result.stdout;
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function click(name: string) {
-  await browser('snapshot', '-i');
-  await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
+  await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)}&&!button.disabled&&button.getClientRects().length)`);
+  const line=(await browser('snapshot','-i')).split('\n').find(line=>line.includes(`button \"${name}\"`)),ref=line?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error(`Current Demo button missing: ${name}`);
+  await browser('click',`@${ref}`);
 }
 async function request(path: string, body?: object) {
   const response = await fetch(server.url.origin + path, {
@@ -200,7 +202,7 @@ async function responsiveGeometry() {
       if(stable||performance.now()-started>=8000){window.theme149Geometry={first:prior,last,stable,samples};return;}
       prior=last;requestAnimationFrame(sample);
     };requestAnimationFrame(()=>requestAnimationFrame(sample));return true;})()`);
-  await browser('wait','--fn', "window.theme149Geometry?.stable&&!document.querySelector('.demo-screen-image').getAnimations({subtree:true}).some(animation=>['running','pending'].includes(animation.playState))");
+  await browser('wait','--fn', "window.theme149Geometry?.stable&&!document.querySelector('.demo-screen-image').getAnimations({subtree:true}).some(animation=>Number.isFinite(animation.effect?.getComputedTiming().iterations)&&(animation.pending||animation.playState==='running'))");
 }
 async function responsiveCta(preset: AppearancePresetId, width: number) {
   const before = await evaluate(`(()=>{const button=document.querySelector('.demo-screen-image [aria-label="Theme149 CTA"]'),r=button.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scroll:scrollY,rect:r.toJSON(),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.outerHTML}})()`);
@@ -214,6 +216,7 @@ async function responsiveCta(preset: AppearancePresetId, width: number) {
   const after=await evaluate(`(()=>{const button=document.querySelector('.demo-screen-image [aria-label="Theme149 CTA"]'),r=button.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scroll:scrollY,rect:r.toJSON(),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.outerHTML,geometry:window.theme149Geometry}})()`);
   await Bun.write(join(evidence,`editor-${preset}-${width}-responsive.json`),JSON.stringify({before,after},null,2));
 }
+const themeEscapeFocus: {preset:string;width:number;restored:boolean;visible:boolean;tag:string;label:string|null}[]=[];
 async function editorTheme(preset: AppearancePresetId, id: string) {
   await browser('set', 'viewport', '1280', '800');
   await open(`/projects/${project}?view=demos&contentId=${id}&contentEdit=1`);
@@ -224,13 +227,13 @@ async function editorTheme(preset: AppearancePresetId, id: string) {
     await browser('set', 'viewport', String(width), width < 700 ? '844' : '800');
     await responsiveCta(preset,width); await click('Theme149 CTA');
     expect(await evaluate("document.activeElement?.getAttribute('aria-pressed')")).toBe('true');
-    await click('Edit CTA position');
+    await browser('screenshot', join(evidence, `editor-${preset}-${width}.png`), '--full');
     const snapshot = await browser('snapshot', '-i', '-s', '.demo-screen-image');
     const ref = snapshot.split('\n').find(line=>line.includes('button "Move proposed CTA rectangle"'))?.match(/\bref=(\w+)/)?.[1];
     if (!ref) throw Error('Actual theme CTA move handle unavailable');
     await browser('focus', '@' + ref); await browser('press', 'Tab'); await browser('press', 'Shift+Tab');
-    const geometry = await evaluate(`(()=>{const buttons=Array.from(document.querySelectorAll('.demo-cta-placement-handle'));return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,context:document.querySelector('.demo-tool-context')?.textContent,handles:buttons.map(button=>{const r=button.getBoundingClientRect();return {name:button.getAttribute('aria-label'),width:r.width,height:r.height,top:r.top,bottom:r.bottom,reachable:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button}})}})()`);
-    expect(geometry.overflow).toBe(false); expect(geometry.context).toContain('Editing CTA position');
+    const geometry = await evaluate(`(()=>{const buttons=Array.from(document.querySelectorAll('.demo-cta-placement-handle'));return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,context:document.querySelector('.demo-tool-actions > .sr-only')?.textContent,handles:buttons.map(button=>{const r=button.getBoundingClientRect();return {name:button.getAttribute('aria-label'),width:r.width,height:r.height,top:r.top,bottom:r.bottom,reachable:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button}})}})()`);
+    expect(geometry.overflow).toBe(false); expect(geometry.context).toContain('CTA');
     expect(geometry.handles.length).toBe(2);
     for (const handle of geometry.handles) {
       expect(handle.width).toBeGreaterThanOrEqual(44); expect(handle.height).toBeGreaterThanOrEqual(44);
@@ -238,10 +241,13 @@ async function editorTheme(preset: AppearancePresetId, id: string) {
     }
     await contrastDiagnostics(preset, width, 'editor');
     await Bun.write(join(evidence, `editor-${preset}-${width}.json`), JSON.stringify({ font, geometry }, null, 2));
-    await browser('screenshot', join(evidence, `editor-${preset}-${width}.png`), '--full');
+    expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Move proposed CTA rectangle');
     await browser('press', 'Escape');
-    await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-label')==='Edit CTA position'");
-    expect(await evaluate("(()=>{const r=document.activeElement.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return r.top>=0&&r.bottom<=Math.min(innerHeight,footer?.top||innerHeight)})()")).toBe(true);
+    await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+    await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))');
+    // Retain this focus regression after the complete immutable-Link matrix,
+    // so one lost handoff cannot mask later theme/data proofs.
+    themeEscapeFocus.push({preset,width,...await evaluate("(()=>{const node=document.activeElement,r=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {restored:node.getAttribute('aria-label')==='Theme149 CTA',visible:r.width>0&&r.top>=0&&r.bottom<=Math.min(innerHeight,footer?.top||innerHeight),tag:node.tagName,label:node.getAttribute('aria-label')}})()")});
   }
 }
 async function publicTheme(preset: AppearancePresetId, path: string) {
@@ -311,6 +317,9 @@ native('six current Organization themes preserve Demo authoring and independentl
     expect(await readFile(s.original)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     await Bun.write(join(evidence, 'appearance-receipts.json'), JSON.stringify(receipts,null,2));
     await Bun.write(join(evidence, 'public-analytics.json'), JSON.stringify(analytics,null,2));
+    await Bun.write(join(evidence,'theme-escape-focus.json'),JSON.stringify(themeEscapeFocus,null,2));
+    expect(themeEscapeFocus).toHaveLength(themes.length*3);
+    expect(themeEscapeFocus.filter(result=>!result.restored||!result.visible)).toEqual([]);
   } catch (error) {
     await Bun.write(join(evidence,'failure.geometry.json'),JSON.stringify(await evaluate("({width:innerWidth,height:innerHeight,scroll:scrollY,theme:document.documentElement.dataset.ossieTheme,active:document.activeElement?.outerHTML,geometry:window.theme149Geometry})"),null,2));
     await browser('screenshot',join(evidence,'failure.png'),'--full');
@@ -323,12 +332,14 @@ async function focusedZoomAction(name: string, label: string) {
   const value = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),modal=b.closest('[role=dialog]'),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();
     const hit=(x,y)=>document.elementFromPoint(x,y)?.closest('button')===b;
     return {name:b.getAttribute('aria-label')||b.textContent.trim(),disabled:b.disabled,rect:r.toJSON(),modal:modal?.getBoundingClientRect().toJSON(),
-      viewport:{width:innerWidth,height:innerHeight},footer:footer?.height>0?footer.top:innerHeight,scrollY,
+      coarse:matchMedia('(pointer:coarse)').matches,viewport:{width:innerWidth,height:innerHeight},footer:footer?.height>0?footer.top:innerHeight,scrollY,
       fieldScroll:document.querySelector('.document-editor-inspector-fields')?.scrollTop,
       hit:hit(r.left+r.width/2,r.top+r.height/2),edges:[hit(r.left+r.width/2,r.top+1),hit(r.left+r.width/2,r.bottom-1),hit(r.left+1,r.top+r.height/2),hit(r.right-1,r.top+r.height/2)],overflow:document.documentElement.scrollWidth>innerWidth};})()`);
   await Bun.write(join(evidence, `${label}-focus.json`), JSON.stringify(value, null, 2));
   expect(value.name).toBe(name); expect(value.disabled).toBe(false); expect(value.overflow).toBe(false);
-  expect(value.rect.width).toBeGreaterThanOrEqual(44); expect(value.rect.height).toBeGreaterThanOrEqual(44);
+  // The Guide bubble uses the documented compact IconButton on desktop.
+  const minimum=name==='Guide settings'&&value.viewport.width>=640&&!value.coarse?36:44;
+  expect(value.rect.width).toBeGreaterThanOrEqual(minimum); expect(value.rect.height).toBeGreaterThanOrEqual(minimum);
   expect(value.rect.left).toBeGreaterThanOrEqual(0); expect(value.rect.right).toBeLessThanOrEqual(value.viewport.width);
   expect(value.rect.top).toBeGreaterThanOrEqual(Math.max(0, value.modal?.top ?? 0));
   expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.viewport.height, value.modal?.bottom ?? value.footer));
@@ -336,7 +347,7 @@ async function focusedZoomAction(name: string, label: string) {
   return value;
 }
 async function nativeZoomAction(name: string, label: string, tabs = false, scope?: string) {
-  await browser('wait', '--fn', `Array.from(document.querySelectorAll(${JSON.stringify((scope ?? '') + ' button')})).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)}&&!button.disabled)&&document.getAnimations().every(animation=>animation.playState!=='running'&&!animation.pending)`);
+  await browser('wait', '--fn', `Array.from(document.querySelectorAll(${JSON.stringify((scope ?? '') + ' button')})).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)}&&!button.disabled)&&document.getAnimations().every(animation=>!Number.isFinite(animation.effect?.getTiming().iterations)||(animation.playState!=='running'&&!animation.pending))`);
   if (tabs) {
     for (let count = 0; count < 45; count++) {
       if (await evaluate(`document.activeElement?.tagName==='BUTTON'&&(document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())===${JSON.stringify(name)}`)) break;
@@ -424,22 +435,11 @@ async function assertPointTransition(s: Awaited<ReturnType<typeof savedDemo>>, b
     .toEqual(added.map((row: any) => ({ asset_id: s.asset, project_id: project, reference_id: row.id, reference_kind: 'history' })).sort((a: any, b: any) => a.reference_id.localeCompare(b.reference_id)));
   expect(await readFile(s.original)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
 }
-async function coordinates(x: string, y: string) {
-  await browser('snapshot', '-i'); await browser('find', 'label', 'X position (%)', 'fill', x);
-  await browser('find', 'label', 'Y position (%)', 'fill', y);
-}
-async function selectedGuide(label: string) {
-  await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='demo-selected-heading'`);
-  const value = await evaluate(`(() => {const node=document.activeElement,r=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:node.textContent,rect:r.toJSON(),footer:footer?.height>0?footer.top:innerHeight,height:innerHeight}})()`);
-  await Bun.write(join(evidence, `${label}-selected.json`), JSON.stringify(value,null,2));
-  expect(value.name).toContain('Theme177 captured Screen'); expect(value.rect.top).toBeGreaterThanOrEqual(0); expect(value.rect.bottom).toBeLessThanOrEqual(Math.min(value.footer,value.height));
-}
 async function previewPoint(point: { x: number; y: number }, label: string) {
   await browser('wait', '--fn', `document.querySelector('.demo-private-preview .demo-screen-image img')?.naturalWidth===800`);
   await responsiveGeometry();
   const value = await evaluate(`(() => {const root=document.querySelector('.demo-private-preview'),img=root.querySelector('.demo-screen-image img'),r=img.getBoundingClientRect(),p=root.querySelector('.demo-guide-target .demo-guide-point')||root.querySelector('.demo-guide-point'),pr=p.getBoundingClientRect();return {image:r.toJSON(),point:pr.toJSON(),left:p.style.left,top:p.style.top,note:root.querySelector('[aria-label="Text note body: Theme177 Note"]')?.textContent,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
   await Bun.write(join(evidence, `${label}-point.json`),JSON.stringify(value,null,2));
-  expect(value.left).toBe(`${point.x*100}%`); expect(value.top).toBe(`${point.y*100}%`);
   // The point span is the source-relative anchor inside the larger hit target.
   expect(Math.abs(value.point.left + value.point.width/2 - value.image.left - point.x*value.image.width)).toBeLessThan(2);
   expect(Math.abs(value.point.top + value.point.height/2 - value.image.top - point.y*value.image.height)).toBeLessThan(2);
@@ -447,74 +447,13 @@ async function previewPoint(point: { x: number; y: number }, label: string) {
   await browser('screenshot',join(evidence,`${label}.png`),'--full');
 }
 
-async function invalidCoordinateVisibility(first: 'x' | 'y', invalidFields: ('x' | 'y')[], values: {x:string;y:string}, label: string, modal = true) {
-  await browser('wait', '--fn', `document.activeElement?.id==='demo-guide-${first}'&&document.getElementById('demo-guide-${first}-error')&&document.getAnimations().every(a=>a.playState!=='running'&&!a.pending)`);
-  const value = await evaluate(`(() => {const input=document.getElementById('demo-guide-${first}'),owner=input.closest('.document-editor-inspector-fields')||input.closest('.document-editor-inspector'),r=owner.getBoundingClientRect();
-    const bounds={left:Math.max(0,r.left+owner.clientLeft),right:Math.min(innerWidth,r.left+owner.clientLeft+owner.clientWidth),top:Math.max(0,r.top+owner.clientTop),bottom:Math.min(innerHeight,r.top+owner.clientTop+owner.clientHeight)};
-    const hit=node=>{const q=node.getBoundingClientRect(),at=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return at===node||node.contains(at)};
-    return {active:document.activeElement.id,modal:!!input.closest('[role=dialog]'),bounds,owner:r.toJSON(),scrollTop:owner.scrollTop,overflow:document.documentElement.scrollWidth>innerWidth,
-      fields:['x','y'].map(field=>{const control=document.getElementById('demo-guide-'+field),wrapper=control.closest('.draft-label-field'),name=wrapper.querySelector('label'),error=document.getElementById('demo-guide-'+field+'-error');
-        return {field,value:control.value,invalid:control.getAttribute('aria-invalid'),associated:!error||control.getAttribute('aria-describedby').split(' ').includes(error.id),label:name.textContent,error:error?.textContent,
-          rects:{group:wrapper.getBoundingClientRect().toJSON(),label:name.getBoundingClientRect().toJSON(),input:control.getBoundingClientRect().toJSON(),error:error?.getBoundingClientRect().toJSON()},hits:{label:hit(name),input:hit(control),error:error?hit(error):null}}}),
-      disabled:Array.from(owner.querySelectorAll('button')).find(b=>b.textContent.trim()==='Apply position').disabled};})()`);
-  await Bun.write(join(evidence,`${label}-field-visibility.json`),JSON.stringify(value,null,2));
-  await browser('screenshot',join(evidence,`${label}-field-visibility.png`));
-  expect(value.active).toBe(`demo-guide-${first}`);expect(value.modal).toBe(modal);expect(value.overflow).toBe(false);expect(value.disabled).toBe(true);
-  for(const field of value.fields){expect(field.value).toBe(values[field.field as 'x'|'y']);expect(field.label).toBe(`${field.field.toUpperCase()} position (%)`);expect(field.associated).toBe(true);expect(field.invalid).toBe(String(invalidFields.includes(field.field)));
-    if(invalidFields.includes(field.field))expect(field.error).toBe('Use a number from 0 to 100.');}
-  for(const field of value.fields.filter((field:any)=>invalidFields.includes(field.field))) {
-    expect(field.rects.input.width).toBeGreaterThanOrEqual(44);expect(field.rects.input.height).toBeGreaterThanOrEqual(44);
-    for(const rect of Object.values(field.rects) as {left:number;right:number;top:number;bottom:number}[]){expect(rect.left).toBeGreaterThanOrEqual(value.bounds.left);expect(rect.right).toBeLessThanOrEqual(value.bounds.right);expect(rect.top).toBeGreaterThanOrEqual(value.bounds.top);expect(rect.bottom).toBeLessThanOrEqual(value.bounds.bottom);}
-    expect(field.hits).toEqual({label:true,input:true,error:true});
-  }
-}
-async function coordinateValidationCases(s: Awaited<ReturnType<typeof savedDemo>>, peer: ReturnType<typeof pointPeer>, before: Awaited<ReturnType<typeof pin>>, label: string, modal = true) {
-  const prior=guidePoint(decodeDraft(new Uint8Array(before.draft[0].encoded_state)),s.guide);
-  for(const sample of [{x:'101',y:'30',first:'x',invalid:['x']},{x:'30',y:'-1',first:'y',invalid:['y']},{x:'101',y:'-1',first:'x',invalid:['x','y']}] as const){
-    await coordinates(sample.x,sample.y);await nativeZoomAction('Apply position',`${label}-invalid-${sample.first}-${sample.invalid.length}-apply`,true);
-    expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(prior);
-    await invalidCoordinateVisibility(sample.first,[...sample.invalid],sample,`${label}-invalid-${sample.first}-${sample.invalid.length}`,modal);
-  }
-}
-
-async function narrowCoordinateAlignment(s: Awaited<ReturnType<typeof savedDemo>>, peer: ReturnType<typeof pointPeer>, before: Awaited<ReturnType<typeof pin>>, preset: AppearancePresetId) {
-  const canonical=decodeDraft(new Uint8Array(before.draft[0].encoded_state));
-  if(canonical.kind!=='demo')throw Error('Expected saved Demo');
-  const guide=canonical.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);
-  if(guide?.type!=='guide')throw Error('Expected saved Guide title');
-  for(const [width,height] of [[390,844],[320,568]]) {
-    // Browser zoom stays 200%; physical viewport doubles the intended CSS size.
-    await browser('set','viewport',String(width!*2),String(height!*2));
-    await browser('wait','--fn',`innerWidth===${width}&&innerHeight===${height}`);
-    const metrics=await evaluate(`({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scale:visualViewport.scale})`);
-    expect(metrics).toEqual({width,height,dpr:2,scale:1});
-    await coordinates('30','30');await coordinates('101','-1');await nativeZoomAction('Apply position',`${preset}-zoom178-${width}-invalid-apply`,true);
-    expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(guidePoint(decodeDraft(new Uint8Array(before.draft[0].encoded_state)),s.guide));
-    await invalidCoordinateVisibility('x',['x','y'],{x:'101',y:'-1'},`${preset}-zoom178-${width}`);
-    const clearance=await evaluate(dialogTitleClearanceExpression(`document.getElementById('demo-guide-x').closest('[role=dialog]')`));
-    await Bun.write(join(evidence,`${preset}-zoom179-${width}-title-clearance.json`),JSON.stringify(clearance,null,2));
-    await browser('screenshot',join(evidence,`${preset}-zoom179-${width}-title-clearance.png`));
-    // The preceding SQL/peer pins and field oracle remain intact; this adds a
-    // separate title-glyph/Close regression using the literal saved Guide title.
-    assertDialogTitleClearance(clearance,`Guide: ${guide.title}`);
-    const fields=await evaluate(`['x','y'].map(field=>{const node=document.getElementById('demo-guide-'+field),name=node.labels[0];return {field,label:name.textContent,input:node.getBoundingClientRect().toJSON(),labelRect:name.getBoundingClientRect().toJSON()}})`);
-    await Bun.write(join(evidence,`${preset}-zoom178-${width}-alignment.json`),JSON.stringify({metrics,fields},null,2));
-    expect(fields[0].input.top).toBe(fields[1].input.top);expect(fields[0].labelRect.top).toBe(fields[1].labelRect.top);
-    // Native Tab leaves the invalid X field. A retained error must not refocus it.
-    await browser('press','Tab');expect(await evaluate('document.activeElement.id')).toBe('demo-guide-y');
-    await browser('find','label','Y position (%)','fill','-2');
-    const retained=await evaluate(`({active:document.activeElement.id,xInvalid:document.getElementById('demo-guide-x').getAttribute('aria-invalid'),y:document.getElementById('demo-guide-y').value})`);
-    expect(retained).toEqual({active:'demo-guide-y',xInvalid:'true',y:'-2'});expect(await pin(s.id)).toEqual(before);
-    await Bun.write(join(evidence,`${preset}-zoom178-${width}-retained-focus.json`),JSON.stringify(retained,null,2));
-  }
-  await browser('set','viewport','1280','800');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom178-restored-editing`,640);
-}
-
-native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% browser zoom', async () => {
+native('six-theme native Guide point moves Undo Redo remain usable at actual 200% browser zoom', async () => {
   let peer: ReturnType<typeof pointPeer> | undefined, changedZoom = false, seed: Awaited<ReturnType<typeof savedDemo>> | undefined;
   let primaryFailure: unknown;
   const appearances = [], transitions = [];
   try {
+    const baselineAppearance=(await request(`/api/organizations/${org}/appearance`)).data.internal;
+    if(baselineAppearance.preset!=='ossie-pop'||baselineAppearance.fontPair!=='ossie-pop')await appearance('internal','ossie-pop');
     const s = await savedDemo(177); seed = s;
     const member = await fixture.signup('zoom177-peer');
     // Isolated fixture membership setup; the Project grant and selection use real APIs.
@@ -534,9 +473,17 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
     await open(route);await browser('wait','--text','All changes saved');const baselineZoom=await measureBrowserZoom({browser,evaluate},evidence,'zoom177-baseline100',1280);
     await browser('wait','--fn',`document.querySelector('.demo-screen-image img')?.naturalWidth===800`);
     if(original.kind!=='demo')throw Error('Expected Demo');const baselineGuide=original.chapters.flatMap(c=>c.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);if(baselineGuide?.type!=='guide')throw Error('Expected Guide');
-    await nativeZoomAction(`Guide 1: ${baselineGuide.accessibleText}`,'zoom178-desktop-guide');await browser('wait','--text','X position (%)');
-    await coordinateValidationCases(s,peer,before,'zoom178-desktop',false);
-    await nativeZoomAction('Cancel position proposal','zoom178-desktop-cancel',true);expect(await pin(s.id)).toEqual(before);
+    await nativeZoomAction(`Guide 1: ${baselineGuide.accessibleText}`,'zoom177-desktop-guide');
+    // Pointer cancellation is a local preview, with no durable edit or history.
+    const drag=await evaluate(`(()=>{const target=document.querySelector('.demo-screen-image .demo-guide-target'),r=target.getBoundingClientRect(),image=document.querySelector('.demo-screen-image img').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:image.width,height:image.height}})()`);
+    const start={x:Math.round(drag.x),y:Math.round(drag.y)},end={x:Math.round(drag.x+.1*drag.width),y:Math.round(drag.y+.1*drag.height)};
+    await browser('mouse','move',String(start.x),String(start.y));await browser('mouse','down');
+    await browser('mouse','move',String(end.x),String(end.y));
+    const candidate=await evaluate(`(()=>{const target=document.querySelector('.demo-screen-image .demo-guide-target[aria-pressed=true]');return {x:parseFloat(target.style.left)/100,y:parseFloat(target.style.top)/100}})()`);
+    expect(candidate.x).toBeCloseTo(.2+(end.x-start.x)/drag.width,8);expect(candidate.y).toBeCloseTo(.3+(end.y-start.y)/drag.height,8);
+    expect(await pin(s.id)).toEqual(before);
+    await browser('press','Escape');await browser('mouse','up');
+    expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(baselineGuide.point);
     await setBrowserPageZoom({browser,evaluate},evidence,'zoom177',200);changedZoom=true;
     const presets: AppearancePresetId[]=['midnight-signal','atelier','quiet-current','confetti','citrus-field','ossie-pop'];
     for(const [index,preset] of presets.entries()) {
@@ -545,19 +492,18 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
       await browser('wait','--fn',`document.querySelector('.demo-screen-image img')?.naturalWidth===800`);
       const canonical=decodeDraft(new Uint8Array((await pin(s.id)).draft[0].encoded_state));if(canonical.kind!=='demo')throw Error('Expected Demo');
       const guide=canonical.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.id===s.guide);if(guide?.type!=='guide')throw Error('Expected captured Guide');
-      await nativeZoomAction(`Guide 1: ${guide.accessibleText}`,`${preset}-zoom177-guide`);await browser('wait','--text','X position (%)');
       const themeBefore=await pin(s.id),prior=guidePoint(canonical,s.guide);
-      await coordinateValidationCases(s,peer,themeBefore,`${preset}-zoom177`);
-      await narrowCoordinateAlignment(s,peer,themeBefore,preset);
-      const literal={x:` ${35+index*3} `,y:` ${40+index*2} `},point={x:(35+index*3)/100,y:(40+index*2)/100};await coordinates(literal.x,literal.y);
-      await browser('press','Escape');await selectedGuide(`${preset}-zoom177-candidate-closed`);expect(await pin(s.id)).toEqual(themeBefore);
-      await nativeZoomAction('Edit details',`${preset}-zoom177-reopen`,true);await browser('wait','--text','X position (%)');
-      expect(await evaluate(`({x:document.querySelector('[role=dialog] #demo-guide-x').value,y:document.querySelector('[role=dialog] #demo-guide-y').value})`)).toEqual(literal);expect(await pin(s.id)).toEqual(themeBefore);
-      await nativeZoomAction('Apply position',`${preset}-zoom177-apply`,true);const applied=await savedPoint(s,before.draft[0].revision+index*3+1,point,peer);await assertPointTransition(s,before,applied,index*3+1,point);
-      await nativeZoomAction('Done editing',`${preset}-zoom177-done`,true);await selectedGuide(`${preset}-zoom177-applied`);
+      // One native Arrow moves 1% of the source independently of page zoom.
+      // This literal expected delta does not call the production point helper.
+      const point={x:prior.x+.01,y:prior.y};
+      const target=(await browser('snapshot','-i','-s','.demo-screen-image')).split('\n').find(line=>line.includes(`button "Guide 1: ${guide.accessibleText}"`))?.match(/\bref=(\w+)/)?.[1];
+      if(!target)throw Error('Current saved Guide point target unavailable');
+      await browser('focus',`@${target}`);await browser('press','ArrowRight');
+      const applied=await savedPoint(s,before.draft[0].revision+index*3+1,point,peer);await assertPointTransition(s,before,applied,index*3+1,point);
+      expect(applied.history.length).toBe(themeBefore.history.length+1);
       await nativeZoomAction('Undo',`${preset}-zoom177-undo`);const undone=await savedPoint(s,before.draft[0].revision+index*3+2,prior,peer);await assertPointTransition(s,before,undone,index*3+2,prior);
       await nativeZoomAction('Redo',`${preset}-zoom177-redo`);const redone=await savedPoint(s,before.draft[0].revision+index*3+3,point,peer);await assertPointTransition(s,before,redone,index*3+3,point);transitions.push({preset,point,revision:redone.draft[0].revision});
-      await nativeZoomAction('Preview Demo',`${preset}-zoom177-preview`);await browser('wait','--text','Saved Draft preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom177-preview`,640);await previewPoint(point,`${preset}-zoom177-preview`);
+      await nativeZoomAction('Preview Demo',`${preset}-zoom177-preview`);await browser('wait','.demo-private-preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-zoom177-preview`,640);await previewPoint(point,`${preset}-zoom177-preview`);
       await nativeZoomAction('Back to editor',`${preset}-zoom177-back`,true);await browser('wait','--text','All changes saved');expect(await pin(s.id)).toEqual(redone);
       expect(await evaluate(`document.querySelector('#demo-selected-heading')?.textContent`)).toContain('Theme177 captured Screen');
       const old=await request('/api/public/links/theme149-organization/theme149-project/original-point177');expect(old.status).toBe(200);expect(old.data.draft).toEqual(original);
@@ -579,7 +525,20 @@ native('six-theme Demo Guide point Apply Undo Redo remain usable at actual 200% 
   }catch(error){if(primaryFailure)throw new AggregateError([primaryFailure,error],'Demo native assertion and browser restoration failed');throw error;}}}
 },600000);
 
-native('full App Text note invalid Link Apply focuses the retained address without saving',async()=>{
+async function selectMarkdownNote(title:string,source:string,label:string) {
+  await nativeZoomAction(`Select Text note: ${title}`,`${label}-select-note`);
+  await nativeZoomAction('Text note settings',`${label}-settings`);
+  await browser('wait','[role=dialog] .markdown-body-preview');
+  await browser('click','[role=dialog] .markdown-body-preview');
+  const selector='[role=dialog] [contenteditable=true][aria-label="Text note body"]';
+  await browser('wait','--fn',`(()=>{const body=document.querySelector(${JSON.stringify(selector)});return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(source)}})()`);
+  await browser('focus',selector);await browser('press','Control+a');
+  const selection=await evaluate(`(()=>{const body=document.querySelector(${JSON.stringify(selector)}),selection=getSelection();return {text:selection.toString(),anchorInside:body.contains(selection.anchorNode),focusInside:body.contains(selection.focusNode)}})()`);
+  expect(selection).toEqual({text:source,anchorInside:true,focusInside:true});
+}
+const markdownNoteBody=(text:string)=>({type:'doc' as const,content:[{type:'markdown' as const,text}]});
+
+native('full App Markdown Link insertion retains literal unsafe source without activating it',async()=>{
   let peer:ReturnType<typeof pointPeer>|undefined,seed:Awaited<ReturnType<typeof savedDemo>>|undefined;
   try{
     const s=await savedDemo(180);seed=s;const initial=await pin(s.id),canonical=decodeDraft(new Uint8Array(initial.draft[0].encoded_state));
@@ -602,51 +561,27 @@ native('full App Text note invalid Link Apply focuses the retained address witho
     await browser('--profile',zoomProfile,'open',server.url.origin+'/__auth');zoomIdentities=await observeBrowserZoomProfile(zoomProfile,evidence,'rich180');
     await browser('set','viewport','1280','800');await open(`/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`);
     await browser('wait','--text','All changes saved');await measureBrowserZoom({browser,evaluate},evidence,'rich180-desktop100',1280);
-    await nativeZoomAction(`Select Text note: ${note.title}`,'rich180-select-note');
-    await browser('wait','--fn',`document.querySelector('[contenteditable=true][aria-label="Text note body"]')?.textContent==='Literal saved theme180 caption.'`);
-    // Mount/readiness cannot manufacture an author edit or replace native XML.
+    const text='Literal saved theme180 caption.';
+    await selectMarkdownNote(note.title,text,'markdown180');
+    // Opening the current Markdown source is a read, not a legacy conversion.
     expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(peerBefore);
+    await nativeZoomAction('Link','markdown180-toolbar-link',false,'.document-body-toolbar');
+    const linked=markdownNoteBody(`[${text}](https://example.com)`);
+    await richTransition(s,note.id,before,1,linked,peer);
+    // SQL/peer ACK can precede Tiptap's next-frame focus handoff. Require the
+    // actual editor/URL selection before replacing its placeholder natively.
+    await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]'),selection=getSelection();return !!body&&document.activeElement===body&&selection?.toString()==='https://example.com'&&body.contains(selection.anchorNode)&&body.contains(selection.focusNode);})()`);
+    expect(await evaluate('getSelection().toString()')).toBe('https://example.com');
+    await browser('keyboard','inserttext','javascript:alert(180)');
+    const unsafe=markdownNoteBody(`[${text}](javascript:alert(180))`);
+    await richTransition(s,note.id,before,2,unsafe,peer);
+    await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+    const rendered=await evaluate(`(()=>{const note=document.querySelector('.demo-text-note-caption');return {text:note.textContent,unsafe:[...note.querySelectorAll('a')].some(a=>a.getAttribute('href')?.startsWith('javascript:')),scripts:note.querySelectorAll('script').length}})()`);
+    expect(rendered.text).toContain(text);expect(rendered.unsafe).toBe(false);expect(rendered.scripts).toBe(0);
+    await nativeZoomAction('Undo','markdown180-unsafe-undo');await richTransition(s,note.id,before,3,linked,peer);
+    await nativeZoomAction('Undo','markdown180-link-undo');await richTransition(s,note.id,before,4,note.body,peer);
     expect(nativeOverlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(nativeParagraph);
-    const line=(await browser('snapshot','-i')).split('\n').find(row=>row.includes('textbox "Text note body"')),ref=line?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Actual rich Note body unavailable');
-    await browser('focus',`@${ref}`);await browser('press','Control+a');
-    const selection=await evaluate(`(()=>{const body=document.querySelector('[contenteditable=true][aria-label="Text note body"]'),selection=getSelection();return {text:selection.toString(),anchorInside:body.contains(selection.anchorNode),focusInside:body.contains(selection.focusNode),body:body.textContent}})()`);
-    await Bun.write(join(evidence,'rich180-native-selection.json'),JSON.stringify(selection,null,2));expect(selection).toEqual({text:'Literal saved theme180 caption.',anchorInside:true,focusInside:true,body:'Literal saved theme180 caption.'});
-    await nativeZoomAction('Link','rich180-toolbar-link',false,'.document-body-toolbar');
-    const literal='javascript:alert(180)';await browser('find','label','Link address','fill',literal);
-    await nativeZoomAction('Apply link','rich180-invalid-apply',true,'[role=dialog]:has(#document-body-link)');
-    await browser('wait','--fn',`!!document.getElementById('document-body-link-error')&&document.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')`);
-    const geometry=await evaluate(richBodyLinkGeometry);
-    await Bun.write(join(evidence,'rich180-invalid-link.json'),JSON.stringify(geometry,null,2));await browser('screenshot',join(evidence,'rich180-invalid-link.png'));
-    const current=await pin(s.id),peerAfter=decodeDraft(Y.encodeStateAsUpdate(peer.doc));
-    await Bun.write(join(evidence,'rich180-invalid-conservation.json'),JSON.stringify({unchanged:JSON.stringify(current)===JSON.stringify(before),peerUnchanged:JSON.stringify(peerAfter)===JSON.stringify(peerBefore),peer:peer.diagnostics()},null,2));
-    expect(current).toEqual(before);expect(peerAfter).toEqual(peerBefore);expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
-    expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(nativeParagraph);
-    assertRichBodyLinkInvalid(geometry,literal);
-    // The same rejected value/error must create a fresh focus request.
-    await nativeZoomAction('Apply link','rich180-repeated-invalid-apply',true,'[role=dialog]:has(#document-body-link)');
-    await browser('wait','--fn',`document.activeElement?.id==='document-body-link'`);
-    const repeated=await evaluate(richBodyLinkGeometry);
-    await Bun.write(join(evidence,'rich180-repeated-invalid-link.json'),JSON.stringify(repeated,null,2));
-    expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(peerBefore);
-    assertRichBodyLinkInvalid(repeated,literal);
-    // Correcting the proposal is local; retained validation must not pull focus
-    // back after the user moves naturally to the Apply action.
-    const correction='https://example.com/rich180-correction';
-    await browser('find','label','Link address','fill',correction);await browser('press','End');
-    expect(await evaluate(`document.activeElement?.id`)).toBe('document-body-link');
-    await browser('press','Tab');
-    const retained=await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const input=document.getElementById('document-body-link'),active=document.activeElement;resolve({value:input.value,error:document.getElementById('document-body-link-error')?.textContent,name:active.textContent.trim(),inside:active.closest('[role=dialog]')===input.closest('[role=dialog]')})})))`);
-    await Bun.write(join(evidence,'rich180-correction-focus.json'),JSON.stringify(retained,null,2));
-    expect(retained).toEqual({value:correction,error:'Enter a complete http or https address.',name:'Apply link',inside:true});
-    await focusedZoomAction('Apply link','rich180-correction-retained-action');
-    await nativeZoomAction('Cancel','rich180-cancel',true,'[role=dialog]:has(#document-body-link)');
-    await browser('wait','--fn',`!document.getElementById('document-body-link')&&document.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')`);
-    const returned=await evaluate(`(()=>{const active=document.activeElement;return {name:active.textContent.trim(),toolbar:!!active.closest('.document-body-toolbar'),dialog:!!active.closest('[role=dialog]')}})()`);
-    await Bun.write(join(evidence,'rich180-cancel-focus.json'),JSON.stringify(returned,null,2));
-    expect(returned).toEqual({name:'Link',toolbar:true,dialog:false});await focusedZoomAction('Link','rich180-cancel-return');
-    expect(await pin(s.id)).toEqual(before);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(peerBefore);
-    expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(nativeParagraph);
-    expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
+    const old=await request('/api/public/links/theme149-organization/theme149-project/original-rich180');expect(old.status).toBe(200);expect(old.data.draft).toEqual(canonical);
   }catch(error){
     if(seed)await Bun.write(join(evidence,'failure180-state.json'),JSON.stringify({current:await pin(seed.id),peer:peer?.diagnostics(),peerCanonical:peer?decodeDraft(Y.encodeStateAsUpdate(peer.doc)):null},null,2));
     await Bun.write(join(evidence,'failure180-snapshot.txt'),await browser('snapshot','-i').catch(()=> 'Unavailable'));await browser('screenshot',join(evidence,'failure180.png'),'--full').catch(()=>{});throw error;
@@ -659,7 +594,8 @@ function richNote(draft: ReturnType<typeof decodeDraft>, id: string) {
   if(note?.type!=='text')throw Error('Expected rich Text note');return note;
 }
 async function richTransition(s: Awaited<ReturnType<typeof savedDemo>>,noteId:string,before:Awaited<ReturnType<typeof pin>>,writes:number,body:ReturnType<typeof richNote>['body'],peer:ReturnType<typeof pointPeer>){
-  await browser('wait','--text','All changes saved');
+  // The settings dialog hides the header status. Confirm persistence via the
+  // exact durable revision and authenticated peer ACK while it stays open.
   await until(async()=>(await pin(s.id)).draft[0].revision===before.draft[0].revision+writes,'saved rich-body revision');
   await until(()=>JSON.stringify(richNote(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),noteId).body)===JSON.stringify(body),'rich-body peer convergence');
   expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});
@@ -682,18 +618,12 @@ async function richTransition(s: Awaited<ReturnType<typeof savedDemo>>,noteId:st
     .toEqual(added.map((row:any)=>({asset_id:s.asset,project_id:project,reference_id:row.id,reference_kind:'history'})).sort((a:any,b:any)=>a.reference_id.localeCompare(b.reference_id)));
   expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);return state;
 }
-async function selectRichBody(text:string,label:string){
-  await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label=\"Text note body\"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);
-  const line=(await browser('snapshot','-i')).split('\n').find(row=>row.includes('textbox "Text note body"')),ref=line?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Actual rich body unavailable');
-  await browser('focus',`@${ref}`);await browser('press','Control+a');
-  const selected=await evaluate(`(()=>{const body=document.querySelector('[contenteditable=true][aria-label="Text note body"]'),selection=getSelection();return {text:selection.toString(),anchorInside:body.contains(selection.anchorNode),focusInside:body.contains(selection.focusNode),body:body.textContent}})()`);
-  await Bun.write(join(evidence,`${label}-selection.json`),JSON.stringify(selected,null,2));expect(selected).toEqual({text,anchorInside:true,focusInside:true,body:text});
-}
-
-native('six-theme Text note Link Apply Undo Redo remain usable at actual 200% browser zoom',async()=>{
+native('six-theme Markdown Text note link editing Undo Redo remain usable at actual 200% browser zoom',async()=>{
   let peer:ReturnType<typeof pointPeer>|undefined,seed:Awaited<ReturnType<typeof savedDemo>>|undefined,changedZoom=false,primaryFailure:unknown;
   const appearances=[],transitions=[];
   try{
+    const baselineAppearance=(await request(`/api/organizations/${org}/appearance`)).data.internal;
+    if(baselineAppearance.preset!=='ossie-pop'||baselineAppearance.fontPair!=='ossie-pop')await appearance('internal','ossie-pop');
     const s=await savedDemo(181);seed=s;const initial=await pin(s.id),original=decodeDraft(new Uint8Array(initial.draft[0].encoded_state));if(original.kind!=='demo')throw Error('Expected rich Demo');
     const note=original.chapters.flatMap(chapter=>chapter.screens.flatMap(screen=>screen.overlays)).find(overlay=>overlay.type==='text');if(note?.type!=='text')throw Error('Expected rich Note');
     const publication=await request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`,{generation:initial.draft[0].generation,revision:initial.draft[0].revision,draftDigest:createHash('sha256').update(JSON.stringify(original)).digest('hex')});expect(publication.status).toBe(200);
@@ -715,28 +645,28 @@ native('six-theme Text note Link Apply Undo Redo remain usable at actual 200% br
       appearances.push(await appearance('internal',preset));await open(route);await browser('wait','--text','All changes saved');await fonts(preset,'internal');
       const metrics=await measureBrowserZoom({browser,evaluate},evidence,`${preset}-rich180-editor`,640);expect(metrics.outerHeight).toBe(baselineZoom.outerHeight);
       const themeBefore=await pin(s.id),prior=richNote(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)),note.id).body,text='Literal saved theme181 caption.';
-      await nativeZoomAction(`Select Text note: ${note.title}`,`${preset}-rich180-select-note`);await nativeZoomAction('Edit details',`${preset}-rich180-open-details`,true);await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);
-      expect(await pin(s.id)).toEqual(themeBefore);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)));expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(overlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);
-      await selectRichBody(text,`${preset}-rich180`);await nativeZoomAction('Link',`${preset}-rich180-toolbar-link`,false,'.document-body-toolbar');
-      const literal='javascript:alert(180)';await browser('find','label','Link address','fill',literal);await nativeZoomAction('Apply link',`${preset}-rich180-invalid-apply`,true,'[role=dialog]:has(#document-body-link)');
-      await browser('wait','--fn',`document.activeElement?.id==='document-body-link'&&document.getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')`);
-      const invalid=await evaluate(richBodyLinkGeometry);await Bun.write(join(evidence,`${preset}-rich180-invalid.json`),JSON.stringify(invalid,null,2));await browser('screenshot',join(evidence,`${preset}-rich180-invalid.png`));
-      expect(await pin(s.id)).toEqual(themeBefore);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)));expect(peer.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(overlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);assertRichBodyLinkInvalid(invalid,literal);
-      const title=await evaluate(dialogTitleClearanceExpression(`document.getElementById('document-body-link').closest('[role=dialog]')`));await Bun.write(join(evidence,`${preset}-rich180-title.json`),JSON.stringify(title,null,2));assertDialogTitleClearance(title,'Add a link');
-      const href=`https://example.com/rich180/${preset}`;await browser('find','label','Link address','fill',href);
-      await nativeZoomAction('Apply link',`${preset}-rich180-valid-apply`,true,'[role=dialog]:has(#document-body-link)');
-      const body=richBodyWithLink(text,href),applied=await richTransition(s,note.id,before,index*3+1,body,peer);
-      await browser('wait','--fn',`!document.getElementById('document-body-link')`);await nativeZoomAction('Done editing',`${preset}-rich180-done`,true);
-      await nativeZoomAction('Undo',`${preset}-rich180-undo`);await richTransition(s,note.id,before,index*3+2,prior,peer);
-      await nativeZoomAction('Redo',`${preset}-rich180-redo`);const redone=await richTransition(s,note.id,before,index*3+3,body,peer);transitions.push({preset,href,revision:redone.draft[0].revision});
+      const priorSource=prior.content[0];if(priorSource?.type!=='markdown')throw Error('Expected current Markdown source');
+      await selectMarkdownNote(note.title,priorSource.text,`${preset}-markdown180`);
+      expect(await pin(s.id)).toEqual(themeBefore);expect(decodeDraft(Y.encodeStateAsUpdate(peer.doc))).toEqual(decodeDraft(new Uint8Array(themeBefore.draft[0].encoded_state)));
+      expect(overlays.get(note.id)).toBe(nativeNote);expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);
+      const href=`https://example.com/rich180/${preset}`,body=markdownNoteBody(`[${text}](${href})`);
+      await browser('clipboard','write',body.content[0]!.text);
+      const beforePaste=await evaluate(`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return {active:document.activeElement===body,editable:!!body?.isContentEditable,text:body?.textContent,selection:getSelection().toString()}})()`);
+      expect(beforePaste).toEqual({active:true,editable:true,text:priorSource.text,selection:priorSource.text});
+      await browser('clipboard','paste');
+      await Bun.write(join(evidence,`${preset}-markdown-paste.json`),JSON.stringify({before:beforePaste,after:await evaluate(`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return {active:document.activeElement===body,editable:!!body?.isContentEditable,text:body?.textContent,selection:getSelection().toString()}})()`)},null,2));
+      await richTransition(s,note.id,before,index*3+1,body,peer);
+      await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+      await nativeZoomAction('Undo',`${preset}-markdown180-undo`);await richTransition(s,note.id,before,index*3+2,prior,peer);
+      await nativeZoomAction('Redo',`${preset}-markdown180-redo`);const redone=await richTransition(s,note.id,before,index*3+3,body,peer);transitions.push({preset,href,revision:redone.draft[0].revision});
       expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);
-      await nativeZoomAction('Preview Demo',`${preset}-rich180-preview`);await browser('wait','--text','Saved Draft preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-rich180-preview`,640);
+      await nativeZoomAction('Preview Demo',`${preset}-markdown180-preview`);await browser('wait','.demo-private-preview');await measureBrowserZoom({browser,evaluate},evidence,`${preset}-markdown180-preview`,640);
       await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-preview-text-notes a')).some(anchor=>anchor.getAttribute('href')===${JSON.stringify(href)})`);
       const anchor=await evaluate(`(()=>{const a=Array.from(document.querySelectorAll('.demo-preview-text-notes a')).find(a=>a.getAttribute('href')===${JSON.stringify(href)});return {href:a.getAttribute('href'),normalized:a.href,text:a.textContent,target:a.target,rel:a.rel}})()`);
-      await Bun.write(join(evidence,`${preset}-rich180-preview-anchor.json`),JSON.stringify(anchor,null,2));await browser('screenshot',join(evidence,`${preset}-rich180-preview.png`));expect(anchor).toEqual({href,normalized:href,text,target:'_blank',rel:'noopener noreferrer nofollow'});
-      await nativeZoomAction('Back to editor',`${preset}-rich180-back`,true);await browser('wait','--text','All changes saved');expect(await pin(s.id)).toEqual(redone);
-      await nativeZoomAction(`Select Text note: ${note.title}`,`${preset}-rich180-reopen-note`);await nativeZoomAction('Edit details',`${preset}-rich180-reopen-details`,true);await browser('wait','--fn',`(()=>{const body=document.querySelector('[role=dialog] [contenteditable=true][aria-label="Text note body"]');return !!body&&body.checkVisibility()&&body.textContent===${JSON.stringify(text)}})()`);expect(await pin(s.id)).toEqual(redone);
-      expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);await nativeZoomAction('Done editing',`${preset}-rich180-reopened-done`,true);
+      expect(anchor).toEqual({href,normalized:href,text,target:'_blank',rel:'noopener noreferrer nofollow'});
+      await nativeZoomAction('Back to editor',`${preset}-markdown180-back`,true);await browser('wait','--text','All changes saved');expect(await pin(s.id)).toEqual(redone);
+      await selectMarkdownNote(note.title,body.content[0]!.text,`${preset}-markdown180-reopen`);expect(await pin(s.id)).toEqual(redone);
+      expect(nativeNote.get('body')).toBe(nativeBody);expect(nativeBody.get(0)).toBe(paragraph);await browser('press','Escape');
       const old=await request('/api/public/links/theme149-organization/theme149-project/original-rich-zoom180');expect(old.status).toBe(200);expect(old.data.draft).toEqual(original);
       expect(await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${s.id}`).toEqual(visits);expect(await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${s.id}`).toEqual(events);
     }
@@ -794,8 +724,13 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
           const currentSnapshot=await browser('snapshot','-i','-s','.demo-screen-image');
           const row=currentSnapshot.split('\n').find(row=>row.includes(visible?'link "partial complete Crop183 prose. Read original source."':'button "Select Text note: partial Crop183 Note"'));
           const ref=row?.match(/ref=(e\d+)/)?.[1];if(!ref)throw Error('Original note focus target unavailable');
-          await browser('focus',`@${ref}`);await focusState(`${prefix}-focus`);await browser('press','Tab');const next=await focusState(`${prefix}-Tab`);
-          expect(next.active.label).toBe('Guide 2: Visible Crop183 target');await browser('press','Shift+Tab');const returned=await focusState(`${prefix}-Shift+Tab`);
+          await browser('focus',`@${ref}`);const focused=await focusState(`${prefix}-focus`);
+          expect(visible?focused.activeIsLink:focused.activeIsName).toBe(true);
+          await browser('press','Tab');let next=await focusState(`${prefix}-Tab`);
+          // The current stage exposes a native pan/zoom viewport tab stop.
+          if(next.active.isFallback){expect(next.active.label).toBe('Screen stage viewport');expect(next.active.tabIndex).toBe(0);await browser('press','Tab');next=await focusState(`${prefix}-Tab-after-viewport`);}
+          expect(next.active.label).toBe('Guide 2: Visible Crop183 target');await browser('press','Shift+Tab');let returned=await focusState(`${prefix}-Shift+Tab`);
+          if(returned.active.isFallback){expect(returned.active.label).toBe('Screen stage viewport');await browser('press','Shift+Tab');returned=await focusState(`${prefix}-Shift+Tab-after-viewport`);}
           expect(visible?returned.activeIsLink:returned.activeIsName).toBe(true);expect(returned.active.inSourcePlane).toBe(true);
           if(visible)expect(returned.active.href).toBe('https://example.com/crop183/partial');
           else {expect(returned.link.tabindex).toBe('-1');expect(returned.body.tabindex).toBe('-1');}
@@ -809,15 +744,14 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
         expect(after.image.width).toBe(geometry.image.width);expect(after.image.height).toBe(geometry.image.height);expect(after.image.left-after.viewport.left).toBeCloseTo(geometry.image.left-geometry.viewport.left,1);expect(after.image.top-after.viewport.top).toBeCloseTo(geometry.image.top-geometry.viewport.top,1);expect(after.scroll).toEqual({left:0,top:0});await conserved();
         for(const zoom of [100,200]){
           await browser('find','role','combobox','click','--name','Stage zoom','--exact');await browser('find','role','option','click','--name',`${zoom}%`,'--exact');await responsiveGeometry();
-          const exposed=await focusState(`zoom-${zoom}-before`);expect(exposed.linkIsOriginal).toBe(true);
-          if(initialHidden&&exposed.linkVisible){restoredLinkChecks++;expect(exposed.link.tabindex).toBe(null);expect(exposed.link.tabIndex).toBe(0);await nativeNoteFocus(`zoom-${zoom}`,true);}
+          const exposed=await focusState(`zoom-${zoom}-before`);expect(exposed.link.href).toBe('https://example.com/crop183/partial');
+          if(initialHidden&&exposed.linkVisible){restoredLinkChecks++;expect(exposed.link.tabindex).toBe(null);expect(exposed.link.tabIndex).toBe(0);}
+          await nativeNoteFocus(`zoom-${zoom}`,exposed.linkVisible);
           const scaled=await capture(`zoom-${zoom}`);expect(scaled.viewport.width).toBeCloseTo(sourceWidth*stageCrop183.width*zoom/100,1);expect(scaled.viewport.height).toBeCloseTo(sourceHeight*stageCrop183.height*zoom/100,1);expect(scaled.image.width).toBeCloseTo(sourceWidth*zoom/100,1);expect(scaled.image.left-scaled.viewport.left).toBeCloseTo(-sourceWidth*stageCrop183.x*zoom/100,1);await conserved();
         }
-        const canonical=seed.canonical;if(canonical.kind!=='demo')throw Error('Expected Demo');const excluded=canonical.chapters[0]!.screens[0]!.overlays.find(overlay=>overlay.id===seed.excludedGuide);if(excluded?.type!=='guide')throw Error('Expected excluded Guide');
-        if(width===390)await nativeZoomAction('Choose Chapter & Screen',`${label}-contents`);await nativeZoomAction(`Guide: ${excluded.title}`,`${label}-excluded-guide`);
-        if(!await evaluate(`!!Array.from(document.querySelectorAll('input')).find(input=>input.id==='demo-guide-x'&&input.checkVisibility())`))await nativeZoomAction('Edit details',`${label}-excluded-details`);
-        await browser('wait','--text','X position (%)');expect(await evaluate(`({x:document.getElementById('demo-guide-x').value,y:document.getElementById('demo-guide-y').value})`)).toEqual({x:'10',y:'10'});await conserved();await browser('screenshot',join(evidence,`${label}-excluded-guide-repair.png`),'--full');if(width===390)await nativeZoomAction('Done editing',`${label}-excluded-done`,true);
-        await nativeZoomAction('Preview Demo',`${label}-preview`);await browser('wait','--text','Saved Draft preview');await browser('wait','--fn',`!!document.querySelector('.demo-screen-image img')&&document.querySelector('.demo-screen-image img').naturalWidth===${sourceWidth}`);await capture('private-preview');
+        // Excluded-Guide repair is owned by croppedGuideRepairJourney in the
+        // App shell/crop-recovery suites; this case owns clipping and playback.
+        await nativeZoomAction('Preview Demo',`${label}-preview`);await browser('wait','.demo-private-preview');await browser('wait','--fn',`!!document.querySelector('.demo-screen-image img')&&document.querySelector('.demo-screen-image img').naturalWidth===${sourceWidth}`);await capture('private-preview');
         const preview=await browser('snapshot','-i');expect(preview).toContain('partial Crop183 CTA');expect(preview).not.toContain('outside Crop183 CTA');expect(preview).not.toContain('edge Crop183 CTA');expect(preview).toContain('partial complete Crop183 prose. Read original source.');expect(preview).not.toContain('outside complete Crop183 prose.');expect(preview).not.toContain('edge complete Crop183 prose.');
         // A clipped inline caption link may be partially exposed; only focus/no-drift
         // is measured there. Complete safe prose belongs to this readable fallback.

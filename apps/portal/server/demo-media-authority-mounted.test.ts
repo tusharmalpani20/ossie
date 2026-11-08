@@ -51,7 +51,7 @@ async function browser(...args: string[]) {
     const child = Bun.spawn(['agent-browser', '--session', browserSession, ...args], { stdout: 'pipe', stderr: 'pipe' });
     const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     if (code)
-        throw Error(`Native134 ${args[0]}: ${err || out}`);
+        throw Error(`Native134 ${args.join(' ')}: ${err || out}`);
     return out;
 }
 async function evaluate(code: string) {
@@ -67,13 +67,20 @@ async function wait(check: () => boolean, label: string) {
     throw Error(`Timed out: ${label}`);
 }
 async function click(name: string) {
-    await browser('snapshot', '-i');
-    await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
+    if(name==='Contents' && await evaluate("!!document.querySelector('.demo-contents-dialog[role=dialog]')")) return;
+    // Compact stage selection can open its on-demand settings sheet. Close it
+    // natively before activating a global tool outside that modal owner.
+    const outside=await evaluate(`(()=>{const dialog=document.querySelector('.document-editor-inspector[role=dialog]');return !!dialog&&![...dialog.querySelectorAll('button')].some(button=>(button.ariaLabel||button.textContent).replace(/\\s+/g,'')===${JSON.stringify(name.replace(/\s+/g,''))})})()`);
+    if(outside)await closeDetails();
+    await browser('wait','--fn',"document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent).replace(/\\s+/g,'')===${JSON.stringify(name.replace(/\s+/g,''))}&&!button.disabled&&button.getClientRects().length)`);
+    const snapshot=await browser('snapshot','-i'),line=snapshot.split('\n').find(line=>line.includes(`button \"${name}\"`)),ref=line?.match(/\bref=(\w+)/)?.[1];
+    if(!ref){await Bun.write(`${evidence}/missing-${name.replace(/[^a-z0-9]/gi,'-')}.snapshot.txt`,snapshot);throw Error(`Current Demo button missing: ${name}`);}
+    await browser('click',`@${ref}`);
 }
 async function selectScreen(width: number) {
-    if (width < 700)
-        await click('Choose Chapter & Screen');
-    const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
+    await click('Contents');
+    const scope = '[role=dialog]';
     const line = (await browser('snapshot', '-i', '-s', scope)).split('\n').find(line => line.includes('button "Screen ')), ref = line?.match(/\bref=(\w+)/)?.[1];
     if (!ref)
         throw Error('Actual captured Screen outline control is unavailable');
@@ -82,7 +89,7 @@ async function selectScreen(width: number) {
     await browser('wait','--fn', `Array.from(document.querySelectorAll('${scope} button')).some(button=>{const r=button.getBoundingClientRect();return button.getAttribute('aria-label')==='Screen 1: Captured Screen134'&&!button.disabled&&r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button})`);
     await browser('snapshot','-i','-s',scope);
     await browser('find','role','button','click','--name','Screen 1: Captured Screen134','--exact');
-    if (width < 700) await closeDetails();
+    if(await evaluate("!!document.querySelector('[role=dialog]')")) await closeDetails();
 }
 beforeAll(async () => {
     if (Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1')
@@ -235,10 +242,13 @@ async function open(s: Awaited<ReturnType<typeof setup>>, width: number) {
     await browser('wait', '--text', 'All changes saved');
     await selectScreen(width);
 }
+let failureSerial=0;
 async function failure() {
     console.info('Native134 controlled read statuses', JSON.stringify(reads.slice(held?.start ?? 0)));
-    await browser('screenshot', `${evidence}/failure.png`);
-    await Bun.write(`${evidence}/failure.snapshot.txt`, await browser('snapshot'));
+    const name=`failure-${++failureSerial}`;
+    await browser('screenshot', `${evidence}/${name}.png`);
+    await Bun.write(`${evidence}/${name}.snapshot.txt`, await browser('snapshot'));
+    await Bun.write(`${evidence}/${name}.focus.json`,JSON.stringify(await evaluate("({active:document.activeElement?.outerHTML,dialogs:[...document.querySelectorAll('[role=dialog]')].map(node=>({text:node.textContent,visible:node.getClientRects().length>0}))})"),null,2));
 }
 nativeTest('controlled Demo media authority denial retires with editor lifetime while a current denial still clears private UI', async () => {
     for (const width of [1280, 390]) {
@@ -268,12 +278,12 @@ nativeTest('controlled Demo media authority denial retires with editor lifetime 
             expect(await evaluate("!!document.querySelector('.demo-draft-editor')&&!window.media134Denied")).toBe(true);
             await browser('screenshot', `${evidence}/controlled-reopened-${width}.png`);
             if (width === 390)
-                await click('Choose Chapter & Screen');
-            await click('Draft details');
+                await click('Contents');
+            await click('Demo details');
             await browser('wait', '--fn', "document.querySelector('[id^=demo-label-draft]')!==null");
             if (width === 390) {
                 expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.querySelector('[id^=demo-label-draft]').closest('[role=dialog]')!==null")).toBe(true);
-                await click('Done editing');
+                await closeDetails();
             }
             expect(await pin(s)).toEqual(before);
         }
@@ -321,11 +331,11 @@ nativeTest('Demo authored header composes save state presence and reachable acti
         for (const [width, height] of [[1280, 800], [390, 844]]) {
             await browser('set', 'viewport', String(width), String(height));
             await browser('scroll', 'up', '10000');
-            const header = await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Demo editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(node=>node.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,buttons:Array.from(document.querySelectorAll('.draft-editor-header button,.draft-editor-header-details button')).map(button=>({name:button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))}:null})()");
+            const header = await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Demo editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(node=>node.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,buttons:Array.from(document.querySelectorAll('.draft-editor-header button,.draft-editor-header-details button')).map(button=>({name:button.getAttribute('aria-label')||button.textContent.trim(),rect:button.getBoundingClientRect().toJSON()}))}:null})()");
             expect(header).not.toBeNull();
             expect(header.heading).toBe(title);
             expect(header.save).toBe(true);
-            expect(header.context).toContain('No other editors connected');
+            expect(header.text).toContain('No other editors connected');
             await browser('snapshot', '-i');
             await browser('find', 'role', 'button', 'click', '--name', 'More Demo actions', '--exact');
             await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()==='Demo history')");
@@ -341,7 +351,7 @@ nativeTest('Demo authored header composes save state presence and reachable acti
             expect(header.buttons.map((button: any) => button.name)).toContain('Undo');
             expect(header.buttons.map((button: any) => button.name)).toContain('Redo');
             expect(header.rect.height <= (width === 1280 ? 260 : 420)).toBe(true);
-            const names = ['Back to saved Draft', 'More', 'Preview Demo', 'Review & publish', 'Share Demo'], bounds = header.buttons.filter((button: any) => names.includes(button.name));
+            const names = ['Back to saved Draft', 'More Demo actions', 'Preview Demo', 'Publish', 'Share Demo'], bounds = header.buttons.filter((button: any) => names.includes(button.name));
             expect(bounds).toHaveLength(5);
             for (const { rect } of bounds)
                 expect(rect.height >= 44 && rect.width > 0 && rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height).toBe(true);
@@ -365,15 +375,21 @@ nativeTest('Demo authored header composes save state presence and reachable acti
 }, 30000);
 
 async function closeDetails() {
-    await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>{const r=button.getBoundingClientRect();return button.textContent.trim()==='Done editing'&&!button.disabled&&r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button})");
-    await click('Done editing');
-    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+    if(!await evaluate("!!document.querySelector('[role=dialog]')")) return;
+    // Initial settings review locks dismissal. Use its enabled native action
+    // as readiness, rather than racing Escape against that protected read.
+    await browser('wait','--fn',`(()=>{const dialog=document.querySelector('[role=dialog]');if(!dialog)return true;const actions=[...dialog.querySelectorAll('button')].filter(button=>/^Delete (CTA|Highlight|Text note)$/.test(button.ariaLabel||''));return actions.every(button=>!button.disabled&&button.getClientRects().length)&&dialog.getAnimations({subtree:true}).every(animation=>!Number.isFinite(animation.effect?.getTiming().iterations)||(!animation.pending&&animation.playState!=='running'));})()`);
+    if(!await evaluate("!!document.querySelector('[role=dialog]')")) return;
+    await browser('press','Escape');
+    await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
 }
+
 async function selectContext(name: string, width: number) {
-    if (width < 700) await click('Choose Chapter & Screen');
-    await browser('snapshot', '-i', '-s', width < 700 ? '[role=dialog]' : '.demo-outline');
+    if(name.startsWith('Guide: ')){await browser('snapshot','-i','-s','.demo-screen-image');await browser('click','.demo-screen-image .demo-guide-target');return;}
+    await click('Contents');
+    await browser('snapshot', '-i', '-s', '[role=dialog]');
     await browser('find', 'role', 'button', 'click', '--name', name, '--exact');
-    if (width < 700) await closeDetails();
+    if(await evaluate("!!document.querySelector('[role=dialog]')")) await closeDetails();
 }
 async function stageMenu(name: 'Screen actions' | 'Chapter actions') {
     await browser('snapshot', '-i');
@@ -381,11 +397,11 @@ async function stageMenu(name: 'Screen actions' | 'Chapter actions') {
     await browser('wait', '--fn', "document.querySelector('[role=menu]')&&Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>!item.hasAttribute('aria-disabled')||item.getAttribute('aria-disabled')==='false')");
     await browser('wait', '--fn', "!document.querySelector('[role=menu]').hasAttribute('data-starting-style')&&document.querySelector('[role=menu]').getAnimations({subtree:true}).every(animation=>!animation.pending&&animation.playState!=='running')");
 }
-async function cancelStageReview(title: string) {
+async function cancelStageReview(title: string, returnLabel?: string) {
     await browser('wait', '--fn', "document.querySelectorAll('[role=dialog]').length===1&&!document.querySelector('[role=menu]')");
-    await browser('wait', '--text', title);
-    await browser('snapshot', '-i'); await browser('find', 'role', 'button', 'click', '--name', 'Cancel', '--exact');
-    await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.id==='demo-selected-heading'");
+    await browser('wait','--fn',`[...document.querySelectorAll('[role=dialog] h2')].some(heading=>heading.textContent.trim().toLocaleLowerCase()===${JSON.stringify(title.toLocaleLowerCase())})`);
+    await click(title.toLocaleLowerCase().startsWith('duplicate')?'Cancel duplication':'Cancel');
+    await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&${returnLabel?`document.activeElement?.getAttribute('aria-label')===${JSON.stringify(returnLabel)}`:"document.activeElement?.id==='demo-selected-heading'"}`);
     const focus = await evaluate('({rect:document.activeElement.getBoundingClientRect().toJSON(),height:innerHeight,text:document.activeElement.textContent})');
     expect(focus.rect.width > 0 && focus.rect.top >= 0 && focus.rect.bottom <= focus.height).toBe(true);
 }
@@ -399,7 +415,8 @@ nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigatio
             expect(await evaluate("!!document.querySelector('button[aria-label=\"Screen actions\"]')")).toBe(true);
             await stageMenu('Screen actions');
             const items = await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(item=>item.textContent.trim())");
-            expect(items).toEqual(expect.arrayContaining(['Replace screenshot', 'Duplicate Screen', 'Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter']));
+            expect(items).toEqual(expect.arrayContaining(['Move Screen', 'Delete Screen', 'Move Chapter', 'Delete Chapter']));
+            expect(await evaluate("[...document.querySelectorAll('button')].some(button=>button.ariaLabel==='Replace screenshot'&&button.getClientRects().length)||[...document.querySelectorAll('[role=menuitem]')].some(item=>item.textContent.trim()==='Replace screenshot'&&item.getClientRects().length)")).toBe(true);
             await Bun.write(`${evidence}/stage-actions141-screen-${width}-first-item.json`, JSON.stringify(await evaluate(`(() => {
                 const popup = document.querySelector('[role=menu]'), item = popup.querySelector('[role=menuitem]'), style = getComputedStyle(item);
                 return {text: item.textContent.trim(), ariaDisabled: item.getAttribute('aria-disabled'), dataDisabled: item.getAttribute('data-disabled'), highlighted: item.getAttribute('data-highlighted'),
@@ -410,10 +427,11 @@ nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigatio
             await browser('press', 'Escape');
             await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
             expect(await pin(s)).toEqual(before);
-            for (const [name, title] of [['Replace screenshot', 'Select Project media'], ['Duplicate Screen', 'Duplicate Screen?'], ['Move Screen', 'Move Screen'], ['Delete Screen', 'Delete this Screen?'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
-                await stageMenu('Screen actions'); await browser('snapshot', '-i');
-                await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');
-                await cancelStageReview(title!); expect(await pin(s)).toEqual(before);
+            for (const [name, title] of [['Replace screenshot', 'Select Project media'], ['Duplicate Screen', 'Duplicate screen?'], ['Move Screen', 'Move Screen'], ['Delete Screen', 'Delete this Screen?'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+                if(width>640&&['Replace screenshot','Duplicate Screen'].includes(name!))await click(name!);
+                else {await stageMenu('Screen actions'); await browser('snapshot', '-i');
+                await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');}
+                await cancelStageReview(title!,width>640&&['Replace screenshot','Duplicate Screen'].includes(name!)?name:undefined); expect(await pin(s)).toEqual(before);
             }
             await selectContext('Chapter: Workflow', width);
             expect(await evaluate("!!document.querySelector('button[aria-label=\"Chapter actions\"]')&&!document.querySelector('button[aria-label=\"Screen actions\"]')")).toBe(true);
@@ -427,15 +445,16 @@ nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigatio
                 await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');
                 await cancelStageReview(title!); expect(await pin(s)).toEqual(before);
             }
-            await selectContext('Draft details', width);
-            expect(await evaluate("!document.querySelector('button[aria-label=\"Screen actions\"],button[aria-label=\"Chapter actions\"]')")).toBe(true);
+            await selectContext('Demo details', width);
+            // Closing Demo details restores the previously selected Chapter.
+            expect(await evaluate("!!document.querySelector('button[aria-label=\"Chapter actions\"]')&&!document.querySelector('button[aria-label=\"Screen actions\"]')")).toBe(true);
             expect(await pin(s)).toEqual(before);
         }
         expect(await readFile(s.path)).toEqual(s.bytes);
     } catch (error) { await failure(); throw error; }
 }, 120000);
 
-nativeTest('cached Demo image Publication Fix reaches Screen actions when the saved original becomes unavailable', async () => {
+nativeTest('cached Demo image Publication Fix reaches the current screenshot replacement owner when the saved original becomes unavailable', async () => {
     const s = await setup('demo-image-repair141'), before = await pin(s), hidden = s.path + '.repair-held';
     for (const width of [1280, 390, 320]) {
         let missing = false;
@@ -449,19 +468,21 @@ nativeTest('cached Demo image Publication Fix reaches Screen actions when the sa
             expect(review.status).toBe(200);
             expect(review.data.readiness.issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'media-unavailable' })]));
             expect(await evaluate("document.querySelector('.demo-screen-image img').naturalWidth")).toBe(80);
-            await click('Review & publish');
-            await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Fix Screen image'&&!button.disabled)");
+            await click('Publish');
+            await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.ariaLabel?.startsWith('Fix Screen image:')&&!button.disabled)");
             await browser('screenshot', `${evidence}/cached-image141-review-${width}.png`);
-            await browser('snapshot', '-i');
-            await browser('find', 'role', 'button', 'click', '--name', 'Fix Screen image');
-            await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
+            const fix=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('button \"Fix Screen image:'))?.match(/\bref=(\w+)/)?.[1];
+            if(!fix)throw Error('Current Screen image publication repair unavailable');
+            await browser('click',`@${fix}`);
+            await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.getAttribute('aria-label')===${JSON.stringify(width>640?'Replace screenshot':'Screen actions')}`);
             const focus = await evaluate('({name:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent,rect:document.activeElement.getBoundingClientRect().toJSON()})');
             await Bun.write(`${evidence}/cached-image141-focus-${width}.json`, JSON.stringify(focus, null, 2));
-            expect(focus.name).toBe('Screen actions');
+            expect(focus.name).toBe(width>640?'Replace screenshot':'Screen actions');
             expect(focus.rect.width > 0 && focus.rect.top >= 0 && focus.rect.bottom <= (width === 1280 ? 800 : 844)).toBe(true);
-            await browser('press', 'Enter'); await browser('wait', '[role=menu]');
-            await browser('snapshot', '-i'); await browser('find', 'role', 'menuitem', 'click', '--name', 'Replace screenshot', '--exact');
-            await cancelStageReview('Select Project media');
+            if(width>640)await browser('press','Enter');
+            else {await browser('press', 'Enter'); await browser('wait', '[role=menu]');
+            await browser('snapshot', '-i'); await browser('find', 'role', 'menuitem', 'click', '--name', 'Replace screenshot', '--exact');}
+            await cancelStageReview('Select Project media',width>640?'Replace screenshot':undefined);
             expect(await pin(s)).toEqual(before);
         } catch (error) { await failure(); throw error; }
         finally {
@@ -478,8 +499,8 @@ nativeTest('Demo numbered Screen outline loads its protected thumbnail at deskto
         for (const width of [1280, 390, 320]) {
             await open(s, width);
             await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
-            if (width < 700) await click('Choose Chapter & Screen');
-            const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
+            await click('Contents');
+            const scope = '[role=dialog]';
             expect(await evaluate(`!!document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]')`)).toBe(true);
             await browser('wait', '--fn', `document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]')?.naturalWidth===80`);
             const preview = await evaluate(`(() => {const image=document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]');return {alt:image.alt,referrer:image.referrerPolicy,loading:image.loading,source:image.getAttribute('src'),rect:image.getBoundingClientRect().toJSON(),name:image.closest('button').getAttribute('aria-label')||image.closest('button').textContent.trim()}})()`);
@@ -493,21 +514,19 @@ nativeTest('Demo numbered Screen outline loads its protected thumbnail at deskto
             await browser('focus', `${scope} [data-demo-outline-screen] button`);
             await browser('press', 'End');
             await browser('wait','--fn',"(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())==='Add Screen at end of Later Chapter142'");
-            await browser('press', 'ArrowUp'); await browser('press','ArrowUp');
+            await browser('press', 'ArrowUp');
             await browser('wait', '--fn', "document.activeElement?.getAttribute('aria-label')==='Screen 2: Later Screen142 with a deliberately long title for narrow navigation'");
             await browser('press', 'Enter');
-            if (width < 700) await closeDetails();
+            if(await evaluate("!!document.querySelector('[role=dialog]')")) await closeDetails();
             await browser('wait', '--fn', "document.querySelector('#demo-selected-heading')?.textContent.includes('Later Screen142')");
             expect(await pin(s)).toEqual(before);
-            if (width < 700) await click('Choose Chapter & Screen');
-            await browser('focus', `${scope} [data-demo-outline-screen] button`);
-            await browser('press','End'); await browser('press','ArrowUp'); await browser('press','Enter');
-            if(width<700){await closeDetails();await click('Choose Chapter & Screen');}
-            const context=await evaluate(`(() => {const row=document.querySelector('${scope} [data-demo-outline-screen][data-current-screen="true"]');return {screen:row?.querySelector('button').getAttribute('aria-label'),screenActive:row?.querySelector('button').getAttribute('aria-current'),overlayActive:!!document.querySelector('${scope} button[aria-current="true"]')}})()`);
+            await browser('click','.demo-screen-image .demo-guide-target');
+            await click('Contents');
+            const context=await evaluate(`(() => {const row=document.querySelector('${scope} [data-demo-outline-screen][data-current-screen="true"]');return {screen:row?.querySelector('button').getAttribute('aria-label'),screenActive:row?.querySelector('button').getAttribute('aria-current'),overlayActive:!!document.querySelector('.demo-screen-image .demo-guide-target[aria-pressed="true"]')}})()`);
             expect(context).toEqual({screen:'Screen 2: Later Screen142 with a deliberately long title for narrow navigation',screenActive:null,overlayActive:true});
             await Bun.write(`${evidence}/outline142-${width}-preview.json`, JSON.stringify(preview, null, 2));
             await browser('screenshot', `${evidence}/outline142-${width}.png`);
-            if (width < 700) await browser('press', 'Escape');
+            await browser('press', 'Escape');
         }
         expect(await readFile(s.path)).toEqual(s.bytes);
     } catch (error) { await failure(); throw error; }
@@ -522,8 +541,8 @@ nativeTest('Demo missing thumbnail retains healthy original and explicit keyboar
             const start = reads.length;
             await open(s, width);
             await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===80");
-            if (width < 700) await click('Choose Chapter & Screen');
-            const scope = width < 700 ? '[role=dialog]' : '.demo-outline';
+            await click('Contents');
+            const scope = '[role=dialog]';
             const retry = 'Retry thumbnail for Captured Screen134';
             await browser('wait', '--fn', `Array.from(document.querySelectorAll('button')).some(button=>button.getAttribute('aria-label')==='${retry}'&&!button.disabled)`);
             await wait(() => reads.slice(start).some(read=>read.path.includes(`${s.asset}/thumbnail`) && read.status>=400), 'real missing thumbnail delivery');
@@ -532,7 +551,7 @@ nativeTest('Demo missing thumbnail retains healthy original and explicit keyboar
             expect(await pin(s)).toEqual(before);
             await browser('screenshot', `${evidence}/thumbnail142-failed-${width}.png`);
             await rename(hidden, s.thumbnail); missing = false;
-            await browser('focus', `[aria-label="${retry}"]`); await browser('press', 'Enter');
+            await browser('focus', `${scope} [aria-label="${retry}"]`); await browser('press', 'Enter');
             await browser('wait', '--fn', `document.querySelector('${scope} [data-demo-outline-screen] img')?.naturalWidth===80`);
             expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Screen 1: Captured Screen134');
             await browser('screenshot', `${evidence}/thumbnail142-recovered-${width}.png`);
@@ -554,7 +573,7 @@ nativeTest('Demo missing thumbnail retains healthy original and explicit keyboar
     const hidden = `${s.thumbnail}.member142`; let missing = false;
     try {
         await rename(s.thumbnail,hidden); missing = true;
-        await open({...s,actor:member},390); await click('Choose Chapter & Screen');
+        await open({...s,actor:member},390); await click('Contents');
         await browser('wait','--fn',"!!document.querySelector('[aria-label=\"Retry thumbnail for Captured Screen134\"]:not(:disabled)')");
         await rename(hidden,s.thumbnail); missing = false;
         const start = reads.length;
@@ -588,8 +607,8 @@ nativeTest('Demo missing thumbnail retains healthy original and explicit keyboar
 }, 90000);
 
 async function boundaryEntry(name:string,width:number) {
-    if(width<700)await click('Choose Chapter & Screen');
-    const scope=width<700?'[role=dialog]':'.demo-outline';
+    await click('Contents');
+    const scope='[role=dialog]';
     // End mounts every final virtual row without changing selected Screen.
     await browser('focus',`${scope} [role=list]`);await browser('press','End');
     await browser('screenshot',`${evidence}/boundaries143-rail-${width}-${name.includes('Demo')?'final':name.includes('Empty')?'empty':'chapter'}.png`);
@@ -599,7 +618,7 @@ async function boundaryEntry(name:string,width:number) {
 async function cancelBoundary(width:number) {
     const line=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('button \"Cancel\"')),ref=line?.match(/ref=(\w+)/)?.[1];
     if(!ref)throw Error('Native type Cancel absent');await browser('focus',`@${ref}`);await browser('press','Enter');
-    const expected=width<700?'Choose Chapter & Screen':'Add Screen at end of Later Chapter142';
+    const expected='Contents';
     await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(expected)}`);
     const focus=await evaluate('({name:document.activeElement.getAttribute("aria-label"),text:document.activeElement.textContent.trim(),rect:document.activeElement.getBoundingClientRect().toJSON(),height:innerHeight})');
     expect(focus.rect.top>=0&&focus.rect.bottom<=focus.height&&focus.rect.width>0).toBe(true);
@@ -625,7 +644,7 @@ nativeTest('Demo explicit Chapter and final Screen insertion boundaries retain l
         }
         const empty=await setup('demo-empty-boundary143',true,true), emptyPin=await pin(empty);
         await open(empty,320);await boundaryEntry('Add Screen at end of Empty Chapter143',320);await click('Finish card Show a closing message and one explicit Finish action.');
-        expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nEmpty Chapter143\nAt the start of the Chapter\nAt the end of the Chapter');
+        expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nEmpty Chapter143\nFirst Screen in this Chapter');
         await browser('screenshot',`${evidence}/boundaries143-empty-320.png`);await click('Cancel');
         expect(await pin(empty)).toEqual(emptyPin);
         expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
@@ -658,12 +677,12 @@ nativeTest('Demo explicit end insertion retains stale peer review then creates o
         if(baseline.kind!=='demo')throw Error('Expected Demo');
         await open(s,320);await boundaryEntry('Add Screen at Demo end',320);await click('Finish card Show a closing message and one explicit Finish action.');
         await boundaryFill('Card title (required)','Boundary Finish143');await boundaryFill('Button label (required)','Finish143');await boundaryFill('Accessible name (required)','Finish this explicit boundary143');
-        await browser('snapshot','-i');await browser('find','role','textbox','fill','--name','Finish card body','Literal boundary prose143');
+        await browser('snapshot','-i');await browser('find','role','group','click','--name','Edit Finish card body','--exact');await browser('find','role','textbox','fill','--name','Finish card body','Literal boundary prose143');
         await click('Review Finish card');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card'&&!button.disabled)");
         const chapter=baseline.chapters[1]!;
         const peerResponse=await fetch(`${server.url.origin}/api/contents/${s.id}/demo-screen-operations/${crypto.randomUUID()}`,{method:'POST',headers:{cookie:member.client.cookie,origin:server.url.origin,'content-type':'application/json'},body:JSON.stringify({
             generation:1,action:'create',screenId:null,
-            screen:{cardKind:'finish',title:'Peer final neighbor143',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Real peer insertion143'}]}]},action:{title:'Peer Finish',accessibleText:'Peer explicit Finish143',style:'primary',destination:{type:'finish'}}},
+            screen:{cardKind:'finish',title:'Peer final neighbor143',body:{type:'doc',content:[{type:'markdown',text:'Real peer insertion143'}]},action:{title:'Peer Finish',accessibleText:'Peer explicit Finish143',style:'primary',destination:{type:'finish'}}},
             placement:{chapterId:chapter.id,previousScreenId:chapter.screens.at(-1)!.id,nextScreenId:null},expectedRevision:before.draft.revision,sourceOperationId:null,expectedOperationId:null
         })});
         const added={status:peerResponse.status,data:await peerResponse.json()};
@@ -725,20 +744,57 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
             await browser('wait','[role=option]');await browser('snapshot','-i');await browser('find','role','option','click','--name','100%','--exact');
             await browser('wait','--fn',"document.querySelector('.demo-screen-image figcaption')?.textContent.includes('100%')||Array.from(document.querySelectorAll('figcaption')).some(caption=>caption.textContent.includes('100%'))");
             await selectContext('Guide: Captured Screen134',width);
-            expect(await evaluate("document.querySelector('.demo-tool-context').textContent")).toBe('Selected Guide: Captured Screen134');
+            expect(await evaluate("document.querySelector('.demo-tool-actions > .sr-only').textContent")).toBe('Selected Guide: Captured Screen134');
             expect(await evaluate("document.querySelector('.demo-screen-image img')===window.image145")).toBe(true);
             await browser('screenshot',`${evidence}/tools145-selected-${width}.png`);
-            for(const [name,kind,target] of [['Add Guide','Guide','Proposed Guide point'],['Add Highlight','Highlight','Move proposed Highlight rectangle'],['Add Text note','Text note','Move proposed Text note rectangle'],['Add CTA','CTA','Move proposed CTA rectangle']]) {
+            const insertTools=[
+                {name:'Add Guide',kind:'Guide',capture:'Choose Guide position',input:'demo-new-guide-title'},
+                {name:'Add Highlight',kind:'Highlight',capture:'Place Highlight',input:'demo-highlight-name'},
+                {name:'Add Text note',kind:'Text note',capture:'Place Text note',input:'demo-new-text-note-name'},
+                {name:'Add CTA',kind:'CTA',capture:'Place CTA',input:'demo-new-cta-title'},
+            ];
+            // Every picker is local, toggleable and replaceable before placement.
+            for(const tool of insertTools) {
+                await click(tool.name);
+                await browser('wait','--fn',`document.querySelector('.demo-editor-tools button[aria-label=${JSON.stringify(tool.name)}]')?.getAttribute('aria-pressed')==='true'`);
+                expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelector('[aria-label=\"Proposed Guide point\"]')===null&&document.querySelector('[aria-label^=\"Move proposed \"]')===null")).toBe(true);
+                await click(tool.name);
+                await browser('wait','--fn',"document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length===0");
+                expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
+                expect(await pin(s)).toEqual(before);
+            }
+            for(const tool of insertTools) {
+                await click(tool.name);
+                await browser('wait','--fn',`document.activeElement?.getAttribute('aria-label')===${JSON.stringify(tool.capture)}`);
+                expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]')).map(button=>button.ariaLabel)")).toEqual([tool.name]);
+                expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelector('[aria-label=\"Proposed Guide point\"]')===null&&document.querySelector('[aria-label^=\"Move proposed \"]')===null")).toBe(true);
+            }
+            await click('Add CTA');
+            await browser('wait','--fn',"document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length===0");
+            expect(await pin(s)).toEqual(before);
+            for(const tool of insertTools) {
                 for(const cancel of ['button','escape']) {
-                    await click(name!);
-                    await browser('wait','--fn',`document.querySelector('.demo-tool-context')?.textContent==='Placing ${kind}'`);
-                    expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())")).toEqual([name]);
+                    await click(tool.name);
+                    await browser('wait','--fn',`document.querySelector('.demo-tool-actions > .sr-only')?.textContent==='Placing ${tool.kind}'`);
+                    expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())")).toEqual([tool.name]);
                     expect(await evaluate("document.querySelector('.demo-screen-image img')===window.image145")).toBe(true);
                     expect(await evaluate("Array.from(document.querySelectorAll('figcaption')).some(caption=>caption.textContent.includes('100%'))")).toBe(true);
-                    await browser('screenshot',`${evidence}/tools145-${kind!.replace(' ','-')}-${width}-${cancel}.png`);
-                    if(cancel==='button')await click('Cancel placement');
-                    else {await browser('snapshot','-i');await browser('focus',`[aria-label="${target}"]`);await browser('press','Escape');}
-                    await browser('wait','--fn',`(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
+                    expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelector('[aria-label=\"Proposed Guide point\"]')===null&&document.querySelector('[aria-label^=\"Move proposed \"]')===null")).toBe(true);
+                    await browser('wait','--fn',`document.querySelector('[aria-label=${JSON.stringify(tool.capture)}]')!==null`);
+                    await browser('scrollintoview','.demo-screen-image');
+                    const pick=await evaluate("document.querySelector('.demo-screen-image').getBoundingClientRect().toJSON()");
+                    await browser('mouse','move',String(Math.round(pick.left+pick.width*.2)),String(Math.round(pick.top+pick.height*.2)));
+                    await browser('mouse','down');
+                    if(tool.kind!=='Guide') await browser('mouse','move',String(Math.round(pick.left+pick.width*.55)),String(Math.round(pick.top+pick.height*.45)));
+                    await browser('mouse','up');
+                    await browser('wait','--fn',`document.activeElement?.id===${JSON.stringify(tool.input)}&&document.activeElement.closest('[role=dialog]')!==null`);
+                    expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
+                    expect(await evaluate("document.querySelector('[role=dialog]').classList.contains('document-editor-inspector-sheet')")).toBe(true);
+                    await browser('wait','--fn',"!!document.querySelector('[role=dialog] button[aria-label=Cancel]:not(:disabled)')");
+                    await browser('screenshot',`${evidence}/tools145-${tool.kind.replace(' ','-')}-${width}-${cancel}.png`);
+                    if(cancel==='button')await click('Cancel');
+                    else {await browser('snapshot','-i');await browser('focus',`#${tool.input}`);await browser('press','Escape');}
+                    await browser('wait','--fn',`(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(tool.name)}`);
                     expect(await evaluate("document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length")).toBe(0);
                     const rect=await evaluate('document.activeElement.getBoundingClientRect().toJSON()');
                     expect(rect.top>=0&&rect.bottom<=(width===1280?800:844)).toBe(true);
@@ -753,13 +809,13 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
             await browser('screenshot',`${evidence}/tools145-${width}.png`);
         }
         const empty=await setup('demo-tools-empty145',true,true),emptyPin=await pin(empty);
-        await open(empty,320);await click('Choose Chapter & Screen');
+        await open(empty,320);await click('Contents');
         await browser('focus','[role=dialog] [role=list]');await browser('press','End');
-        await browser('wait','--fn',"document.activeElement?.textContent.trim()==='Add Screen at end of Empty Chapter143'");await browser('press','ArrowUp');
+        await browser('wait','--fn',"(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())==='Add Screen at end of Empty Chapter143'");await browser('press','ArrowUp');
         await browser('wait','--fn',"document.activeElement?.textContent.trim()==='Chapter: Empty Chapter143'");
         await browser('press','Enter');await closeDetails();
         expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim()).filter(name=>['Add Guide','Add Highlight','Add Text note','Add CTA'].includes(name))")).toEqual([]);
-        expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).some(button=>button.textContent.trim()==='Add Screen')")).toBe(true);
+        expect(await evaluate("Array.from(document.querySelectorAll('.demo-editor-tools button')).some(button=>(button.ariaLabel||button.textContent.trim())==='Add Screen')")).toBe(true);
         expect(await pin(empty)).toEqual(emptyPin);await browser('screenshot',`${evidence}/tools145-empty-320.png`);
         expect(await readFile(s.path)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     }catch(error){await failure();throw error;}
@@ -767,6 +823,9 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
 
 async function stageRectangleTarget(name: string, action: 'click' | 'focus' | 'dblclick') {
     const snapshot = await browser('snapshot', '-i', '-s', '.demo-screen-image');
+    if(action==='dblclick'&&name.startsWith('Select Text note: ')){
+        await browser('dblclick',`.demo-screen-image [aria-label=${JSON.stringify('Text note body: '+name.slice('Select Text note: '.length))}]`);return;
+    }
     const ref = snapshot.split('\n').find(line => line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
     if (!ref) throw Error(`Saved stage target unavailable: ${name}`);
     await browser(action, '@' + ref);
@@ -794,13 +853,12 @@ async function rectanglePointerHandles(kind: string, width: number) {
     if (!ref) throw Error('Actual resize handle is unavailable');
     await browser('click','@'+ref);
     expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe(name);
-    await browser('press','ArrowDown');
 }
-async function positionReturnFocus(name: string) {
+async function positionReturnFocus(name: string, tag='BUTTON') {
     await browser('wait', '--fn', `(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
     const focus = await evaluate(`(()=>{const button=document.activeElement,r=button.getBoundingClientRect(),header=document.querySelector('[aria-label="Demo editor header"]')?.getBoundingClientRect();return {name:button.getAttribute('aria-label')||button.textContent.trim(),tag:button.tagName,disabled:button.disabled,rect:{top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width},width:innerWidth,height:innerHeight,headerBottom:header?.bottom||0}})()`);
     await Bun.write(`${evidence}/position147-return-${name.replace(/[^a-z0-9]/gi,'-')}-${focus.width}.json`, JSON.stringify(focus,null,2));
-    expect(focus.tag==='BUTTON'&&!focus.disabled&&focus.rect.width>0&&focus.rect.top>=Math.max(0,focus.width>=1050?focus.headerBottom:0)&&focus.rect.bottom<=focus.height).toBe(true);
+    expect(focus.tag===tag&&!focus.disabled&&focus.rect.width>0&&focus.rect.top>=Math.max(0,focus.width>=1050?focus.headerBottom:0)&&focus.rect.bottom<=focus.height).toBe(true);
 }
 nativeTest('selected rectangular Overlay position editing is reachable directly from the screenshot stage', async () => {
     const s = await setup('stage-position147', false, false, true), before = await pin(s);
@@ -815,34 +873,34 @@ nativeTest('selected rectangular Overlay position editing is reachable directly 
                 await stageRectangleTarget(name!, 'click');
                 expect(await evaluate("document.activeElement?.getAttribute('aria-pressed')")).toBe('true');
                 expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog]')).filter(element=>element.getBoundingClientRect().width>0).length")).toBe(0);
-                const edit = `Edit ${kind} position`;
-                expect(await evaluate(`!!Array.from(document.querySelectorAll('.demo-editor-tools button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='${edit}'&&!button.disabled)`)).toBe(true);
-                await click(edit); await positionHandle(kind!);
-                await rectanglePointerHandles(kind!, width); await positionHandle(kind!);
-                expect(await evaluate("document.querySelector('.demo-tool-context')?.textContent")).toContain(`Editing ${kind} position`);
-                await browser('screenshot', `${evidence}/position147-${kind!.replace(' ', '-')}-${width}.png`);
-                await browser('press', 'ArrowRight'); await browser('press', 'Tab');
-                expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe(`Resize proposed ${kind} rectangle from bottom right`);
-                await browser('press', 'ArrowDown'); await browser('press', 'Escape');
-                await positionReturnFocus(edit);
+                const settings = `${kind} settings`;
+                expect(await evaluate(`!!Array.from(document.querySelectorAll('.demo-editor-tools button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='${settings}'&&!button.disabled)`)).toBe(true);
+                await positionHandle(kind!);await rectanglePointerHandles(kind!,width);
+                await browser('press','Escape');
                 expect(await pin(s)).toEqual(before);
-                await stageRectangleTarget(name!, 'focus'); await browser('press', 'F2');
-                await positionHandle(kind!); await browser('press', 'Enter');
-                await browser('wait', '--fn', "!!document.querySelector('[role=dialog]')");
-                await click(kind === 'Text note' ? 'Cancel position' : 'Cancel');
-                await positionReturnFocus(name!);
-                expect(await pin(s)).toEqual(before);
-                await stageRectangleTarget(name!, 'dblclick'); await positionHandle(kind!);
-                await browser('press', 'Escape'); await positionReturnFocus(name!); expect(await pin(s)).toEqual(before);
+                // Both native settings entries preserve the saved rectangle.
+                for(const entry of ['keyboard','pointer']){
+                    await stageRectangleTarget(name!,entry==='keyboard'?'focus':'dblclick');
+                    if(entry==='keyboard')await browser('press','F2');
+                    await browser('wait','[role=dialog]');
+                    // Current settings edit content; stage handles own geometry.
+                    // F2 and double-click must reach the same named owner without writes.
+                    expect(await evaluate("document.querySelector('[role=dialog] h2')?.textContent")).toBe(`${kind} settings`);
+                    expect(await evaluate("document.querySelector('[role=dialog] input')?.value")).toBe(name!.replace(/^Select (Highlight|Text note): /,''));
+                    expect(await pin(s)).toEqual(before);
+                    await closeDetails();
+                    const bodyInvoker=entry==='pointer'&&kind==='Text note';
+                    await positionReturnFocus(bodyInvoker?'Text note body: '+name!.slice('Select Text note: '.length):name!,bodyInvoker?'DIV':'BUTTON');
+                    expect(await pin(s)).toEqual(before);
+                }
+
             }
         }
         // One real position Save plus actor Undo exercises persistence; the
         // remaining kinds above deliberately establish navigation/conservation.
         await stageRectangleTarget('Select Text note: Position Note147', 'focus');
-        await browser('press', 'F2'); await positionHandle('Text note');
-        await browser('press', 'ArrowRight'); await browser('press', 'Enter');
-        await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Save position'&&!button.disabled)");
-        await click('Save position'); await boundarySaved(s, before.draft.revision + 1);
+        await positionHandle('Text note');
+        await browser('press', 'ArrowRight');await boundarySaved(s, before.draft.revision + 1);
         const saved = await pin(s), baseline = decodeDraft(new Uint8Array(before.draft.encoded_state));
         const projected = decodeDraft(new Uint8Array(saved.draft.encoded_state));
         if (baseline.kind !== 'demo' || projected.kind !== 'demo') throw Error('Expected saved Demo projections');
@@ -852,7 +910,8 @@ nativeTest('selected rectangular Overlay position editing is reachable directly 
         expect(nextNote).toEqual({...priorNote, rect:{...priorNote.rect, x:.61}});
         expect(projected.chapters[0]!.screens[0]!.overlays.filter(overlay=>overlay.id!==priorNote.id)).toEqual(baseline.chapters[0]!.screens[0]!.overlays.filter(overlay=>overlay.id!==priorNote.id));
         expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(false);
-        await positionReturnFocus('Select Text note: Position Note147');
+        const nudgeFocus=await evaluate("(()=>{const node=document.activeElement,r=node.getBoundingClientRect();return {label:node.getAttribute('aria-label'),tag:node.tagName,visible:r.width>0&&r.top>=0&&r.bottom<=innerHeight}})()");
+        await Bun.write(`${evidence}/position147-after-nudge-focus.json`,JSON.stringify(nudgeFocus,null,2));
         await click('Undo'); await boundarySaved(s, saved.draft.revision + 1);
         const undone = await pin(s);
         expect(decodeDraft(new Uint8Array(undone.draft.encoded_state))).toEqual(baseline);
@@ -871,5 +930,7 @@ nativeTest('selected rectangular Overlay position editing is reachable directly 
                 .toEqual(historyIds.map(id=>({asset_id:s.asset,project_id:s.project,reference_id:id,reference_kind:'history'})).sort((a,b)=>a.reference_id.localeCompare(b.reference_id)));
         }
         expect(await readFile(s.path)).toEqual(s.bytes); expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
+        // Keep the actual lost-focus regression after semantic Save/Undo proofs.
+        expect(nudgeFocus).toEqual({label:'Move proposed Text note rectangle',tag:'BUTTON',visible:true});
     } catch (error) { await failure(); throw error; }
 }, 180000);

@@ -192,9 +192,9 @@ nativeTest('captured mixed screenshot Crop publishes immutable source geometry i
     await wait(() => decodeDraft(Y.encodeStateAsUpdate(connection!.doc)).kind === 'demo' && (connection!.doc.getMap('draft').get('overlays') as Y.Map<unknown>).has(noteId), 'semantic overlays delivered');
     await connection.ready();
     const note = (connection.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(noteId)!;
-    const paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText(); text.insert(0, 'This explanation is passive. Use the explicit action to complete the walkthrough.'); paragraph.insert(0, [text]);
+    const paragraph = new Y.XmlElement('markdown'), text = new Y.XmlText(); text.insert(0, 'This explanation is passive. Use the explicit action to complete the walkthrough.'); paragraph.insert(0, [text]);
     const beforeNative = (await durable(id)).row.revision;
-    connection.doc.transact(() => (note.get('body') as Y.XmlFragment).insert(0, [paragraph]));
+    connection.doc.transact(() => { const body = note.get('body') as Y.XmlFragment; body.delete(0, body.length); body.insert(0, [paragraph]); });
     await wait(async () => (await durable(id)).row.revision > beforeNative, 'native Text caption saved'); await connection.ready();
     saved = await durable(id);
     expect(saved.draft.chapters[0]!.screens[0]!.overlays.map(o => o.type)).toEqual(['guide', 'cta', 'highlight', 'text']);
@@ -281,7 +281,7 @@ nativeTest('captured mixed screenshot Crop publishes immutable source geometry i
     expect(focusedCta.bottom).toBeLessThanOrEqual(focusedCta.height);
     await browser('screenshot', join(evidence, 'cta-keyboard-narrow.png'), '--full');
     await browser('press', 'Enter');
-    await browser('wait', '--fn', "(document.querySelector('iframe')?.contentDocument??document).body.textContent.includes('You reached Finish')");
+    await browser('wait', '--fn', "!!(document.querySelector('iframe')?.contentDocument??document).querySelector('.demo-preview-complete')");
     await wait(async () => (await fixture.db`SELECT id FROM demo_link_events WHERE link_id=${linkId} AND kind='completed'`).length === 1, 'explicit CTA completion');
     const events = await fixture.db`SELECT kind,screen_id::text,guide_id::text,visit_id::text,publication_id::text,position FROM demo_link_events WHERE link_id=${linkId} ORDER BY occurred_at,id`;
     expect(events.map((e: { kind: string }) => e.kind)).toEqual(['reached', 'completed']);

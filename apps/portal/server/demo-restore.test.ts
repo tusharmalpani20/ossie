@@ -155,10 +155,19 @@ test("Demo Restore retains exact encoded hidden Chapter/Screen/Guide state and e
 });
 test("Demo Restore verifies hidden original size/hash/full decode/recorded geometry and rejects atomically", async () => {
   const s = await captured("demo-restore-media", true), asset = s.assets[1]!;
+  const source = new Y.Doc();
+  let chapterRecord: number;
+  try {
+    Y.applyUpdate(source, s.state);
+    const chapters = source.getMap('draft').get('chapters') as Y.Map<Y.Map<unknown>>;
+    const workflowId = [...chapters].find(([, chapter]) => (chapter.get('title') as Y.Text).toString() === 'Workflow')![0];
+    // Record labels use sorted retained IDs, whose order is independent of creation time.
+    chapterRecord = [...chapters.keys()].sort().indexOf(workflowId) + 1;
+  } finally { source.destroy(); }
   const reviewPath = `/api/contents/${s.id}/history/${s.historyId}/restore-review`;
   const verifyBlocked = async () => {
     const before = await durable(s), review = await request(reviewPath, s.actor.client);
-    expect(review.status).toBe(200); expect(review.data.media).toEqual({required:2,available:1,missing:[{assetId:asset.id,screenTitles:['Chapter “Workflow” (record 1) · Screen 2: “Retained Screen 2” · retained hidden']}]});
+    expect(review.status).toBe(200); expect(review.data.media).toEqual({required:2,available:1,missing:[{assetId:asset.id,screenTitles:[`Chapter “Workflow” (record ${chapterRecord}) · Screen 2: “Retained Screen 2” · retained hidden`]}]});
     expect(JSON.stringify(review.data)).not.toContain(asset.key);
     expect((await request(path(s,crypto.randomUUID()),s.actor.client,proposal(s))).status).toBe(409);
     expect(await durable(s)).toEqual(before);

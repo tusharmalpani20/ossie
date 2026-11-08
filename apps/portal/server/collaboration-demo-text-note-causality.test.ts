@@ -14,7 +14,8 @@ function fixture(withNote=true){
  if(withNote)add();
  const overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>,screen=(root.get('screens') as Y.Map<Y.Map<unknown>>).get(screenId)!,order=screen.get('overlayOrder') as Y.Array<string>;
  const note=()=>overlays.get(id)!;
- if(withNote){const paragraph=(note().get('body') as Y.XmlFragment).get(0) as Y.XmlElement,text=new Y.XmlText();text.insert(0,'Read this project.',{bold:{}});paragraph.insert(0,[text]);}
+ // These cases protect retained legacy XML formatting and native ownership, not new Markdown authoring.
+ if(withNote){const body=note().get('body') as Y.XmlFragment,paragraph=new Y.XmlElement('paragraph'),text=new Y.XmlText();text.insert(0,'Read this project.',{bold:{}});paragraph.insert(0,[text]);body.delete(0,body.length);body.insert(0,[paragraph]);}
  const body=()=>note().get('body') as Y.XmlFragment,paragraph=()=>body().get(0) as Y.XmlElement,prose=()=>paragraph().get(0) as Y.XmlText;
  const hide=()=>{note().set('deleted',true);order.delete(order.toArray().indexOf(id),1);};
  const restore=()=>{note().set('deleted',false);order.push([id]);};
