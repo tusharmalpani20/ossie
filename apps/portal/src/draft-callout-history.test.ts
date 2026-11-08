@@ -109,7 +109,7 @@ test("Tip body, own move and insertion Undo/Redo retain nested identities", asyn
     expect(decodeDraft(Y.encodeStateAsUpdate(doc)).summary).toBe("Peer introduction");
     for (let i = 0; i < 3; i++) await run("redo");
     const current = documentCalloutRecords(doc).find(record => record.id === blockId)!.block;
-    expect(current.body.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "Own body prose" }] });
+    expect(current.body.content[0]).toEqual({ type: "markdown", text: "Own body prose" });
     expect([block, block.get("body")]).toEqual(containers);
     expect(getDocumentBody(doc, blockId)).toBe(fragment);
     expect(decodeDraft(Y.encodeStateAsUpdate(doc)).summary).toBe("Peer introduction");

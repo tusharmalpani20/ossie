@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import {expect,spyOn,test} from 'bun:test';
 import * as Y from 'yjs';
 import {ActorDraftUndo,buildCaptureDraft,canonicalInitialDemoTextNote,createDemoTextNote,createId,decodeDraft,demoTextNoteRecords,getDemoTextNoteBody,type DemoDraft,type DemoTextNoteOperation} from '@ossie/shared';
@@ -17,7 +18,7 @@ function fixture(title='Original Demo'){
  createDemoTextNote(doc,id,input,gap,{});
  const overlays=doc.getMap('draft').get('overlays');if(!(overlays instanceof Y.Map))throw Error('Overlays required');
  const native=overlays.get(id);if(!(native instanceof Y.Map))throw Error('Native Note required');
- const body=getDemoTextNoteBody(doc,id),paragraph=body.get(0);if(!(paragraph instanceof Y.XmlElement))throw Error('Paragraph required');
+ const body=getDemoTextNoteBody(doc,id),paragraph=legacyParagraph(body);if(!(paragraph instanceof Y.XmlElement))throw Error('Paragraph required');
  const words=new Y.XmlText();words.insert(0,'Exact retained prose',{bold:{}});paragraph.insert(0,[words]);
  const name=native.get('title');if(!(name instanceof Y.Text))throw Error('Name required');name.insert(0,'  ');
  return {doc,id,gap,input,native,body,paragraph,words,name,rect:native.get('rect'),note:demoTextNoteRecords(doc)[0]!.note};

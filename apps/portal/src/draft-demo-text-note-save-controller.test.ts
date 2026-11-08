@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import {expect,test} from 'bun:test';
 import * as Y from 'yjs';
 import {buildCaptureDraft,createId,createDemoTextNote,createDemoScreen,removeDemoTextNote,editDraftTextNoteSave,getDraftTextNoteSave,getDemoTextNoteBody,decodeDraft,type DemoTextNoteSave,type DemoTextNoteSaveProposal} from '@ossie/shared';
@@ -8,7 +9,7 @@ function fixture(){
  const read=(target=doc)=>{const d=decodeDraft(Y.encodeStateAsUpdate(target));if(d.kind!=='demo')throw Error('Demo required');return d;};
  const screen=read().chapters[0]!.screens[0]!,id=createId(),placement={screenId:screen.id,previousOverlayId:screen.overlays[0]!.id,nextOverlayId:null};
  createDemoTextNote(doc,id,{title:'Original caption',rect:{x:.1,y:.2,width:.3,height:.4}},placement,{});
- const text=new Y.XmlText();text.insert(0,'Original prose',{bold:{}});(getDemoTextNoteBody(doc,id).get(0) as Y.XmlElement).insert(0,[text]);
+ const text=new Y.XmlText();text.insert(0,'Original prose',{bold:{}});legacyParagraph(getDemoTextNoteBody(doc,id)).insert(0,[text]);
  const content={id:createId(),projectId:createId(),kind:'demo' as const,title:'Demo',revision:3,generation:1},before=getDraftTextNoteSave(doc,id),after:DemoTextNoteSave={rect:{x:.2,y:.3,width:.4,height:.5}};
  const copy=new Y.Doc();Y.applyUpdate(copy,Y.encodeStateAsUpdate(doc));editDraftTextNoteSave(copy,id,after,{});
  const current=()=>({content:{...content},draft:read()});

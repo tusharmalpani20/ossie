@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { SavedPublicationSource, type SavedPublicationSourceDeadline } from "./saved-publication-source";
 import { expect, test } from "bun:test";
 import {
@@ -125,7 +126,7 @@ test("uses the fresh saved revision only when the mounted canonical Document mat
   const f = await fixture();
   const prepared = await f.source.prepare();
   expect(prepared?.revision).toBe(19);
-  expect(prepared?.draftDigest).not.toBe("0".repeat(64));
+  expect(prepared?.draftDigest).toBe(createHash("sha256").update(JSON.stringify(f.draft)).digest("hex"));
   expect(f.calls).toEqual([
     `/api/contents/${f.contentId}`,
     `/api/projects/${f.projectId}`,

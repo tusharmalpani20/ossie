@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import { getSchema } from "@tiptap/core";
@@ -66,7 +67,7 @@ test("the existing PM schema writes canonical rich Note prose into its original 
 
 test("repeated borrowed Note binding disposal retains actor Undo and independent peer prose/formatting", () => {
   const f = fixture();
-  const paragraph = f.fragment.get(0) as Y.XmlElement, original = new Y.XmlText();
+  const paragraph = legacyParagraph(f.fragment), original = new Y.XmlText();
   original.insert(0, "Original"); paragraph.insert(0, [original]);
   try {
     for (let index = 1; index <= 3; index++) {

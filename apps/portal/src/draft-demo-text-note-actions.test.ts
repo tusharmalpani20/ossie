@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { ActorDraftUndo, buildBlankDraft, createDemoScreen, createDemoGuide, createDemoTextNote, removeDemoTextNote, demoTextNoteRecords, createId, decodeDraft, canonicalInitialDemoTextNote, type DemoTextNoteInput, type DemoTextNotePlacement } from '@ossie/shared';
@@ -121,7 +122,7 @@ test('mutable caller and retired room cannot register a late Text note receipt o
 test('Note deletion facade registers the exact rich literal source once without replacing XML roots', async () => {
     const f = fixture(); Y.applyUpdate(f.doc, Y.encodeStateAsUpdate(f.copy), {});
     const map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, body = map.get('body') as Y.XmlFragment, title = map.get('title') as Y.Text, rect = map.get('rect');
-    title.insert(0, '  '); const text = new Y.XmlText(); text.insert(0, '<script>literal</script>', {italic: {}}); (body.get(0) as Y.XmlElement).insert(0, [text]);
+    title.insert(0, '  '); const text = new Y.XmlText(); text.insert(0, '<script>literal</script>', {italic: {}}); legacyParagraph(body).insert(0, [text]);
     Y.applyUpdate(f.copy, Y.encodeStateAsUpdate(f.doc)); removeDemoTextNote(f.copy, f.id, f.placement, {});
     const retained = demoTextNoteRecords(f.doc)[0]!.note; let posts = 0;
     const request = (async (path: string, value?: unknown) => {

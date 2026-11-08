@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { requireGuide } from "../../../packages/shared/src/test-demo-guide";
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
@@ -105,7 +106,7 @@ test.each(['welcome','finish','mixed-screenshot'] as const)('%s duplicate confir
   createDemoCta(f.doc,ctaId,{title:'CTA',accessibleText:'Open target',rect,style:'primary',destination:{type:'finish'}},{screenId:sourceId,previousOverlayId:f.source.overlays[0]!.id,nextOverlayId:null},{});
   createDemoHighlight(f.doc,highlightId,{title:'Highlight',tooltip:'Read target',rect,style:'outline',intensity:'medium',color:'primary'},{screenId:sourceId,previousOverlayId:ctaId,nextOverlayId:null},{});
   createDemoTextNote(f.doc,noteId,{title:'Text note',rect},{screenId:sourceId,previousOverlayId:highlightId,nextOverlayId:null},{});
-  const body=((f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(noteId)!.get('body') as Y.XmlFragment),text=new Y.XmlText();text.insert(0,'Literal rich prose',{bold:{}});(body.get(0) as Y.XmlElement).insert(0,[text]);
+  const body=((f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(noteId)!.get('body') as Y.XmlFragment),text=new Y.XmlText();text.insert(0,'Literal rich prose',{bold:{}});legacyParagraph(body).insert(0,[text]);
  }else{
   sourceId=createId();createDemoCardScreen(f.doc,sourceId,createId(),{cardKind:kind,title:' Literal card ',body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Literal rich card prose',marks:[{type:'bold'}]}]}]},action:{title:' Continue ',accessibleText:' Continue walkthrough ',style:'primary',destination:kind==='welcome'?{type:'screen',screenId:sourceId}:{type:'finish'}}},{chapterId:f.placement.chapterId,previousScreenId:f.source.id,nextScreenId:null},{});
  }

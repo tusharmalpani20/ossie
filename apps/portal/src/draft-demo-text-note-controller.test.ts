@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { buildCaptureDraft, createId, decodeDraft, createDemoTextNote, removeDemoTextNote, canonicalInitialDemoTextNote, demoTextNoteRecords, type DemoDraft, type DemoTextNoteOperation, type DemoTextNoteProposal, type DemoTextNoteStatus, type DemoTextNotePlacement } from '@ossie/shared';
@@ -36,13 +37,13 @@ test('Note Create freezes only name/rect and exact gap; lost acknowledgement rec
         await until(() => c.view.unknown);
         expect(sent).toEqual({ generation: 1, action: 'create', noteId: null, note: { title: 'Caption', rect: f.input.rect }, placement: f.gap, expectedRevision: 3, sourceOperationId: null, expectedOperationId: null });
         await c.check(); expect((await outcome).noteId).toBe(f.id); expect(posts).toBe(1); expect(gets).toBe(1);
-        expect(demoTextNoteRecords(f.doc)[0]!.note.body).toEqual({ type: 'doc', content: [{ type: 'paragraph', content: [] }] });
+        expect(demoTextNoteRecords(f.doc)[0]!.note.body).toEqual({ type: 'doc', content: [{ type: 'markdown', text: '' }] });
     } finally { c.destroy(); copy.destroy(); f.doc.destroy(); }
 });
 test('rich padded Note Delete reviews and freezes full literal markup while sending no body substitution', async () => {
     const f = fixture(); createDemoTextNote(f.doc, f.id, f.input, f.gap, {});
     const native = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, fragment = native.get('body') as Y.XmlFragment, text = new Y.XmlText();
-    text.insert(0, '<script>literal</script>', { italic: {} }); (fragment.get(0) as Y.XmlElement).insert(0, [text]); (native.get('title') as Y.Text).insert(0, '  ');
+    text.insert(0, '<script>literal</script>', { italic: {} }); legacyParagraph(fragment).insert(0, [text]); (native.get('title') as Y.Text).insert(0, '  ');
     const original = demoTextNoteRecords(f.doc)[0]!.note, copy = clone(f.doc); removeDemoTextNote(copy, f.id, f.gap, {});
     let release!: () => void, held = Promise.resolve(), sent: unknown;
     const request = (async (path: string, body?: unknown) => { if (!body) return f.current(); sent = body; const op = { ...await receipt(f, path.split('/').at(-1)!), action: 'delete' as const, noteDigest: await demoTextNoteDigest(JSON.stringify(original)) }; return response(f, copy, op); }) as typeof api;
@@ -59,7 +60,7 @@ test('rich padded Note Delete reviews and freezes full literal markup while send
 test('formatting-only stale Delete review and revision changes stop before POST', async () => {
     for (const kind of ['format', 'revision'] as const) {
         const f = fixture(); createDemoTextNote(f.doc, f.id, f.input, f.gap, {});
-        const fragment = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, text = new Y.XmlText(); text.insert(0, 'Same words', { bold: {} }); (fragment.get(0) as Y.XmlElement).insert(0, [text]);
+        const fragment = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, text = new Y.XmlText(); text.insert(0, 'Same words', { bold: {} }); legacyParagraph(fragment).insert(0, [text]);
         let posts = 0; const request = (async (_path: string, body?: unknown) => { if (body) { posts++; throw Error('Unexpected POST'); } return f.current(); }) as typeof api, c = controller(f, request);
         try {
             const review = await c.reviewDeletion(f.id);
@@ -71,7 +72,7 @@ test('formatting-only stale Delete review and revision changes stop before POST'
 test('inverse freezes source/latest UUIDs; forged source or hidden rich digest never merges', async () => {
     for (const corrupt of ['none', 'source', 'payload'] as const) {
         const f = fixture(); createDemoTextNote(f.doc, f.id, f.input, f.gap, {}); const copy = clone(f.doc); removeDemoTextNote(copy, f.id, f.gap, {});
-        if (corrupt === 'payload') { const body = (copy.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, peer = new Y.XmlText(); peer.insert(0, 'Changed rich payload', { bold: {} }); (body.get(0) as Y.XmlElement).insert(0, [peer]); }
+        if (corrupt === 'payload') { const body = (copy.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, peer = new Y.XmlText(); peer.insert(0, 'Changed rich payload', { bold: {} }); legacyParagraph(body).insert(0, [peer]); }
         const source = crypto.randomUUID(), latest = crypto.randomUUID(), original = await receipt(f, source); let sent: unknown;
         const request = (async (path: string, body?: unknown) => { if (!body) return f.current(); sent = body; return response(f, copy, { ...original, operationId: path.split('/').at(-1)!, action: 'remove', sourceOperationId: corrupt === 'source' ? crypto.randomUUID() : source, revision: 5 }); }) as typeof api;
         let release!: () => void; const held = new Promise<void>(resolve => release = resolve), c = controller(f, request, { flush: () => held }), before = Y.encodeStateAsUpdate(f.doc), entry = { ...original, sourceOperationId: source }, outcome = c.inverse(entry, 'undo', latest).catch(error => error);
@@ -83,7 +84,7 @@ test('inverse freezes source/latest UUIDs; forged source or hidden rich digest n
     }
 });
 test('later peer body and local summary merge without deriving immutable creation from current prose', async () => {
-    const f = fixture(), copy = saved(f), fragment = (copy.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, text = new Y.XmlText(); text.insert(0, 'Peer body', { bold: {} }); (fragment.get(0) as Y.XmlElement).insert(0, [text]);
+    const f = fixture(), copy = saved(f), fragment = (copy.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!.get('body') as Y.XmlFragment, text = new Y.XmlText(); text.insert(0, 'Peer body', { bold: {} }); legacyParagraph(fragment).insert(0, [text]);
     const request = (async (path: string, body?: unknown) => { if (!body) return f.current(); (f.doc.getMap('draft').get('summary') as Y.Text).insert(0, 'Local '); return response(f, copy, await receipt(f, path.split('/').at(-1)!), 6); }) as typeof api, c = controller(f, request);
     try { expect((await c.create(f.input, f.gap, 3)).action).toBe('create'); expect(f.draft().summary).toBe('Local Original'); expect(demoTextNoteRecords(f.doc)[0]!.note.body).toMatchObject({ content: [{ content: [{ text: 'Peer body', marks: [{ type: 'bold' }] }] }] }); }
     finally { c.destroy(); copy.destroy(); f.doc.destroy(); }

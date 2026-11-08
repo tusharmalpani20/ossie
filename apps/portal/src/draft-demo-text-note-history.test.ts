@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { ActorDraftUndo, buildBlankDraft, createId, createDemoScreen, createDemoTextNote, removeDemoTextNote, restoreDemoTextNote, decodeDraft, type DemoTextNoteOperation } from '@ossie/shared';
@@ -118,7 +119,7 @@ test('Note native prose Undo preserves peer formatting and original XML containe
     const f = fixture();
     try {
         createDemoTextNote(f.doc, f.id, {title: 'Caption', rect: {x: .2, y: .3, width: .4, height: .1}}, f.placement, {});
-        const map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, body = map.get('body') as Y.XmlFragment, paragraph = body.get(0) as Y.XmlElement, text = new Y.XmlText();
+        const map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, body = map.get('body') as Y.XmlFragment, paragraph = legacyParagraph(body), text = new Y.XmlText();
         text.insert(0, 'Original'); paragraph.insert(0, [text]);
         const title = map.get('title'), rect = map.get('rect');
         f.doc.transact(() => text.insert(text.length, ' own'), f.actor.origin); f.actor.stopCapturing();

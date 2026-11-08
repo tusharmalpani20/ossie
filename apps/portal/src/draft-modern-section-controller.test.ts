@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test, spyOn } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -28,7 +29,7 @@ function fixture(populated = false) {
       else createDocumentGif(doc, blockId, { assetId: createId(), altText: "Saved animation" }, gap, {});
       if (["step", "text", "tip"].includes(type)) {
         const body = ((doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(blockId)!.get("body") as Y.XmlFragment);
-        const text = new Y.XmlText(); (body.get(0) as Y.XmlElement).insert(0, [text]); text.insert(0, "Saved bold body", { bold: {} });
+        const text = new Y.XmlText(); legacyParagraph(body).insert(0, [text]); text.insert(0, "Saved bold body", { bold: {} });
       }
       previous = blockId;
     }

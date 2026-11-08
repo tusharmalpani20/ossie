@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { SavedPublicationSource, type SavedPublicationSourceDeadline } from "./saved-publication-source";
 import { expect, test } from 'bun:test';
 import { buildCaptureDraft, createId, type Draft } from '@ossie/shared';
@@ -32,7 +33,7 @@ function fixture(deadline?: SavedPublicationSourceDeadline) {
 
 test('fresh Demo saved revision/hash equals the exact mounted visible canonical source; equal rerenders retain it', async () => {
   const f = fixture(), before = JSON.stringify(f.draft), source = await f.source.prepare();
-  expect(source).toEqual({ generation: 4, revision: 27, draftDigest: await publicationDraftDigest(before) });
+  expect(source).toEqual({ generation: 4, revision: 27, draftDigest: createHash("sha256").update(before).digest("hex") });
   expect(f.calls).toEqual([`/api/contents/${f.contentId}`, `/api/projects/${f.projectId}`]);
   f.equal(); expect(f.source.observe()).toBe(false); expect(f.source.source()).toEqual(source);
   expect(JSON.stringify(f.draft)).toBe(before);

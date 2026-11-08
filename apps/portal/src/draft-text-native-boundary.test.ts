@@ -35,8 +35,8 @@ test("managed Text map and body replacements retain distinct native identities",
     const f = fixture();
     try {
       const canonical = materializeDraftBody(f.body), before = nativeTextBoundary(f.doc), blocks = f.doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>;
-      const fragment = new Y.XmlFragment(), paragraph = new Y.XmlElement("paragraph"), text = new Y.XmlText();
-      fragment.insert(0, [paragraph]); paragraph.insert(0, [text]); text.insert(0, "Retained prose");
+      const fragment = new Y.XmlFragment(), source = new Y.XmlElement("markdown"), text = new Y.XmlText();
+      fragment.insert(0, [source]); source.insert(0, [text]); text.insert(0, "Retained prose");
       if (replacement === "body") blocks.get(f.id)!.set("body", fragment);
       else blocks.set(f.id, new Y.Map<unknown>([["id", f.id], ["type", "text"], ["body", fragment], ["deleted", false]]));
       expect(materializeDraftBody(getDocumentBody(f.doc, f.id))).toEqual(canonical);

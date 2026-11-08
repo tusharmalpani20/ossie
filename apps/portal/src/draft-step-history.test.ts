@@ -137,7 +137,7 @@ test("Step insertion, native title/body, own move and Library attachment Undo/Re
     const current = documentStepRecords(doc).find(record => record.id === stepId)!.step;
     expect(current.title).toBe("Own instruction");
     expect(current.assetId).toBe(assetId);
-    expect(current.body.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "Own body prose" }] });
+    expect(current.body.content[0]).toEqual({ type: "markdown", text: "Own body prose" });
     expect([block, block.get("title"), block.get("altText"), block.get("body"), block.get("annotations")]).toEqual(containers);
     expect(getDocumentBody(doc, stepId)).toBe(fragment);
     expect(decodeDraft(Y.encodeStateAsUpdate(doc)).summary).toBe("Peer introduction");

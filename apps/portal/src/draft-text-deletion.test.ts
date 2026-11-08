@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -16,7 +17,7 @@ function fixture(populated: boolean) {
   if (populated) {
     const block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(blockId)!;
     const text = new Y.XmlText(); text.insert(0, "Review the source checklist", { bold: {} });
-    ((block.get("body") as Y.XmlFragment).get(0) as Y.XmlElement).insert(0, [text]);
+    legacyParagraph(block.get("body") as Y.XmlFragment).insert(0, [text]);
   }
   const content = { id: createId(), projectId: createId(), kind: "document" as const, generation: 1, revision: 3 };
   const body = documentTextRecords(doc)[0]!.body;

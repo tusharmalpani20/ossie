@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import {expect,spyOn,test} from 'bun:test';
 import * as Y from 'yjs';
 import {ActorDraftUndo,buildCaptureDraft,createDemoTextNote,createId,decodeDraft,demoTextNoteRecords,getDemoTextNoteBody,getDraftTextNoteSave,type DemoDraft} from '@ossie/shared';
@@ -10,7 +11,7 @@ import {generationOperationView} from './draft-generation-operation-view';
 function fixture(title='Original position Demo'){
  const doc=new Y.Doc({gc:false});Y.applyUpdate(doc,buildCaptureDraft('demo',title,'Position Summary',[{assetId:createId(),width:800,height:600,instruction:'Guide',altText:'Screenshot',sourceUrl:null,click:{x:.5,y:.5}}]).state);
  const screen=read(doc).chapters[0]!.screens[0]!,id=createId();createDemoTextNote(doc,id,{title:'Caption remains native',rect:{x:.1,y:.2,width:.3,height:.4}},{screenId:screen.id,previousOverlayId:screen.overlays[0]!.id,nextOverlayId:null},{});
- const body=getDemoTextNoteBody(doc,id),paragraph=body.get(0);if(!(paragraph instanceof Y.XmlElement))throw Error('Paragraph required');
+ const body=getDemoTextNoteBody(doc,id),paragraph=legacyParagraph(body);if(!(paragraph instanceof Y.XmlElement))throw Error('Paragraph required');
  const words=new Y.XmlText();words.insert(0,'Rich peer-preserved caption',{italic:{}});paragraph.insert(0,[words]);
  const overlays=doc.getMap('draft').get('overlays');if(!(overlays instanceof Y.Map))throw Error('Overlays required');
  const native=overlays.get(id);if(!(native instanceof Y.Map))throw Error('Note required');

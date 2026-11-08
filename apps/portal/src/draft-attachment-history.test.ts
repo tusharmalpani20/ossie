@@ -141,10 +141,10 @@ get state() { return state; }, hasFocus: () => false,
       async (entry) => { f.apply(entry.history!.before); return { ...entry, action: "undo", operationId: crypto.randomUUID(), sourceAssetId: entry.assetId, assetId: null }; });
     await f.history.run("undo", async () => { throw new Error(); });
     let draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document") throw new Error();
-    expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, body: { type: "doc", content: [{ type: "paragraph", content: [] }] } });
+    expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, body: { type: "doc", content: [{ type: "markdown", text: "" }] } });
     await f.history.run("redo", async () => { throw new Error(); });
     draft = decodeDraft(Y.encodeStateAsUpdate(f.doc)); if (draft.kind !== "document") throw new Error();
-    expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Own retained body" }] }] } });
+    expect(draft.sections[0]!.blocks[0]).toMatchObject({ assetId: null, body: { type: "doc", content: [{ type: "markdown", text: "Own retained body" }] } });
     expect(getDocumentBody(f.doc, f.stepId)).toBe(fragment);
   } finally { f.destroy(); }
 });

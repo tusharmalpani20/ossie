@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test, spyOn } from "bun:test";
 import * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
@@ -14,7 +15,7 @@ function fixture() {
   const block = (doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>).get(stepId)!;
   const title = block.get("title") as Y.Text; title.delete(0, title.length); title.insert(0, "  Reviewed instruction  ");
   block.set("sourceUrl", "https://example.com/workflow");
-  const paragraph = (block.get("body") as Y.XmlFragment).get(0) as Y.XmlElement, text = new Y.XmlText(); paragraph.insert(0, [text]); text.insert(0, "Reviewed body", { bold: {} });
+  const paragraph = legacyParagraph(block.get("body") as Y.XmlFragment), text = new Y.XmlText(); paragraph.insert(0, [text]); text.insert(0, "Reviewed body", { bold: {} });
   block.set("assetId", createId()); block.set("decorative", true);
   (block.get("altText") as Y.Text).insert(0, "Reviewed screenshot");
   block.set("crop", { x: 0.1, y: 0.2, width: 0.7, height: 0.6 });

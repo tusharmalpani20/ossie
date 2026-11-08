@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { ActorDraftUndo, buildBlankDraft, createId, createDemoScreen, createDemoTextNote, removeDemoTextNote, restoreDemoTextNote, editDraftTextNoteSave, getDraftTextNoteSave, type DemoTextNoteSaveOperation, type DemoTextNoteOperation, decodeDraft } from '@ossie/shared';
@@ -159,7 +160,7 @@ test.each(['native', 'lifecycle', 'save'] as const)('new %s action clears Text n
 test('Note position history and native XML Undo preserve independent peer prose, marks and original containers', async () => {
     const f = fixture();
     try {
-        const map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, title = map.get('title') as Y.Text, body = map.get('body') as Y.XmlFragment, paragraph = body.get(0) as Y.XmlElement, text = new Y.XmlText(), rect = map.get('rect');
+        const map = (f.doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>).get(f.id)!, title = map.get('title') as Y.Text, body = map.get('body') as Y.XmlFragment, paragraph = legacyParagraph(body), text = new Y.XmlText(), rect = map.get('rect');
         text.insert(0, 'Original'); paragraph.insert(0, [text]);
         const source = f.receipt(); editDraftTextNoteSave(f.doc, f.id, source.after, {}); f.history.confirmDemoTextNoteSave(source);
         f.doc.transact(() => text.insert(text.length, ' own'), f.actor.origin); f.actor.stopCapturing();
