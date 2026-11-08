@@ -94,7 +94,7 @@ test('Save receipt cannot carry unrelated edits, no-op crops, invalid screenshot
     ...[0, 1.5, Number.MAX_SAFE_INTEGER + 1, Infinity].map(revision => ({ ...base, revision })),
     { ...base, beforeDigest: 'A'.repeat(64) }, { ...base, afterDigest: digest },
     { ...base, history: { ...base.history, after: base.history.before } },
-    ...[{ title: 'Changed' }, { assetId: guideId }, { width: 900 }, { fit: 'cover' }, { overlays: [] }, { crop: null }, { extra: true }]
+    ...[{ title: 'Changed' }, { assetId: guideId }, { width: 900 }, { fit: 'cover' }, { overlays: [ {...base.history.before.overlays[0]!,title:'Changed retained Guide'} ] }, { crop: null }, { extra: true }]
       .map(change => ({ ...base, history: { ...base.history, after: { ...base.history.after, ...change } } })),
     { ...base, history: { ...base.history, extra: true } },
     { ...base, history: { ...base.history, before: { ...base.history.before, cardKind: 'welcome' } } },
@@ -139,4 +139,16 @@ test('receipt envelope own-data admission and canonical snapshot limits reject b
   for (const value of invalid) expect(() => validateDemoScreenCropOperation(value)).toThrow();
   expect(reads).toBe(0);
   expect(validateDemoScreenCropOperation({ ...base, generation: 1e9, revision: Number.MAX_SAFE_INTEGER }).revision).toBe(Number.MAX_SAFE_INTEGER);
+});
+
+
+test('confirmed removal IDs are explicit, canonical and bounded; inverses cannot invent a removal list', () => {
+  const ids=[guideId,contentId];
+  expect(JSON.parse(canonical({...save(),removeOverlayIds:ids})).removeOverlayIds).toEqual([...ids].sort());
+  for(const removeOverlayIds of [undefined,null,'all',[guideId,guideId],['bad'],new Array(201).fill(guideId)])expect(()=>canonical({...save(),removeOverlayIds})).toThrow();
+  expect(()=>canonical({...save(),action:'undo',crop:null,expectedRevision:null,sourceOperationId:uuid,expectedOperationId:uuid,removeOverlayIds:[]})).toThrow();
+  const base=receipt();
+  expect(validateDemoScreenCropOperation({...base,history:{before:base.history.before,after:{...base.history.after,overlays:[]}}}).history!.after.overlays).toEqual([]);
+  const inside={...base.history.before,overlays:base.history.before.overlays.map(overlay=>({...overlay,point:{x:.5,y:.5}}))};
+  expect(()=>validateDemoScreenCropOperation({...base,history:{before:inside,after:{...base.history.after,overlays:[]}}})).toThrow();
 });

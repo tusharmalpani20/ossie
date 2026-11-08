@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { draftBodyToNative } from './draft-body-canonical';
 import type { DemoScreenshotScreen, DocumentCrop } from './draft-types';
+import { demoCropTransitionValid } from './demo-screen-crop';
 import { validateDocumentCrop } from './document-annotations';
 import { draftId, invalidDraft, materializeDemoScreen, DRAFT_MAX_ACTIONS, DRAFT_MAX_CANONICAL_BYTES } from './draft-validation';
 
@@ -10,6 +11,7 @@ export type DemoScreenCropProposal = {
   screenId: string;
   expectedScreenDigest: string;
   crop: DocumentCrop | null;
+  removeOverlayIds?: string[];
   expectedRevision: number | null;
   sourceOperationId: string | null;
   expectedOperationId: string | null;
@@ -42,10 +44,11 @@ function uuid(value: unknown): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return invalidDraft();
   return value.toLowerCase();
 }
-/** Full-source review owns only optional crop. Null is explicit Clear on Save;
+/** Full-source review owns crop and optional confirmed affected removals. Null clears the crop;
  * inverses resolve the original geometry from their retained server receipt. */
 export function canonicalDemoScreenCropProposal(value: DemoScreenCropProposal & { contentId: string }): string {
-  exact(value, ['contentId', 'generation', 'action', 'screenId', 'expectedScreenDigest', 'crop', 'expectedRevision', 'sourceOperationId', 'expectedOperationId']);
+  const removing=Object.hasOwn(value??{},'removeOverlayIds');
+  exact(value, ['contentId', 'generation', 'action', 'screenId', 'expectedScreenDigest', 'crop', 'expectedRevision', 'sourceOperationId', 'expectedOperationId',...(removing?['removeOverlayIds']:[])]);
   if (!Number.isSafeInteger(value.generation) || value.generation < 1 || value.generation > 1e9
     || typeof value.expectedScreenDigest !== 'string' || !/^[0-9a-f]{64}$/.test(value.expectedScreenDigest)) return invalidDraft();
   const contentId = draftId(value.contentId), screenId = draftId(value.screenId);
@@ -53,10 +56,17 @@ export function canonicalDemoScreenCropProposal(value: DemoScreenCropProposal & 
     && value.sourceOperationId === null && value.expectedOperationId === null) {
     let crop: DocumentCrop | null = null;
     if (value.crop !== null) { exact(value.crop, ['x', 'y', 'width', 'height']); crop = validateDocumentCrop(value.crop); }
+    let removeOverlayIds:string[]|undefined;
+    if(removing){
+      snapshotPreflight(value.removeOverlayIds);
+      if(!Array.isArray(value.removeOverlayIds)||value.removeOverlayIds.length>DRAFT_MAX_ACTIONS)return invalidDraft();
+      removeOverlayIds=value.removeOverlayIds.map(draftId).sort();
+      if(new Set(removeOverlayIds).size!==removeOverlayIds.length)return invalidDraft();
+    }
     return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId, expectedScreenDigest: value.expectedScreenDigest,
-      crop, expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
+      crop, ...(removeOverlayIds?{removeOverlayIds}:{}), expectedRevision: value.expectedRevision, sourceOperationId: null, expectedOperationId: null });
   }
-  if ((value.action === 'undo' || value.action === 'redo') && value.crop === null && value.expectedRevision === null) {
+  if (!removing && (value.action === 'undo' || value.action === 'redo') && value.crop === null && value.expectedRevision === null) {
     return JSON.stringify({ contentId, generation: value.generation, action: value.action, screenId, expectedScreenDigest: value.expectedScreenDigest,
       crop: null, expectedRevision: null, sourceOperationId: uuid(value.sourceOperationId), expectedOperationId: uuid(value.expectedOperationId) });
   }
@@ -154,9 +164,7 @@ export function validateDemoScreenCropOperation(value: unknown): DemoScreenCropO
   if (value.action === 'save' && value.sourceOperationId === null) {
     exact(value.history, ['before', 'after']);
     const before = screenshot(value.history.before), after = screenshot(value.history.after);
-    const { crop: beforeCrop, ...beforeRest } = before, { crop: afterCrop, ...afterRest } = after;
-    if (before.id !== screenId || after.id !== screenId || !equal(beforeRest, afterRest)
-      || equal(beforeCrop, afterCrop)) return invalidDraft();
+    if (before.id !== screenId || after.id !== screenId || !demoCropTransitionValid(before,after)) return invalidDraft();
     history = { before, after };
   } else if ((value.action === 'undo' || value.action === 'redo') && value.history === null) sourceOperationId = uuid(value.sourceOperationId);
   else return invalidDraft();

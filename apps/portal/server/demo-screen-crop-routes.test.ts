@@ -49,3 +49,13 @@ test('Crop refuses inexact recovery, widened geometry/scope, origin and bounded-
   await expect(demoScreenCropRoutes(new Request(path), null, f.service, origin)).rejects.toMatchObject({ status: 401 });
   expect(f.received).toEqual([]);
 });
+
+
+test('Crop dispatch retains explicit confirmed overlay IDs and rejects duplicate or inverse removal declarations', async () => {
+  const f=fixture(),removeOverlayIds=[before.overlays[0]!.id];
+  await demoScreenCropRoutes(post({...proposal,removeOverlayIds}),auth,f.service,origin);
+  expect(f.received).toEqual([{...proposal,removeOverlayIds}]);
+  await expect(demoScreenCropRoutes(post({...proposal,removeOverlayIds:[...removeOverlayIds,...removeOverlayIds]}),auth,f.service,origin)).rejects.toMatchObject({status:422});
+  await expect(demoScreenCropRoutes(post({...proposal,action:'undo',crop:null,expectedRevision:null,sourceOperationId:uuid,expectedOperationId:uuid,removeOverlayIds}),auth,f.service,origin)).rejects.toMatchObject({status:422});
+  expect(f.received).toHaveLength(1);
+});

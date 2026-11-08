@@ -104,6 +104,22 @@ function runs(value: Y.Text | Y.Array<unknown>) {
 }
 /** Compare all retained native ownership, allowing only the declared semantic patch. */
 function nativeSignature(doc: Y.Doc, before: DemoScreenshotScreen, after: DemoScreenshotScreen) {
+    const beforeIds=new Set(before.overlays.map(overlay=>overlay.id)),afterIds=new Set(after.overlays.map(overlay=>overlay.id));
+    const changedIds=new Set([...beforeIds,...afterIds].filter(id=>beforeIds.has(id)!==afterIds.has(id)));
+    const lifecycleField=(path:string,key:string)=>path.startsWith('draft/overlays/')&&changedIds.has(path.slice('draft/overlays/'.length))&&['screenId','deleted'].includes(key);
+    function retainedOrderRuns(value:Y.Array<unknown>) {
+        const result:Array<{client:number;clock:number;length:number}>=[];
+        let item=(value as unknown as Native)._start;
+        while(item){
+            if(!item.deleted)for(const [index,id]of item.content.getContent().entries())if(typeof id!=='string'||!changedIds.has(id)){
+                const clock=item.id.clock+index,prior=result.at(-1);
+                if(prior&&prior.client===item.id.client&&prior.clock+prior.length===clock)prior.length++;
+                else result.push({client:item.id.client,clock,length:1});
+            }
+            item=item.right;
+        }
+        return result;
+    }
     function visit(value: unknown, path: string): unknown {
         if (value instanceof Y.XmlFragment || value instanceof Y.XmlText)
             return frozenDemoNativeValue(value);
@@ -116,15 +132,15 @@ function nativeSignature(doc: Y.Doc, before: DemoScreenshotScreen, after: DemoSc
                     ? { clearedCropOwner: itemId(native._map?.get("crop")) }
                     : {}),
                 // Absent optional fields retain ownership too. Only this Screen's crop
-                // attribute is allowed to acquire a new Item or deletion tombstone.
+                // attribute and confirmed lifecycle fields may acquire new scalar Items.
                 ownership: [...(native._map ?? [])]
-                    .filter(([key]) => !(path === `draft/screens/${before.id}` && key === "crop"))
+                    .filter(([key]) => !(path === `draft/screens/${before.id}` && key === "crop") && !lifecycleField(path,key))
                     .sort(([a], [b]) => a.localeCompare(b))
                     .map(([key, item]) => [key, itemId(item)]),
                 entries: [...value]
                     .filter(([key]) => !(path === `draft/screens/${before.id}` && key === "crop"))
                     .sort(([a], [b]) => a.localeCompare(b))
-                    .map(([key, child]) => [key, itemId(native._map?.get(key)), visit(child, `${path}/${key}`)]),
+                    .map(([key, child]) => [key, lifecycleField(path,key)?null:itemId(native._map?.get(key)), visit(child, `${path}/${key}`)]),
             };
         }
         if (value instanceof Y.Text)
@@ -139,7 +155,7 @@ function nativeSignature(doc: Y.Doc, before: DemoScreenshotScreen, after: DemoSc
                 id: itemId((value as unknown as Native)._item),
                 type: "array",
                 values: value.toArray(),
-                runs: runs(value),
+                runs: path===`draft/screens/${before.id}/overlayOrder` && changedIds.size ? retainedOrderRuns(value) : runs(value),
             };
         return value;
     }
@@ -276,6 +292,7 @@ export class DraftDemoScreenCropController {
     private async submit(action: DemoScreenCropProposal["action"], screenId: string, before: DemoScreenshotScreen, target: {
         crop: DocumentCrop | null;
         revision: number;
+        removeOverlayIds?: string[];
     } | {
         original: DemoScreenshotScreen;
         sourceOperationId: string;
@@ -301,7 +318,7 @@ export class DraftDemoScreenCropController {
                 Y.applyUpdate(scratch, Y.encodeStateAsUpdate(this.doc));
                 after =
                     "crop" in frozenTarget
-                        ? setDemoScreenCrop(scratch, screenId, frozenBefore, frozenTarget.crop, {}).after
+                        ? setDemoScreenCrop(scratch, screenId, frozenBefore, frozenTarget.crop, {}, frozenTarget.removeOverlayIds).after
                         : restoreDemoScreenCrop(scratch, screenId, frozenBefore, frozenTarget.original, {}).after;
                 expectedState = Y.encodeStateAsUpdate(scratch);
             }
@@ -316,6 +333,7 @@ export class DraftDemoScreenCropController {
                 screenId,
                 expectedScreenDigest: beforeDigest,
                 crop: "crop" in frozenTarget ? frozenTarget.crop : null,
+                ...("removeOverlayIds" in frozenTarget && frozenTarget.removeOverlayIds !== undefined ? {removeOverlayIds:frozenTarget.removeOverlayIds} : {}),
                 expectedRevision: "revision" in frozenTarget ? frozenTarget.revision : null,
                 sourceOperationId: "sourceOperationId" in frozenTarget
                     ? frozenTarget.sourceOperationId
@@ -360,8 +378,8 @@ export class DraftDemoScreenCropController {
             throw reason;
         }
     }
-    save(screenId: string, reviewedScreen: DemoScreenshotScreen, crop: DocumentCrop | null, revision: number) {
-        return this.submit("save", screenId, reviewedScreen, { crop, revision });
+    save(screenId: string, reviewedScreen: DemoScreenshotScreen, crop: DocumentCrop | null, revision: number, removeOverlayIds?: string[]) {
+        return this.submit("save", screenId, reviewedScreen, { crop, revision, ...(removeOverlayIds !== undefined ? {removeOverlayIds} : {}) });
     }
     inverse(entry: DemoScreenCropHistory, direction: "undo" | "redo", latest: string) {
         const frozen = structuredClone(entry);

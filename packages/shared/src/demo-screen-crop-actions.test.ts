@@ -8,7 +8,7 @@ import { createDemoTextNote } from './demo-text-note-model';
 import { initialDemoCard, createDemoCardNative } from './demo-card-model';
 import { draftBodyToNative } from './draft-body-canonical';
 import { DRAFT_MAX_STATE_BYTES } from './draft-validation';
-import { setDemoScreenCrop, restoreDemoScreenCrop } from './demo-screen-crop';
+import { setDemoScreenCrop, restoreDemoScreenCrop, demoCropAffectedOverlays } from './demo-screen-crop';
 
 const area = { x: .25, y: .2, width: .5, height: .6 }, other = { x: .1, y: .1, width: .7, height: .8 };
 function fixture(gc = false) {
@@ -109,4 +109,42 @@ test('schema and exact encoded budget preflight reject before any caller transac
     unchanged(f.doc,()=>setDemoScreenCrop(f.doc,f.id,original,area,{}));expect(transactions).toBe(0);
   }finally{f.doc.destroy();}
   const invalid=fixture();try{const expected=invalid.screen();invalid.root.set('unsupported',true);unchanged(invalid.doc,()=>setDemoScreenCrop(invalid.doc,invalid.id,expected,area,{}));}finally{invalid.doc.destroy();}
+});
+
+test('confirmed crop removes exactly the affected four overlay kinds in one transaction and Undo restores retained content', () => {
+  const f=fixture();try {
+    const before=f.screen(), ids=before.overlays.map(o=>o.id), refs=new Map([...f.overlays].map(([id,map])=>[id,map]));
+    const origins:unknown[]=[];const origin={};f.doc.on('afterTransaction',t=>origins.push(t.origin));
+    const result=setDemoScreenCrop(f.doc,f.id,before,area,origin,ids);
+    expect(result.after.overlays).toEqual([]);expect(result.after.crop).toEqual(area);expect(origins).toEqual([origin]);
+    for(const id of ids){expect(f.overlays.get(id)).toBe(refs.get(id));expect(f.overlays.get(id)!.get('deleted')).toBe(true);}
+    restoreDemoScreenCrop(f.doc,f.id,result.after,before,{});
+    expect(f.screen()).toEqual(before);
+    for(const id of ids)expect(f.overlays.get(id)).toBe(refs.get(id));
+    restoreDemoScreenCrop(f.doc,f.id,before,result.after,{});expect(f.screen()).toEqual(result.after);
+  }finally{f.doc.destroy();}
+});
+
+test('confirmed removal rejects a partial, extra, duplicate or stale list before changing any bytes', () => {
+  const f=fixture();try {
+    const before=f.screen(),ids=before.overlays.map(o=>o.id);
+    for(const list of [[],ids.slice(1),[...ids,createId()],[...ids,ids[0]!]])unchanged(f.doc,()=>setDemoScreenCrop(f.doc,f.id,before,area,{},list));
+    unchanged(f.doc,()=>setDemoScreenCrop(f.doc,f.id,before,null,{},ids));
+    const result=setDemoScreenCrop(f.doc,f.id,before,area,{},ids);
+    (f.overlays.get(ids[0]!)!.get('title') as Y.Text).insert(0,'Peer ');
+    unchanged(f.doc,()=>restoreDemoScreenCrop(f.doc,f.id,result.after,before,{}));
+  }finally{f.doc.destroy();}
+});
+
+
+test('affected detection keeps boundary-touching geometry and includes partial or fully excluded rectangles', () => {
+  const f=fixture();try {
+    const screen=f.screen();
+    expect(demoCropAffectedOverlays(screen,null)).toEqual([]);
+    expect(demoCropAffectedOverlays(screen,{x:0,y:0,width:1,height:1})).toEqual([]);
+    expect(demoCropAffectedOverlays(screen,area).map(overlay=>overlay.type)).toEqual(['guide','cta','highlight','text']);
+    const guide=screen.overlays[0]!;if(guide.type!=='guide')throw Error('Guide');
+    const onEdge={...screen,overlays:[{...guide,point:{x:.25,y:.2}}]};
+    expect(demoCropAffectedOverlays(onEdge,area)).toEqual([]);
+  }finally{f.doc.destroy();}
 });

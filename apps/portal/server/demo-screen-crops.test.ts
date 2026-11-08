@@ -511,3 +511,24 @@ test('new Crop and inverse require the verified original while exact receipt rep
         await room.close();
     }
 });
+
+test('confirmed affected removals and crop commit atomically, recover exactly and Undo/Redo preserve retained containers', async () => {
+    const s=await setup('crop-remove-overlays'),room=connect(s.actor.client,s.id);
+    try {
+        await room.ready();
+        const before=await durable(s),identity=native(await state(s)),ids=s.source.overlays.map(overlay=>overlay.id);
+        const incomplete=await request(s.id,crypto.randomUUID(),s.actor.client,{...proposal(s),removeOverlayIds:ids.slice(1)});
+        expect(incomplete.status).toBe(409);expect(await durable(s)).toEqual(before);
+        const op=crypto.randomUUID(),input={...proposal(s),removeOverlayIds:ids};
+        const saved=await request(s.id,op,s.actor.client,input);
+        expect(saved.status).toBe(200);expect(screen(saved.data)).toEqual({...s.source,overlays:[],crop:area});
+        expect(native(await state(s))).toEqual(identity);
+        const committed=await durable(s);expect(committed.assets).toEqual(before.assets);expect(committed.history).toHaveLength(before.history.length+1);expect(committed.receipts).toHaveLength(1);
+        const replay=await request(s.id,op,s.actor.client,input);expect(replay.status).toBe(200);expect(replay.data.recovered).toBe(true);expect(await durable(s)).toEqual(committed);
+        const undo=await request(s.id,crypto.randomUUID(),s.actor.client,inverse(saved.data.operation,op,'undo',screen(saved.data)));
+        expect(undo.status).toBe(200);expect(screen(undo.data)).toEqual(s.source);expect(native(await state(s))).toEqual(identity);
+        const redo=await request(s.id,crypto.randomUUID(),s.actor.client,inverse(undo.data.operation,op,'redo',screen(undo.data)));
+        expect(redo.status).toBe(200);expect(screen(redo.data)).toEqual(screen(saved.data));expect(native(await state(s))).toEqual(identity);
+        await claims(s);expect(await Bun.file(join(storageRoot,s.key)).bytes()).toEqual(s.bytes);
+    }finally{await room.close();}
+});

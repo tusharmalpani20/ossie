@@ -41,7 +41,11 @@ function native(doc: Y.Doc, id: string) {
         cardKind: {value:screen.get('cardKind'),item:screen._map.get('cardKind')?.id},
         body: {item:screen._map.get('body')?.id,value:frozenNativeFieldSignature(screen.get('body') as Y.XmlFragment)},
     } : {image,alt:ownership(screen.get('altText') as Y.Text)};
-    return JSON.stringify({ membership, ...presentation, map: screen._item?.id, retainedGuideFlags: [...overlays].filter(([,g])=>g.get("screenId")===id).map(([id,g])=>({id,owner:g.get("screenId"),deleted:g.get("deleted"),items:["screenId","deleted"].map(k=>g._map.get(k)?.id)})).sort((a,b)=>a.id.localeCompare(b.id)), title: ownership(screen.get('title') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
+    return JSON.stringify({ membership, ...presentation,
+        // A crop may hide an overlay and later restore it through parent Undo.
+        // Retain hidden native effects too, including equal-value peer round trips.
+        hiddenOverlays: [...overlays].filter(([,overlay])=>overlay.get('screenId')===id&&overlay.get('deleted')===true).sort(([a],[b])=>a.localeCompare(b)).map(([id,overlay])=>({id,signature:frozenNativeFieldSignature(overlay)})),
+        map: screen._item?.id, retainedGuideFlags: [...overlays].filter(([,g])=>g.get("screenId")===id).map(([id,g])=>({id,owner:g.get("screenId"),deleted:g.get("deleted"),items:["screenId","deleted"].map(k=>g._map.get(k)?.id)})).sort((a,b)=>a.id.localeCompare(b.id)), title: ownership(screen.get('title') as Y.Text), order: ownership(order), overlays: order.toArray().map(id => {
             const overlay = overlays.get(id as string)!;
             // Passive visual targets have no point/destination. Full retained
             // ownership still fences parent Undo after equal-value visual edits.

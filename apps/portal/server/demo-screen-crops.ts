@@ -2,7 +2,7 @@ import { isDeepStrictEqual as equal } from 'node:util';
 import type { SQL, TransactionSQL } from 'bun';
 import * as Y from 'yjs';
 import {
-    canonicalDemoScreenCropProposal, setDemoScreenCrop, restoreDemoScreenCrop,
+    canonicalDemoScreenCropProposal, setDemoScreenCrop, restoreDemoScreenCrop, demoCropTransitionValid,
     DocumentMoveConflict, documentCropProjection, validateDemoScreenCropOperation,
     type DemoScreenshotScreen, type DemoScreenCropProposal,
     type DemoScreenCropOperation, type DemoScreenCropStatus,
@@ -56,10 +56,8 @@ async function prior(tx: TransactionSQL, actorId: string, operationId: string): 
 function originalHistory(row: Row) {
     const before = readDemoScreenSnapshot(row.beforeScreen), after = readDemoScreenSnapshot(row.afterScreen);
     if ('cardKind' in before || 'cardKind' in after) throw conflict();
-    const { crop: _beforeCrop, ...beforeRest } = before;
-    const { crop: _afterCrop, ...afterRest } = after;
     if (row.action !== 'save' || row.sourceOperationId !== null || !row.causalAnchor || !/^[1-9][0-9]*$/.test(row.causalAnchor)
-        || before.id !== row.screenId || after.id !== row.screenId || !equal(beforeRest, afterRest)
+        || before.id !== row.screenId || after.id !== row.screenId || !demoCropTransitionValid(before, after)
         || equal(before, after) || extensionDigest(JSON.stringify(before)) !== row.beforeDigest
         || extensionDigest(JSON.stringify(after)) !== row.afterDigest) throw conflict();
     return { before, after };
@@ -142,7 +140,7 @@ export async function commitDemoScreenCropOperation(db: SQL, storage: MediaStora
             let changed: { before: DemoScreenshotScreen; after: DemoScreenshotScreen };
             try {
                 changed = proposal.action === 'save'
-                    ? setDemoScreenCrop(doc, target.id, target, proposal.crop, {})
+                    ? setDemoScreenCrop(doc, target.id, target, proposal.crop, {}, proposal.removeOverlayIds)
                     : restoreDemoScreenCrop(doc, target.id, target, targetSnapshot!, {});
             } catch (error) {
                 if (error instanceof DocumentMoveConflict) throw conflict();
@@ -159,6 +157,7 @@ export async function commitDemoScreenCropOperation(db: SQL, storage: MediaStora
             const result = await persistCollaborationDraft(tx, auth, id, proposal.generation, row, previous, next, event, {
                 screenId: target.id, assetId: target.assetId,
                 beforeCrop: changed.before.crop ?? null, afterCrop: changed.after.crop ?? null,
+                removedOverlayIds: changed.before.overlays.filter(overlay=>!changed.after.overlays.some(item=>item.id===overlay.id)).map(overlay=>overlay.id),
             });
             if (!result.changed) throw conflict();
             const anchor = proposal.action === 'save' ? (await tx`SELECT sequence::text FROM demo_screen_watermarks

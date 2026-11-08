@@ -60,10 +60,10 @@ export function createDraftDemoScreenCropActions(getRoom: () => Room | null) {
             confirmed(room, reviewed);
             return { ...review, scope: reviewed };
         },
-        async saveDemoScreenCrop(screenId: string, screen: DemoScreen, crop: DocumentCrop | null, revision: number) {
+        async saveDemoScreenCrop(screenId: string, screen: DemoScreen, crop: DocumentCrop | null, revision: number, removeOverlayIds?: string[]) {
             if ("cardKind" in screen)
                 throw new Error("Cards do not have screenshots to crop.");
-            const room = prepare(), reviewed = scope(room), operation = await room.demoScreenCrops.save(screenId, screen, crop, revision);
+            const room = prepare(), reviewed = scope(room), operation = await room.demoScreenCrops.save(screenId, screen, crop, revision, removeOverlayIds);
             confirmed(room, reviewed);
             room.history.confirmDemoScreenCrop(operation);
             return operation.screenId;

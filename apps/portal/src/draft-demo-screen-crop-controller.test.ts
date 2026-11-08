@@ -1,3 +1,4 @@
+import { legacyParagraph } from './test-legacy-body';
 import { requireScreenshot } from "./test-demo-screenshot";
 import { test, expect } from "bun:test";
 import * as Y from "yjs";
@@ -57,7 +58,7 @@ function fixture() {
         Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
         const before = source();
         const after = proposal.action === "save"
-            ? setDemoScreenCrop(copy, screenId, before, proposal.crop, {}).after
+            ? setDemoScreenCrop(copy, screenId, before, proposal.crop, {}, proposal.removeOverlayIds).after
             : restoreDemoScreenCrop(copy, screenId, before, proposal.action === "undo" ? original! : changed!, {}).after;
         const operation: DemoScreenCropOperation = {
             operationId: id,
@@ -234,7 +235,7 @@ for (const forged of ['extra', 'history', 'digest', 'source', 'projection', 'poi
         expect((await pending).message).toContain('closed');
         f.doc.destroy();
     });
-test('lost response recovery GETs exact UUID, accepts newer state and preserves immutable source receipt', async () => {
+for(const removing of [false,true])test(`lost response recovery GETs exact UUID and preserves ${removing?'confirmed removal':'crop-only'} source receipt`, async () => {
     const f = fixture();
     let saved: Awaited<ReturnType<typeof f.saved>>, posts = 0, checks = 0, id = '';
     const c = controller(f, (async (path: string, input?: unknown) => {
@@ -255,12 +256,15 @@ test('lost response recovery GETs exact UUID, accepts newer state and preserves 
         copy.destroy();
         return value;
     }) as typeof api);
-    const promise = c.save(f.screenId, f.source(), f.crop, 3);
+    const ids=removing?[f.guideId]:undefined;
+    const promise = c.save(f.screenId, f.source(), f.crop, 3,ids);
+    if(ids)ids[0]=createId();
     await until(() => c.view.unknown);
     await c.check();
     const op = await promise;
     expect(op.history!.before.crop).toBeUndefined();
     expect(f.source().crop).toEqual(f.crop);
+    expect(f.source().overlays.map(overlay=>overlay.id)).toEqual(removing?[]:[f.guideId]);
     expect((materializeDraft(f.doc) as DemoDraft).summary).toBe('Summary peer');
     expect(posts).toBe(1);
     expect(checks).toBe(1);
@@ -334,7 +338,7 @@ test('POST null receipt is unconfirmed until exact GET establishes absence', asy
 test('Crop accepts mixed rich Text note native identity without replacing prose', async () => {
     const f = fixture(), id = createId();
     createDemoTextNote(f.doc, id, { title: 'Rich caption', rect: { x: .1, y: .2, width: .3, height: .4 } }, { screenId: f.screenId, previousOverlayId: f.guideId, nextOverlayId: null }, {});
-    const fragment = getDemoTextNoteBody(f.doc, id), paragraph = fragment.get(0) as Y.XmlElement, text = new Y.XmlText();
+    const fragment = getDemoTextNoteBody(f.doc, id), paragraph = legacyParagraph(fragment), text = new Y.XmlText();
     text.insert(0, 'Literal prose', { bold: {} });
     paragraph.insert(0, [text]);
     const before = f.source(), c = live(f), pending = c.save(f.screenId, before, f.crop, 3);
@@ -405,4 +409,19 @@ test('Clear receipt cannot replace original crop absence tombstone with another 
     c.destroy();
     expect((await pending).message).toContain('closed');
     f.doc.destroy();
+});
+
+
+test('confirmed crop removal uses one receipt and atomic Undo restores the same native overlay containers', async () => {
+  const f=fixture(),c=live(f),before=f.source(),root=f.doc.getMap('draft'),overlays=root.get('overlays') as Y.Map<Y.Map<unknown>>;
+  const guide=overlays.get(f.guideId)!,body=guide.get('body'),point=guide.get('point');
+  try {
+    const operation=await c.save(f.screenId,before,f.crop,3,[f.guideId]);
+    expect(operation.history!.after.overlays).toEqual([]);expect(f.source().overlays).toEqual([]);
+    expect(guide.get('deleted')).toBe(true);expect(overlays.get(f.guideId)).toBe(guide);expect(guide.get('body')).toBe(body);expect(guide.get('point')).toBe(point);
+    f.content.revision=4;
+    const undo=await c.inverse({screenId:f.screenId,sourceOperationId:operation.operationId,...operation.history!},'undo',operation.operationId);
+    expect(undo.action).toBe('undo');expect(f.source()).toEqual(before);expect(overlays.get(f.guideId)).toBe(guide);expect(guide.get('body')).toBe(body);
+    expect(overlays.get(f.hiddenId)!.get('deleted')).toBe(true);
+  } finally {c.destroy();f.doc.destroy();}
 });
