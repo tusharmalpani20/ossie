@@ -64,8 +64,9 @@ test('body limit, hung streams and ignored permission promises are bounded and c
 });
 test('explicit cancellation and expired authority do not read or send private payloads', async () => {
   const f = fixture(), controller = new AbortController(); controller.abort(); await expect(f.transport.submit(scope, target(), operationId, png, controller.signal)).rejects.toThrow(); expect(f.calls).toHaveLength(0);
-  const expired = new StepScreenshotCaptureTransport(async () => ({ scope, credential: 'a'.repeat(43), expiresAt: 1 }), { hasPermission: async () => true, fetch: (async () => { throw Error('Must not fetch'); }) as typeof fetch });
-  await expect(expired.check(scope, target(), operationId)).rejects.toThrow();
+  let expiredFetches = 0;
+  const expired = new StepScreenshotCaptureTransport(async () => ({ scope, credential: 'a'.repeat(43), expiresAt: 1 }), { hasPermission: async () => true, fetch: (async () => { expiredFetches++; throw Error('Must not fetch'); }) as typeof fetch });
+  await expect(expired.check(scope, target(), operationId)).rejects.toThrow(); expect(expiredFetches).toBe(0);
 });
 
 test('scope/expiry changes and permission retirement during discovery prevent the protected request', async () => {

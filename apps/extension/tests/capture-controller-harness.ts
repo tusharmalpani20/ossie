@@ -15,6 +15,8 @@ const ids = {
 };
 const scope: CaptureScope = { instanceId: ids.instance, actorId: ids.actor, organizationId: ids.organization, projectId: ids.project, kind: "document", origin: "http://localhost:4000", instanceLabel: "Local", organizationName: "Organization", projectName: "Project" };
 const time = "2026-10-02T12:00:00.000Z";
+// This harness owns its process, so receipt expiry and event time share one fixed clock.
+Date.now = () => Date.parse(time);
 let server: ServerCaptureReceipt = { id: ids.session, instanceId: ids.instance, origin: scope.origin, organizationId: ids.organization, projectId: ids.project, kind: "document", state: "active", revision: 1, confirmedCount: 0, startedAt: time, updatedAt: time, recoveryDeadline: "2026-11-01T12:00:00.000Z", contentId: null, finishedAt: null };
 let stored: Record<string, unknown> = {};
 let quotaFails = false;

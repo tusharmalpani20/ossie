@@ -21,7 +21,9 @@ test('state and preparation never acquire; Retry requires explicit checked absen
 });
 test('retired scope, expired session and ignored deadline never accept late replies',async()=>{
  const held=deferred<unknown>();const client=new StepScreenshotCaptureClient(connection,()=>{},()=>held.promise);const pending=client.run('prepare');client.dispose();held.resolve(prepared);await pending;expect(client.view.capture).toBeNull();
- const expired=new StepScreenshotCaptureClient({...connection,sessionExpiresAt:'2000-01-01T00:00:00.000Z'},()=>{},async()=>{throw Error('must not dispatch');});await expired.run('prepare');expect(expired.view.capture).toBeNull();
+ let expiredDispatches=0;
+ const expired=new StepScreenshotCaptureClient({...connection,sessionExpiresAt:'2000-01-01T00:00:00.000Z'},()=>{},async()=>{expiredDispatches++;throw Error('must not dispatch');});
+ await expired.run('prepare');expect(expired.view.capture).toBeNull();expect(expiredDispatches).toBe(0);
  let expire!:()=>void;const late=deferred<unknown>();const timed=new StepScreenshotCaptureClient(connection,()=>{},()=>late.promise,callback=>{expire=callback;return ()=>{};});const request=timed.run('prepare');expire();await request;late.resolve(prepared);await Promise.resolve();expect(timed.view.capture).toBeNull();expect(timed.view.error).not.toBe('');
 });
 test('failed Take reads recovery only; failed Return retains confirmation without acquisition',async()=>{
