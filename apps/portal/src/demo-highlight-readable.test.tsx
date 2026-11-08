@@ -4,7 +4,6 @@ import type { DemoDraft, DemoHighlight } from "@ossie/shared";
 import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
 import { DemoCtaPlacementPanel } from "./DemoCtaPlacementPanel";
 import { DemoHighlightFields } from "./DemoHighlightFields";
-import { ctaRectPercentages } from "./demo-cta-save-input";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { DemoRetainedGuideReview } from "./DemoRetainedGuideReview";
 import { groups } from "./draft-editor-fields";
@@ -99,9 +98,9 @@ test("all rectangle kinds offer a drag area while saved selections can expose ha
   expect(cta).not.toContain('role="toolbar"');
 });
 
-test("Highlight settings keep editable fields without coordinate inputs or review instructions", () => {
-  const html = renderToStaticMarkup(<DemoHighlightFields compact value={highlight}
-    numbers={ctaRectPercentages(highlight.rect)} errors={{}} disabled={false} onChange={() => {}} onNumber={() => {}} />);
+test.each([false, true])("Highlight fields omit coordinate controls in add and edit panels (compact=%s)", compact => {
+  const html = renderToStaticMarkup(<DemoHighlightFields compact={compact} value={highlight}
+    errors={{}} disabled={false} onChange={() => {}} />);
   expect(html).toContain('demo-highlight-name');
   expect(html).toContain('Screen-reader description');
   expect(html).toContain('Highlight appearance');

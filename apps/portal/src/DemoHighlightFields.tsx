@@ -3,13 +3,12 @@ import { Field } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import { Textarea } from '@ossie/ui/components/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
-import { ctaRectFields, type CtaRectInput, type CtaRectField } from './demo-cta-save-input';
 import { highlightCharacterCount, type HighlightFieldErrors } from './demo-highlight-input';
 
 /** Create and Save share the same effective visual fields and semantic options. */
-export function DemoHighlightFields({ value, numbers, errors, disabled, onChange, onNumber, compact = false }: {
-  compact?: boolean; value: DemoHighlightSave; numbers: CtaRectInput; errors: HighlightFieldErrors; disabled: boolean;
-  onChange: (value: DemoHighlightSave) => void; onNumber: (key: CtaRectField, value: string) => void;
+export function DemoHighlightFields({ value, errors, disabled, onChange, compact = false }: {
+  compact?: boolean; value: DemoHighlightSave; errors: HighlightFieldErrors; disabled: boolean;
+  onChange: (value: DemoHighlightSave) => void;
 }) {
   return <div className="demo-guide-insert-fields demo-highlight-fields">
     <Field id="demo-highlight-name" label="Name" help={compact ? undefined : `${highlightCharacterCount(value.title)}/1,000 characters. Names identify this visual target.`} error={errors.title}>
@@ -36,15 +35,5 @@ export function DemoHighlightFields({ value, numbers, errors, disabled, onChange
       <SelectTrigger aria-label="Highlight color"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="highlight">Highlight</SelectItem></SelectContent>
     </Select></label>
     </div>
-    {!compact && <details className="demo-highlight-precision" open={ctaRectFields.some(key => !!errors[key]) || undefined}>
-      <summary>Precise position in source image</summary>
-      <div className="demo-cta-coordinate-fields">{ctaRectFields.map(key => <Field key={key} id={`demo-highlight-${key}`}
-        label={`${key==='x'?'X':key==='y'?'Y':key==='width'?'Width':'Height'} (%)`} error={errors[key]}
-        help={key==='width'||key==='height'?'Greater than 0; keep the rectangle within the image.':'From 0 to 100.'}>
-        <Input id={`demo-highlight-${key}`} inputMode="decimal" value={numbers[key]} disabled={disabled} aria-invalid={!!errors[key]}
-          aria-describedby={`demo-highlight-${key}-help${errors[key]?` demo-highlight-${key}-error`:''}`} onChange={event=>onNumber(key,event.target.value)} />
-      </Field>)}</div>
-    </details>}
-    {!compact && <p className="field-help">Move or resize on the screenshot before opening this review. Highlights explain this Screen; they keep its navigation unchanged.</p>}
   </div>;
 }

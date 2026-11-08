@@ -6,19 +6,20 @@ import { IconButton } from '@ossie/ui/components/icon-button';
 import { RefreshCw, Save, Trash2 } from 'lucide-react';
 import { DraftEditorInspector } from './DraftEditorInspector';
 import { DemoHighlightFields } from './DemoHighlightFields';
-import { ctaRectFields, ctaRectPercentages, parseCtaRectPercentages, type CtaRectField } from './demo-cta-save-input';
+import { ctaRectFields, ctaRectPercentages } from './demo-cta-save-input';
 import { parseHighlightFields, type HighlightFieldErrors } from './demo-highlight-input';
 import type { StructureView } from './draft-structure-controller';
 const find = (draft: DemoDraft, id: string) => draft.chapters.flatMap(c=>c.screens).flatMap(s=>s.overlays).find((o):o is DemoHighlight=>o.id===id&&o.type==='highlight');
 const bundle = (highlight: DemoHighlight) => validateDemoHighlightSave({title:highlight.title,tooltip:highlight.tooltip,rect:highlight.rect,style:highlight.style,intensity:highlight.intensity,color:highlight.color});
-export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,connected,onRect,onPrepare,onSave,onCheck,onReview,onClose,onDelete}: {
+export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,connected,onPrepare,onSave,onCheck,onReview,onClose,onDelete}: {
   draft: DemoDraft; highlightId: string; rect: DemoHighlight['rect']; state: StructureView; stale: boolean; connected: boolean;
   onRect: (rect: DemoHighlight['rect'])=>void;
   onPrepare: (id:string)=>Promise<{draft:DemoDraft;highlight:DemoHighlight;before:DemoHighlightSave;revision:number}>;
   onSave: (id:string,before:DemoHighlightSave,after:DemoHighlightSave,revision:number)=>Promise<void>;
   onCheck:()=>void;onReview:()=>void;onClose:(saved?:boolean)=>void;onDelete:()=>void;
 }) {
-  const trigger=useRef<HTMLButtonElement|null>(null);
+  const trigger=useRef<HTMLButtonElement|null>(null),confirmed=useRef(false);
+  const invoker=useRef(typeof document!=='undefined'&&document.activeElement instanceof HTMLElement?document.activeElement:null);
   const current=find(draft,highlightId);
   const [snapshot,setSnapshot]=useState(()=>structuredClone(draft)),[before,setBefore]=useState<DemoHighlightSave|null>(()=>current?bundle(current):null);
   const [value,setValue]=useState<DemoHighlightSave>(()=>current?{...bundle(current),rect:{...rect}}:{title:'',tooltip:'',rect:{...rect},style:'outline',intensity:'medium',color:'highlight'});
@@ -52,16 +53,16 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
   },[]);
   useEffect(()=>{const old=previousContext.current;previousContext.current={highlightId,connected,stale};if(old.highlightId!==highlightId||old.connected!==connected||old.stale!==stale){epoch.current++;if(!state.pending&&!state.unknown)setRevision(null);}},[highlightId,connected,stale]);
   useEffect(()=>{setValue(previous=>({...previous,rect:{...rect}}));setNumbers(ctaRectPercentages(rect));},[rect.x,rect.y,rect.width,rect.height]);
-  function number(key:CtaRectField,text:string){const next={...numbers,[key]:text};setNumbers(next);setErrors(previous=>({...previous,[key]:undefined}));const result=parseCtaRectPercentages(next,value.rect);if(result.rect)onRect(result.rect);}
   function submit(){
     if(locked||busy.current||stale||!connected||needsReview||!current||!before||noChange)return;
     setErrors(parsed.errors);
     if(!parsed.value){const field=parsed.errors.title?'name':parsed.errors.tooltip?'tooltip':ctaRectFields.find(key=>parsed.errors[key]);requestAnimationFrame(()=>document.getElementById(`demo-highlight-${field}`)?.focus());return;}
     busy.current=true;setWorking(true);setError('');
-    void onSave(highlightId,structuredClone(before),structuredClone(parsed.value),revision).then(()=>{if(alive.current)onClose(true);}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:'The Highlight could not be saved.');}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
+    void onSave(highlightId,structuredClone(before),structuredClone(parsed.value),revision).then(()=>{if(alive.current){confirmed.current=true;onClose(true);}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:'The Highlight could not be saved.');}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
   }
   return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
     title={state.unknown ? 'Save not confirmed' : 'Highlight settings'} trigger={trigger}
+    finalFocus={()=>confirmed.current?false:invoker.current?.isConnected&&!invoker.current.matches(':disabled,[aria-disabled="true"]')&&invoker.current.getClientRects().length?invoker.current:document.getElementById('demo-selected-heading')}
     onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
     footer={<footer className="demo-guide-settings-footer demo-highlight-settings-footer">
       <IconButton label="Delete Highlight" variant="danger" disabled={locked||stale||!connected||!current} onClick={onDelete}><Trash2 /></IconButton>
@@ -70,8 +71,8 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
         : <IconButton label={locked?'Saving…':'Save Highlight'} disabled={stale||locked||!connected||!current||noChange} onClick={submit}><Save /></IconButton>}
     </footer>}>
     <div className="demo-highlight-dialog">
-      <DemoHighlightFields compact value={value} numbers={numbers} errors={errors} disabled={stale||locked||!current}
-        onChange={next=>{setValue(next);setErrors(previous=>({...previous,title:undefined,tooltip:undefined}));}} onNumber={number}/>
+      <DemoHighlightFields compact value={value} errors={errors} disabled={stale||locked||!current}
+        onChange={next=>{setValue(next);setErrors(previous=>({...previous,title:undefined,tooltip:undefined}));}}/>
       {!current&&<p className="form-error" role="alert">This Highlight is no longer available.</p>}
       {stale&&<p role="status">Reopen settings from the current draft.</p>}
       {!connected&&!state.unknown&&<p role="status">Reconnect to save. Your changes are kept here.</p>}
