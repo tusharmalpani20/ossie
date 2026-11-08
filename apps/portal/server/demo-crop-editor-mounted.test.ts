@@ -14,14 +14,14 @@ import { createApi } from './api';
 import type { Session } from './core';
 import { runFreshSourceProcess } from './fresh-source-process';
 import { observeBrowserZoomProfile, retireBrowserZoomProfile, type BrowserProcessIdentity } from './browser-zoom-fixture';
-import { croppedStageSeed, cropStagePattern } from './demo-crop-stage-fixture';
+import { croppedStageSeed, cropStagePattern, drawInlineNativeCrop, readInlineNativeCrop } from './demo-crop-stage-fixture';
 
 // Actual built App and real authenticated HTTP/SQL/Hocuspocus. Synthetic initial
 // source/Publication only; six native Crop history actions. No public navigation,
 // stale-peer/failure/unknown recovery, browser-page zoom, touch or extension claim.
 const enabled=Bun.env.OSSIE_BROWSER_ACCEPTANCE==='1', native=enabled?test:test.skip;
 const session=`ossie-demo-crop183-editor-${crypto.randomUUID().slice(0,8)}`;
-const literalCrop={x:.25,y:.25,width:.5,height:.4};
+let literalCrop={x:.25,y:.25,width:.5,height:.4};
 let storage:string,evidence:string,profile:string,started=false,identities:BrowserProcessIdentity[]=[];
 let fixture:ReturnType<typeof createHttpFixture>,service:Awaited<ReturnType<typeof createCollaboration>>,server:ReturnType<typeof Bun.serve>;
 let owner:Awaited<ReturnType<typeof fixture.signup>>,org:string,project:string;
@@ -123,9 +123,13 @@ function peer(id:string){
   const provider=new LocalAwarenessProvider({websocketProvider:websocket,name:`draft:${id}:1`,document:doc,token:'',flushDelay:false,onStatus:value=>{status=value.status;}});provider.attach();
   return {doc,ready:()=>until(()=>provider.isSynced&&!provider.hasUnsyncedChanges,'peer sync'),diagnostics:()=>({status,synced:provider.isSynced,unsynced:provider.hasUnsyncedChanges}),close(){provider.destroy();websocket.destroy();doc.destroy();}};
 }
-function expectedDraft(source:DemoDraft,crop:DocumentCrop|null):DemoDraft {
+function expectedDraft(source:DemoDraft,crop:DocumentCrop|null,removeCutOffFixtureItems=false):DemoDraft {
   const result=structuredClone(source),screen=result.chapters[0]!.screens[0]! as DemoScreenshotScreen;
-  if(crop)screen.crop={...crop};else delete screen.crop;return result;
+  if(crop)screen.crop={...crop};else delete screen.crop;
+  // Literal fixture geometry: the .25/.25/.5/.4 crop keeps only the Guide at .4/.6.
+  // All nine rectangles cross an edge or are outside, as is the captured Guide at .1/.1.
+  if(removeCutOffFixtureItems)screen.overlays=screen.overlays.filter(overlay=>overlay.title==='Visible Crop183 Guide');
+  return result;
 }
 // Native child identity, including rich-text/title and order containers, must
 // survive semantic crop changes in both the stored update and the live peer.
@@ -138,37 +142,38 @@ function nativeFingerprint(bytes:Uint8Array){
     }));
   }finally{doc.destroy();}
 }
-async function assertReturnFocus(proposal=false){
-  const focused=await evaluate(`(()=>{const node=document.activeElement,rect=node.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom'),foot=footer?.getBoundingClientRect();return {matching:${proposal?"node===document.querySelector('.demo-crop-proposal h2')":"node.id==='demo-selected-heading'"},tag:node.tagName,text:node.textContent,rect:rect.toJSON(),visibleBottom:foot?.height&&getComputedStyle(footer).position==='fixed'?Math.min(innerHeight,foot.top):innerHeight}})()`);
+// A visible direct action owns return focus; dismissed menu items use the selection fallback.
+let cropReturnLabel: string | null = null;
+async function assertReturnFocus(){
+  const target=cropReturnLabel?`(()=>{const trigger=[...document.querySelectorAll('button')].find(b=>b.ariaLabel===${JSON.stringify(cropReturnLabel)}&&b.checkVisibility());return trigger?node===trigger:node.id==='demo-selected-heading'})()`:"node.id==='demo-selected-heading'";
+  await browser('wait','--fn',`(()=>{const node=document.activeElement;return ${target}})()`);
+  const focused=await evaluate(`(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {matching:${target},rect:rect.toJSON(),visibleBottom:innerHeight}})()`);
   expect(focused.matching).toBe(true);expect(focused.rect.width).toBeGreaterThan(0);expect(focused.rect.height).toBeGreaterThan(0);
-  expect(focused.rect.top).toBeGreaterThanOrEqual(0);expect(focused.rect.bottom).toBeLessThanOrEqual(focused.visibleBottom);
-  return focused;
+  expect(focused.rect.top).toBeGreaterThanOrEqual(0);expect(focused.rect.bottom).toBeLessThanOrEqual(focused.visibleBottom);return focused;
 }
-async function fields(){for(const [label,value] of [['Left (%)','25'],['Top (%)','25'],['Width (%)','50'],['Height (%)','40']])await browser('find','label',label!,'fill',value!);await click('Update candidate');}
+async function drawCandidate(){const actual=await drawInlineNativeCrop(browser,evaluate,literalCrop);for(const key of ['x','y','width','height'] as const)expect(actual[key]).toBeCloseTo(literalCrop[key],5);return actual;}
+async function closeSavedDetails(){
+  // A confirmed Crop save opens the selected Screen's on-demand details.
+  if(await evaluate("!!document.querySelector('.document-editor-inspector-sheet[role=dialog]')")){await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('.document-editor-inspector-sheet[role=dialog]')");}
+}
 async function openCrop(clear=false){
-  const action=clear?'Clear crop':'Crop screenshot';await click('Screen actions');
-  try {await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="menuitem"]')).some(node=>node.textContent.trim()===${JSON.stringify(action)}&&node.getBoundingClientRect().width>0&&node.getBoundingClientRect().height>0)`);}
-  catch(reason){
-    const state=await evaluate(`(()=>{const trigger=document.querySelector('[aria-label="Screen actions"]');return {trigger:{disabled:trigger?.disabled,expanded:trigger?.getAttribute('aria-expanded')},items:Array.from(document.querySelectorAll('[role="menuitem"]')).map(node=>({text:node.textContent,rect:node.getBoundingClientRect().toJSON()}))}})()`);
-    await Bun.write(join(evidence,`menu-${cropRequests.filter(row=>row.method==='POST').length}-failure.json`),JSON.stringify({action,state,snapshot:await browser('snapshot','-i')},null,2));throw reason;
-  }
-  await click(action,'menuitem');await browser('wait','--text','Preview this Screen crop');await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-local-actions button')).some(button=>button.textContent==='Choose central crop'&&!button.disabled)`);
+  await closeSavedDetails();
+  const action=clear?'Clear crop':'Crop screenshot';
+  // Wide layouts expose Crop directly; narrow layouts place it in Screen actions.
+  const direct=await evaluate(`Array.from(document.querySelectorAll('button')).some(button=>button.ariaLabel===${JSON.stringify(action)}&&!button.disabled&&button.checkVisibility())`);
+  cropReturnLabel=direct?action:null;
+  if(direct)await click(action);else{await click('Screen actions');await click(action,'menuitem');}
+  await browser('wait','--fn',`document.querySelector('.demo-crop-editor .crop-stage img')?.naturalWidth===800`);
 }
 async function capture(label:string){
-  const geometry=await evaluate(`(()=>{const rect=node=>node?.getBoundingClientRect().toJSON();const dialog=document.querySelector('.demo-crop-dialog');const source=dialog?.querySelector('.demo-crop-source .crop-stage img'),fit=dialog?.querySelector('.demo-crop-result-fit'),plane=fit?.querySelector('.demo-crop-original-plane');const proposal=document.querySelector('.demo-crop-proposal-viewport');const saved=document.querySelector('.demo-screen-image');return {pageOverflow:document.documentElement.scrollWidth>innerWidth,source:rect(source),sourcePlane:rect(dialog?.querySelector('.demo-crop-source .demo-crop-overlay-layer')),candidate:rect(fit),candidatePlane:rect(plane),candidateImage:rect(plane?.querySelector('img')),candidateHighlight:rect(plane?.querySelector('.demo-highlight-rectangle')),proposal:rect(proposal),proposalImage:rect(proposal?.querySelector('img')),saved:rect(saved),savedImage:rect(saved?.querySelector('img')),inert:Array.from(document.querySelectorAll('.demo-crop-overlay-layer')).every(node=>node.inert&&node.getAttribute('aria-hidden')==='true'),active:{tag:document.activeElement?.tagName,text:document.activeElement?.textContent,label:document.activeElement?.getAttribute('aria-label')},labels:dialog?.textContent||document.querySelector('.demo-crop-proposal')?.textContent}})()`);
+  const geometry=await evaluate(`(()=>{const rect=node=>node?.getBoundingClientRect().toJSON(),editor=document.querySelector('.demo-crop-editor'),source=editor?.querySelector('.crop-stage img'),saved=document.querySelector('.demo-screen-image');return {pageOverflow:document.documentElement.scrollWidth>innerWidth,source:rect(source),sourcePlane:rect(editor?.querySelector('.demo-crop-overlay-layer')),saved:rect(saved),savedImage:rect(saved?.querySelector('img')),inert:Array.from(document.querySelectorAll('.demo-crop-overlay-layer')).every(node=>node.inert&&node.getAttribute('aria-hidden')==='true'),labels:editor?.textContent,noDialog:!editor?.closest('[role=dialog]')}})()`);
   await Bun.write(join(evidence,`${label}.json`),JSON.stringify(geometry,null,2));await browser('screenshot',join(evidence,`${label}.png`),'--full');return geometry;
 }
-async function comparisonCapture(label:string){
-  await browser('scroll','up','10000','--selector','.demo-crop-scroll');
-  const bounds=await evaluate(`(()=>{const body=document.querySelector('.demo-crop-scroll'),source=body.querySelector('.demo-crop-source .crop-stage img'),candidate=body.querySelector('.demo-crop-result-fit'),rect=selector=>body.querySelector(selector).getBoundingClientRect().toJSON();return {scrollTop:body.scrollTop,body:body.getBoundingClientRect().toJSON(),source:source.getBoundingClientRect().toJSON(),canvas:rect('.demo-crop-source'),stage:rect('.crop-stage'),overlay:rect('.demo-crop-source .demo-crop-overlay-layer'),candidate:candidate.getBoundingClientRect().toJSON(),natural:{width:source.naturalWidth,height:source.naturalHeight}}})()`);
-  // Save the actual bounds before asserting, so a real narrow comparison failure
-  // retains useful evidence rather than treating offscreen cards as visible.
-  await Bun.write(join(evidence,`${label}-visible-bounds.json`),JSON.stringify(bounds,null,2));
-  const frame=await capture(label);
-  expect(bounds.scrollTop).toBe(0);expect(bounds.source.top).toBeGreaterThanOrEqual(bounds.body.top);expect(bounds.source.bottom).toBeLessThanOrEqual(bounds.body.bottom);
-  expect(bounds.candidate.top).toBeGreaterThanOrEqual(bounds.body.top);expect(bounds.candidate.bottom).toBeLessThanOrEqual(bounds.body.bottom);
-  expect(bounds.natural).toEqual({width:800,height:600});
-  for(const component of ['canvas','stage','overlay'])for(const coordinate of ['left','top','width','height'])expect(Math.abs(bounds[component][coordinate]-bounds.source[coordinate])).toBeLessThanOrEqual(1/64);
+async function inlineCapture(label:string){
+  await browser('scrollintoview','.demo-crop-editor .crop-stage');
+  const frame=await capture(label);expect(frame.noDialog).toBe(true);expect(frame.pageOverflow).toBe(false);expect(frame.inert).toBe(true);
+  expect(Math.abs(frame.source.height-frame.source.width*600/800)).toBeLessThanOrEqual(1/64);
+  for(const key of ['left','top','width','height'])expect(Math.abs(frame.sourcePlane[key]-frame.source[key])).toBeLessThanOrEqual(1/64);
   return frame;
 }
 function assertViewport(view:any,image:any,crop:DocumentCrop|null){
@@ -179,7 +184,7 @@ function assertViewport(view:any,image:any,crop:DocumentCrop|null){
   expect(Math.abs(image.left-(view.left-x*image.width))).toBeLessThanOrEqual(1/32);expect(Math.abs(image.top-(view.top-y*image.height))).toBeLessThanOrEqual(1/32);
 }
 
-native('actual App Crop Apply stays local and Save/Clear participate in six exact actor history transitions',async()=>{
+native('actual App inline Crop adjustments stay local and Save/Clear participate in six exact actor history transitions',async()=>{
   const s=await seed(),before=await pin(s.id),live=peer(s.id);
   const transitions:Array<{action:string;revision:number;operationId:string;crop:DocumentCrop|null}>=[];
   let previousState=before, savedCropState:Awaited<ReturnType<typeof pin>>;
@@ -202,9 +207,16 @@ native('actual App Crop Apply stays local and Save/Clear participate in six exac
     for(const original of before.claims)expect(state.claims.find((row:any)=>row.reference_kind===original.reference_kind&&row.reference_id===original.reference_id&&row.asset_id===original.asset_id)).toEqual(original);
   };
   const transition=async(action:'save'|'undo'|'redo',crop:DocumentCrop|null,count:number)=>{
-    const expected=expectedDraft(s.canonical,crop);
     await browser('wait','--text','All changes saved');
     await until(async()=>(await pin(s.id)).draft[0].revision===1+count,'exact semantic revision');
+    if(action==='save'&&crop){
+      const posted=cropRequests.filter(row=>row.method==='POST').at(-1)!.body.crop as DocumentCrop;
+      // Native coordinates may round at the pointer boundary. Check the independently
+      // chosen geometry, then require SQL/history/audit to retain the exact sent value.
+      for(const key of ['x','y','width','height'] as const)expect(posted[key]).toBeCloseTo(crop[key],5);
+      literalCrop={...posted};crop=literalCrop;
+    }
+    const expected=expectedDraft(s.canonical,crop,count!==4);
     await until(()=>JSON.stringify(decodeDraft(Y.encodeStateAsUpdate(live.doc)))===JSON.stringify(expected),'same-room peer projection');
     const state=await pin(s.id),operation=state.operations.at(-1)!;
     expect(state.content[0].revision).toBe(1+count);expect(state.draft[0].revision).toBe(1+count);expect(state.draft[0].generation).toBe(1);
@@ -224,7 +236,8 @@ native('actual App Crop Apply stays local and Save/Clear participate in six exac
     expect(stable(state.draft[0],['revision','encoded_state','projection'])).toEqual(stable(before.draft[0],['revision','encoded_state','projection']));
     expect(stable(state.project[0],['revision','updated_at'])).toEqual(stable(before.project[0],['revision','updated_at']));expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     await claimFootprint(state);
-    const previousCrop=count===1?null:transitions.at(-1)!.crop,previous=(expectedDraft(s.canonical,previousCrop).chapters[0]!.screens[0]!) as DemoScreenshotScreen,target=expected.chapters[0]!.screens[0]!;
+    const previousCrop=count===1?null:transitions.at(-1)!.crop,previous=previousState.draft[0].projection.chapters[0].screens[0] as DemoScreenshotScreen,target=expected.chapters[0]!.screens[0]!;
+    const removedOverlayIds=previous.overlays.filter(overlay=>!target.overlays.some(item=>item.id===overlay.id)).map(overlay=>overlay.id);
     expect(operation).toMatchObject({actor_id:owner.userId,project_id:project,content_id:s.id,generation:1,screen_id:s.screenId,action,revision:1+count,before_digest:sha(JSON.stringify(previous)),after_digest:sha(JSON.stringify(target))});
     expect(operation.operation_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     if(action==='save'){expect(operation.source_operation_id).toBeNull();expect(Number(operation.causal_anchor)).toBeGreaterThan(0);expect(operation.before_screen).toEqual(previous);expect(operation.after_screen).toEqual(target);}
@@ -232,12 +245,12 @@ native('actual App Crop Apply stays local and Save/Clear participate in six exac
     const history=state.history.at(-1)!,audit=state.audit.find((row:any)=>row.id===history.audit_event_id);
     expect(history).toMatchObject({actor_id:owner.userId,generation:1,revision:1+count});expect(history.projection).toEqual(expected);expect(decodeDraft(history.encoded_state)).toEqual(expected);
     expect(nativeFingerprint(history.encoded_state)).toEqual(originalNative);
-    expect(audit).toMatchObject({actor_id:owner.userId,target_id:s.id,operation:`content.draft.demo_screen_crop_${action==='save'?'saved':action==='undo'?'undone':'redone'}`,summary:{kind:'demo',generation:1,revision:1+count,changes:{screenId:s.screenId,assetId:s.asset,beforeCrop:previousCrop,afterCrop:crop}}});
+    expect(audit).toMatchObject({actor_id:owner.userId,target_id:s.id,operation:`content.draft.demo_screen_crop_${action==='save'?'saved':action==='undo'?'undone':'redone'}`,summary:{kind:'demo',generation:1,revision:1+count,changes:{screenId:s.screenId,assetId:s.asset,beforeCrop:previousCrop,afterCrop:crop,removedOverlayIds}}});
     const posts=cropRequests.filter(row=>row.method==='POST');expect(posts).toHaveLength(count);
     expect(posts.at(-1)).toMatchObject({method:'POST',path:`/api/contents/${s.id}/demo-screen-crop-operations/${operation.operation_id}`,status:200});
     const sourceOperationId=action==='save'?null:transitions[count===3||count===6?1:0]!.operationId;
     const expectedOperationId=action==='save'?null:transitions.at(-1)!.operationId;
-    const proposal={generation:1,action,screenId:s.screenId,expectedScreenDigest:sha(JSON.stringify(previous)),crop:action==='save'?crop:null,expectedRevision:action==='save'?count:null,sourceOperationId,expectedOperationId};
+    const proposal={generation:1,action,screenId:s.screenId,expectedScreenDigest:sha(JSON.stringify(previous)),crop:action==='save'?crop:null,expectedRevision:action==='save'?count:null,sourceOperationId,expectedOperationId,...(action==='save'&&removedOverlayIds.length?{removeOverlayIds:removedOverlayIds}:{})};
     expect(posts.at(-1)!.body).toEqual(proposal);
     expect(operation.proposal_digest).toBe(sha(JSON.stringify({contentId:s.id,...proposal})));
     expect(new Set(state.operations.map((row:any)=>row.operation_id)).size).toBe(count);
@@ -257,49 +270,36 @@ native('actual App Crop Apply stays local and Save/Clear participate in six exac
       await browser('open',`${server.url.origin}/projects/${project}?view=demos&contentId=${s.id}&contentEdit=1`);await browser('wait','--text','All changes saved');
       await browser('wait','--fn','document.querySelector(".demo-screen-image img")?.naturalWidth===800');
       await evaluate('document.fonts.ready.then(()=>true)');await conservation(`${width}-opened`);
-      await openCrop();await fields();
-      const comparison=await comparisonCapture(`${width}-source-candidate`);expect(comparison.pageOverflow).toBe(false);expect(comparison.inert).toBe(true);
-      assertViewport(comparison.candidate,comparison.candidateImage,literalCrop);
-      expect(Math.abs(comparison.source.height-comparison.source.width*600/800)).toBeLessThanOrEqual(1/64);
-      expect(Math.abs(comparison.sourcePlane.width-comparison.source.width)).toBeLessThanOrEqual(1/64);expect(Math.abs(comparison.sourcePlane.left-comparison.source.left)).toBeLessThanOrEqual(1/64);
-      expect(comparison.labels).toContain('Partly clipped by this viewport');expect(comparison.labels).toContain('Outside this viewport');expect(comparison.labels).toContain('Outside this crop');
-      // Original right Highlight retains x=.6 and width=.3 even when clipped.
-      expect(Math.abs(comparison.candidateHighlight.left-(comparison.candidatePlane.left+comparison.candidatePlane.width*.6))).toBeLessThanOrEqual(1/32);
-      expect(Math.abs(comparison.candidateHighlight.width-comparison.candidatePlane.width*.3)).toBeLessThanOrEqual(1/32);
-      expect(Math.abs(comparison.candidateHighlight.top-(comparison.candidatePlane.top+comparison.candidatePlane.height*.48))).toBeLessThanOrEqual(1/32);
-      expect(Math.abs(comparison.candidateHighlight.height-comparison.candidatePlane.height*.12)).toBeLessThanOrEqual(1/32);
-      const focusRef=(await browser('snapshot','-i')).split('\n').find(row=>row.includes('button "Choose central crop" ['))?.match(/ref=(e\d+)/)?.[1];
-      if(!focusRef)throw Error('Current native Crop keyboard target unavailable');await browser('focus',`@${focusRef}`);
-      for(let tab=0;tab<8;tab++){await browser('press','Tab');expect(await evaluate(`!!document.activeElement.closest('.demo-crop-dialog')&&!document.activeElement.closest('.demo-crop-overlay-layer')&&document.activeElement.tagName!=='A'`)).toBe(true);}
-      await conservation(`${width}-candidate`);await click('Cancel');await browser('wait','--text','All changes saved');
+      await openCrop();const candidate=await drawCandidate();
+      const frame=await inlineCapture(`${width}-inline-source`);expect(frame.labels).toContain('Guide');
+      expect(await readInlineNativeCrop(evaluate)).toEqual(candidate);
+      expect(await evaluate(`document.querySelector('.demo-crop-editor').querySelectorAll('input[type=number]').length`)).toBe(0);
+      await conservation(`${width}-candidate`);
+      await click('Undo crop adjustment');expect(await readInlineNativeCrop(evaluate)).toBeNull();
+      await click('Redo crop adjustment');expect(await readInlineNativeCrop(evaluate)).toEqual(candidate);await conservation(`${width}-local-history`);
+      await click('Cancel crop');await browser('wait','--fn',`!document.querySelector('.demo-crop-editor')`);
       await Bun.write(join(evidence,`${width}-cancel-focus.json`),JSON.stringify(await assertReturnFocus(),null,2));await conservation(`${width}-cancelled`);
-      await openCrop();await fields();await click('Apply crop');
-      await browser('wait','--text','Unsaved crop proposal');await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).some(button=>button.textContent==='Save crop'&&!button.disabled)`);
-      await Bun.write(join(evidence,`${width}-apply-focus.json`),JSON.stringify(await assertReturnFocus(true),null,2));
-      const proposal=await capture(`${width}-unsaved-proposal`);expect(proposal.pageOverflow).toBe(false);expect(proposal.inert).toBe(true);assertViewport(proposal.proposal,proposal.proposalImage,literalCrop);assertViewport(proposal.saved,proposal.savedImage,null);
-      expect(proposal.labels).toContain('The saved Screen above keeps its saved crop');
-      expect(await evaluate(`document.querySelector('[aria-label="Screen actions"]').disabled`)).toBe(true);
-      expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Undo')?.disabled`)).toBe(true);
-      expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Preview Demo')?.disabled`)).toBe(true);
-      expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Choose Chapter & Screen')?.disabled`)).toBe(true);
-      await conservation(`${width}-apply-local`);await click('Discard proposal');
-      await Bun.write(join(evidence,`${width}-discard-focus.json`),JSON.stringify(await assertReturnFocus(),null,2));await browser('wait','--text','All changes saved');await conservation(`${width}-discarded`);
     }
-    // Keep the same App owner for semantic chronology; resizing does not reopen its history.
-    await browser('set','viewport','1280','800');await openCrop();await fields();await click('Apply crop');
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).some(button=>button.textContent==='Save crop'&&!button.disabled)`);
-    await conservation('before-explicit-save');await click('Save crop');savedCropState=await transition('save',literalCrop,1);
+    // Declining the destructive review cancels the entire crop without a request or history action.
+    await browser('set','viewport','1280','800');await openCrop();await drawCandidate();
+    await click('Save crop');await browser('wait','--text','Remove items cut off by this crop?');
+    const cutOff=s.canonical.chapters[0]!.screens[0]!.overlays.filter(overlay=>overlay.title!=='Visible Crop183 Guide');
+    expect(cutOff).toHaveLength(10);expect(new Set(cutOff.map(overlay=>overlay.type))).toEqual(new Set(['guide','cta','highlight','text']));
+    const listed=await evaluate(`Array.from(document.querySelectorAll('.demo-crop-confirmation li')).map(node=>node.textContent)`);
+    expect(listed).toHaveLength(10);for(const overlay of cutOff)expect(listed.some((label:string)=>label.includes(overlay.title))).toBe(true);
+    await conservation('confirmation-remains-local');await click('No, cancel crop');
+    await browser('wait','--fn',`!document.querySelector('.demo-crop-editor')`);await conservation('declined-whole-crop');await assertReturnFocus();
+    // Confirmed Save is one semantic action for the crop and all ten removals.
+    await openCrop();await drawCandidate();await conservation('before-explicit-save');await click('Save crop');
+    await browser('wait','--text','Remove items cut off by this crop?');await click('Yes, remove items and save crop');savedCropState=await transition('save',literalCrop,1);
     const savedCrop=await capture('saved-crop');assertViewport(savedCrop.saved,savedCrop.savedImage,literalCrop);
-    await openCrop(true);await assertClearStillLocal('clear-review');
-    await click('Apply full screenshot');await browser('wait','--text','Unsaved full screenshot proposal');
-    await browser('wait','--fn',`Array.from(document.querySelectorAll('.demo-crop-proposal-actions button')).some(button=>button.textContent==='Save crop'&&!button.disabled)`);
-    const clearProposal=await capture('clear-unsaved-proposal');assertViewport(clearProposal.proposal,clearProposal.proposalImage,null);assertViewport(clearProposal.saved,clearProposal.savedImage,literalCrop);
-    await assertClearStillLocal('clear-apply-local');await click('Save crop');await transition('save',null,2);
-    for(const [button,action,crop,count] of [['Undo','undo',literalCrop,3],['Undo','undo',null,4],['Redo','redo',literalCrop,5],['Redo','redo',null,6]] as const){await click(button);await transition(action,crop,count);const frame=await capture(`history-${count}-${action}`);assertViewport(frame.saved,frame.savedImage,crop);}
+    await openCrop(true);expect(await readInlineNativeCrop(evaluate)).toBeNull();await assertClearStillLocal('clear-local');
+    await click('Save crop');await transition('save',null,2);
+    for(const [button,action,crop,count] of [['Undo','undo',literalCrop,3],['Undo','undo',null,4],['Redo','redo',literalCrop,5],['Redo','redo',null,6]] as const){await closeSavedDetails();await click(button);await transition(action,crop,count);const frame=await capture(`history-${count}-${action}`);assertViewport(frame.saved,frame.savedImage,crop);}
     const final=await pin(s.id);
     expect(final.operations.map((row:any)=>[row.action,row.revision,row.source_operation_id])).toEqual([['save',2,null],['save',3,null],['undo',4,transitions[1]!.operationId],['undo',5,transitions[0]!.operationId],['redo',6,transitions[0]!.operationId],['redo',7,transitions[1]!.operationId]]);
     expect(final.history.map((row:any)=>row.revision)).toEqual([1,2,3,4,5,6,7]);
-    await Bun.write(join(evidence,'proof183-editor.json'),JSON.stringify({contentId:s.id,assetId:s.asset,publicationId:s.publicationId,transitions,expectedSemanticActions:6,expectedFinalRevision:7,historyClaims:7,totalClaims:9,requests:cropRequests,peer:live.diagnostics(),scope:'Actual App native local Cancel/Apply/Discard conservation, Save Crop/Clear, Undo both/Redo both; two viewport widths; no public reading, resilience or release claim'},null,2));
+    await Bun.write(join(evidence,'proof183-editor.json'),JSON.stringify({contentId:s.id,assetId:s.asset,publicationId:s.publicationId,transitions,expectedSemanticActions:6,expectedFinalRevision:7,historyClaims:7,totalClaims:9,requests:cropRequests,peer:live.diagnostics(),scope:'Actual App inline adjustment/Undo/Redo/Cancel and destructive confirmation No conservation; confirmed crop removes exactly ten cut-off items, one Undo restores crop/items; Save Crop/Clear, Undo both/Redo both; two viewport widths; no public reading, resilience or release claim'},null,2));
   } catch(reason) {
     const diagnostics:any={error:reason instanceof Error?reason.message:String(reason),transitions,requests:cropRequests,peer:live.diagnostics()};
     try {diagnostics.sql=await pin(s.id);diagnostics.peerDraft=decodeDraft(Y.encodeStateAsUpdate(live.doc));}catch(failure){diagnostics.sqlFailure=String(failure);}
@@ -307,7 +307,7 @@ native('actual App Crop Apply stays local and Save/Clear participate in six exac
     await Bun.write(join(evidence,'failure183-editor.json'),JSON.stringify(diagnostics,null,2));throw reason;
   } finally {live.close();}
   async function assertClearStillLocal(label:string){
-    expect(await pin(s.id)).toEqual(savedCropState);expect(decodeDraft(Y.encodeStateAsUpdate(live.doc))).toEqual(expectedDraft(s.canonical,literalCrop));
+    expect(await pin(s.id)).toEqual(savedCropState);expect(decodeDraft(Y.encodeStateAsUpdate(live.doc))).toEqual(expectedDraft(s.canonical,literalCrop,true));
     expect(nativeFingerprint(Y.encodeStateAsUpdate(live.doc))).toEqual(originalNative);
     expect(live.diagnostics()).toEqual({status:'connected',synced:true,unsynced:false});expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     expect(cropRequests.filter(row=>row.method==='POST')).toHaveLength(1);

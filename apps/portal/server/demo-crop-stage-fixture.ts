@@ -28,8 +28,7 @@ export function croppedStageSeed(assetId: string, width: number, height: number)
       const note = createId(); createDemoTextNote(doc, note, { title: `${kind} Crop183 Note`, rect:noteRect }, { screenId, previousOverlayId: previous, nextOverlayId: null }, {}); previous = note;
       const overlays = doc.getMap('draft').get('overlays') as Y.Map<Y.Map<unknown>>;
       const paragraph = (overlays.get(note)!.get('body') as Y.XmlFragment).get(0) as Y.XmlElement;
-      const text = new Y.XmlText(); text.insert(0, `${kind} complete Crop183 prose. Read original source.`); paragraph.insert(0, [text]);
-      text.format(0, text.length, { link: { href: `https://example.com/crop183/${kind}`, target: '_blank', rel: 'noopener noreferrer nofollow', class: null, title: null } });
+      const text = new Y.XmlText(); text.insert(0, `[${kind} complete Crop183 prose. Read original source.](https://example.com/crop183/${kind})`); paragraph.insert(0, [text]);
     }
     const screens = doc.getMap('draft').get('screens') as Y.Map<Y.Map<unknown>>;
     screens.get(screenId)!.set('crop', { ...stageCrop183 });
@@ -62,4 +61,23 @@ export function cropStageFocusExpression(pin = false) {
       bodyScroll:{left:body.scrollLeft,top:body.scrollTop},crop:bounds.toJSON(),cropScroll:{left:crop.scrollLeft,top:crop.scrollTop},
       source:plane.getBoundingClientRect().toJSON(),documentScroll:{x:scrollX,y:scrollY},activeIsLink:active===link,activeIsName:active===name};
   })()`;
+}
+
+/** Native pointer input on the full-source inline canvas; no UI state is injected. */
+export async function drawInlineNativeCrop(
+  browser:(...args:string[])=>Promise<string>,evaluate:(source:string)=>Promise<any>,
+  candidate:{x:number;y:number;width:number;height:number},
+) {
+  if(await evaluate(`!!document.querySelector('.demo-crop-editor .crop-selection')`))
+    await browser('find','role','button','click','--name','Remove crop','--exact');
+  await browser('scrollintoview','.demo-crop-editor .crop-stage');
+  const bounds=await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(document.querySelector('.demo-crop-editor .crop-stage').getBoundingClientRect().toJSON()))))`);
+  await browser('mouse','move',String(bounds.left+bounds.width*candidate.x),String(bounds.top+bounds.height*candidate.y));
+  await browser('mouse','down','left');
+  try {await browser('mouse','move',String(bounds.left+bounds.width*(candidate.x+candidate.width)),String(bounds.top+bounds.height*(candidate.y+candidate.height)));}
+  finally {await browser('mouse','up','left');}
+  return readInlineNativeCrop(evaluate);
+}
+export async function readInlineNativeCrop(evaluate:(source:string)=>Promise<any>) {
+  return evaluate(`(()=>{const selection=document.querySelector('.demo-crop-editor .crop-selection');return selection?{x:parseFloat(selection.style.left)/100,y:parseFloat(selection.style.top)/100,width:parseFloat(selection.style.width)/100,height:parseFloat(selection.style.height)/100}:null})()`);
 }

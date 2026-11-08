@@ -22,6 +22,17 @@ function fixture(savedCrop:DocumentCrop|null=null) {
 }
 const crop = {x:.25,y:.25,width:.5,height:.4};
 
+test('confirmed crop removals submit once with a copied list and the reviewed source', async () => {
+  const f=fixture(),opening=f.owner.open('screen');f.deliver();await opening;
+  const token=f.owner.snapshot()!.owner,ids=['reviewed-overlay'];
+  expect(f.owner.apply(token,crop,true)).toBe(true);
+  f.deferSave();const saving=f.owner.save(token,true,ids);ids.push('later-change');
+  expect(f.saves).toHaveLength(1);
+  expect(f.saves[0]?.slice(2)).toEqual([crop,3,['reviewed-overlay']]);
+  expect(await f.owner.save(token,true,['another-overlay'])).toBeNull();
+  f.finishSave();expect(await saving).toBe('screen');
+});
+
 test('review and Apply remain local; only explicit Save submits copied reviewed source and revision', async () => {
   const f=fixture(), opening=f.owner.open('screen');f.deliver();expect(await opening).toBe(true);
   f.review.screen.title='Later external mutation';

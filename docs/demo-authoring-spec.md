@@ -106,6 +106,17 @@ target; coherent App Save, stage/player and Publish acceptance remain required.
 
 ## Overlay types and inspector
 
+**Accepted crop interaction (2026-11-09):** edit the crop directly on the full
+screenshot in the Demo stage, with drag/corner handles, keyboard adjustment,
+local Undo/Redo, Cancel and one explicit Save. Before saving a crop that excludes
+a Guide point or cuts off any part of a CTA, Highlight or Text note rectangle,
+list those items and ask whether to remove them. No cancels the crop and leaves
+the saved Screen unchanged. Yes saves the crop and removes exactly the reviewed
+items in one guarded action; actor Undo restores both together. Keep the original
+image and retained native Overlay content for Undo/history. This replaces the
+older retention-only interaction for newly confirmed crop saves; existing saved
+crops and Publications keep their existing presentation until explicitly edited.
+
 | Type | Stage treatment | Inspector fields and validation |
 | --- | --- | --- |
 | Guide bubble/hotspot | Anchored bubble or marker near a screenshot target, with visible selected handles | Title/body, target, placement, pointer visibility, trigger, destination, accessible text |

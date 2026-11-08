@@ -81,13 +81,14 @@ export class DemoCropOwner {
     if(!value || value.owner!==owner || operation.unknown || value.saving || operation.pending&&!value.loading) return false;
     this.retire();return true;
   }
-  async save(owner:number,originalLoaded:boolean):Promise<string|null> {
+  async save(owner:number,originalLoaded:boolean,removeOverlayIds?:string[]):Promise<string|null> {
     const value=this.snapshot();
     if(!value?.review || value.owner!==owner || value.phase!=='proposal' || value.reviewRequired || this.unresolved() || !originalLoaded) return null;
     const sequence=this.sequence,binding=this.binding;
     this.write({...value,saving:true,error:''});
     try {
-      const id=await this.ports.save(value.screenId,structuredClone(value.review.screen),value.candidate?{...value.candidate}:null,value.review.revision);
+      const args=[value.screenId,structuredClone(value.review.screen),value.candidate?{...value.candidate}:null,value.review.revision] as const;
+      const id=await (removeOverlayIds?this.ports.save(...args,[...removeOverlayIds]):this.ports.save(...args));
       if(sequence!==this.sequence || binding!==this.key())return null;
       this.retire();return id;
     } catch(reason) {

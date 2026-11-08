@@ -329,7 +329,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const onInspectorInteraction = useCallback((busy: boolean) => {
     setInspectorInteraction({ scope: inspectorScope, id: active?.id, busy });
   }, [inspectorScope, active?.id]);
-  const inspectorSuspended = stagedDialogOpen || publication.overlayOpen || lifecycleOpen || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || preview.requested;
+  const inspectorSuspended = stagedDialogOpen || publication.overlayOpen || lifecycleOpen || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || !!crop.view || preview.requested;
   useEffect(() => {
     if (titleFocusScope.current !== inspectorScope || inspectorSuspended) titleFocusScope.current = null;
     if (repairFocus.current?.scope !== inspectorScope) repairFocus.current = null;
@@ -750,7 +750,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
 </div>
           {screen && <p className="sr-only">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
-          {screen ? <DemoScreenStage cardEditor={cardEditor} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+          {crop.view ? <DemoCropSurface controller={crop}
+      stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
+      disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
+      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage cardEditor={cardEditor} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onDismissGuide={() => { if (screen && !insertionDisabled && !guidePosition.dirty && !guideAppearance.dirty && !destinationDirty) selectItem(screen.id); }}
             guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
             guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
@@ -979,10 +982,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter}
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
     {collaboration.demoScreenCrop.error && !crop.view && <div className="draft-action-error" role="alert"><p>{collaboration.demoScreenCrop.error}</p><Button variant="neutral" disabled={collaboration.demoScreenCrop.pending||collaboration.demoScreenCrop.unknown} onClick={collaboration.dismissDemoScreenCrop}>Dismiss Crop error</Button></div>}
-    <DemoCropSurface controller={crop} currentScreen={crop.view?.review && draft ? draft.chapters.flatMap(chapter=>chapter.screens).find((item):item is DemoScreenshotScreen=>item.id===crop.view?.screenId&&!('cardKind' in item))??null:null}
-      stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
-      disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
-      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);focusInserted.current={id,type:"screen"};setNotice("Crop saved. Original screenshot and Overlay source positions are retained.");}}/>
+
     <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
       <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; if(crop.owner.snapshot()&&!crop.owner.discard(crop.owner.snapshot()!.owner))return; cover.discard(); guarded.current = false; onBack(); }}>Discard and reopen</Button>
     </DialogContent></Dialog>
