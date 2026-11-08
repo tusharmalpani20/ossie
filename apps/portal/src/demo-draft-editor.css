@@ -235,3 +235,9 @@
 .demo-guide-settings-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); background: var(--secondary-background); padding: 16px 24px; }
 
 .demo-guide-settings-position #demo-guide-bubble-placement-label { font-weight: 700; }
+
+/* Demo-wide warnings stay visually distinct from editable Guide fields. */
+.demo-navigation-issues { display: grid; gap: 10px; }
+.demo-navigation-issues-heading { display: flex; align-items: flex-start; gap: 8px; }
+.demo-navigation-issues-heading svg { width: 20px; height: 20px; flex: none; }
+.demo-navigation-issues p, .demo-navigation-issues ul { margin: 0; }

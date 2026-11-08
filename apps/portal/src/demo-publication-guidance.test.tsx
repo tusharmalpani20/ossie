@@ -13,8 +13,9 @@ function fixture(kinds: ('guide'|'cta')[]):DemoDraft {
 test.each([['guide'],['cta'],['guide','cta']] as ('guide'|'cta')[][])('unreachable Finish guidance supports every available action in %j',(...kinds)=>{
  const draft=fixture(kinds),before=JSON.stringify(draft),html=renderToStaticMarkup(<DemoNavigationIssues draft={draft}/>);
  expect(demoPublicationReadiness(draft).ready).toBe(false);
- expect(html).toContain('No Finish can be reached from the Demo start. Add or change a Guide or CTA to reach Finish.');
- expect(html).toContain('The Draft is retained. Add or move Screens, or change a Guide or CTA destination, to repair its navigation.');
+ expect(html).toContain("This warning is about the whole Demo.");
+ expect(html).toContain('Viewers can’t reach the end of this Demo. Check the route from the first screen, and make sure a Guide or button leads to Finish.');
+ expect(html).toContain('You can keep editing. Fix these issues before publishing.');
  expect(JSON.stringify(draft)).toBe(before);
 });
 
@@ -31,12 +32,12 @@ test.each(['guide','cta'] as const)('%s destination issues name the exact action
   const copy=demoPublicationIssueCopy(draft,issue),label=kind==='cta'?'CTA':'Guide';
   expect(copy.action).toBe(`Fix ${label} destination`);
   expect(copy.text).toStartWith(`This ${label}’s `);
-  if(code==='missing-screen')expect(copy.text).toBe(`This ${label}’s destination Screen no longer exists.`);
+  if(code==='missing-screen')expect(copy.text).toBe(`This ${label}’s linked screen was deleted. Choose another screen.`);
   expect(JSON.stringify(draft)).toBe(before);
  }
 });
 
 test.each([['guide'],['cta'],['guide','cta']] as ('guide'|'cta')[][])('publication no-Finish copy supports %j actions',(...kinds)=>{
  const draft=fixture(kinds),issue=demoPublicationReadiness(draft).issues.find(issue=>issue.code==='no-reachable-finish')!;
- expect(demoPublicationIssueCopy(draft,issue)).toEqual({text:'No Finish can be reached from the Demo start. Add or change a Guide or CTA to reach Finish.',action:'Review Finish navigation'});
+ expect(demoPublicationIssueCopy(draft,issue)).toEqual({text:'Viewers can’t reach the end of this Demo. Check the route from the first screen, and make sure a Guide or button leads to Finish.',action:'Review Finish navigation'});
 });

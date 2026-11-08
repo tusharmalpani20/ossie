@@ -142,7 +142,7 @@ function validateDemoDraftSnapshot(raw: unknown, repairableLabels: boolean): ass
           const rect = exact(cta.rect, ["x", "y", "width", "height"]);
           const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
           if (!finite(rect.x) || !finite(rect.y) || !finite(rect.width) || !finite(rect.height) || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0 || rect.x + rect.width > 1 || rect.y + rect.height > 1 || cta.trigger !== "click" || cta.enabled !== true || (cta.style !== "primary" && cta.style !== "neutral")) throw Error("The saved Demo could not be confirmed.");
-          validateDemoGuideDestination(cta.destination);
+          if (validateDemoGuideDestination(cta.destination).type === "none") throw Error("Invalid CTA destination.");
           continue;
         }
         const guide = exact(item, ["id", "type", "title", "body", "accessibleText", "point", "trigger", "enabled", "destination", ...(Object.hasOwn(item as object, "appearance") ? ["appearance"] : [])]);

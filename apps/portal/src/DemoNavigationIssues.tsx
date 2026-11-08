@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { demoNavigation, type DemoDraft } from "@ossie/shared";
 import { demoFinishNavigationGuidance, demoNavigationRepairGuidance } from "./demo-publication-issue-copy";
 
@@ -7,17 +8,19 @@ export function DemoNavigationIssues({ draft, issues = demoNavigation(draft).iss
   issues?: ReturnType<typeof demoNavigation>["issues"];
 }) {
   if (!issues.length) return null;
-  return <div className="form-error demo-navigation-issues" role="status"><strong>Navigation needs repair</strong>
+  return <div className="ossie-alert demo-navigation-issues" role="status">
+    <div className="demo-navigation-issues-heading"><TriangleAlert aria-hidden="true" /><strong>Fix before publishing</strong></div>
+    <p>This warning is about the whole Demo.</p>
     <ul>{issues.map(issue => {
       const chapter = draft.chapters.find(chapter => chapter.id === issue.chapterId);
       const screen = draft.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === issue.screenId);
       const guide = screen?.overlays.find(guide => guide.id === issue.overlayId);
       return <li key={`${issue.type}:${issue.overlayId ?? issue.chapterId}`}>{issue.type === "missing-start"
-        ? `“${chapter?.title ?? "Unavailable Chapter"}” has no start Screen.`
+        ? `Add a starting screen to chapter “${chapter?.title ?? "Unavailable chapter"}”.`
         : issue.type === "no-reachable-finish" ? demoFinishNavigationGuidance
-        : `“${screen?.title ?? "Unavailable Screen"}” · ${guide?.type === "cta" ? "CTA" : "Guide"} “${guide?.title ?? "Unavailable Guide"}” ${issue.type === "terminal-next" ? "has no Next Screen."
-          : issue.type === "empty-chapter" ? "points to a Chapter with no Screens."
-          : issue.type === "missing-screen" ? "points to an unavailable Screen." : "points to an unavailable Chapter."}`}</li>;
+        : `“${screen?.title ?? "Unavailable Screen"}” · ${guide?.type === "cta" ? "CTA" : "Guide"} “${guide?.title ?? "Unavailable Guide"}” ${issue.type === "terminal-next" ? "has no next screen. Choose another screen or Finish."
+          : issue.type === "empty-chapter" ? "links to an empty chapter. Add a screen there or choose another chapter."
+          : issue.type === "missing-screen" ? "links to a deleted screen. Choose another screen." : "links to a deleted chapter. Choose another chapter."}`}</li>;
     })}</ul><p>{demoNavigationRepairGuidance}</p>
   </div>;
 }
