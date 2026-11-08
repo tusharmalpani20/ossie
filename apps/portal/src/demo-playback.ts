@@ -60,6 +60,7 @@ export function transitionDemoPlayback(
   if (target.type === "cta" && !("cardKind" in current) && !intersectDemoCropRectangle(target.rect, current.crop))
     return fail("This CTA is outside the current crop.");
   const route = resolveDemoGuideDestination(draft, action.guideId);
+  if (route.status === "stay") return { state };
   if (route.status === "external") return { state, externalUrl: route.url! };
   if (route.status === "finish")
     return { state: { ...state, visited: [...state.visited], complete: true } };

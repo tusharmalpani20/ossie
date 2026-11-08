@@ -1,8 +1,9 @@
 import { resolveDemoGuideDestination, type DemoDraft, type DemoGuideDestination } from "@ossie/shared";
 
 export const demoDestinationLabels = {
-  next: "Next Screen", screen: "Specific Screen", chapter: "Chapter", url: "External URL", finish: "Finish",
+  none: "Stay on this screen", next: "Next Screen", screen: "Specific Screen", chapter: "Chapter", url: "External URL", finish: "Finish",
 } as const;
+export const demoCtaDestinationLabels = { next: demoDestinationLabels.next, screen: demoDestinationLabels.screen, chapter: demoDestinationLabels.chapter, url: demoDestinationLabels.url, finish: demoDestinationLabels.finish } as const;
 
 /** Saved and proposed choices use the same resolver as navigation validation. */
 export function describeDemoGuideDestination(draft: DemoDraft, guideId: string, proposal?: DemoGuideDestination) {
@@ -22,7 +23,8 @@ export function describeDemoGuideDestination(draft: DemoDraft, guideId: string, 
     : route.issue === "missing-screen" ? "The target Screen is unavailable."
     : route.issue === "missing-chapter" ? "The target Chapter is unavailable."
     : route.issue === "empty-chapter" ? "The target Chapter has no Screen." : "";
-  const target = route.status === "finish" ? "Completes the Demo"
+  const target = route.status === "stay" ? "Shows this instruction without navigating"
+    : route.status === "finish" ? "Completes the Demo"
     : route.status === "external" ? route.url!
     : screen ? `“${screen.title}”${chapter ? ` · “${chapter.title}”` : ""}`
     : chapter ? `“${chapter.title}” · No Screens` : "Unavailable target";

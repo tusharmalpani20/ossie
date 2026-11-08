@@ -42,6 +42,7 @@ export function DemoGuideDestinationFields() {
         aria-invalid={invalid} aria-describedby={`demo-destination-help${invalid ? " demo-destination-error" : ""}`} onChange={event => edit({ ...value, target: event.target.value })} />
     </div>}
     <small id="demo-destination-help">{value.type === "url" ? "Opens in a new tab. Use HTTPS, or HTTP on localhost for testing."
+      : value.type === "none" ? "Shows this instruction without navigating."
       : value.type === "next" ? `Next: ${proposed?.target ?? saved.target}`
       : value.type === "finish" ? "Completes this Demo."
       : proposed ? `Goes to: ${proposed.target}` : `Choose a ${value.type === "screen" ? "Screen" : "Chapter"}.`}</small>

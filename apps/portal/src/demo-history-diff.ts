@@ -50,6 +50,7 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
     if (guide.type !== "guide" && guide.type !== "cta") return null;
     const destination = guide.destination;
     switch (destination.type) {
+      case "none": return "Stay on this screen";
       case "next": return "Next Screen";
       case "finish": return "Finish";
       case "url": return `External URL: ${destination.url}`;
@@ -62,7 +63,8 @@ export function demoHistoryChanges(before: DemoDraft | null, after: DemoDraft): 
     if (!guide || (guide.type !== "guide" && guide.type !== "cta")) return null;
     const route = resolveDemoGuideDestination(r.draft!, id);
     const signature = JSON.stringify([route.status, route.issue, route.targetScreenId, route.targetChapterId, route.url]);
-    const message = route.status === "finish" ? "Completes the Demo"
+    const message = route.status === "stay" ? "Stay on this screen"
+      : route.status === "finish" ? "Completes the Demo"
       : route.status === "external" ? `External URL: ${route.url}`
       : route.status === "resolved" ? `${screenName(r, route.targetScreenId!)} · Recorded Screen ID: ${route.targetScreenId}`
       : route.issue === "terminal-next" ? "Next Screen unavailable: this is the last Screen"

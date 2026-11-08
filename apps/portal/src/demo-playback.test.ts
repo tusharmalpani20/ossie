@@ -175,3 +175,14 @@ for (const destination of [
     expect(draft).toEqual(before);
   });
 }
+
+test('informational Guide activation stays on the current Screen without adding a visit or completing', () => {
+  const draft = fixture(), screen = requireScreenshot(draft.chapters[0]!.screens[0]!);
+  screen.overlays.push(guide('information', { type: 'none' }));
+  const start = beginDemoPlayback(draft).state, before = structuredClone(start);
+  const result = transitionDemoPlayback(draft, start, { type: 'guide', guideId: 'information' });
+  expect(result).toEqual({ state: before });
+  expect(result.state).toBe(start);
+  expect(start).toEqual(before);
+  expect(transitionDemoPlayback(draft, result.state, { type: 'skip' }).state.screenId).toBe('b');
+});
