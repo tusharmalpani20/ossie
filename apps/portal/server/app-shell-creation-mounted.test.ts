@@ -59,10 +59,15 @@ async function pickNewGuidePoint() {
   expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
   expect(await evaluate("document.querySelector('[aria-label=\"Proposed Guide point\"]')===null")).toBe(true);
   await browser('scrollintoview', '.demo-screen-image');
-  const rect = await evaluate("document.querySelector('.demo-screen-image').getBoundingClientRect().toJSON()");
-  await browser('mouse', 'move', String(Math.round(rect.left + rect.width * .2)), String(Math.round(rect.top + rect.height * .2)));
+  const rect = await evaluate("document.querySelector('.demo-screen-image img').getBoundingClientRect().toJSON()");
+  // This fixture is an uncropped square screenshot, so these are the visible
+  // source-image bounds rather than a containing stage or its border.
+  expect(rect.width).toBeCloseTo(rect.height, 1);
+  const x = Math.round(rect.left + rect.width * .2), y = Math.round(rect.top + rect.height * .2);
+  await browser('mouse', 'move', String(x), String(y));
   await browser('mouse', 'down'); await browser('mouse', 'up');
   await browser('wait', '--fn', "document.activeElement?.id==='demo-new-guide-title'&&document.activeElement.closest('[role=dialog]')!==null");
+  return { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height };
 }
 async function drawNewTextNote() {
   expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelector('[aria-label^=\"Move proposed \"]')===null")).toBe(true);
@@ -674,14 +679,19 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   const before = await pin();
   await openCapturedScreen(id);
   await click('Add Guide');
-  await pickNewGuidePoint();
+  const selectedPoint = await pickNewGuidePoint();
   expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
+  expect(await evaluate("document.querySelector('[role=dialog] #demo-new-guide-x')===null&&document.querySelector('[role=dialog] #demo-new-guide-y')===null")).toBe(true);
   await fill('Instruction', 'Added Guide140');
-  await browser('find', 'text', 'Placement details', 'click', '--exact');
-  await fill('X position (%)', '40'); await fill('Y position (%)', '35');
-  // The local preview and the saved Guide must use the same explicit point.
+  await browser('snapshot', '-i');
+  await browser('find', 'role', 'radio', 'click', '--name', 'Finish', '--exact');
+  // Choosing a point and typing are local until the explicit Add action.
   expect(await pin()).toEqual(before);
-  await browser('find', 'text', 'Accessibility', 'click', '--exact'); await fill('Screen-reader label', 'Added accessible140');
+  expect(await evaluate("document.querySelector('#demo-new-guide-accessible')===null")).toBe(true);
+  await click('More instruction options');
+  await browser('snapshot', '-i');
+  await browser('find', 'role', 'menuitem', 'click', '--name', 'Accessibility', '--exact');
+  await fill('Screen-reader label', 'Added accessible140');
   await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add instruction'&&!button.disabled)");
   await click('Add instruction');
   try {
@@ -694,7 +704,12 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   if (createdDraft.kind !== 'demo') throw Error('Expected authored Demo');
   const screen = createdDraft.chapters[0]!.screens[0]!;
   expect(screen.overlays.map(overlay => overlay.title)).toEqual(['Existing Guide140', 'Added Guide140']);
-  expect(screen.overlays[1]!.type==='guide'&&screen.overlays[1]!.point).toEqual({x:.4,y:.35});
+  const createdGuide = screen.overlays[1]!;
+  if (createdGuide.type !== 'guide') throw Error('Expected the point-picked Guide');
+  expect(createdGuide.point.x).toBeCloseTo(selectedPoint.x, 6);
+  expect(createdGuide.point.y).toBeCloseTo(selectedPoint.y, 6);
+  expect(createdGuide.accessibleText).toBe('Added accessible140');
+  expect(createdGuide.destination).toEqual({type:'finish'});
   expect(created.content[0].revision).toBe(before.content[0].revision + 1);
   expect(created.history).toHaveLength(before.history.length + 1);
   expect(created.audit).toHaveLength(before.audit.length + 1);
