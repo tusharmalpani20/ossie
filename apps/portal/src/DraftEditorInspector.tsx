@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type ComponentProps, type RefObject, type KeyboardEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import "./document-editor-inspector.css";
 
 /** A single details view uses the surface's breakpoint and focus handoff. */
-export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false, showCloseAction = true, footer, className = "" }: {
+export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, finalFocus, keepMounted = false, interactionActive = false, onDemand = false, showCloseAction = true, footer, className = "" }: {
   className?: string;
   footer?: ReactNode;
   kind?: "document" | "demo";
@@ -18,6 +18,7 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
   focusCreatedTitle?: boolean;
   connectionNotice?: string;
   initialFocus?: () => HTMLElement | null;
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];
   keepMounted?: boolean;
   interactionActive?: boolean;
   onDemand?: boolean;
@@ -69,13 +70,13 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
         const selector = focusMetadata ? 'input[id$="-locale"]' : focusCreatedTitle ? 'input[id$="-title"]' : null;
         return selector ? document.querySelector<HTMLInputElement>(`.document-editor-inspector ${selector}`) ?? heading.current : heading.current;
       }}
-      finalFocus={() => {
+      finalFocus={finalFocus ?? (() => {
         const target = document.getElementById(kind === "demo" ? "demo-selected-heading" : "draft-selected-heading") ?? trigger.current;
         // Dialog restores focus without scrolling; the selected card may be
         // below the viewport after editing a taller canvas header.
         target?.scrollIntoView({ block: "center" });
         return target;
-      }}>
+      })}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" || onDemand ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
       <div className="document-editor-inspector-fields">{children}</div>

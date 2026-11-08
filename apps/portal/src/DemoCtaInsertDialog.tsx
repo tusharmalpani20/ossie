@@ -5,7 +5,7 @@ import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { createId, validateDemoCtaInput, validateDemoGuideDestination, type DemoCta, type DemoCtaInput, type DemoCtaPlacement, type DemoDraft, type DemoScreen } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { Plus, RefreshCw } from "lucide-react";
+import { ArrowLeft, Plus, RefreshCw } from "lucide-react";
 import { DraftEditorInspector } from "./DraftEditorInspector";
 import { Field } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -15,12 +15,13 @@ import type { StructureView } from "./draft-structure-controller";
 import { DemoCtaDestinationInput, type CtaDestinationProposal } from "./DemoCtaDestinationInput";
 import { demoCtaInsertionContext, describeNewDemoCta } from "./demo-cta-insertion-context";
 
-export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose }: {
+export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose, returnTarget }: {
   draft:DemoDraft;screenId:string;rect:DemoCta["rect"];state:StructureView;stale:boolean;connected:boolean;
   onRect:(rect:DemoCta["rect"])=>void;
   onPrepare:(placement:DemoCtaPlacement)=>Promise<{draft:DemoDraft;screen:DemoScreen;placement:DemoCtaPlacement;revision:number}>;
   onCreate:(input:DemoCtaInput,placement:DemoCtaPlacement,revision:number)=>Promise<void>;
   onCheck:()=>void;onReview:()=>void;onClose:()=>void;
+  returnTarget?:HTMLElement|null;
 }) {
   const [snapshot,setSnapshot]=useState(()=>structuredClone(draft));
   const [placement,setPlacement]=useState(()=>demoCtaInsertionContext(draft,screenId).placement);
@@ -32,13 +33,14 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
   const baseRect=useRef({...rect});
   const parsed=parseCtaRectPercentages(numbers,baseRect.current);
   const [errors,setErrors]=useState<Partial<Record<"title"|"accessibleText"|"destination"|CtaRectField,string>>>({});
-  const [error,setError]=useState(""),[working,setWorking]=useState(false);
-  const alive=useRef(true),busy=useRef(false),localId=useRef(createId());
+  const [error,setError]=useState(""),[working,setWorking]=useState(false),[preparing,setPreparing]=useState(false);
+  const alive=useRef(true),busy=useRef(false),confirmed=useRef(false),localId=useRef(createId());
+  const invoker=useRef(document.activeElement instanceof HTMLElement?document.activeElement:null);
   const connectionEpoch=useRef(0),isConnected=useRef(connected);isConnected.current=connected;
   const titleInput=useRef<HTMLInputElement>(null),accessibleInput=useRef<HTMLTextAreaElement>(null);
   const trigger=useRef<HTMLButtonElement|null>(null);
   const current=demoCtaInsertionContext(draft,screenId);
-  const changed=JSON.stringify(snapshot)!==JSON.stringify(draft),locked=working||state.pending||state.unknown;
+  const changed=JSON.stringify(snapshot)!==JSON.stringify(draft),locked=state.unknown||(!preparing&&(working||state.pending));
   let description:ReturnType<typeof describeNewDemoCta>|null=null,destinationError="";
   try {
     const value=validateDemoGuideDestination(destination.type==="screen"?{type:"screen",screenId:destination.target}:destination.type==="chapter"?{type:"chapter",chapterId:destination.target}:destination.type==="url"?{type:"url",url:destination.target}:{type:destination.type});
@@ -46,17 +48,18 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
   }catch{destinationError=destination.type==="url"?"Use an absolute HTTPS URL, or HTTP on localhost, without credentials.":"Choose an available target with a Screen.";}
   async function prepare(){
     if(busy.current||state.pending||state.unknown||stale||!connected||!current.placement)return;
-    const epoch=connectionEpoch.current;busy.current=true;setWorking(true);setError("");setRevision(null);
+    const epoch=connectionEpoch.current;busy.current=true;setWorking(true);setPreparing(true);setError("");setRevision(null);
     try{
       const result=await onPrepare({...current.placement});
       if(!alive.current)return;
       if(!isConnected.current||epoch!==connectionEpoch.current){setError("Reconnect and review the current CTA position before adding.");return;}
       setSnapshot(structuredClone(result.draft));setPlacement({...result.placement});setRevision(result.revision);onReview();
     }catch(reason){if(alive.current)setError(reason instanceof Error?reason.message:"The CTA position could not be reviewed.");}
-    finally{busy.current=false;if(alive.current)setWorking(false);}
+    finally{busy.current=false;if(alive.current){setWorking(false);setPreparing(false);}}
   }
   useEffect(()=>{alive.current=true;const mountedEpoch=connectionEpoch.current;queueMicrotask(()=>{if(alive.current&&mountedEpoch===connectionEpoch.current)void prepare();});return()=>{alive.current=false;connectionEpoch.current++;};},[]);
   useEffect(()=>{if(!connected){connectionEpoch.current++;if(!state.unknown&&!state.pending)setRevision(null);}},[connected,state.unknown,state.pending]);
+  useEffect(()=>{if(locked)return;const frame=requestAnimationFrame(()=>{const active=document.activeElement;if(!titleInput.current?.disabled&&(!active?.closest('.document-editor-inspector')||active.matches('[data-slot=dialog-title]')))titleInput.current?.focus();});return()=>cancelAnimationFrame(frame);},[locked]);
   function submit(){
     if(locked||busy.current||stale||!connected||changed||state.conflict||!current.screen||!placement||revision===null)return;
     const valid=(text:string)=>!!text.trim()&&text.length<=1000&&!text.includes("\0")&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text);
@@ -67,16 +70,23 @@ export function DemoCtaInsertDialog({ draft, screenId, rect, state, stale, conne
     try{input=validateDemoCtaInput({title,accessibleText,rect:{...parsed.rect!},style,destination:description!.route.destination});}
     catch{setError("Review the CTA rectangle and fields before adding.");return;}
     busy.current=true;setWorking(true);setError("");
-    void onCreate(input,{...placement},revision).then(()=>{if(alive.current){onClose();}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:"The CTA could not be added.");}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
+    void onCreate(input,{...placement},revision).then(()=>{if(alive.current){confirmed.current=true;onClose();}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:"The CTA could not be added.");}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
   }
   const disabled=stale||locked;
   const needsReview=changed||state.conflict||revision===null;
   return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
     title={state.unknown?'Save not confirmed':'Add CTA'} trigger={trigger} initialFocus={()=>titleInput.current}
+    finalFocus={()=>{
+      if(confirmed.current)return false;
+      const target=returnTarget??invoker.current;
+      requestAnimationFrame(()=>{if(target?.isConnected&&!target.matches(':disabled,[aria-disabled="true"]')&&target.getClientRects().length)target.focus();else document.getElementById('demo-selected-heading')?.focus();});
+      return false;
+    }}
     onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose();}}
     footer={<footer className="demo-overlay-settings-footer">
+      <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft/></IconButton>
       {state.unknown?<IconButton label="Check CTA status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
-        :needsReview?<IconButton label={working?'Checking…':'Refresh CTA'} disabled={disabled||!connected||!current.screen} onClick={()=>void prepare()}><RefreshCw/></IconButton>
+        :needsReview?<IconButton label={working?'Checking…':'Refresh CTA'} disabled={disabled||preparing||!connected||!current.screen} onClick={()=>void prepare()}><RefreshCw/></IconButton>
         :<IconButton label={locked?'Adding CTA…':'Add CTA'} disabled={disabled||!connected||!current.screen} onClick={submit}><Plus/></IconButton>}
     </footer>}>
     <div className="demo-overlay-settings">
