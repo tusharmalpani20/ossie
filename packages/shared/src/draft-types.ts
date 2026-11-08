@@ -36,7 +36,7 @@ export type DocumentDraft = {
   locale: string; cover: DraftCover | null; icon: string | null; tags: string[]; sections: DocumentSection[];
 };
 export type DocumentMetadata = Pick<DocumentDraft, "locale" | "tags">;
-export type DemoGuideDestination = {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};
+export type DemoGuideDestination = {type:'none'} | {type:'next'} | {type:'finish'} | {type:'screen';screenId:string} | {type:'chapter';chapterId:string} | {type:'url';url:string};
 export type DemoGuideInput = { title: string; accessibleText: string; point: {x:number;y:number}; destination: DemoGuideDestination };
 export type DemoGuideAppearance = { placement: 'auto' | 'top' | 'right' | 'bottom' | 'left'; pointerVisible: boolean };
 export type DemoGuide = {

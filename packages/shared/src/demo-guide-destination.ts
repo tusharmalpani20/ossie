@@ -7,7 +7,7 @@ export function validateDemoGuideDestination(value: unknown): DemoGuideDestinati
         return invalidDraft();
     const data = value as Record<string, unknown>, type = data.type;
     const target = type === 'screen' ? 'screenId' : type === 'chapter' ? 'chapterId' : type === 'url' ? 'url' : null;
-    if (!['next', 'finish', 'screen', 'chapter', 'url'].includes(String(type)) || Object.keys(data).length !== (target ? 2 : 1) || Object.keys(data).some(k => k !== 'type' && k !== target))
+    if (!['none', 'next', 'finish', 'screen', 'chapter', 'url'].includes(String(type)) || Object.keys(data).length !== (target ? 2 : 1) || Object.keys(data).some(k => k !== 'type' && k !== target))
         return invalidDraft();
     if (type === 'screen')
         return { type, screenId: draftId(data.screenId) };
@@ -29,7 +29,7 @@ export function validateDemoGuideDestination(value: unknown): DemoGuideDestinati
             return invalidDraft();
         return { type, url };
     }
-    return { type: type as 'next' | 'finish' };
+    return { type: type as 'none' | 'next' | 'finish' };
 }
 export function getDraftGuideDestination(doc: Y.Doc, guideId: string): Y.Map<unknown> {
     const id = draftId(guideId), draft = materializeDraft(doc);
@@ -50,4 +50,10 @@ export function editDraftGuideDestination(doc: Y.Doc, guideId: string, value: De
         if (map.get(key) !== value)
             map.set(key, value); }, origin);
     return true;
+}
+
+/** Buttons always have an action; staying in place is a Guide-only option. */
+export function validateDemoCtaDestination(value: unknown): DemoGuideDestination {
+    const destination = validateDemoGuideDestination(value);
+    return destination.type === 'none' ? invalidDraft() : destination;
 }

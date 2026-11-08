@@ -16,7 +16,7 @@ export type DemoGuideResolution = {
     targetScreenId: string | null;
     targetChapterId: string | null;
     url: string | null;
-    status: 'resolved' | 'finish' | 'external' | 'broken';
+    status: 'stay' | 'resolved' | 'finish' | 'external' | 'broken';
     issue: DemoNavigationIssue['type'] | null;
 };
 export type DemoNavigation = {
@@ -41,6 +41,8 @@ export function resolveDemoGuideDestination(draft: DemoDraft, guideId: string): 
     if (guide.type !== 'guide' && guide.type !== 'cta') throw new Error('This Overlay has no destination.');
     const destination = guide.destination;
     const base = { chapterId: chapter.id, screenId: screen.id, overlayId: guide.id, destination, targetScreenId: null, targetChapterId: null, url: null };
+    if (destination.type === 'none')
+        return { ...base, status: 'stay', issue: null };
     if (destination.type === 'finish')
         return { ...base, status: 'finish', issue: null };
     if (destination.type === 'url')

@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import type { DemoCtaRect, DemoGuideDestination } from './draft-types';
 import { DRAFT_MAX_STATE_BYTES, draftId, invalidDraft, materializeDraft, validateDemoCtaRect } from './draft-validation';
-import { validateDemoGuideDestination } from './demo-guide-destination';
+import { validateDemoCtaDestination } from './demo-guide-destination';
 export type DemoCtaSave = {
     rect: DemoCtaRect;
     style: 'primary' | 'neutral';
@@ -23,7 +23,7 @@ export function validateDemoCtaSave(value: unknown): DemoCtaSave {
         return invalidDraft();
     const type = (destination as Record<string, unknown>).type;
     const target = type === 'screen' ? 'screenId' : type === 'chapter' ? 'chapterId' : type === 'url' ? 'url' : null;
-    return { rect, style: bundle.style, destination: validateDemoGuideDestination(exact(destination, target ? ['type', target] : ['type'])) };
+    return { rect, style: bundle.style, destination: validateDemoCtaDestination(exact(destination, target ? ['type', target] : ['type'])) };
 }
 function visible(doc: Y.Doc, id: string) {
     draftId(id);

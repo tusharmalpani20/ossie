@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import type {DemoCta,DemoCtaInput} from './draft-types';
 import {DRAFT_MAX_ACTIONS,DRAFT_MAX_STATE_BYTES,draftId,draftString,invalidDraft,materializeDraft,materializeDemoCta,validateDemoCtaRect} from './draft-validation';
-import {validateDemoGuideDestination} from './demo-guide-destination';
+import {validateDemoCtaDestination} from './demo-guide-destination';
 import {validateDemoCtaPlacement,type DemoCtaPlacement} from './demo-cta-operations';
 import {DocumentMoveConflict} from './document-ordering';
 
@@ -15,7 +15,7 @@ export function validateDemoCtaInput(value:unknown):DemoCtaInput {
     return text;
   };
   if(input.style!=='primary'&&input.style!=='neutral')return invalidDraft();
-  return {title:label(input.title),accessibleText:label(input.accessibleText),rect:validateDemoCtaRect(input.rect),destination:validateDemoGuideDestination(input.destination),style:input.style};
+  return {title:label(input.title),accessibleText:label(input.accessibleText),rect:validateDemoCtaRect(input.rect),destination:validateDemoCtaDestination(input.destination),style:input.style};
 }
 export function initialDemoCta(id:string,input:DemoCtaInput):DemoCta {
   const p=validateDemoCtaInput(input);

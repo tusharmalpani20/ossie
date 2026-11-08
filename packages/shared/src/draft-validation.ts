@@ -1,7 +1,7 @@
 import { isDocumentIcon } from "./document-icon";
 import {materializeDemoCardScreen} from './demo-card-model';
 import {DRAFT_BODY_MAX_CHARACTERS} from './draft-body-validation';
-import {validateDemoGuideDestination} from './demo-guide-destination';
+import {validateDemoGuideDestination, validateDemoCtaDestination} from './demo-guide-destination';
 import * as Y from "yjs";
 import { validateDocumentAnnotations, validateDocumentCrop } from "./document-annotations";
 import { materializeDraftBody } from "./draft-body-validation";
@@ -245,7 +245,7 @@ export function materializeDemoCta(id: string, value: unknown): DemoCta {
   const title = text(cta.get('title'), 1, 1000), accessibleText = text(cta.get('accessibleText'), 1, 1000);
   for (const label of [title, accessibleText]) if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(label)) return invalidDraft();
   const rect = validateDemoCtaRect(Object.fromEntries(map(cta.get('rect'), ['x','y','width','height'])));
-  const destination = validateDemoGuideDestination(Object.fromEntries(map(cta.get('destination'))));
+  const destination = validateDemoCtaDestination(Object.fromEntries(map(cta.get('destination'))));
   const style = cta.get('style'); if (style !== 'primary' && style !== 'neutral') return invalidDraft();
   return { id, type: 'cta', title, accessibleText, rect, trigger: 'click', enabled: true, destination, style };
 }

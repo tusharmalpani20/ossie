@@ -145,3 +145,14 @@ test('retained canonical overflow includes hidden Overlay payloads and rejects b
         f.doc.destroy();
     }
 });
+
+test('informational Guide destinations do not silently turn CTA buttons into no-action controls', () => {
+    const f = fixture();
+    try {
+        const before = getDraftCtaSave(f.doc, f.id), bytes = Y.encodeStateAsUpdate(f.doc);
+        expect(() => editDraftCtaSave(f.doc, f.id, { ...before, destination: { type: 'none' } }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(f.doc)).toEqual(bytes);
+        expect(() => createDemoCta(f.doc, createId(), { title: 'No action', accessibleText: 'No action', rect: before.rect, style: before.style, destination: { type: 'none' } }, { ...f.placement, previousOverlayId: f.id }, {})).toThrow();
+        expect(Y.encodeStateAsUpdate(f.doc)).toEqual(bytes);
+    } finally { f.doc.destroy(); }
+});
