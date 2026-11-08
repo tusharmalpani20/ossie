@@ -170,6 +170,9 @@ native('actual public Document Copy confirms canonical URL, exposes selectable f
       await browser('wait', '--text', 'Shared Document156');
       await browser('wait', '--fn', "Array.from(document.querySelectorAll('.document-reader img')).some(img=>img.complete&&img.naturalWidth===800&&img.naturalHeight===600)");
       await evaluate('document.fonts.ready.then(()=>true)');
+      // Progress requires a genuinely exposed Step, not just a loaded screenshot.
+      await browser('scrollintoview', '[data-reader-step]');
+      await until(async () => analytics.some(row => (row.body as {kind:string}).kind === 'reached'), 'visible public Step progress');
       const font = await evaluate(`({status:document.fonts.status,family:getComputedStyle(document.querySelector('.public-document-header')).fontFamily})`);
       expect(font.status).toBe('loaded');
       expect(font.family.length).toBeGreaterThan(0);
@@ -206,7 +209,7 @@ native('actual public Document Copy confirms canonical URL, exposes selectable f
 
     await open(documentPreviewPath({ contentId: saved.id, linkId: saved.link.id }));
     await browser('wait', '--text', 'Shared Document156');
-    expect(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='Copy link')")).toBe(false);
+    expect(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Copy link')")).toBe(false);
     await screenshot('private-preview-no-copy');
     expect(await pin(saved.id)).toEqual(before);
 

@@ -72,7 +72,7 @@ browserTest('failed reads remove decoration, Retry restores it, success preserve
   expect(await evaluate("!!document.querySelector('[data-loading-placeholder]')")).toBe(false);
   outcome='hold';await browser('snapshot','-i');await browser('find','role','button','click','--name','Retry publication appearance','--exact');await browser('wait','[data-loading-placeholder]');
   await browser('focus','.document-reader-frame-header button');release('ready');await browser('wait','--fn',"!document.querySelector('[data-loading-placeholder]')");
-  expect(await evaluate("document.activeElement.textContent")).toBe('Back to editor');
+  expect(await evaluate("document.activeElement.getAttribute('aria-label')||document.activeElement.textContent")).toBe('Back to editor');
   outcome='hold';await fresh('demo');release('failure');await browser('wait','--text','Retry loading');expect(await evaluate("!!document.querySelector('[data-loading-placeholder]')")).toBe(false);
   outcome='hold';await browser('snapshot','-i');await browser('find','role','button','click','--name','Retry loading','--exact');await browser('wait','[data-loading-placeholder]');release('ready');await browser('wait','--text','Authorized saved Demo');expect(await evaluate("!!document.querySelector('[data-loading-placeholder]')")).toBe(false);
 },60000);

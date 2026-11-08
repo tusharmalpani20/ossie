@@ -16,7 +16,7 @@ async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."),
     env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
-  if (r.exit) throw Error(`${args[0]}: ${r.stderr || r.stdout}`);
+  if (r.exit) throw Error(`${args.join(' ')}: ${r.stderr || r.stdout}`);
   return r.stdout.trim();
 }
 async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
@@ -114,6 +114,9 @@ native("all Document snapshots use page-flow cards and Contents restores focus a
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth+1")).toBe(true);
     expect(await evaluate("JSON.stringify(window.fixtureDraft)===window.originalDraft")).toBe(true);
     // The same document remains in one flow; no item is swapped out by navigation.
+    // Destination focus can precede the modal backdrop's exit animation and
+    // scroll-lock release. Finish that transition before native page navigation.
+    await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))).then(()=>true)');
     await browser('press','Control+Home');
     await wait('window.scrollY===0');
     await openContents();

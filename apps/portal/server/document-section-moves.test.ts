@@ -92,7 +92,7 @@ test("Section moves preserve children, exact recovery and peer body edits throug
         expect(sections.get(s.first)).toBe(section);
         expect(section!.get("blockOrder")).toBe(order);
         const text = b.doc.getMap("draft").get("summary") as Y.Text;
-        b.doc.transact(() => { text.insert(0, "Peer prose survives"); const paragraph = new Y.XmlElement("paragraph"), prose = new Y.XmlText(); prose.insert(0, "Child prose survives"); paragraph.insert(0, [prose]); getDocumentBody(b.doc, s.textId).insert(0, [paragraph]); });
+        b.doc.transact(() => { text.insert(0, "Peer prose survives"); const paragraph = new Y.XmlElement("paragraph"), prose = new Y.XmlText(); prose.insert(0, "Child prose survives"); paragraph.insert(0, [prose]); const body = getDocumentBody(b.doc, s.textId); body.delete(0, body.length); body.insert(0, [paragraph]); });
         await waitFor(() => !b.provider.hasUnsyncedChanges && canonical(a.doc).summary === "Peer prose survives", "peer commit");
         const retry = await request(s.id, op, s.actor.client, body);
         expect(retry.status).toBe(200);

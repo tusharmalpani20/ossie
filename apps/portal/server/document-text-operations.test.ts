@@ -102,11 +102,10 @@ test("semantic insertion body/move Undo and lifecycle Redo preserve the same nes
         undo.redo();
         await a.ready();
         const bodyNode = (canonical(a.doc).sections[0]!.blocks[0]! as import("@ossie/shared").DocumentText).body.content[0];
-        if (bodyNode?.type !== "paragraph") throw new Error("Expected restored legacy paragraph");
-        expect(bodyNode.content[0]).toMatchObject({ text: "Own explanatory prose" });
+        expect(bodyNode).toEqual({ type: "markdown", text: "Own explanatory prose" });
         const redoMove = await request(s.id, crypto.randomUUID(), s.actor.client, { ...move, expectedRevision: null, expectedMoveOperationId: undoMoveId }, "move");
         expect(redoMove.status).toBe(200);
-        expect(redoMove.data.draft.sections[0].blocks[1].body.content[0].content[0].text).toBe("Own explanatory prose");
+        expect(redoMove.data.draft.sections[0].blocks[1].body.content[0].text).toBe("Own explanatory prose");
         const status = await request(s.id, operation.operationId, s.actor.client);
         expect(status.data.operation.revision).toBe(2);
         expect(status.data.content.revision).toBe(10);
@@ -278,7 +277,7 @@ test.each(['managed', 'legacy'] as const)('Member deletes %s rich Text with auth
         const id = created?.data.operation.blockId ?? s.legacy;
         await waitFor(() => canonical(a.doc).sections[0]!.blocks.some(block => block.id === id), 'target exists');
         const map = (a.doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!, body = getDocumentBody(a.doc, id);
-        a.doc.transact(() => { const text = new Y.XmlText(); text.insert(0, '  Exact rich reviewed prose  ', { bold: {}, italic: {} }); (body.get(0) as Y.XmlElement).insert(0, [text]); });
+        a.doc.transact(() => { const paragraph = new Y.XmlElement('paragraph'), text = new Y.XmlText(); text.insert(0, '  Exact rich reviewed prose  ', { bold: {}, italic: {} }); paragraph.insert(0, [text]); body.delete(0, body.length); body.insert(0, [paragraph]); });
         await a.ready();
         const expected = (canonical(a.doc).sections[0]!.blocks.find(block => block.id === id) as import('@ossie/shared').DocumentText).body;
         const reviewed = { generation: 1, action: 'delete', blockId: id, placement: documentBlockPlacement(canonical(a.doc), id), expectedRevision: (await stored(s.id)).revision, sourceOperationId: null, expectedOperationId: null };
@@ -592,11 +591,15 @@ test('legacy seven-field inverse cannot bypass a modern creation causal fence af
         const created = await request(s.id, crypto.randomUUID(), s.actor.client, modernCreate(s)), id = created.data.operation.blockId;
         expect(created.status).toBe(200);
         await waitFor(() => canonical(a.doc).sections[0]!.blocks.length === 2 && canonical(b.doc).sections[0]!.blocks.length === 2, 'created');
-        b.doc.transact(() => replaceRich(b.doc, id, ''));
+        const rewriteEqualBody = (doc: Y.Doc) => {
+            const body = getDocumentBody(doc, id), source = (body.get(0) as Y.XmlElement).clone();
+            body.delete(0, body.length); body.insert(0, [source]);
+        };
+        b.doc.transact(() => rewriteEqualBody(b.doc));
         await b.ready();
         await waitFor(async () => !!(await fixture.db `SELECT id FROM document_text_watermarks WHERE content_id=${s.id} AND actor_id=${s.peer.userId}`)[0], 'peer equal ownership');
         await waitFor(() => Buffer.from(Y.encodeStateVector(a.doc)).equals(Buffer.from(Y.encodeStateVector(b.doc))), 'peer synced');
-        a.doc.transact(() => replaceRich(a.doc, id, ''));
+        a.doc.transact(() => rewriteEqualBody(a.doc));
         await a.ready();
         const own = crypto.randomUUID(), destination = { sectionId: s.section, previousBlockId: s.legacy, nextBlockId: null };
         expect((await request(s.id, own, s.actor.client, { generation: 1, move: { blockId: id, source: created.data.operation.placement, destination }, expectedRevision: 2, expectedMoveOperationId: null }, 'move')).status).toBe(200);

@@ -111,7 +111,7 @@ native('Document editor local menus and settings stay compact, keyboard reachabl
     await browser('press', 'Escape');
     await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
     await focus('Add content to this Document');
-    await wait("Array.from(document.querySelectorAll('[data-slot=tooltip-content]')).some(e=>e.textContent==='Add content to this Document'&&e.checkVisibility())");
+    await wait("Array.from(document.querySelectorAll('[data-slot=tooltip-content]')).some(e=>(e.ariaLabel||e.textContent.trim())==='Add content to this Document'&&e.checkVisibility())");
     await browser('press', 'Enter');
     await wait("!!document.querySelector('[role=menuitem]')");
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Capture']);
@@ -144,7 +144,7 @@ native('Document insertion menus preserve available types and disabled capture a
     }
     await click(query.includes('populated') ? 'Add content after Step 1' : 'Add content to this Document'); await wait("!!document.querySelector('[role=menuitem]')");
     expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).map(e=>e.textContent)")).toEqual(['Step','Text','Tip','Alert','Header','GIF','Capture']);
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(e=>e.textContent==='Capture').getAttribute('aria-disabled')")).toBe(query.includes('captureDisabled')?'true':null);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(e=>(e.ariaLabel||e.textContent.trim())==='Capture').getAttribute('aria-disabled')")).toBe(query.includes('captureDisabled')?'true':null);
     await focus('Text', 'menuitem'); await browser('press', 'Enter');
     await wait('window.chromeChoices.length===1');
     expect(await evaluate('window.chromeChoices')).toEqual([{type:'Text',anchor:{sectionId:'section',previousBlockId:null,nextBlockId:null}}]);
@@ -174,7 +174,7 @@ native('Document canvas keeps Section controls reachable in blank and populated 
     await browser('open', server.url.href + '?canvas=1' + (populated?'&populated=1':''));
     await browser('wait', '--text', 'Synthetic editor canvas');
     expect(await evaluate("!!document.querySelector('.document-editor-canvas-section-heading')")).toBe(true);
-    expect(await evaluate("Array.from(document.querySelectorAll('.document-editor-canvas button')).some(e=>e.textContent==='Edit Draft details')")).toBe(false);
+    expect(await evaluate("Array.from(document.querySelectorAll('.document-editor-canvas button')).some(e=>(e.ariaLabel||e.textContent.trim())==='Edit Draft details')")).toBe(false);
     expect(await evaluate("document.querySelector('.document-editor-canvas').textContent.includes('Add your first Step')")).toBe(!populated);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
     await browser('screenshot', `/tmp/ossie-document-canvas-${populated?'populated':'empty'}-${width}.png`);
@@ -310,11 +310,11 @@ native('Compact Document icon Save and Cancel remain explicit and empty input re
 }, 90_000);
 
 
-native('Compact Document cover keeps Cancel before Save icons without repetitive readiness text', async () => {
+native('Compact empty cover keeps settings quiet and the unavailable chooser disabled', async () => {
   for (const width of [1280,390]) {
     await browser('set','viewport',String(width),'844'); await browser('open',server.url.href+'?cover=1');
-    await browser('wait','--text','No cover selected.');
-    expect(await evaluate("Array.from(Array.from(document.querySelectorAll('.draft-metadata-actions')).at(-1).querySelectorAll('button')).map(e=>({label:e.getAttribute('aria-label'),text:e.textContent,disabled:e.disabled,icon:!!e.querySelector('svg')}))")).toEqual([{label:'Cancel cover changes',text:'',disabled:true,icon:true},{label:'Save cover',text:'',disabled:true,icon:true}]);
+    await browser('wait','button[data-cover-control=choose]');
+    expect(await evaluate("document.querySelectorAll('button[aria-label=\"Save cover\"],button[aria-label=\"Cancel cover changes\"]').length")).toBe(0);
     expect(await evaluate("document.body.textContent.includes('Wait until the Draft')||document.body.textContent.includes('Checking whether cover')")).toBe(false);
     expect(await evaluate("document.querySelector('button[data-cover-control=choose]').disabled")).toBe(true);
     expect(await evaluate('window.coverSaves')).toEqual([]);

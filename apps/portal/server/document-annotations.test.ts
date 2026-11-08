@@ -517,7 +517,7 @@ test("Member applies Crop, legacy omission preserves it, and explicit removal/re
         const changed = await request(path(s, crypto.randomUUID()), member.client, change);
         expect(changed.status).toBe(200);
         expect(changed.data.draft.sections[0].blocks[0].crop).toEqual(changedCrop);
-        expect(changed.data.draft.sections[0].blocks[0].body.content[0].content[0].text).toBe("Peer prose survives viewport edit");
+        expect(changed.data.draft.sections[0].blocks[0].body.content[0]).toEqual({ type: "markdown", text: "Peer prose survives viewport edit" });
         expect(block.get("annotations")).toBe(marks);
         expect(block.get("altText")).toBe(alt);
         expect(block.get("title")).toBe(title);

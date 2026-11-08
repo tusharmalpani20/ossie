@@ -93,11 +93,11 @@ native('toolbar Contents lists readable child blocks and hands focus to each des
     await click('Finish the workflow');
     await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='saved-document-${contentId}-section-${secondSection}'`);
     expect(await evaluate('scrollY>0')).toBe(true);
-    expect(await evaluate('document.activeElement.textContent')).toContain('Finish the workflow');
+    expect(await evaluate('(document.activeElement.ariaLabel||document.activeElement.textContent)')).toContain('Finish the workflow');
     await click('Contents'); await browser('wait', '[role=dialog]');
     await click('Confirm the result');
     await browser('wait', '--fn', `!document.querySelector('[role=dialog]')&&document.activeElement?.id==='saved-document-${contentId}-block-${finalStep}'`);
-    expect(await evaluate('document.activeElement.textContent')).toContain('Confirm the result');
+    expect(await evaluate('(document.activeElement.ariaLabel||document.activeElement.textContent)')).toContain('Confirm the result');
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
   }
   expect(writes).toEqual([]);
@@ -115,7 +115,7 @@ native('Draft preview reads as a continuous document with contextual toolbar act
     await click('Contents'); await browser('wait', '[role=dialog]');
     await click('Confirm the result');
     await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement?.classList.contains('saved-document-block')");
-    expect(await evaluate('document.activeElement.textContent')).toContain('Confirm the result');
+    expect(await evaluate('(document.activeElement.ariaLabel||document.activeElement.textContent)')).toContain('Confirm the result');
     expect(await evaluate('scrollY>0')).toBe(true);
     await browser('eval', 'scrollTo(0,0)');
     await click('Back to editor');

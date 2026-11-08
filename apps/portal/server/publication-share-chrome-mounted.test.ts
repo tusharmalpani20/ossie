@@ -222,7 +222,7 @@ native('existing Document Links use compact labelled icon rows and one clear cre
     expect(await evaluate("document.querySelector('.document-share-dialog').getBoundingClientRect().height<500")).toBe(true);
     expect(await evaluate("document.querySelector('.document-share-rename-body').textContent")).toContain('Only your team sees this name.');
     expect(await evaluate("document.querySelectorAll('.document-share-rename-body .document-share-publication').length")).toBe(0);
-    expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Save').disabled")).toBe(true);
+    expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Save').disabled")).toBe(true);
     await click('Cancel');await browser('wait','.document-share-row-compact');
     await click('Create another Link');await browser('wait','#document-share-create');
     expect(await evaluate("document.querySelector('#document-share-create h2').textContent")).toBe('Create another Link');

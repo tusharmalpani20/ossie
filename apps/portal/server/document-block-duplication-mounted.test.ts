@@ -1,3 +1,4 @@
+import { documentContentsBlockLabel } from '../src/document-contents-summary';
 import { expandedHeaderRecovery } from './persistent-editor-header-native';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
@@ -206,8 +207,8 @@ async function setup(label: string) {
     editDraftLabel(doc, { type: "step", id: sourceStepId, field: "title" }, " Source instruction ", {});
     editDraftLabel(doc, { type: "step", id: sourceStepId, field: "altText" }, " Source image ", {});
     const stepBody = step.get("body") as Y.XmlFragment;
-    const stepParagraph = new Y.XmlElement("paragraph"), stepText = new Y.XmlText();
-    stepText.insert(0, " Rich saved Step prose ", { italic: {} }); stepParagraph.insert(0, [stepText]);
+    const stepParagraph = new Y.XmlElement("markdown"), stepText = new Y.XmlText();
+    stepText.insert(0, " *Rich saved Step prose* "); stepParagraph.insert(0, [stepText]);
     stepBody.delete(0, stepBody.length); stepBody.insert(0, [stepParagraph]);
     step.set("crop", { x: .1, y: .1, width: .8, height: .8 });
     (step.get("annotations") as Y.Array<unknown>).push([{ id: createId(), type: "box", x: .1, y: .1, width: .2, height: .2, label: " Saved Box " }, {id:createId(),type:"arrow",x:.2,y:.2,endX:.7,endY:.6,label:" Saved Arrow " }]);
@@ -223,8 +224,8 @@ async function setup(label: string) {
       else createDocumentGif(doc, id, { assetId: gif.id, altText: " Literal GIF description ", decorative: true }, gap(), {});
       if (["text", "tip", "alert"].includes(kind)) {
         const body = blocks.get(id)!.get("body") as Y.XmlFragment;
-        const paragraph = new Y.XmlElement("paragraph"), text = new Y.XmlText();
-        text.insert(0, " Padded rich prose ", { bold: {} }); paragraph.insert(0, [text]);
+        const paragraph = new Y.XmlElement("markdown"), text = new Y.XmlText();
+        text.insert(0, " **Padded rich prose** "); paragraph.insert(0, [text]);
         body.delete(0, body.length); body.insert(0, [paragraph]);
       }
     }
@@ -245,13 +246,24 @@ async function pin(id:string,projectId:string) {
   audit:(await fixture.db`SELECT id FROM audit_events WHERE target_id=${id}`).length};
 }
 async function closeDetails128() {
- const open=await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))");
+ const sheet='.document-editor-inspector-sheet[role="dialog"]';
+ const footer=`${sheet} > button:not([data-slot="dialog-close"])`;
+ const open=await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>['Done editing','Close'].includes(button.textContent.trim()))`);
  if(!open)return;
- const lines=(await browser('snapshot','-i','-s','[role=dialog]')).split('\n');
- const footer=lines.filter(line=>line.includes('button \"Close\"')||line.includes('button \"Done editing\"')).at(-1), ref=footer?.match(/\bref=(\w+)/)?.[1];
- if(!ref)throw Error('Details footer close control is missing');
- await browser('click',`@${ref}`);
- await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+ // The shared Dialog appends its icon Close after the footer in DOM order.
+ // Use the actual details footer, once native resize/entry motion has settled.
+ await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
+ await browser('wait','--fn',`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>!button.disabled&&button.getClientRects().length&&['Done editing','Close'].includes(button.textContent.trim()))`);
+ const state=`(()=>{const dialog=document.querySelector(${JSON.stringify(sheet)}),active=document.activeElement;return {viewport:{width:innerWidth,height:innerHeight},active:active?{html:active.outerHTML,rect:active.getBoundingClientRect().toJSON()}:null,dialog:dialog?{html:dialog.outerHTML,rect:dialog.getBoundingClientRect().toJSON(),open:dialog.hasAttribute('data-open'),closed:dialog.hasAttribute('data-closed')}:null,dialogs:Array.from(document.querySelectorAll('[role=dialog]')).map(node=>({className:node.className,title:node.querySelector('[data-slot=dialog-title]')?.textContent,rect:node.getBoundingClientRect().toJSON()}))};})()`;
+ const before=await evaluate(state);
+ try{
+  await browser('find','first',footer,'click');
+  await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
+ }catch(error){
+  await Bun.write(`${evidence}/close-details128-failure.json`,JSON.stringify({before,after:await evaluate(state)},null,2));
+  await browser('screenshot',`${evidence}/close-details128-failure.png`);
+  throw error;
+ }
 }
 async function click(name:string,dialog=false) {
  if(name==='Close'&&!dialog){await closeDetails128();return;}
@@ -269,17 +281,18 @@ async function click(name:string,dialog=false) {
  }
  if(dialog){const line=snapshot.split('\n').find(v=>v.includes(`button "${name}"`)&&!v.includes('[disabled'));
   const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing enabled dialog action ${name}`);await browser('click',`@${ref}`);
- }else await browser('find','role','button','click','--name',name,'--exact');
+ }else {const ref=snapshot.split('\n').find(line=>line.includes(`button \"${name}\"`)&&!line.includes('[disabled'))?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing enabled action ${name}`);await browser('click',`@${ref}`);}
 }
 async function saved(){await browser('wait','--text','All changes saved');}
 async function selectSource(source:DocumentBlock) {
  await closeDetails128();
  await click('Contents');
- const name=source.type==='step'?`Step 1: ${source.title}`:source.type==='header'?`Header: ${source.title}`:source.type==='gif'?'GIF block':source.type==='divider'?'Divider block':source.type==='tip'?'Tip block':source.type==='alert'?'Alert block':'Text block';
+ const prefix=source.type==='step'?'Step 1':source.type==='header'?'Header':source.type==='gif'?'GIF block':source.type==='divider'?'Divider block':source.type==='tip'?'Tip block':source.type==='alert'?'Alert block':'Text block';
+ const name=`${prefix}: ${documentContentsBlockLabel(source,1)}`;
  const normalized=name.replace(/\s+/g,' ').trim();
  const scope='[role=dialog] [aria-label="Draft contents"]';
  const lines=(await browser('snapshot','-i','-s',scope)).split('\n');
- const line=lines.find(v=>v.includes(`button "${normalized}"`));
+ const line=lines.find(v=>v.match(/button "([^"]*)"/)?.[1]?.replace(/\s+/g,' ').trim()===normalized);
  const ref=line?.match(/\bref=(\w+)/)?.[1];if(!ref)throw Error(`Missing current outline control for ${source.type}`);
  await browser('click',`@${ref}`);
 }
@@ -296,6 +309,8 @@ async function selectCanvasBody128(id:string) {
  if(!await evaluate(`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`))
   await browser('click',`${card} .document-editor-block-reading`);
  await browser('wait','--fn',`document.querySelector(${JSON.stringify(card)})?.getAttribute('data-canvas-selected')==='true'`);
+ const preview=`${card} .markdown-body-preview`;
+ if(await evaluate(`!!document.querySelector(${JSON.stringify(preview)})`)) await browser('click',preview);
 }
 async function openBlockDuplicate(source:DocumentBlock) {
  await closeDetails128();
@@ -606,7 +621,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    await browser('wait', '--fn', "document.getAnimations().every(animation=>animation.playState!=='running'||!Number.isFinite(animation.effect?.getTiming().iterations))");
    const header=await evaluate("(()=>{const h=document.querySelector('[aria-label=\"Document editor header\"]');return h?{rect:h.getBoundingClientRect().toJSON(),heading:h.querySelector('h1')?.textContent,text:h.textContent,actions:Array.from(h.querySelectorAll('button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim()),save:!!Array.from(document.querySelectorAll('.draft-editor-header-details [role=status]')).find(status=>status.textContent.includes('All changes saved')),context:document.querySelector('.draft-editor-header-details').textContent,contextActions:Array.from(document.querySelectorAll('.draft-editor-header-details button')).map(button=>button.getAttribute('aria-label')||button.textContent.trim())}:null})()");
    expect(header).not.toBeNull();expect(header.heading).toBe((await durable(s.id)).draft.title);expect(header.save).toBe(true);
-   expect(header.context).toContain('No other editors connected');expect(header.contextActions).toContain('Undo');expect(header.contextActions).toContain('Redo');
+   expect(await evaluate("document.querySelectorAll('.draft-editor-person').length")).toBe(0);expect(header.contextActions).toContain('Undo');expect(header.contextActions).toContain('Redo');
    expect(header.rect.height<= (width===1280?260:420)).toBe(true);
    await Bun.write(`${evidence}/document-header-132-${label}-layout.json`,JSON.stringify(header));
    const names = ['Back to saved Draft', 'Document settings', 'Preview Document', 'Publish', 'Share Document'];
@@ -735,9 +750,9 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline title edi
   expect(await evaluate(`document.activeElement===document.querySelector(${JSON.stringify(gap+' button')})`)).toBe(true);
   expect(await conserved(s.id,s.projectId)).toEqual(menuBase);
   await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menu]')!==null");
-  await browser('press','Home');await browser('press','ArrowDown');
-  expect(await evaluate("document.activeElement.getAttribute('role')==='menuitem'&&document.activeElement.textContent.trim()==='Text'")).toBe(true);
-  await browser('snapshot','-i');await browser('press','Enter');
+  const textItem=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('menuitem \"Text\"'))?.match(/\bref=(\w+)/)?.[1];
+  if(!textItem)throw Error('Current Text insertion action unavailable');
+  await browser('focus',`@${textItem}`);await browser('press','Enter');
   await saved();await waitDraft128(s.id,draft=>draft.sections[0]!.blocks.length===8,'exact gap Text insertion');
   const inserted=(await durable(s.id)).draft.sections[0]!.blocks[1]!;
   expect(inserted.type).toBe('text');expect(inserted.id).not.toBe(text.id);
@@ -801,8 +816,11 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline title edi
   await browser('wait','--fn',"document.activeElement?.id.startsWith('draft-label-section-')&&document.activeElement.labels?.[0]?.textContent.trim()==='Section title'");
   expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(0);
   expect(await evaluate('document.activeElement.value')).toBe('Untitled Section');await saved();
-  expect((await durable(s.id)).draft.sections.at(-1)?.title).toBe('Untitled Section');
-  await waitFor(()=>(canonical(peer.doc) as DocumentDraft).sections.at(-1)?.title==='Untitled Section','Section creation peer fanout');
+  const createdSectionId=await evaluate("document.activeElement.id.slice('draft-label-section-'.length,-'-title'.length)");
+  expect(original.sections.some(section=>section.id===createdSectionId)).toBe(false);
+  const expectedSection={...original,sections:[original.sections[0]!,{id:createdSectionId,title:'Untitled Section',blocks:[]},...original.sections.slice(1)]};
+  expect((await durable(s.id)).draft).toEqual(expectedSection);
+  await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(expectedSection),'Section creation exact gap peer fanout');
   expect(await pin(s.id,s.projectId)).toEqual({revision:sectionBase.revision+1,project:sectionBase.project+1,history:sectionBase.history+1,audit:sectionBase.audit+1});
   await browser('screenshot',`${evidence}/document-canvas-128-created-section-narrow.png`);
   await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'Section creation actor Undo');
@@ -862,7 +880,7 @@ nativeTest('publication Fix missing saved Document cover reaches its visible ena
  try{
   for(const width of [1280,390]){
    const before=await repairPin129(id,s.projectId);await repairMount129(s,id,width);await repairReview129(s,id,'media-unavailable','cover');
-   await repairFocus129('publication-cover129',width,width===390?1:0,'[data-cover-control]');
+   await repairFocus129('publication-cover129',width,1,'[data-cover-control]');
    expect(await evaluate("document.querySelector('[aria-label=\"Draft cover\"] textarea').value")).toBe('Literal saved cover129');
    expect(await repairPin129(id,s.projectId)).toEqual(before);
   }

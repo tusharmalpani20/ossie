@@ -94,6 +94,9 @@ async function form(width:number,height:number){
   const snapshot=await browser('snapshot','-i');const ref=snapshot.split('\n').find(line=>line.includes('button "Create Link')&&!line.includes('[disabled]'))?.match(/ref=(\w+)/)?.[1];expect(ref).toBeDefined();await activate('@'+ref);
   await wait("document.querySelector('#document-share-slug').getAttribute('aria-invalid')==='true'&&document.activeElement.id==='document-share-slug'");
   expect(await evaluate("document.getElementById('document-share-slug-error').textContent")).toContain('This public Link slug or URL has already been used.');
+  await browser('find','role','combobox','click','--name','Expires','--exact');
+  await browser('find','role','option','click','--name','Custom date','--exact');
+  await browser('focus','#document-share-slug');
   for(let n=0;n<12;n++){await browser('press','Tab');if(await evaluate("document.activeElement.id==='document-share-expiry'"))break;}
   expect(await evaluate("document.activeElement.id")).toBe('document-share-expiry');
 }

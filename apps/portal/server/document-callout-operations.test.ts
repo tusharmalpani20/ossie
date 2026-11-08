@@ -66,7 +66,7 @@ test('Member creates first Tip through durable HTTP', async () => {
         const op = crypto.randomUUID(), body = createProposal(a.doc), saved = await request(s.id, op, s.other.client, body);
         expect(saved.status).toBe(200);
         expect(saved.data.operation).toMatchObject({ operationId: op, action: 'create', sourceOperationId: null, generation: 1, revision: 2 });
-        expect(saved.data.draft.sections[0].blocks[0]).toMatchObject({ type: 'tip', body: { type: 'doc', content: [{ type: 'paragraph', content: [] }] } });
+        expect(saved.data.draft.sections[0].blocks[0]).toMatchObject({ type: 'tip', body: { type: 'doc', content: [{ type: 'markdown', text: '' }] } });
     }
     finally {
         await a.close();
@@ -302,12 +302,12 @@ test.each(['tip', 'alert'] as const)('foreign canonical-equal %s body ownership 
     const op = crypto.randomUUID(), created = await request(s.id, op, s.actor.client, createProposal(a.doc, 1, type));
     await waitFor(() => canonical(b.doc).sections[0]!.blocks.length === 1, 'peer sees');
     const id = created.data.operation.blockId, fragment = getDocumentBody(b.doc, id);
-    b.doc.transact(() => { fragment.delete(0, fragment.length); fragment.insert(0, [new Y.XmlElement('paragraph')]); });
+    b.doc.transact(() => { fragment.delete(0, fragment.length); fragment.insert(0, [new Y.XmlElement('markdown')]); });
     await b.ready();
     await waitFor(async () => !!(await fixture.db `SELECT id FROM document_callout_watermarks WHERE content_id=${s.id} AND actor_id=${s.other.userId}`)[0], 'foreign ownership');
     await waitFor(()=>Buffer.from(Y.encodeStateVector(a.doc)).equals(Buffer.from(Y.encodeStateVector(b.doc))),'peer canonical-equal fanout');
     const own = getDocumentBody(a.doc, id);
-    a.doc.transact(() => { own.delete(0, own.length); own.insert(0, [new Y.XmlElement('paragraph')]); });
+    a.doc.transact(() => { own.delete(0, own.length); own.insert(0, [new Y.XmlElement('markdown')]); });
     await a.ready();
     expect((await durable(s.id)).revision).toBe(2);
     expect(await counts(s.id)).toEqual({ history: 2, audit: 2, operations: 1 });
@@ -398,7 +398,7 @@ test.each(['tip', 'alert'] as const)('Member deletes peer-edited %s with exact a
         const manager = new ActorDraftUndo(a.doc);
         try {
             const text = new Y.XmlText();
-            a.doc.transact(() => { text.insert(0, '  Reviewed rich body  ', { bold: {}, italic: {} }); (fragment.get(0) as Y.XmlElement).insert(0, [text]); }, manager.origin);
+            a.doc.transact(() => { const paragraph = new Y.XmlElement('paragraph'); text.insert(0, '  Reviewed rich body  ', { bold: {}, italic: {} }); paragraph.insert(0, [text]); fragment.delete(0, fragment.length); fragment.insert(0, [paragraph]); }, manager.origin);
             await a.ready();
             await waitFor(() => JSON.stringify(canonical(b.doc)).includes('Reviewed rich body'), 'peer body');
             const expected = structuredClone(documentCalloutRecords(a.doc)[0]!.block), revision = (await durable(s.id)).revision;
@@ -454,7 +454,7 @@ test.each(['tip', 'alert'] as const)('empty %s deletion restores and redoes with
         expect(deleted.status).toBe(200);
         const restored = await request(s.id, crypto.randomUUID(), s.other.client, inverse(deleted.data, op, 'restore'));
         expect(restored.status).toBe(200);
-        expect(restored.data.draft.sections[0].blocks[0].body).toEqual({ type: 'doc', content: [{ type: 'paragraph', content: [] }] });
+        expect(restored.data.draft.sections[0].blocks[0].body).toEqual({ type: 'doc', content: [{ type: 'markdown', text: '' }] });
         expect((await request(s.id, crypto.randomUUID(), s.other.client, inverse(restored.data, op, 'remove'))).status).toBe(200);
         expect((await fixture.db `SELECT asset_id FROM media_references WHERE project_id=${s.projectId}`).length).toBe(0);
     }

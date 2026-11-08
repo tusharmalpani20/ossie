@@ -94,7 +94,7 @@ afterAll(async () => {
 async function returned(width: number, height: number) {
   release = null; await browser("set", "viewport", String(width), String(height)); await browser("open", server.url.href); await focusWindow();
   await wait("document.querySelector('.content-image img')?.naturalHeight===180"); await activate("Replace screenshot");
-  await activate("Done · Return to Step editor"); await wait("!document.querySelector('[role=dialog]')&&document.activeElement.textContent==='Replace screenshot'");
+  await activate("Done · Return to Step editor"); await wait("!document.querySelector('[role=dialog]')&&(document.activeElement.ariaLabel||document.activeElement.textContent)==='Replace screenshot'");
   const until = Date.now() + 5000; while (!release && Date.now() < until) await Bun.sleep(10);
   expect(release).not.toBeNull();
 }

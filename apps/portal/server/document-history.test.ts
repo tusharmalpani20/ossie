@@ -243,10 +243,11 @@ test("actual captured creation and native rich-body commit retain exact assets a
   const id = created.content.id as string, doc = new Y.Doc();
   Y.applyUpdate(doc, bootstrap.state);
   const vector = Y.encodeStateVector(doc), draft = decodeDraft(bootstrap.state) as import("@ossie/shared").DocumentDraft;
-  const blockId = draft.sections[0]!.blocks[0]!.id, fragment = getDocumentBody(doc, blockId), paragraph = fragment.get(0) as Y.XmlElement, text = new Y.XmlText();
+  const blockId = draft.sections[0]!.blocks[0]!.id, fragment = getDocumentBody(doc, blockId), paragraph = new Y.XmlElement("paragraph"), text = new Y.XmlText();
   text.insert(0, "historical formatted explanation");
   text.format(0, 10, { bold: {} });
   paragraph.insert(0, [text]);
+  fragment.delete(0, fragment.length); fragment.insert(0, [paragraph]);
   const committed = await commitCollaborationUpdate(db, auth, id, 1, Y.encodeStateAsUpdate(doc, vector), 1);
   expect(committed.changed).toBe(true);
   doc.destroy();

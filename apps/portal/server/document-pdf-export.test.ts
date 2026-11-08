@@ -161,9 +161,8 @@ test('sandboxed PDF embeds the approved font pair independently of the palette',
   const input = await fixture();
   input.fontPair = 'midnight-signal';
   const proof = await inspect((await buildDocumentPdf(input, options)).bytes);
-  expect(proof.fonts).toContain('Sora');
-  expect(proof.fonts).toContain('Manrope');
-  expect(proof.fonts).not.toContain('Fraunces');
+  expect(proof.fonts).toContain('InstrumentSans');
+  expect(proof.fonts).not.toContain('Literata');
   expect(proof.text).toContain('First step');
 });
 test("real sandboxed Chromium prints A4 fonts, literal text, source links, structured blocks and page numbers", async () => {

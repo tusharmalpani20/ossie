@@ -150,7 +150,7 @@ test.each(['title', 'body', 'altText'] as const)('foreign canonical-equal %s own
             if (field === 'body') {
                 const body = block.get('body') as Y.XmlFragment;
                 body.delete(0, body.length);
-                body.insert(0, [new Y.XmlElement('paragraph')]);
+                body.insert(0, [new Y.XmlElement('markdown')]);
             }
             else {
                 const text = block.get(field) as Y.Text, value = text.toString();
@@ -209,7 +209,7 @@ test('hidden raw records, flag removal and canonical-equal container replacement
         const op = crypto.randomUUID(), created = await request(s.id, op, s.actor.client, createProposal(a.doc)), id = created.data.operation.stepId;
         expect((await request(s.id, crypto.randomUUID(), s.actor.client, inverse(created.data, op, 'remove'))).status).toBe(200);
         const saved = await durable(s.id), before = await counts(s.id);
-        for (const mutation of [(block: Y.Map<unknown>) => block.delete('deleted'), (block: Y.Map<unknown>) => block.set('deleted', false), (block: Y.Map<unknown>) => (block.get('title') as Y.Text).insert(0, 'Hidden'), (block: Y.Map<unknown>) => { const body = block.get('body') as Y.XmlFragment; body.delete(0, body.length); body.insert(0, [new Y.XmlElement('paragraph')]); }])
+        for (const mutation of [(block: Y.Map<unknown>) => block.delete('deleted'), (block: Y.Map<unknown>) => block.set('deleted', false), (block: Y.Map<unknown>) => (block.get('title') as Y.Text).insert(0, 'Hidden'), (block: Y.Map<unknown>) => { const body = block.get('body') as Y.XmlFragment; body.delete(0, body.length); body.insert(0, [new Y.XmlElement('markdown')]); }])
             await expect(raw(s, s.auth, doc => mutation((doc.getMap('draft').get('blocks') as Y.Map<Y.Map<unknown>>).get(id)!))).rejects.toBeInstanceOf(ApiError);
         expect(await counts(s.id)).toEqual(before);
         expect(Buffer.from((await durable(s.id)).encoded_state)).toEqual(Buffer.from(saved.encoded_state));
@@ -487,7 +487,9 @@ async function capturedStep(label: string) {
         title.insert(0, '  Captured title  ');
         const text = new Y.XmlText();
         text.insert(0, 'Private rich instructions', { bold: {} });
-        (getDocumentBody(doc, stepId).get(0) as Y.XmlElement).insert(0, [text]);
+        // Preserve a valid historical rich body explicitly; capture now starts with Markdown.
+        const body = getDocumentBody(doc, stepId), paragraph = new Y.XmlElement('paragraph');
+        paragraph.insert(0, [text]); body.delete(0, body.length); body.insert(0, [paragraph]);
         (block.get('annotations') as Y.Array<unknown>).insert(0, [{ id: createId(), type: 'box', x: .1, y: .1, width: .4, height: .4, label: 'Relevant area' }]);
         block.set('crop', { x: .1, y: .1, width: .8, height: .8 });
         bootstrap.state = Y.encodeStateAsUpdate(doc);

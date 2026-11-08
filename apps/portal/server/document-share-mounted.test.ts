@@ -180,7 +180,10 @@ async function sourceDraft() {
   await browser('wait','--text','Includes saved changes only.');
 }
 async function prepare(name: 'PDF'|'HTML'|'Markdown') {
-  await browser('download',await ref('button',`Download ${name==='PDF'?'PDF':name+' ZIP'}`),join(evidence,`prepared-${crypto.randomUUID()}.${name==='PDF'?'pdf':'zip'}`));
+  const filename = `prepared-${crypto.randomUUID()}.${name==='PDF'?'pdf':'zip'}`, path = join(downloads, filename);
+  // Keep native Enter downloads in the same owned directory after CLI interception.
+  await browser('download',await ref('button',`Download ${name==='PDF'?'PDF':name+' ZIP'}`),path);
+  await rename(path, join(evidence, filename));
   await browser('wait','--text',`Your ${name} file is ready`,'--timeout','60000');
   await browser('wait','--fn',`Array.from(document.querySelectorAll('.document-share-dialog button')).some(b=>b.getAttribute('aria-label')==='Download ${name==='PDF'?'PDF':name+' ZIP'}'&&!b.disabled)`);
 }
@@ -200,9 +203,9 @@ async function artifact(path: string, retained: boolean, kind: 'pdf'|'html'|'mar
     expect(media.some(([,value])=>sha(value)===sha(cover.bytes))).toBe(retained);
   }
 }
-native('actual Member Share export preserves retained Publication and explicitly reviewed saved Draft; preparation never downloads',async()=>{
+native('actual Member Share download preserves retained Publication and explicitly reviewed saved Draft; format selection never downloads',async()=>{
   await share(member.client);await capture('member-export-default');
-  expect(await evaluate('document.querySelector(".document-export-panel [role=combobox]").textContent')).toContain('Published');
+  expect(await evaluate('document.querySelector(".document-export-panel [role=combobox]").textContent')).toStartWith('Latest · ');
   const baseline=await pin();let count=(await readdir(downloads)).length;
   // Observe actual anchor creation without changing the implementation or bytes.
   await evaluate(`(() => {window.shareDownloads=[];document.addEventListener('click',event=>{const a=event.target.closest?.('a[download]');if(a)window.shareDownloads.push({filename:a.download,href:a.href});},true);return true;})()`);
@@ -250,7 +253,7 @@ native('actual prepared Member output rechecks removed membership at native Down
 
 native('small export size stays nonzero with exact binary labels across ready formats and desktop/tablets', async () => {
     await browser('set', 'viewport', '1280', '800');
-    await share(member.client);
+    await share();
     await format('Markdown');
     await prepare('Markdown');
     expect(await evaluate(`document.querySelector('.document-export-artifact-info').textContent`)).not.toContain('0.00 MB');
@@ -277,9 +280,9 @@ native('small export size stays nonzero with exact binary labels across ready fo
         await Bun.write(join(evidence, `small-export-${width}-tree.txt`), snapshot);
         await browser('focus', await ref('button', 'Download Markdown ZIP'));
         await browser('press', 'Tab');
-        expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Close');
+        expect(await evaluate("document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim()")).toBe('Close');
         await browser('press', 'Shift+Tab');
-        expect(await evaluate('document.activeElement.textContent.trim()')).toBe('Download Markdown ZIP');
+        expect(await evaluate('document.activeElement.getAttribute("aria-label")')).toBe('Download Markdown ZIP');
         await browser('screenshot', join(evidence, `small-export-${width}.png`));
     }
     const sizes: any[] = [{ format: 'markdown', bytes: bytes.byteLength, label: expected }];
@@ -288,7 +291,7 @@ native('small export size stays nonzero with exact binary labels across ready fo
         await prepare(name);
         const file = join(evidence, `small-size-${kind}.${kind === 'pdf' ? 'pdf' : 'zip'}`);
         await browser('download', await ref('button', `Download ${name === 'PDF' ? 'PDF' : name + ' ZIP'}`), file);
-        const output = await Bun.file(file).bytes(), text = await evaluate(`document.querySelector('.document-export-artifact-info').textContent`), match = text.match(/^([\d.]+) (B|KiB|MiB|GiB|TiB|PiB) ·/);
+        const output = await Bun.file(file).bytes(), text = await evaluate(`document.querySelector('.document-export-artifact-info').textContent`), match = text.match(/ · ([\d.]+) (B|KiB|MiB|GiB|TiB|PiB)$/);
         expect(match).not.toBeNull();
         const units: Record<string, number> = { B: 1, KiB: 1024, MiB: 1048576, GiB: 1073741824, TiB: 1099511627776, PiB: 1125899906842624 }, value = Number(match![1]), unit = units[match![2]]!;
         expect(value).toBeGreaterThan(0);
@@ -298,7 +301,7 @@ native('small export size stays nonzero with exact binary labels across ready fo
             expect(Buffer.from(output).toString('latin1')).toStartWith('%PDF-');
         else
             expect(Object.keys(unzipSync(output))).toContain('index.html');
-        sizes.push({ format: kind, bytes: output.byteLength, label: match![0].slice(0, -2) });
+        sizes.push({ format: kind, bytes: output.byteLength, label: match![0].slice(3) });
     }
     await Bun.write(join(evidence, 'small-export-size.json'), JSON.stringify(sizes, null, 2));
 }, 90000);
@@ -308,8 +311,8 @@ native('small export size stays nonzero with exact binary labels across ready fo
 native('native Markdown download keeps dialog focus and preserves a deliberate pending move',async()=>{
   const baseline=await pin(),traces:any[]=[];
   async function completed(before:Set<string>){const until=Date.now()+10000;while(Date.now()<until){for(const name of await readdir(downloads)){if(before.has(name)||name.endsWith('.crdownload'))continue;const file=Bun.file(join(downloads,name));if(await file.exists()&&file.size>0)return{file:join(downloads,name),bytes:await file.bytes()};}await Bun.sleep(20);}throw Error('Native download did not complete within10s');}
-  async function focusTrace(){return evaluate(`new Promise(resolve=>{const frames=[],start=performance.now();function sample(){const e=document.activeElement,d=document.querySelector('[role=dialog]'),r=e.getBoundingClientRect();frames.push({tag:e.tagName,name:e.tagName==='BODY'?'':e.textContent.trim(),inside:!!d?.contains(e),open:!!d,windowFocused:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,sameChosen:e===window.__downloadChosen});if(performance.now()-start<3100)requestAnimationFrame(sample);else resolve(frames);}sample();})`);}
-  async function readyDownload(width:number,height:number){await browser('set','viewport',String(width),String(height));await share();await format('Markdown');await prepare('Markdown');await browser('focus',await ref('button','Download Markdown ZIP'));expect(await evaluate("document.hasFocus()&&document.activeElement.textContent.trim()==='Download Markdown ZIP'")).toBe(true);}
+  async function focusTrace(){return evaluate(`new Promise(resolve=>{const frames=[],start=performance.now();function sample(){const e=document.activeElement,d=document.querySelector('[role=dialog]'),r=e.getBoundingClientRect();frames.push({tag:e.tagName,name:e.tagName==='BODY'?'':e.getAttribute('aria-label')||e.textContent.trim(),inside:!!d?.contains(e),open:!!d,windowFocused:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,sameChosen:e===window.__downloadChosen});if(performance.now()-start<3100)requestAnimationFrame(sample);else resolve(frames);}sample();})`);}
+  async function readyDownload(width:number,height:number){await browser('set','viewport',String(width),String(height));await share();await format('Markdown');await prepare('Markdown');await browser('focus',await ref('button','Download Markdown ZIP'));expect(await evaluate("document.hasFocus()&&document.activeElement.getAttribute('aria-label')==='Download Markdown ZIP'")).toBe(true);}
   for(const[width,height]of[[1440,1000],[1024,768],[768,1024]]){
     await readyDownload(width,height);const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});
     await browser('press','Enter');const output=await completion;
@@ -325,8 +328,8 @@ native('native Markdown download keeps dialog focus and preserves a deliberate p
   await readyDownload(1024,768);holdDownloadCheck=true;const before=new Set(await readdir(downloads)),completion=completed(before);void completion.catch(()=>{});const checks=downloadChecks;
   await browser('press','Enter');const until=Date.now()+4000;while(!heldDownloadChecks.length&&Date.now()<until)await Bun.sleep(10);expect(heldDownloadChecks.length).toBe(1);
   expect(await evaluate("document.activeElement.getAttribute('aria-disabled')")).toBe('true');await browser('press','Enter');expect(downloadChecks).toBe(checks+1);expect(new Set(await readdir(downloads))).toEqual(before);
-  for(let n=0;n<5&&!(await evaluate("document.activeElement.getAttribute('aria-label')==='Close'"));n++)await browser('press','Tab');
-  expect(await evaluate(`(()=>{window.__downloadChosen=document.activeElement;return document.activeElement.getAttribute('aria-label')==='Close'&&!!document.activeElement.closest('[role=dialog]')})()`)).toBe(true);
+  for(let n=0;n<5&&!(await evaluate("(document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())==='Close'"));n++)await browser('press','Tab');
+  expect(await evaluate(`(()=>{window.__downloadChosen=document.activeElement;return (document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())==='Close'&&!!document.activeElement.closest('[role=dialog]')})()`)).toBe(true);
   holdDownloadCheck=false;for(const release of heldDownloadChecks.splice(0))release();const output=await completion;expect(Object.keys(unzipSync(output.bytes))).toContain('guide.md');await Bun.write(join(evidence,'native-focus-deliberate.zip'),output.bytes);
   const frames=await focusTrace();traces.push({case:'deliberate-pending-move',bytes:output.bytes.length,frames});await Bun.write(join(evidence,'native-download-focus.json'),JSON.stringify(traces,null,2));expect(frames.every((s:any)=>s.sameChosen&&s.inside&&s.windowFocused&&s.visible&&s.within)).toBe(true);expect(downloadChecks).toBe(checks+1);expect(await pin()).toEqual(baseline);
 },90000);

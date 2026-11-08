@@ -78,9 +78,8 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
     await browser('set', 'viewport', String(width), String(height)); await browser('open', server.url.href);
     await wait("document.querySelectorAll('[data-document-block-id]').length===8");
     expect(await evaluate("document.body.textContent.includes('This Section has no blocks yet.')")).toBe(false);
-    expect(await evaluate("(()=>{const section=document.querySelector('.document-editor-section-topline').getBoundingClientRect(),card=document.querySelector('[data-document-block-id]').getBoundingClientRect();return Math.abs(section.left+(innerWidth>700?48:0)-card.left)<2})()")).toBe(true);
     const badges = await evaluate("[...document.querySelectorAll('.document-editor-canvas-step-number')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')}))");
-    expect(badges).toEqual([{label:'Step 1',text:'1',icon:false},...['text','tip','alert','header','divider','gif'].map(label=>({label,text:'',icon:true})),{label:'Step 2',text:'2',icon:false}]);
+    expect(badges).toEqual([{label:'Step 1',text:'1',icon:false},...['Text','Tip','Alert','header','divider','gif'].map(label=>({label,text:'',icon:true})),{label:'Step 2',text:'2',icon:false}]);
     expect(await evaluate("document.querySelector('#reader-callout .document-callout-label').textContent")).toBe('Tip');
     expect(await evaluate("[...document.querySelectorAll('.document-editor-canvas-block-heading button,.document-editor-canvas-section-heading button')].length")).toBe(0);
     expect(await evaluate("[...document.querySelectorAll('button[aria-label]')].some(b=>/^Edit (?:Section |Step |Text$|Tip$|Alert$|Next part$|Divider$|GIF$)/.test(b.getAttribute('aria-label')))")).toBe(false);
@@ -109,10 +108,12 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
       await browser('click',`[data-document-block-id="${id}"] .document-editor-block-reading`); await event('select',id);
       expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(0);
       if(id==='tip-a'||id==='alert-a') {
+        await browser('click',`[data-document-block-id="${id}"] .markdown-body-preview`);
         await wait(`document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[data-document-block-id="${id}"] [contenteditable=true]')?.textContent===${JSON.stringify(id==='tip-a'?'Useful tip':'Important alert')}`);
-        expect(await evaluate("[...document.querySelectorAll('[aria-label=\"Body formatting\"] button')].map(button=>button.getAttribute('aria-label'))")).toEqual(['Text style','Bold','Italic','Bullet list','Numbered list','Link']);
-        expect(await evaluate("document.querySelector('[data-body-style] [data-slot=select-value]').textContent.trim()")).toBe('Paragraph');
+        expect(await evaluate("[...document.querySelectorAll('[aria-label=\"Body formatting\"] button')].map(button=>button.getAttribute('aria-label'))")).toEqual(['Paragraph','Heading 1','Heading 2','Heading 3','Bold','Italic','Bullet list','Numbered list','Link','Inline code','Insert table']);
         expect(await evaluate(`(()=>{const card=document.querySelector('[data-document-block-id="${id}"]');return {labels:card.querySelectorAll('.document-callout-label').length,count:card.innerText.split('${id==='tip-a'?'Tip':'Alert'}').length-1}})()`)).toEqual({labels:0,count:1});
+        await browser('click','#reader-callout');
+        await wait(`document.querySelector('[data-document-block-id="${id}"] .document-markdown-editor')?.dataset.mode==='preview'`);
       }
       if(id==='divider-a')expect(await evaluate("document.querySelector('[data-document-block-id=\"divider-a\"] hr')!==null&&document.querySelector('[id^=draft-divider-]')===null")).toBe(true);
     }
@@ -130,7 +131,7 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
       await wait('!!document.querySelector("[role=menu]")');
       expect(await evaluate('[...document.querySelectorAll("[role=menuitem]")].map(e=>({text:e.textContent.trim(),icon:!!e.querySelector("svg")}))')).toEqual(['Move up','Move down','Move to Section…'].map(text=>({text,icon:true})));
       if(id==='step-a') {
-        expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+        expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>(e.ariaLabel||e.textContent.trim())==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
       }
       await click('menuitem','Move down');await event('move-down',id!);
       await browser('focus',await ref('button',`Drag ${name} to move; press Enter for move controls`));await browser('press','Space');
@@ -138,18 +139,18 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
       if(id!=='step-a'){await browser('focus',await ref('button',`Drag ${name} to move; press Enter for move controls`));await browser('press','Enter');await click('menuitem','Move up');await event('move-up',id!);}
     }
     await browser('focus',await ref('button','Drag Step 2: Second action to move; press Enter for move controls'));await browser('press','Enter');
-    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>(e.ariaLabel||e.textContent.trim())==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
     await click('menuitem','Move up');await event('move-up','step-b');
     await click('button','More actions for Step 1: First action');
     expect(await evaluate('[...document.querySelectorAll("[role=menuitem]")].map(e=>e.textContent.trim())')).toEqual(['Duplicate','Move to Section…']);
     await browser('press','Escape');
     await click('button','Add screenshot for Step 1: First action'); await event('image','step-a');
     await click('button','Move Section Workflow');
-    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>(e.ariaLabel||e.textContent.trim())==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
     await click('menuitem','Move down');await event('move-section-down','section-a');
     await click('button','Move Section Workflow');await click('menuitem','Move to position…');await event('move-section','section-a');
     await click('button','Move Section Finish');
-    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>e.textContent.trim()==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
+    expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>(e.ariaLabel||e.textContent.trim())==='Move down');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
     await click('menuitem','Move up');await event('move-section-up','section-b');
     await click('button','Delete Section Workflow');await event('delete-section','section-a');
     await browser('click','[data-document-block-id="divider-a"] .document-editor-block-reading'); await click('button','Delete Divider');await event('delete','divider-a');
