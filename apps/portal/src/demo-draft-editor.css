@@ -124,7 +124,8 @@
 .demo-guide-destination-fields p { overflow-wrap: anywhere; }
 .demo-guide-appearance-fields { display: grid; gap: 12px; min-width: 0; }
 .demo-guide-pointer-choice { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.demo-guide-bubble { position: absolute; z-index: 2; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--main); color: var(--main-foreground); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+/* Open instructions must cover screenshot overlays, including a focused CTA (layer 5). */
+.demo-guide-bubble { position: absolute; z-index: 6; width: min(300px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--main); color: var(--main-foreground); box-shadow: var(--shadow); overflow-wrap: anywhere; }
 .demo-guide-bubble strong, .demo-guide-bubble p { white-space: pre-wrap; }
 .demo-guide-bubble p { margin-top: 8px; }
 .demo-guide-bubble small { display: block; margin-top: 8px; }
@@ -195,7 +196,8 @@
 
 /* The screenshot, its title and tools share a single visual column. */
 .demo-draft-editor .demo-editor-layout { gap: 12px; }
-.demo-draft-editor .demo-editor-screen-heading { width: 100%; max-width: 768px; margin-inline: auto; }
+/* Keep card headings in their screen-reader-only box without widening the page. */
+.demo-draft-editor .demo-editor-screen-heading:not(.sr-only) { width: 100%; max-width: 768px; margin-inline: auto; }
 .demo-draft-editor .demo-editor-screen-heading > h2 { margin: 0; font-size: 16px; }
 .demo-header-history { display: flex; gap: 8px; padding-left: 12px; border-left: 1px solid var(--border); }
 .demo-draft-editor .draft-editor-header-details:not(:has(.draft-editor-status)) { position: absolute; width: 1px; height: 1px; overflow: hidden; }
