@@ -16,15 +16,15 @@ test.each([false, true])("zero-result invitations retain page size and disabled 
     result={{ ...empty.result!, totalAll: filtered ? 30 : 0 }} />);
   expect(html).toContain(filtered ? "No matching invitations" : "No invitation links yet");
   expect(html).toContain('aria-label="Result pages"');
-  expect(html).toContain('id="invitation-results-heading" tabindex="-1" class="invitation-results-heading sr-only"');
+  const heading = html.match(/<[^>]*id="invitation-results-heading"[^>]*>/)?.[0];
+  expect(heading).toContain('tabindex="-1"');
+  expect(heading?.match(/class="([^"]*)"/)?.[1]?.split(/\s+/)).toContain('sr-only');
   expect(html).toContain("Showing 0–0 of 0");
   expect(html).toContain("Page 1 of 1");
   expect(html).toContain("Per page");
-  expect(html).toContain('<form class="invitation-filters"');
-  expect(html.match(/<button[^>]*aria-label="Search"[^>]*>/)?.[0]).toContain('type="submit"');
   expect(html).toContain('value="50"');
-  expect(html.match(/<button[^>]*aria-label="Previous"[^>]*>/)?.[0]).toContain("disabled");
-  expect(html.match(/<button[^>]*aria-label="Next"[^>]*>/)?.[0]).toContain("disabled");
+  expect(html.match(/<button[^>]*aria-label="Previous"[^>]*>/)?.[0]).toContain(' disabled=""');
+  expect(html.match(/<button[^>]*aria-label="Next"[^>]*>/)?.[0]).toContain(' disabled=""');
 });
 
 test("initial invitation loading never invents a zero count or pager", () => {

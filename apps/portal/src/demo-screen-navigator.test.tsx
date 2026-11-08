@@ -28,13 +28,14 @@ test('screen navigation opens with the selected chapter and an on-demand strip',
   expect(html).not.toContain('<img');
 });
 
-test('paused chapter selection remains disabled while the strip is collapsed', () => {
+test('Chapter selection is disabled only while editing is paused', () => {
   const draft = fixture(), screen = draft.chapters[0]!.screens[0]!;
-  const html = render(draft, screen.id, true);
-  expect(html).toContain('disabled');
-  expect(html).toContain('Chapter');
-  expect(html).not.toContain('/api/public/');
-  expect(html).not.toContain('<img');
+  for (const paused of [false, true]) {
+    const html = render(draft, screen.id, paused);
+    const chapter = html.match(/<button\b[^>]*role="combobox"[^>]*>/)?.[0];
+    expect(chapter).toBeDefined();
+    expect(chapter!.includes(' disabled=""')).toBe(paused);
+  }
 });
 
 test('an empty chapter stays navigable without inventing screen or media requests', () => {

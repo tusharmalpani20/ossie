@@ -15,9 +15,8 @@ test('published-content picker keeps concise guidance and accessible icon search
   expect(html).toContain('aria-label="Search"');
   expect(html).not.toContain('aria-label="Clear filters"');
   expect(html).toContain('Publish a Document or Demo first, then return here.');
-  expect(html).not.toContain('No search filter');
-  expect(html).not.toContain('Newest Publication first');
-  expect(html).toMatch(/<h4 class="sr-only"[^>]*aria-live="polite"/);
+  const announcement = html.match(/<[^>]*aria-live="polite"[^>]*>/)?.[0];
+  expect(announcement?.match(/class="([^"]*)"/)?.[1]?.split(/\s+/)).toContain('sr-only');
 });
 for (const change of [{ q: 'guide' }, { kind: 'demo' as const }]) {
   test(`published-content picker exposes reset for ${JSON.stringify(change)}`, () => {

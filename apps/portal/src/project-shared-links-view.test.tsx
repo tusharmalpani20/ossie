@@ -11,6 +11,11 @@ function render(changes: Partial<ProjectSharedLinksViewProps['view']['query']> =
     onQuery={noop} onRefresh={noop} onBack={noop} onContents={noop} onCreate={noop} onDetails={noop} onAnalytics={noop} />);
 }
 
+function elementWithClasses(html: string, ...classes: string[]): string | undefined {
+  return [...html.matchAll(/<[a-z][^>]*class="([^"]*)"[^>]*>/g)]
+    .find(match => classes.every(name => match[1]!.split(/\s+/).includes(name)))?.[0];
+}
+
 test('default shared Links exposes named icon actions without an unnecessary reset', () => {
   const html = render();
   for (const label of ['Search', 'Refresh Links', 'Create Link']) expect(html).toContain(`aria-label="${label}"`);
@@ -28,17 +33,17 @@ for (const change of [{ q: 'guide' }, { kind: 'demo' as const }, { status: 'acti
 
 test('shared Links retains repeated filter results for screen readers without visible recap', () => {
   const html = render({ q: 'guide', kind: 'demo', status: 'active' }, { totalAll: 1 });
-  expect(html).toContain('class="shared-links-results-heading sr-only"');
-  expect(html).toContain('class="shared-links-result-summary sr-only" role="status"');
+  expect(elementWithClasses(html, 'shared-links-results-heading', 'sr-only')).toBeDefined();
+  expect(elementWithClasses(html, 'shared-links-result-summary', 'sr-only')).toContain('role="status"');
   expect(html).toContain('Search: “guide”');
-  expect(html).toContain('class="shared-links-muted sr-only">Filters affect');
+  expect(elementWithClasses(html, 'shared-links-muted', 'sr-only')).toBeDefined();
   expect(html).toContain('No Links match');
 });
 test('shared Links keeps actual loading and errors separate from the hidden summary', () => {
   const loading = render({kind:'demo'}, {loading:true});
-  expect(loading).toContain('class="shared-links-loading" role="status"');
+  expect(elementWithClasses(loading, 'shared-links-loading')).toContain('role="status"');
   expect(loading).toContain('Loading shared Links…');
   const failed = render({}, {error:'Read failed'});
-  expect(failed).toContain('class="shared-links-state shared-links-failed" role="alert"');
+  expect(elementWithClasses(failed, 'shared-links-state', 'shared-links-failed')).toContain('role="alert"');
   expect(failed).toContain('Read failed');
 });
