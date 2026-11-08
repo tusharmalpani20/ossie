@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ContentLifecycleKind, ContentLifecycleReview } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { BackActionIcon, DeleteActionIcon, RefreshAnalyticsIcon, UndoActionIcon } from '@ossie/ui/components/ossie-action-icons';
+import './content-action-dialog.css';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
@@ -72,7 +74,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
     onConfirm();
   }
   return <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
-    <DialogContent className="content-lifecycle-dialog" showCloseButton={!locked && !confirmed} finalFocus={finalFocus}>
+    <DialogContent className="content-lifecycle-dialog content-action-dialog" showCloseButton={!locked && !confirmed} finalFocus={finalFocus}>
       <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>
         {view.accessDenied ? 'A Project Owner or Organization Admin can manage Content deletion and recovery.'
@@ -137,14 +139,14 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
       {view.error && <p className="form-error" role="alert">{view.error}</p>}
       {!online && <p role="status">Reconnect to review, confirm or check this Content.</p>}
       <footer className="content-lifecycle-actions">
-        <Button variant="neutral" disabled={locked} onClick={onClose}>{confirmed ? 'Done' : 'Cancel'}</Button>
-        {unknown ? <Button disabled={!online} onClick={onCheck}>Check {deleting ? 'deletion' : 'restoration'} result</Button>
-          : pending || checking ? <Button disabled>{pending ? 'Waiting…' : 'Checking…'}</Button>
+        <IconButton label={confirmed ? 'Done' : 'Cancel'} variant="neutral" disabled={locked} onClick={onClose}><BackActionIcon /></IconButton>
+        {unknown ? <IconButton label={`Check ${deleting ? 'deletion' : 'restoration'} result`} disabled={!online} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>
+          : pending || checking ? <IconButton label={pending ? 'Waiting…' : 'Checking…'} disabled><RefreshAnalyticsIcon /></IconButton>
           : !view.accessDenied && !confirmed && (!reviewed || stale)
-            ? <Button disabled={loading || !online} onClick={onReview}>{stale ? `Review current ${singular}` : 'Retry review'}</Button>
-          : !confirmed && !view.accessDenied && <Button variant={deleting ? 'danger' : 'default'} disabled={!eligible || !online || loading} onClick={confirm}>
-            {deleting ? 'Delete' : 'Restore'} {singular}
-          </Button>}
+            ? <IconButton label={stale ? `Review current ${singular}` : 'Retry review'} disabled={loading || !online} onClick={onReview}><RefreshAnalyticsIcon /></IconButton>
+          : !confirmed && !view.accessDenied && <IconButton label={`${deleting ? 'Delete' : 'Restore'} ${singular}`} variant={deleting ? 'danger' : 'default'} disabled={!eligible || !online || loading} onClick={confirm}>
+            {deleting ? <DeleteActionIcon /> : <UndoActionIcon />}
+          </IconButton>}
       </footer>
     </DialogContent>
   </Dialog>;

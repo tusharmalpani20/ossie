@@ -1,0 +1,25 @@
+/* Shared creation, duplication and lifecycle footers match Publish review. */
+.content-action-dialog[data-slot="dialog-content"] {
+  --content-dialog-inset: 24px;
+  padding-bottom: 0;
+}
+.content-action-dialog .content-duplicate-actions,
+.content-action-dialog .content-lifecycle-actions,
+.content-action-dialog .content-create-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 12px;
+  margin-inline: calc(-1 * var(--content-dialog-inset));
+  padding: 16px var(--content-dialog-inset);
+  border-top: 1px solid var(--border);
+  background: var(--secondary-background);
+}
+@media (max-width: 640px) {
+  .content-lifecycle-dialog.content-action-dialog { --content-dialog-inset: 18px; }
+}
+@media (max-width: 560px) {
+  .content-duplicate-dialog.content-action-dialog { --content-dialog-inset: 16px; }
+}

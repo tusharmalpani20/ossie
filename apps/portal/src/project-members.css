@@ -337,3 +337,16 @@
 @media (prefers-reduced-motion: reduce) {
   .member-row { transition: none; }
 }
+
+/* Match the publication review's separated action strip. */
+.member-dialog[data-slot="dialog-content"] { padding-bottom: 0; }
+.member-dialog-actions {
+  margin-inline: -24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--secondary-background);
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .member-dialog-actions { margin-inline: -16px; padding-inline: 16px; }
+}

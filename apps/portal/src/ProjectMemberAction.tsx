@@ -1,6 +1,7 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { InviteMemberIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
+import { BackActionIcon, EditActionIcon, PreviewActionIcon, RefreshAnalyticsIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -558,19 +559,19 @@ export function ProjectMemberAction({
           </div>
         )}
         <div className="member-dialog-actions">
-          <Button variant="neutral" disabled={blocked} onClick={onClose}>
-            Cancel
-          </Button>
+          <IconButton label="Cancel" variant="neutral" disabled={blocked} onClick={onClose}>
+            <BackActionIcon />
+          </IconButton>
           {unknown ? (
-            <Button disabled={pending} onClick={check}>
-              {pending
+            <IconButton disabled={pending} onClick={check} label={pending
                 ? "Checking…"
                 : action.kind === "transfer"
                   ? "Check current Owner"
-                  : "Check membership status"}
-            </Button>
+                  : "Check membership status"}><RefreshAnalyticsIcon />
+            </IconButton>
           ) : !review ? (
-            <Button
+            <IconButton
+              label={action.kind === "add" ? "Review member" : "Continue to review"}
               disabled={
                 !selected ||
                 pending ||
@@ -579,20 +580,22 @@ export function ProjectMemberAction({
               }
               onClick={() => setReview(true)}
             >
-              {action.kind === "add" ? "Review member" : "Continue to review"}
-            </Button>
+              <PreviewActionIcon />
+            </IconButton>
           ) : (
             <>
               {action.kind !== "remove" && (
-                <Button
+                <IconButton
+                  label="Change selection"
                   variant="neutral"
                   disabled={pending}
                   onClick={() => action.kind === "transfer" ? reviewCandidates() : setReview(false)}
                 >
-                  Change selection
-                </Button>
+                  <EditActionIcon />
+                </IconButton>
               )}
-              <Button
+              <IconButton
+                label={pending ? "Saving…" : action.kind === "remove" ? `Remove ${selected?.name}` : action.kind === "transfer" ? `Transfer to ${selected?.name}` : `Add ${selected?.name} to Project`}
                 variant={action.kind === "remove" ? "danger" : "default"}
                 disabled={
                   !selected ||
@@ -602,14 +605,8 @@ export function ProjectMemberAction({
                 }
                 onClick={send}
               >
-                {pending
-                  ? "Saving…"
-                  : action.kind === "remove"
-                    ? `Remove ${selected?.name}`
-                    : action.kind === "transfer"
-                      ? `Transfer to ${selected?.name}`
-                      : `Add ${selected?.name} to Project`}
-              </Button>
+                {action.kind === "remove" ? <RemoveMemberIcon /> : action.kind === "transfer" ? <TransferOwnershipIcon /> : <InviteMemberIcon />}
+              </IconButton>
             </>
           )}
         </div>

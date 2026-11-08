@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@ossie/ui/components/button";
-import { FileText, Users, Link, Save, Undo2, ArrowRightLeft } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, CancelChangesActionIcon, SaveChangesActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
+import { FileText, Users, Link } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -706,7 +709,8 @@ export function ProjectSettings({
           </Field>
           {canEdit && (
             <div className="project-settings-actions">
-              <Button
+              <IconButton
+                label="Cancel changes"
                 type="button"
                 variant="neutral"
                 disabled={!dirty || blocked || slugOpen || slugDirty}
@@ -717,11 +721,9 @@ export function ProjectSettings({
                   setNotice("");
                 }}
               >
-                <Undo2 aria-hidden="true" />Cancel changes
-              </Button>
-              <Button type="submit" disabled={!dirty || blocked || slugOpen || slugDirty}>
-                <Save aria-hidden="true" />{pending ? "Saving…" : "Save changes"}
-              </Button>
+                <CancelChangesActionIcon />
+              </IconButton>
+              <IconButton label={pending ? "Saving…" : "Save changes"} type="submit" disabled={!dirty || blocked || slugOpen || slugDirty}><SaveChangesActionIcon /></IconButton>
             </div>
           )}
           </div>
@@ -738,9 +740,9 @@ export function ProjectSettings({
             </div>
             {canEdit && dirty && <p>Save or cancel Project details before changing the URL slug.</p>}
             {canEdit && <div className="project-settings-actions">
-              <Button type="button" variant="neutral" aria-label="Cancel URL change" disabled={blocked || !slugDirty || slugOpen}
-                onClick={() => { setSlug(current.slug); setFields({}); setError(""); setNotice(""); }}><Undo2 aria-hidden="true" />Cancel</Button>
-              <Button type="button" aria-label="Save URL slug" disabled={blocked || dirty || !slugDirty || slugOpen} onClick={reviewSlug}><Save aria-hidden="true" />Save slug</Button>
+              <IconButton type="button" variant="neutral" label="Cancel URL change" disabled={blocked || !slugDirty || slugOpen}
+                onClick={() => { setSlug(current.slug); setFields({}); setError(""); setNotice(""); }}><CancelChangesActionIcon /></IconButton>
+              <IconButton type="button" label="Save URL slug" disabled={blocked || dirty || !slugDirty || slugOpen} onClick={reviewSlug}><SaveChangesActionIcon /></IconButton>
             </div>}
           </section>
           </div>
@@ -756,13 +758,14 @@ export function ProjectSettings({
               Organization Admins can also manage this Project.
             </p>
             {canEdit && (
-              <Button
+              <IconButton
+                label="Transfer ownership"
                 variant="neutral"
                 disabled={blocked}
                 onClick={onTransferOwnership}
               >
-                <ArrowRightLeft aria-hidden="true" />Transfer ownership
-              </Button>
+                <TransferOwnershipIcon />
+              </IconButton>
             )}
           </section>
       {canEdit && (
@@ -800,7 +803,7 @@ export function ProjectSettings({
         }}
       >
         <DialogContent
-          className="project-settings-dialog"
+          className="project-settings-dialog project-settings-slug-dialog"
           finalFocus={slugRef}
           showCloseButton={!blocked}
         >
@@ -814,7 +817,8 @@ export function ProjectSettings({
             <p>New URL slug: <strong>{slug.trim().toLowerCase()}</strong></p>
             {fields.slug && <p id="project-slug-review-error" className="field-error" role="alert" tabIndex={-1}>{fields.slug}</p>}
             <div className="project-settings-actions">
-              <Button
+              <IconButton
+                label="Cancel"
                 type="button"
                 variant="neutral"
                 disabled={blocked}
@@ -824,11 +828,11 @@ export function ProjectSettings({
                   setFields({});
                 }}
               >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={blocked || !slugDirty}>
-                {pending ? "Changing…" : "Confirm URL change"}
-              </Button>
+                <BackActionIcon />
+              </IconButton>
+              <IconButton label={pending ? "Changing…" : "Confirm URL change"} type="submit" disabled={blocked || !slugDirty}>
+                <SaveChangesActionIcon />
+              </IconButton>
             </div>
           </form>
         </DialogContent>

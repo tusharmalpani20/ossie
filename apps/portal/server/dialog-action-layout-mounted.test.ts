@@ -50,7 +50,7 @@ const source={generation:1,revision:1,draftDigest:'${"a".repeat(64)}'},noop=()=>
 const pubReview={content:{id:'${contentId}',projectId:'${projectId}',kind:'demo',title:demo.title,generation:1,revision:1},draft:demo,source,readiness:demoPublicationReadiness(demo),canPublish:true,latestPublication:{id:'latest'},changedSincePublication:true};
 function Metadata(){const metadata=useDraftMetadata({getMetadata:()=>({contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}),editMetadata:()=>false});return <><header style={{position:'fixed',top:0,left:0,right:0,height:64,zIndex:20,background:'var(--surface)'}}>Fixed fixture header</header><div style={{height:220}}/><DraftEditorInspector title="Metadata validation" open suspended={false} onOpenChange={()=>{}} trigger={{current:null}}><DraftMetadataEditor saved={metadata.proposal?.review??{contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}} metadata={metadata} disabled={false}/></DraftEditorInspector></>}
 function App(){const [host,setHost]=useState(null),[active,setActive]=useState(true),[open,setOpen]=useState(true);window.fixtureActive=setActive;window.fixtureOpen=setOpen;const requested=structuredClone(mode==='demo-restore'?demo:doc);requested.title='Historical target '.repeat(10);const restore={phase:'ready',review:{content:{id:'content',projectId:'project',title:requested.title,generation:1,revision:1},current:mode==='demo-restore'?demo:doc,requested,event:{id:'event',actor:{name:'Synthetic author'},createdAt:'2026-10-30T00:00:00Z'},media:{required:0,available:0,missing:[]}},outcome:null,error:'',checking:false,historyId:'event'};
-return <main><h1>Dialog action fixture</h1>{mode==='export'?<Dialog open={open}><DialogContent className="document-share-dialog"><div className="document-share-body"><DialogTitle>Export fixture</DialogTitle><DialogDescription>Full settings remain reachable</DialogDescription><DocumentExportPanel contentId="${contentId}" projectId="${projectId}" publications={[]} active={active} busy={false} actionContainer={host} onAccessLost={noop}/></div><footer className="document-share-footer"><div className="document-export-footer" ref={setHost}/><Button id="done" onClick={()=>setOpen(false)}>Done</Button></footer></DialogContent></Dialog>
+return <main><h1>Dialog action fixture</h1>{mode==='export'?<Dialog open={open}><DialogContent className="document-share-dialog document-share-compact"><div className="document-share-body"><DialogTitle>Export fixture</DialogTitle><DialogDescription>Full settings remain reachable</DialogDescription><DocumentExportPanel contentId="${contentId}" projectId="${projectId}" publications={[]} active={active} busy={false} actionContainer={host} onAccessLost={noop}/></div><footer className="document-share-footer"><div className="document-export-footer" ref={setHost}/><Button id="done" onClick={()=>setOpen(false)}>Done</Button></footer></DialogContent></Dialog>
 :mode==='document-publication'?<DocumentPublicationDialog open view={{phase:'review',review:{content:{id:'${contentId}',projectId:'${projectId}',kind:'document',title:doc.title,generation:1,revision:1},draft:doc,source,readiness:{ready:false,issues:[{code:'content-required',location:{field:'title'}}],counts:{sectionCount:1,blockCount:0,stepCount:0,mediaCount:0}},canPublish:true,latestPublication:{id:'latest'},publications:[],changedSincePublication:true},operation:null,stale:false,publishDenied:false,accessDenied:false,error:''}} preparing={false} online onClose={noop} onReview={noop} onPublish={noop} onCheck={noop} onFix={noop} onPreview={noop} onRead={noop} onShare={noop} finalFocus={()=>null}/>
 :mode==='publication'?<DemoPublicationDialog open view={{phase:'review',review:pubReview,operation:null,stale:false,publishDenied:false,accessDenied:false,error:''}} preparing={false} online onClose={noop} onReview={noop} onPublish={noop} onCheck={noop} onFix={noop} onPreview={noop} onRead={noop} onShare={noop} finalFocus={()=>null}/>
 :mode==='restore'||mode==='demo-restore'?React.createElement(mode==='restore'?DocumentRestoreDialog:DemoRestoreDialog,{view:restore,onClose:noop,onReview:noop,onSubmit:noop,onCheck:noop,onEditor:noop,onEvent:noop,onLibrary:noop,finalFocus:()=>null})
@@ -76,11 +76,13 @@ afterAll(async () => { if (!enabled) return; release?.(); try { if (started) awa
 native("ready status and Download share the footer without moving existing focus; settings survive", async () => {
   for (const [width,height] of [[1280,800],[768,1024],[1024,768],[640,400],[384,512]]) {
     await fresh(); await browser("set","viewport",String(width),String(height));
-    await browser("wait","--fn","Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Prepare PDF'&&!b.disabled)");
+    await browser("wait","--fn","Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
+    await browser('scrollintoview','.document-export-settings > summary');
+    await browser('focus','.document-export-settings > summary'); await browser('press','Enter');
     const checked=await evaluate("Array.from(document.querySelectorAll('[role=checkbox]')).find(e=>e.closest('label')?.textContent.includes('Annotation captions')).getAttribute('aria-checked')");
     if(checked==='true'){const snapshot=await browser('snapshot','-i'),ref=snapshot.split('\n').find(l=>l.includes('checkbox "Annotation captions"'))?.match(/ref=(\w+)/)?.[1];expect(ref).toBeDefined();await browser('focus','@'+ref);await browser('press','Space');}
     await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=checkbox]')).find(e=>e.closest('label')?.textContent.includes('Annotation captions')).getAttribute('aria-checked')==='false'");
-    hold=true; await click("Prepare PDF"); await browser("wait","--text","Preparing your PDF…");
+    hold=true; await click("Download PDF"); await browser("wait","--text","Preparing your PDF…");
     await visible('.document-export-action-summary'); await visible('.document-export-action-summary button');
     await browser("focus","#done"); for(let i=0;i<50&&!release;i++)await Bun.sleep(20); expect(release).not.toBeNull(); release?.(); hold=false; release=null;
     await browser("wait","--text","Your PDF file is ready");
@@ -115,26 +117,26 @@ native("invalid Project and metadata fields keep label/control/error together an
 }, 60000);
 
 
-native("deactivation and close cancel pending ownership; late replies cannot revive Download", async () => {
+native("deactivation and close cancel pending ownership; late replies cannot revive prepared artifacts", async () => {
   for(const action of ['fixtureActive','fixtureOpen']) {
-    await fresh();await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Prepare PDF'&&!b.disabled)");
-    hold=true;await click('Prepare PDF');for(let i=0;i<50&&!release;i++)await Bun.sleep(20);expect(release).not.toBeNull();
+    await fresh();await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
+    hold=true;await click('Download PDF');for(let i=0;i<50&&!release;i++)await Bun.sleep(20);expect(release).not.toBeNull();
     await evaluate(action+'(false)');release?.();release=null;hold=false;
-    expect(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Download PDF')")).toBe(false);
-    await evaluate(action+'(true)');await browser('wait','--text','Prepare PDF');
-    expect(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Download PDF')")).toBe(false);
+    expect(await evaluate("!!document.querySelector('.document-export-action-summary')")).toBe(false);
+    await evaluate(action+'(true)');await browser('wait','--fn',"!!document.querySelector('button[aria-label=\"Download PDF\"]')");
+    expect(await evaluate("!!document.querySelector('.document-export-action-summary')")).toBe(false);
   }
 },60000);
 
 native("stale and failed preparation keep explanation and recovery in the footer", async () => {
-  await fresh();await browser('set','viewport','640','400');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Prepare PDF'&&!b.disabled)");
+  await fresh();await browser('set','viewport','640','400');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
   review.draft.source.revision++;
-  await click('Refresh source review');await browser('wait','--text','The saved Draft changed.');
+  await evaluate("window.dispatchEvent(new Event('focus'))");await browser('wait','--text','The draft changed.');
   expect(await evaluate("!!document.querySelector('.document-export-footer .document-export-stale')")).toBe(true);
-  const staleButton=await evaluate("Array.from(document.querySelectorAll('.document-export-footer button')).findIndex(b=>b.textContent==='Use current saved Draft')");expect(staleButton).toBeGreaterThanOrEqual(0);
-  await click('Use current saved Draft');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Prepare PDF'&&!b.disabled)");
-  prepareFailure=true;await click('Prepare PDF');await browser('wait','--text','Synthetic preparation failed.');
+  const staleButton=await evaluate("Array.from(document.querySelectorAll('.document-export-footer button')).findIndex(b=>(b.ariaLabel||b.textContent.trim())==='Use latest saved draft')");expect(staleButton).toBeGreaterThanOrEqual(0);
+  await click('Use latest saved draft');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
+  prepareFailure=true;await click('Download PDF');await browser('wait','--text','Synthetic preparation failed.');
   expect(await evaluate("!!document.querySelector('.document-export-footer [role=alert]')")).toBe(true);
   await browser('focus','.document-export-footer .document-export-error button');await visible('.document-export-footer .document-export-error button');
-  prepareFailure=false;await browser('press','Enter');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Prepare PDF'&&!b.disabled)");
+  prepareFailure=false;await browser('press','Enter');await browser('wait','--fn',"Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
 },60000);

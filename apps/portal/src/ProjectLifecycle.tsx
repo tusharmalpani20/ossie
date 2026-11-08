@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, DeleteActionIcon, RefreshAnalyticsIcon, UndoActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -357,7 +358,7 @@ export function ProjectLifecycle({
       >
         {!deleting && (
           <div className="project-lifecycle-icon" aria-hidden="true">
-            <Trash2 />
+            <DeleteActionIcon />
           </div>
         )}
         {deleting ? (
@@ -430,7 +431,8 @@ export function ProjectLifecycle({
           </p>
         )}
         <div className="project-lifecycle-actions">
-          <Button
+          <IconButton
+            label={deleting ? "Delete Project" : "Restore Project"}
             variant={deleting ? "danger" : "default"}
             disabled={
               disabled ||
@@ -443,8 +445,8 @@ export function ProjectLifecycle({
             }
             onClick={(event) => void begin(event.currentTarget)}
           >
-            {deleting && <Trash2 aria-hidden="true" />}{deleting ? "Delete Project" : "Restore Project"}
-          </Button>
+            {deleting ? <DeleteActionIcon /> : <UndoActionIcon />}
+          </IconButton>
           {!deleting && onBack && (
             <Button
               variant="neutral"
@@ -611,7 +613,8 @@ export function ProjectLifecycle({
             </p>
           )}
           <div className="project-lifecycle-actions">
-            <Button
+            <IconButton
+              label="Cancel"
               variant="neutral"
               disabled={pending || unknown}
               onClick={() => {
@@ -620,15 +623,16 @@ export function ProjectLifecycle({
                 setError("");
               }}
             >
-              Cancel
-            </Button>
+              <BackActionIcon />
+            </IconButton>
             {(unknown || needsReview || error) && (
-              <Button disabled={pending} onClick={() => void refresh("check")}>
-                Check Project status
-              </Button>
+              <IconButton label="Check Project status" disabled={pending} onClick={() => void refresh("check")}>
+                <RefreshAnalyticsIcon />
+              </IconButton>
             )}
             {!unknown && !needsReview && (
-              <Button
+              <IconButton
+                label={deleting ? "Delete Project" : "Restore Project"}
                 variant={deleting ? "danger" : "default"}
                 disabled={
                   pending ||
@@ -641,8 +645,8 @@ export function ProjectLifecycle({
                 }
                 onClick={() => void submit()}
               >
-                {deleting ? "Delete Project" : "Restore Project"}
-              </Button>
+                {deleting ? <DeleteActionIcon /> : <UndoActionIcon />}
+              </IconButton>
             )}
           </div>
         </DialogContent>

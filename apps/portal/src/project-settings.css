@@ -198,3 +198,12 @@
     border-bottom-right-radius: 0;
   }
 }
+
+.project-settings-slug-dialog[data-slot="dialog-content"] { padding-bottom: 0; }
+.project-settings-slug-dialog form > .project-settings-actions {
+  justify-content: flex-end;
+  margin: 0 -24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--secondary-background);
+}

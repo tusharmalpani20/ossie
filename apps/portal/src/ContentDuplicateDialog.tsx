@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import type { ContentDuplicateKind, ContentDuplicateReview } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { BackActionIcon, DuplicateActionIcon, EditActionIcon, RefreshAnalyticsIcon } from '@ossie/ui/components/ossie-action-icons';
+import './content-action-dialog.css';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
@@ -81,7 +83,7 @@ export function ContentDuplicateDialog(props: Props) {
     : 'The original stays unchanged.';
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent className="content-duplicate-dialog" initialFocus={heading} finalFocus={finalFocus} showCloseButton={!locked}>
+    <DialogContent className="content-duplicate-dialog content-action-dialog" initialFocus={heading} finalFocus={finalFocus} showCloseButton={!locked}>
       <header className="content-duplicate-header">
         <DialogTitle ref={heading} tabIndex={-1}>{dialogTitle}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -93,13 +95,12 @@ export function ContentDuplicateDialog(props: Props) {
             <p>Close this review and return to your available content.</p>
           </div> : <>
             {view.phase === 'loading' && <p role="status">Reviewing the current saved Draft…</p>}
-            {view.review && <SourceReview review={view.review} label={view.phase === 'stale' ? 'Previously reviewed source'
+            {view.review && !confirmed && <SourceReview review={view.review} label={view.phase === 'stale' ? 'Previously reviewed source'
               : locked ? 'Frozen saved source' : 'Original'} />}
             {view.phase === 'stale' && view.currentReview && <SourceReview review={view.currentReview} label="Current saved source for fresh review" />}
             {confirmed ? <section className="content-duplicate-copy" aria-label="Saved new copy">
               <h3 className="content-duplicate-literal">{view.operation!.copy.title}</h3>
-              <p>New {name} · Private Draft</p>
-              <p>{projectName}</p>
+              <p>Private Draft · {projectName}</p>
             </section> : view.review && <Field id={titleId} label={`New ${name} title`} error={titleError}>
               <Input ref={input} id={titleId} name="title" value={view.title} disabled={locked || view.phase === 'loading'}
                 aria-invalid={!!titleError} aria-describedby={fieldDescription(titleId, undefined, titleError)}
@@ -117,27 +118,25 @@ export function ContentDuplicateDialog(props: Props) {
             {view.phase === 'failed' && !view.accessDenied && <p>Retry the saved source review. If an original image is unavailable, repair it in the source before trying again. No source content is removed.</p>}
             {!online && <p role="status">{locked ? 'Reconnect to check the exact copy operation. Another copy cannot be started.'
               : 'Reconnect before reviewing or creating a copy. Your proposed title is retained.'}</p>}
-            {(view.review || confirmed) && <div className="content-duplicate-consequence">
+            {view.review && !confirmed && <div className="content-duplicate-consequence">
               <p>Links, published copies, analytics and history aren’t copied.</p>
             </div>}
           </>}
         </div>
         <footer className="content-duplicate-actions">
           {confirmed ? <>
-            <Button type="button" variant="neutral" onClick={close}>Done</Button>
-            <Button type="button" onClick={() => {
+            <IconButton label="Done" type="button" variant="neutral" onClick={close}><BackActionIcon /></IconButton>
+            <IconButton label="Open copy" type="button" onClick={() => {
               const active = current.current;
               if (active.view.phase === 'confirmed' && active.view.operation && !active.view.accessDenied && active.online) active.onOpenCopy();
-            }} disabled={!online}>Open copy</Button>
+            }} disabled={!online}><EditActionIcon /></IconButton>
           </> : <>
-            <Button type="button" variant="neutral" disabled={locked} onClick={close}>{view.accessDenied ? 'Close' : 'Cancel'}</Button>
-            {!view.accessDenied && <Button type="submit" disabled={!canConfirm}>
-              {view.phase === 'pending' ? 'Creating copy…' : `Duplicate ${name}`}
-            </Button>}
-            {!view.accessDenied && (view.phase === 'stale' || view.phase === 'failed') && <Button type="button" className="content-duplicate-recovery"
-              disabled={!canReview} onClick={review}>{view.phase === 'stale' ? 'Review current source' : 'Retry review'}</Button>}
-            {!view.accessDenied && (view.phase === 'unknown' || view.phase === 'checking') && <Button type="button" className="content-duplicate-recovery"
-              disabled={!online || view.phase === 'checking'} onClick={check}>{view.phase === 'checking' ? 'Checking status…' : 'Check copy status'}</Button>}
+            <IconButton label={view.accessDenied ? 'Close' : 'Cancel'} type="button" variant="neutral" disabled={locked} onClick={close}><BackActionIcon /></IconButton>
+            {!view.accessDenied && <IconButton label={view.phase === 'pending' ? 'Creating copy…' : `Duplicate ${name}`} type="submit" disabled={!canConfirm}><DuplicateActionIcon /></IconButton>}
+            {!view.accessDenied && (view.phase === 'stale' || view.phase === 'failed') && <IconButton type="button" className="content-duplicate-recovery"
+              disabled={!canReview} onClick={review} label={view.phase === 'stale' ? 'Review current source' : 'Retry review'}><RefreshAnalyticsIcon /></IconButton>}
+            {!view.accessDenied && (view.phase === 'unknown' || view.phase === 'checking') && <IconButton type="button" className="content-duplicate-recovery"
+              disabled={!online || view.phase === 'checking'} onClick={check} label={view.phase === 'checking' ? 'Checking status…' : 'Check copy status'}><RefreshAnalyticsIcon /></IconButton>}
           </>}
         </footer>
       </form>

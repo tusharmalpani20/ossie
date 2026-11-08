@@ -48,10 +48,6 @@
   border-radius: var(--radius);
   background: var(--secondary-background);
 }
-.content-duplicate-copy {
-  background: var(--demo-card);
-  border-color: var(--main);
-}
 .content-duplicate-source h3, .content-duplicate-copy h3 {
   font-size: 1rem;
   line-height: 1.4;
@@ -85,8 +81,6 @@
   .content-duplicate-header [data-slot="dialog-title"] { font-size: 1.5rem; }
   .content-duplicate-header, .content-duplicate-form, .content-duplicate-body { gap: 12px; }
   .content-duplicate-copy { padding: 12px; }
-  .content-duplicate-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .content-duplicate-actions .content-duplicate-recovery { grid-column: 1 / -1; }
 }
 
 .content-duplicate-source { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }

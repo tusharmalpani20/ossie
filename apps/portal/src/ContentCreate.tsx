@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { DraftKind } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon, CreateContentIcon, RefreshAnalyticsIcon } from "@ossie/ui/components/ossie-action-icons";
+import "./content-action-dialog.css";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import {
@@ -233,7 +235,7 @@ export function ContentCreate({
         }
       }}
     >
-      <DialogContent showCloseButton={!blocked} finalFocus={finalFocus}>
+      <DialogContent className="content-create-dialog content-action-dialog" showCloseButton={!blocked} finalFocus={finalFocus}>
         <DialogTitle>
           {unknown
             ? "Check Draft creation"
@@ -305,7 +307,8 @@ export function ContentCreate({
             </p>
           )}
           <DialogFooter className="content-create-actions">
-            <Button
+            <IconButton
+              label="Cancel"
               type="button"
               variant="neutral"
               disabled={blocked}
@@ -314,24 +317,24 @@ export function ContentCreate({
                 onClose();
               }}
             >
-              Cancel
-            </Button>
+              <BackActionIcon />
+            </IconButton>
             {unknown ? (
-              <Button
+              <IconButton
+                label={pending ? "Checking…" : "Check creation status"}
                 type="button"
                 disabled={pending}
                 onClick={() => void check()}
               >
-                {pending ? "Checking…" : "Check creation status"}
-              </Button>
+                <RefreshAnalyticsIcon />
+              </IconButton>
             ) : (
-              <Button type="submit" disabled={pending}>
-                {pending
+              <IconButton type="submit" disabled={pending} label={pending
                   ? "Creating…"
                   : absent
                     ? "Retry creation"
-                    : `Create ${kind === "document" ? "Document" : "Demo"}`}
-              </Button>
+                    : `Create ${kind === "document" ? "Document" : "Demo"}`}><CreateContentIcon kind={kind} />
+              </IconButton>
             )}
           </DialogFooter>
         </form>

@@ -108,3 +108,12 @@
   width: 26px;
   height: 26px;
 }
+
+.project-lifecycle-dialog[data-slot="dialog-content"] { padding-bottom: 0; }
+.project-lifecycle-dialog > .project-lifecycle-actions {
+  justify-content: flex-end;
+  margin: 0 -24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--secondary-background);
+}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import {
   Dialog,
   DialogContent,
@@ -455,10 +457,10 @@ export function MediaUploads({
           </p>
         )}
         <p className="media-upload-retention">Saved images stay in this Project.</p>
-        <DialogFooter className="flex-row justify-end">
-          <Button variant="neutral" disabled={blocked} onClick={onClose}>
-            Done
-          </Button>
+        <DialogFooter className="media-upload-actions">
+          <IconButton label="Done" disabled={blocked} onClick={onClose}>
+            <BackActionIcon />
+          </IconButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

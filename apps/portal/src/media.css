@@ -182,6 +182,18 @@
 .media-upload-dialog {
   max-width: min(760px, calc(100% - 2rem));
 }
+.media-upload-dialog[data-slot="dialog-content"] { padding-bottom: 0; }
+.media-upload-dialog .media-upload-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-inline: -24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--secondary-background);
+}
 .media-drop-zone {
   border: 2px dashed var(--main);
   border-radius: var(--radius);
