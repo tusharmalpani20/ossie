@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
@@ -807,7 +807,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           disabled={capture.isOpen || cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
           onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
           onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
-          <DraftEditorInspector kind="demo" footer={guide ? <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer> : undefined} onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
+          <DraftEditorInspector kind="demo" className={screen?.id === active?.id ? "demo-screen-details" : undefined} footer={guide ? <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer> : screen?.id === active?.id ? <footer className="demo-screen-details-footer"><IconButton label="Close Screen details" onClick={()=>setInspectorOpen(false)}><Check /></IconButton></footer> : undefined} onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
             open={inspectorOpen} suspended={inspectorSuspended} keepMounted initialFocus={inspectorInitialFocus}
             interactionActive={!collaboration.stale && inspectorInteraction?.scope === inspectorScope && inspectorInteraction.id === active?.id && inspectorInteraction.busy}
             onOpenChange={open => { titleFocusScope.current = null; if (!open && active?.id === 'draft' && all.some(group => group.id === settingsSelection.current)) setSelected(settingsSelection.current!); setInspectorOpen(open); }} trigger={inspectorTrigger}
@@ -834,8 +834,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {!guide && guidePosition.error && <p className="form-error" role="alert">{guidePosition.error}</p>}
           {navigation && <DemoNavigationIssues draft={draft} issues={navigation.issues} />}
           {active?.id === chapter?.id && chapter?.screens.length === 0 && <div className="demo-overlay-summary"><strong>No Screens in this Chapter</strong><p>Add a Project image or an authored card.</p></div>}
-          {!guide && !cta && !textNote && !highlight && screen && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
-          {!guide && !cta && !textNote && !highlight && <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>}
+          {!guide && !cta && !textNote && !highlight && screen && active?.id !== screen.id && <Button className="demo-insert-narrow" disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button>}
+          {!guide && !cta && !textNote && !highlight && active?.id !== screen?.id && <Button className="demo-insert-narrow" variant="neutral" disabled={insertionDisabled} onClick={openChapterInsertion}>Add Chapter</Button>}
         </DraftEditorInspector></DemoGuideDestinationOwner>}
       </div>}
     {noteReview&&notePlacement&&draft&&<DemoTextNoteInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${notePlacement.screenId}`} draft={draft} screenId={notePlacement.screenId} rect={notePlacement.rect} state={collaboration.demoTextNote}

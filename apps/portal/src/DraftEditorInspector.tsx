@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui
 import "./document-editor-inspector.css";
 
 /** A single details view uses the surface's breakpoint and focus handoff. */
-export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false, showCloseAction = true, footer }: {
+export function DraftEditorInspector({ kind = "document", title, children, open, suspended, onOpenChange, trigger, focusMetadata = false, focusCreatedTitle = false, connectionNotice, initialFocus, keepMounted = false, interactionActive = false, onDemand = false, showCloseAction = true, footer, className = "" }: {
+  className?: string;
   footer?: ReactNode;
   kind?: "document" | "demo";
   title: string;
@@ -53,11 +54,11 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
       (event.shiftKey ? last : first).focus();
     }
   }
-  if (!narrow) return <aside className={`document-editor-inspector workspace-card${kind === "demo" ? " demo-inspector" : ""}`} aria-label={kind === "demo" ? "Selected Demo details" : "Selected block details"}>
+  if (!narrow) return <aside className={`document-editor-inspector workspace-card${kind === "demo" ? " demo-inspector" : ""} ${className}`} aria-label={kind === "demo" ? "Selected Demo details" : "Selected block details"}>
     <h2>{title}</h2>{children}{footer}
   </aside>;
   return <Dialog open={open && !suspended} onOpenChange={onOpenChange}>
-    <DialogContent className={`document-editor-inspector document-editor-inspector-sheet${footer ? " inspector-with-footer" : !showCloseAction ? " inspector-without-footer" : ""}${kind === "document" ? " document-editor-inspector-document" : ""}`} keepMounted={keepMounted}
+    <DialogContent className={`document-editor-inspector document-editor-inspector-sheet${footer ? " inspector-with-footer" : !showCloseAction ? " inspector-without-footer" : ""}${kind === "document" ? " document-editor-inspector-document" : ""} ${className}`} keepMounted={keepMounted}
       role={open && !suspended ? "dialog" : undefined}
       onKeyDown={containTab}
       initialFocus={() => {

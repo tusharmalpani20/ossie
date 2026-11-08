@@ -84,3 +84,10 @@
 .document-editor-inspector-sheet.inspector-with-footer > footer {
   margin: 0 -24px -24px;
 }
+
+/* Screen metadata stays grouped at the top instead of filling the sheet height. */
+.demo-screen-details .document-editor-inspector-fields { align-content: start; gap: 20px; }
+.demo-screen-details .draft-label-field { align-content: start; gap: 8px; }
+.demo-screen-details .draft-label-field > label { font-size: 14px; }
+.demo-screen-details .draft-label-field > textarea { min-height: 120px; }
+.demo-screen-details-footer { display: flex; justify-content: flex-end; padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background); }
