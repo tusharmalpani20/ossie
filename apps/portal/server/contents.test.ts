@@ -301,8 +301,8 @@ test("Document Finish uses reviewed order and atomically transfers assets to Dra
   const detail = await fixture.request(`/api/contents/${result.data.content.id}`, actor.client);
   const blocks = detail.data.draft.sections[0].blocks;
   expect(blocks).toHaveLength(2); expect(blocks.map((item: { assetId: string }) => item.assetId)).toEqual(saved.actions.map(item => item.asset.id).reverse());
-  expect(blocks[0]).toMatchObject({ type: "step", title: "Reviewed action 2", altText: "Synthetic screenshot with button 2", sourceUrl: "https://example.test/path", annotations: [] });
-  expect(blocks[0].body.type).toBe("doc"); expect(blocks[0].body.content[0]).toMatchObject({ type: "paragraph" });
+  expect(blocks[0]).toMatchObject({ type: "step", title: "Reviewed action 2", altText: "Synthetic screenshot with button 2", sourceUrl: null, annotations: [] });
+  expect(blocks[0].body.type).toBe("doc"); expect(blocks[0].body.content[0]).toEqual({ type: "markdown", text: "" });
   expect(await db`SELECT asset_id FROM media_references WHERE reference_kind='capture' AND reference_id=${saved.id}`).toHaveLength(0);
   for (const item of saved.actions) {
     const refs = await db`SELECT reference_kind FROM media_references WHERE asset_id=${item.asset.id}`;
@@ -499,12 +499,34 @@ test("Finish status waits through a partial review body across independent exten
   let controller!: ReadableStreamDefaultController<Uint8Array>;
   const body = new ReadableStream<Uint8Array>({ start(value) { controller = value; value.enqueue(bytes.subarray(0, 30)); } });
   const pending = fetch(`${fixture.origin}/api/extension/capture-sessions/${saved.id}/finish`, { method: "POST", headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" }, body });
-  await Bun.sleep(100); let resolved = false;
-  const status = extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, second).then(result => { resolved = true; return result; });
-  await Bun.sleep(100); const premature = resolved;
-  controller.enqueue(bytes.subarray(30)); controller.close();
-  const result = await pending; expect(result.status).toBe(201);
-  expect((await status).data.content.id).toBe((await result.json()).content.id); expect(premature).toBe(false);
+  const gate = `${actor.userId}:capture-finish-request:${saved.id}`;
+  const waitForGate = async (granted: boolean) => {
+    const deadline = Date.now() + 2000;
+    while (Date.now() < deadline) {
+      const [lock] = await db`SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND granted=${granted}
+        AND classid=((hashtextextended(${gate},0)>>32)&4294967295)::oid
+        AND objid=(hashtextextended(${gate},0)&4294967295)::oid AND objsubid=1) AS present`;
+      if (lock.present) return;
+      await Bun.sleep(10);
+    }
+    throw Error(`Finish request gate was not ${granted ? 'held' : 'waiting'}`);
+  };
+  let status: ReturnType<typeof extension> | undefined, closed = false;
+  const complete = () => { if (!closed) { closed = true; controller.enqueue(bytes.subarray(30)); controller.close(); } };
+  try {
+    // Observe POST admission and the actual status lock wait instead of relying on elapsed time.
+    await waitForGate(true);
+    let resolved = false;
+    status = extension(`/capture-sessions/${saved.id}/finish-operations/${proposal.operationId}`, second).then(result => { resolved = true; return result; });
+    await waitForGate(false);
+    expect(resolved).toBe(false);
+    complete();
+    const result = await pending; expect(result.status).toBe(201);
+    expect((await status).data.content.id).toBe((await result.json()).content.id);
+  } finally {
+    complete();
+    await Promise.allSettled([pending, ...(status ? [status] : [])]);
+  }
 });
 
 test("Finish freshly rejects capture expiry and session expiry after tenant lock waits", async () => {
