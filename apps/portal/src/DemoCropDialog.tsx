@@ -2,13 +2,11 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { documentCropProjection, type DemoScreenshotScreen, type DocumentCrop } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { Input } from "@ossie/ui/components/input";
-import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { DemoCropConsequences } from "./DemoCropConsequences";
 import { DemoCropOverlays } from "./DemoCropOverlays";
 import { CropStage } from "./CropStage";
 import { AnnotationHistory } from "./annotation-history";
-import { demoCropFields, demoCropFromFields, type DemoCropFields } from "./demo-crop-candidate";
+import { demoCropFields, type DemoCropFields } from "./demo-crop-candidate";
 import "./demo-crop-dialog.css";
 
 export type DemoCropDialogProps = {
@@ -37,8 +35,6 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   const source = reviewed.screen;
   const [history] = useState(() => new AnnotationHistory<DocumentCrop | null>(props.initialCandidate === undefined ? source.crop ?? null : props.initialCandidate));
   const [, render] = useState(0);
-  const [fields, setFields] = useState(() => props.initialFields?{...props.initialFields}:demoCropFields(history.value));
-  const [invalid, setInvalid] = useState<Partial<Record<keyof DemoCropFields, string>>>({});
   const [attempt, setAttempt] = useState(0);
   const imageAttempt=useRef(0), live=useRef(true);
   useLayoutEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
@@ -54,7 +50,6 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
   const projection = value ? documentCropProjection(source, value) : null;
   const freshReviewRequired = stale || !!props.reviewRequired;
   const locked = props.disabled || freshReviewRequired || failed || !loaded.source || !loaded.result;
-  const numericDirty = JSON.stringify(fields) !== JSON.stringify(demoCropFields(value));
   const changed = JSON.stringify(value) !== JSON.stringify(source.crop ?? null);
   // A changing warning would move the source under the pointer and cancel an
   // otherwise valid frozen-bounds gesture. Refresh consequences after commit.
@@ -63,8 +58,6 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
     (overlay.point.x < warningCrop.x || overlay.point.y < warningCrop.y || overlay.point.x > warningCrop.x + warningCrop.width || overlay.point.y > warningCrop.y + warningCrop.height)) : [];
 
   function paint() {
-    setFields(demoCropFields(history.value));
-    setInvalid({});
     render(count => count + 1);
   }
   function change(candidate: DocumentCrop | null) {
@@ -96,11 +89,6 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
     props.onRetry();
   }
   function historyKey(event: KeyboardEvent) {
-    // Keep ordinary text-field Undo native; image/control Undo belongs to this dialog.
-    if ((event.target as HTMLElement).tagName === "INPUT") {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") event.stopPropagation();
-      return;
-    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
       event.preventDefault();
       event.stopPropagation();
@@ -109,17 +97,6 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
         paint();
       }
     }
-  }
-  function applyFields() {
-    if (locked) return;
-    const result = demoCropFromFields(fields, source, value);
-    setInvalid(result.invalid);
-    const first = coordinates.find(key => result.invalid[key]);
-    if (first) {
-      document.getElementById(`demo-crop-${first}`)?.focus();
-      return;
-    }
-    action(result.crop);
   }
   const aspect = source.width / source.height;
   const cropAspect = projection?.aspectRatio ?? aspect;
@@ -176,13 +153,9 @@ export function DemoCropDialog(props: DemoCropDialogProps) {
           <Button variant="neutral" disabled={locked || !history.undoCount} onClick={() => { history.undo(); paint(); }}>Undo ({history.undoCount})</Button>
           <Button variant="neutral" disabled={locked || !history.redoCount} onClick={() => { history.redo(); paint(); }}>Redo ({history.redoCount})</Button>
         </div>
-        <section className="demo-crop-precise"><h3>Precise position</h3><div className="demo-crop-fields">{coordinates.map(key => {
-          const id = `demo-crop-${key}`;
-          return <Field key={key} id={id} label={labels[key]} error={invalid[key]}><Input id={id} inputMode="decimal" value={fields[key]} disabled={locked} aria-invalid={!!invalid[key]} aria-describedby={fieldDescription(id, undefined, invalid[key])} onChange={event => { setFields(old => ({ ...old, [key]: event.target.value })); setInvalid({}); }} /></Field>;
-        })}</div><Button variant="neutral" disabled={locked || !numericDirty} onClick={applyFields}>Update candidate</Button></section>
         <DemoCropConsequences screen={source} crop={value}/>
       </div>
-      <footer className="demo-crop-footer"><p>{freshReviewRequired ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{freshReviewRequired ? <Button disabled={props.disabled} onClick={()=>props.onReviewCurrent(structuredClone(value),{...fields})}>Review current Screen</Button> : <Button disabled={locked || !changed || numericDirty || Object.keys(invalid).length > 0 || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
+      <footer className="demo-crop-footer"><p>{freshReviewRequired ? "Review fresh values explicitly. No automatic retry." : "Apply stages a local candidate. Save crop commits the reviewed change."}</p><div><Button variant="neutral" onClick={props.onClose}>Cancel</Button>{freshReviewRequired ? <Button disabled={props.disabled} onClick={()=>props.onReviewCurrent(structuredClone(value),demoCropFields(value))}>Review current Screen</Button> : <Button disabled={locked || !changed || (!!value && !projection)} onClick={() => props.onApply(structuredClone(value))}>{value ? "Apply crop" : "Apply full screenshot"}</Button>}</div></footer>
     </DialogContent>
   </Dialog>;
 }
