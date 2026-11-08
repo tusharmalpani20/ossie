@@ -7,6 +7,7 @@ export type DemoEditorToolsProps = {
   children: ReactNode;
   screenshot: boolean;
   insertionDisabled: boolean;
+  placementSwitching?: boolean;
   mediaReady: boolean;
   activePlacement: 'guide' | 'highlight' | 'text' | 'cta' | null;
   context: string;
@@ -24,7 +25,7 @@ export type DemoEditorToolsProps = {
 };
 
 /** Presentation only: the coordinator owns mode, placement and admission. */
-export function DemoEditorTools({ children, screenshot, insertionDisabled, mediaReady,
+export function DemoEditorTools({ children, screenshot, insertionDisabled, placementSwitching, mediaReady,
   activePlacement, context, positionKind, onEditPosition, addGuideRef, addHighlightRef, addTextNoteRef, addCtaRef,
   onAddScreen, onAddGuide, onAddHighlight, onAddTextNote, onAddCta }: DemoEditorToolsProps) {
   const tools = [
@@ -41,7 +42,7 @@ export function DemoEditorTools({ children, screenshot, insertionDisabled, media
       {screenshot && tools.map(tool => <IconButton key={tool.key} ref={tool.ref}
         variant={activePlacement === tool.key ? 'default' : 'neutral'}
         label={`Add ${tool.label}`} aria-pressed={activePlacement === tool.key}
-        disabled={insertionDisabled || !mediaReady} onClick={tool.onClick}><tool.Icon aria-hidden="true" /></IconButton>)}
+        disabled={(insertionDisabled && !placementSwitching) || !mediaReady} onClick={tool.onClick}><tool.Icon aria-hidden="true" /></IconButton>)}
       {screenshot && positionKind && onEditPosition && <IconButton variant="neutral"
         label={`${positionKind} settings`} disabled={insertionDisabled || !mediaReady}
         onClick={onEditPosition}><Settings2 aria-hidden="true" /></IconButton>}

@@ -8,7 +8,7 @@ import './demo-guide-bubble-editor.css';
 import { DemoGuideBody } from './DemoGuideBody';
 
 /** Private authoring preview; preferred placement adapts without mutating the target. */
-export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,onDismiss,disabled,actionSummary}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;onDismiss?:()=>void;disabled?:boolean;actionSummary?:string}){
+export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,onSettings,onDismiss,disabled,settingsDisabled,actionSummary}:{guide:DemoGuide;point:GuidePoint;appearance:DemoGuideAppearance;proposed:boolean;onFit:(adjusted:boolean,overlapsTarget:boolean,clipped:boolean)=>void;editor?:ReactNode;onSettings?:()=>void;onDismiss?:()=>void;disabled?:boolean;settingsDisabled?:boolean;actionSummary?:string}){
   const bubble=useRef<HTMLDivElement>(null);
   const [size,setSize]=useState({width:0,height:0,bubbleWidth:0,bubbleHeight:0});
   useLayoutEffect(()=>{
@@ -34,7 +34,7 @@ export function DemoGuideBubble({guide,point,appearance,proposed,onFit,editor,on
         // Keep Markdown's blur preview from moving an action before its click.
         if (event.button === 0 && (event.target as HTMLElement).closest('.demo-guide-bubble-editor-actions, .demo-guide-bubble-dismiss')) event.preventDefault();
       }}>
-      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{onDismiss && <div className="demo-guide-bubble-dismiss"><IconButton density="compact" label="Close Guide" variant="neutral" disabled={disabled} onClick={onDismiss}><X /></IconButton></div>}{editor}{actionSummary && <p className="demo-guide-action-summary">On click → {actionSummary}</p>}</> : <><strong>{guide.title}</strong>{guide.body&&<DemoGuideBody body={guide.body} />}</>}
+      {editor ? <>{onSettings && <div className="demo-guide-bubble-editor-actions"><IconButton density="compact" variant="neutral" label="Guide settings" disabled={settingsDisabled??disabled} onClick={onSettings}><Settings2 aria-hidden="true" /></IconButton></div>}{onDismiss && <div className="demo-guide-bubble-dismiss"><IconButton density="compact" label="Close Guide" variant="neutral" disabled={disabled} onClick={onDismiss}><X /></IconButton></div>}{editor}{actionSummary && <p className="demo-guide-action-summary">On click → {actionSummary}</p>}</> : <><strong>{guide.title}</strong>{guide.body&&<DemoGuideBody body={guide.body} />}</>}
     </div>
   </>;
 }
