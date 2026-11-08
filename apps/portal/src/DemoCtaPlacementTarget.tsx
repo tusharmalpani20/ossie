@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Button } from '@ossie/ui/components/button';
+import { Move, MoveDownRight } from 'lucide-react';
 import type { DemoCtaRect } from '@ossie/shared';
 import type { ImageBounds } from './demo-guide-position';
 import { DemoCtaRectGesture, demoCtaHandlePositions, nudgeDemoCtaRect, type DemoCtaRectMode } from './demo-cta-rectangle';
@@ -118,7 +119,7 @@ export function DemoCtaPlacementTarget(props: DemoCtaPlacementTargetProps) {
     const handle = (mode: DemoCtaRectMode, x: number, y: number) => <Button variant="noShadow" size="icon" type="button" autoFocus={props.autoFocus !== false && mode === 'move'} disabled={props.disabled} className={`demo-cta-placement-handle demo-cta-placement-${mode}`} aria-label={mode === 'move' ? `Move proposed ${kind} rectangle` : `Resize proposed ${kind} rectangle from bottom right`} aria-describedby={help} style={fitted ? { left: `${fitted[mode].x * 100}%`, top: `${fitted[mode].y * 100}%` } : { left: `${x * 100}%`, top: `${y * 100}%`, transform: `translate(-${x * 100}%, -${y * 100}%)` }} onPointerDown={event => begin(event, mode)} onPointerMove={event => update(event)} onPointerUp={event => update(event, true)} onPointerCancel={event => { if (gesture.current?.pointerId === event.pointerId)
         cancelGesture(); }} onLostPointerCapture={event => { if (gesture.current?.pointerId === event.pointerId)
         cancelGesture(); }} onKeyDown={event => key(event, mode)}>
-        <span aria-hidden="true">{mode === 'move' ? '↔' : '↘'}</span>
+        {mode === 'move' ? <Move aria-hidden="true" /> : <MoveDownRight aria-hidden="true" />}
     </Button>;
     return <div className="demo-cta-placement-target" role="group" aria-label={`Proposed ${kind} rectangle`}>
         {props.surface !== false ? <Button variant="noShadow" type="button" tabIndex={-1} disabled={props.disabled}
