@@ -3,6 +3,7 @@ import { ScreenshotLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { useDemoCropFocusVisibility } from "./useDemoCropFocusVisibility";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
+import { constrainTextNoteSize, measureTextNoteMinimum } from './demo-text-note-size';
 import { DemoTextNoteCaption } from "./DemoTextNoteCaption";
 import { DemoCtaButton } from "./DemoCtaButton";
 import { DemoCtaPlacementTarget } from "./DemoCtaPlacementTarget";
@@ -94,6 +95,12 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       : overlay.type === "text" && textNotePlacement?.editingNoteId === overlay.id ? textNotePlacement.rect : overlay.rect;
     return {...overlay, rect};
   }).filter(overlay => !!intersectDemoCropRectangle(overlay.rect, screen.crop));
+  function fitTextNote(id: string | undefined, rect: DemoCtaRect) {
+    const caption = sourcePlane.current?.querySelector<HTMLElement>(`[data-demo-text-note-id="${id}"]`);
+    if (!caption || !image.current) return rect;
+    const bounds = displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height);
+    return constrainTextNoteSize(rect, bounds, measureTextNoteMinimum(caption, rect.width * bounds.width, bounds.width));
+  }
   function originalRectangle(id: string, fallback: DemoCtaRect) {
     const item = screen.overlays.find(item=>item.id===id); return item && item.type!=="guide" ? item.rect : fallback;
   }
@@ -265,8 +272,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           externalUrl={playback?.externalUrl?.(guide.id)} /> : null)}
         {loaded && !playback && !placing && onMoveOverlay && rectangles.filter(item=>item.id===selectedGuideId).map(item=><DemoCtaPlacementTarget key={`handles:${item.id}`}
           kind={item.type==="highlight"?"Highlight":item.type==="text"?"Text note":"CTA"} surface={false} autoFocus={false}
-          rect={item.rect} onRect={rect=>rectangleDrag.propose(item.id, originalRectangle(item.id,item.rect),rect)}
-          onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),rect)}
+          rect={item.rect} onRect={rect=>rectangleDrag.propose(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect) : rect)}
+          onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect) : rect)}
           onGesture={onOverlayGesture} onReview={()=>onInspectGuide?.(item.id)} onCancel={()=>{rectangleDrag.cancel();onDismissGuide?.();}} disabled={positionDisabled}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${JSON.stringify(originalRectangle(item.id,item.rect))}`}
           bounds={()=>image.current?displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height):null} />)}
@@ -277,6 +284,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
         {loaded && textNotePlacement && !placement && !ctaPlacement && !highlightPlacement && <DemoCtaPlacementTarget {...textNotePlacement} kind="Text note"
+          onRect={rect => textNotePlacement.onRect(fitTextNote(textNotePlacement.editingNoteId, rect))}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${textNotePlacement.editingNoteId ?? "new"}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
         </div>
