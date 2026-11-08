@@ -155,18 +155,18 @@ native("Demo outline End reveals the focused action through outer scrolling with
   for (const [width,height] of [[1280,800],[1024,768]]) {
     await browser("set","viewport",String(width),String(height));
     await browser("open",server.url.origin+"/?demo-below=1");
-    await browser("wait","--fn","document.querySelectorAll('[data-virtual-row]').length===6&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)");
+    await browser("wait","--fn","document.querySelectorAll('[data-virtual-row]').length===5&&[...document.images].every(i=>i.complete&&i.naturalWidth>0)");
     expect(await evaluate("document.hasFocus()")).toBe(true);
     await browser("focus","[data-virtual-row=draft] button");await browser("press","End");
-    await browser("wait","--fn","document.activeElement.textContent==='Add Screen at end of Workflow'");
+    await browser("wait","--fn","document.activeElement.getAttribute('aria-label')==='Add Screen at end of Workflow'");
     // Ancestor scroll offsets round to CSS pixels (observed residual0.046875px).
     for (const delay of [0,300,700,2000]) {
       if(delay)await browser("wait",String(delay));
-      expect(await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),v=e.closest('[role=list]').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{name:e.textContent,tag:e.tagName,visible:e.matches(':focus-visible'),rect:r.toJSON(),list:v.toJSON(),viewport:[innerWidth,innerHeight],scrollY,withinViewport:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,insideList:r.top>=v.top&&r.bottom<=v.bottom,hit:hit===e||e.contains(hit)}})()`)).toMatchObject({name:"Add Screen at end of Workflow",tag:"BUTTON",visible:true,withinViewport:true,insideList:true,hit:true});
+      expect(await evaluate(`(()=>{const e=document.activeElement,r=e.getBoundingClientRect(),v=e.closest('[role=list]').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return{name:e.getAttribute('aria-label')||e.textContent,tag:e.tagName,visible:e.matches(':focus-visible'),rect:r.toJSON(),list:v.toJSON(),viewport:[innerWidth,innerHeight],scrollY,withinViewport:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,insideList:r.top>=v.top&&r.bottom<=v.bottom,hit:hit===e||e.contains(hit)}})()`)).toMatchObject({name:"Add Screen at end of Workflow",tag:"BUTTON",visible:true,withinViewport:true,insideList:true,hit:true});
     }
     await browser("press","Tab");await focused("after-demo");await browser("wait","300");await focused("after-demo");
     await browser("focus","[data-virtual-row=\"chapter-end:"+await evaluate("fixtureDraft.chapters[0].id")+"\"] button");
-    await browser("press","Home");await browser("wait","--fn","document.activeElement.textContent==='Draft details'");
+    await browser("press","Home");await browser("wait","--fn","document.activeElement.textContent==='Demo details'");
     expect(await evaluate("(()=>{const r=document.activeElement.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")).toBe(true);
     expect(await evaluate("JSON.stringify(fixtureDraft)===fixtureOriginal&&fixtureClicks.length===0")).toBe(true);
   }

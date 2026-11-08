@@ -4,7 +4,7 @@ import { buildBlankDraft, buildCaptureDraft, createId, createDocumentSection, re
 import { collaborationScratch } from "./collaboration-store";
 import { assertRawDraftRecords } from "./collaboration-records";
 function fixture() { const doc = new Y.Doc(); Y.applyUpdate(doc, buildBlankDraft("document", "Guide", "").state); const root = doc.getMap("draft"), first = (root.get("sectionOrder") as Y.Array<string>).get(0), sectionId = createId(), textId = createId(), sectionGap = { previousSectionId: first, nextSectionId: null }, textGap = { sectionId: first, previousBlockId: null, nextBlockId: null }; createDocumentSection(doc, sectionId, "Notes", sectionGap, {}); removeDocumentSection(doc, sectionId, sectionGap, {}); createDocumentText(doc, textId, textGap, {}); removeDocumentText(doc, textId, textGap, {}); return { doc, first, sectionId, textId }; }
-function paragraphBody() { const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("paragraph")]); return body; }
+function emptyMarkdownBody() { const body = new Y.XmlFragment(); body.insert(0, [new Y.XmlElement("markdown")]); return body; }
 function text(value: string) { const label = new Y.Text(); label.insert(0, value); return label; }
 test("value-identical Section node replacement rejects instead of silently severing retained history", () => {
   for (const field of ["map", "title", "blockOrder"]) {
@@ -31,9 +31,9 @@ test("value-identical managed Text map/fragment replacement rejects for retained
     try {
       const before = collaborationScratch(Y.encodeStateAsUpdate(doc)), blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, block = blocks.get(textId)!;
       if (field === "map")
-        blocks.set(textId, new Y.Map<unknown>([["id", textId], ["type", "text"], ["body", paragraphBody()], ["deleted", true]]));
+        blocks.set(textId, new Y.Map<unknown>([["id", textId], ["type", "text"], ["body", emptyMarkdownBody()], ["deleted", true]]));
       else
-        block.set("body", paragraphBody());
+        block.set("body", emptyMarkdownBody());
       const after = collaborationScratch(Y.encodeStateAsUpdate(doc));
       expect(after.texts).toEqual(before.texts);
       expect(after.draft).toEqual(before.draft);
@@ -76,9 +76,9 @@ test("captured Step value-identical map/body replacement rejects", () => {
       Y.applyUpdate(doc, buildCaptureDraft("document", "Guide", "", [{ assetId: createId(), width: 800, height: 600, instruction: "Step", altText: "Image", sourceUrl: null, click: { x: .5, y: .5 } }]).state);
       const blocks = doc.getMap("draft").get("blocks") as Y.Map<Y.Map<unknown>>, [id, block] = [...blocks][0]!, before = collaborationScratch(Y.encodeStateAsUpdate(doc));
       if (field === "body")
-        block.set("body", paragraphBody());
+        block.set("body", emptyMarkdownBody());
       else
-        blocks.set(id, new Y.Map<unknown>([["id", id], ["type", "step"], ["title", text("Step")], ["body", paragraphBody()], ["sourceUrl", null], ["assetId", block.get("assetId")], ["altText", text("Image")], ["annotations", new Y.Array()]]));
+        blocks.set(id, new Y.Map<unknown>([["id", id], ["type", "step"], ["title", text("Step")], ["body", emptyMarkdownBody()], ["sourceUrl", null], ["assetId", block.get("assetId")], ["altText", text("Image")], ["annotations", new Y.Array()]]));
       const after = collaborationScratch(Y.encodeStateAsUpdate(doc));
       expect(after.draft).toEqual(before.draft);
       expect(() => assertRawDraftRecords(before, after)).toThrow("unsupported structure");

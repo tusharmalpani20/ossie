@@ -118,7 +118,7 @@ for (const kind of ["document", "demo"]) native(`${kind} actor popup hides only 
     expect(await evaluate("document.querySelector('[role=dialog] nav')?.textContent.includes('Showing 1–25 of 30')")).toBe(true);
     // Find the named Next control rather than a responsive numbered page button.
     await focusButton("Next");
-    await wait("document.activeElement.textContent==='Next'&&!document.activeElement.disabled&&document.hasFocus()");
+    await wait("(document.activeElement.ariaLabel||document.activeElement.textContent)==='Next'&&!document.activeElement.disabled&&document.hasFocus()");
     await browser("press", "Enter");
     await wait("document.querySelector('[role=dialog] nav')?.textContent.includes('Showing 26–30 of 30')");
     await browser("focus", "[role=dialog] nav [data-slot=select-trigger]");
@@ -126,7 +126,7 @@ for (const kind of ["document", "demo"]) native(`${kind} actor popup hides only 
     await wait("document.querySelector('[role=dialog] nav')?.textContent.includes('Showing 1–30 of 30')");
     await browser("focus", "#history-actor-search");
     await browser("keyboard", "inserttext", "absent-author"); await browser("press", "Enter");
-    await wait("[...document.querySelectorAll('[role=dialog] p[role=status]')].some(e=>e.textContent==='0 matching actors')");
+    await wait("[...document.querySelectorAll('[role=dialog] p[role=status]')].some(e=>(e.ariaLabel||e.textContent.trim())==='0 matching actors')");
     expect(await evaluate("document.querySelector('[role=dialog]').textContent.includes('No actors match this search.')")).toBe(true);
     expect(await evaluate("document.querySelectorAll('[role=dialog] nav[aria-label=\"Result pages\"]').length")).toBe(0);
     expect(await evaluate("document.querySelector('main nav[aria-label=\"Result pages\"]')?.textContent.includes('Showing 0–0 of 0')")).toBe(true);

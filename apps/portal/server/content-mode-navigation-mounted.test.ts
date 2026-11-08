@@ -24,7 +24,12 @@ async function click(name:string){await browser('wait','--fn',`[...document.quer
 const noun=(c:any)=>c.kind==='document'?'Document':'Demo';
 const saved=(c:any)=>`/projects/${project.id}?view=${c.kind==='document'?'documents':'demos'}&${c.kind==='document'?'documents':'demos'}Q=keep%20query&${c.kind==='document'?'documents':'demos'}Page=2&contentId=${c.id}`;
 async function open(path:string){await browser('open',server.url.origin+path);}
-async function ready(c:any){await browser('wait',`header[aria-label="${noun(c)} editor header"]`);await browser('wait','--fn',"[...document.querySelectorAll('button')].some(b=>b.textContent==='Back to saved Draft'&&!b.disabled) && document.body.innerText.includes('All changes saved')");}
+async function ready(c:any){await browser('wait',`header[aria-label="${noun(c)} editor header"]`);await browser('wait','--fn',"[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Back to saved Draft'&&!b.disabled) && document.body.innerText.includes('All changes saved')");}
+// Observe the real navigation cancellation, not incidental warning copy.
+async function blockedBack(){
+ await ev("window.modeNavigationRefused=false;window.addEventListener('ossie:before-navigate',event=>queueMicrotask(()=>{window.modeNavigationRefused=event.defaultPrevented}),{once:true});history.back();true");
+ await browser('wait','--fn',"window.modeNavigationRefused===true&&new URL(location.href).searchParams.get('contentEdit')==='1'");
+}
 async function mode(editing:boolean){await browser('wait','--fn',`!!document.querySelector('.draft-editor-header')===${editing} && (new URL(location.href).searchParams.get('contentEdit')==='1')===${editing}`);}
 async function retained(c:any){const data=await ev(`fetch('/api/contents/${c.id}').then(r=>r.json())`);expect(data.draft).toEqual(c.draft);}
 beforeAll(async()=>{
@@ -51,9 +56,9 @@ native('saved/editor modes survive refresh, copied address and Back/Forward with
 },120000);
 
 native('dirty local labels block history traversal and retain the accepted editor route and proposal',async()=>{
- await browser('set','viewport','1280','800');for(const c of contents){await open(saved(c));await click(`Edit ${noun(c)}`);await ready(c);if(c.kind==='demo')await click('Draft details');await browser('find','label','Draft title','fill',' ');await browser('wait','--fn',"[...document.querySelectorAll('button')].some(b=>b.textContent==='Back to saved Draft'&&b.disabled)");await ev('history.back()');await browser('wait','--text','Your changes are not confirmed.');await browser('wait','--fn',"new URL(location.href).searchParams.get('contentEdit')==='1' && !!document.querySelector('.draft-editor-header')");
- expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe(' ');expect(await ev("[...document.querySelectorAll('button')].find(b=>b.textContent==='Back to saved Draft').disabled")).toBe(true);await retained(c);
- await browser('find','label','Draft title','fill',c.draft.title);await browser('press','Tab');await ready(c);await click('Back to saved Draft');await mode(false);
+ await browser('set','viewport','1280','800');for(const c of contents){await open(saved(c));await click(`Edit ${noun(c)}`);await ready(c);if(c.kind==='demo')await click('Demo details');await browser('find','label',c.kind==='demo'?'Title':'Draft title','fill',' ');await browser('wait','--fn',"[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Back to saved Draft'&&b.disabled)");await blockedBack();await browser('wait','--fn',"new URL(location.href).searchParams.get('contentEdit')==='1' && !!document.querySelector('.draft-editor-header')");
+ expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe(' ');expect(await ev("[...document.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Back to saved Draft').disabled")).toBe(true);await retained(c);
+ await browser('find','label',c.kind==='demo'?'Title':'Draft title','fill',c.draft.title);await browser('press','Tab');if(c.kind==='demo'){await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('[role=dialog]')");}await ready(c);await click('Back to saved Draft');await mode(false);
  }
 },60000);
 
@@ -72,13 +77,13 @@ native('strict screenshot return stays an editor deep link; accepted exit retire
 
 native('saving remains in the editor until native collaboration confirms the pending update',async()=>{
  const c=contents[0];await open(saved(c));await click('Edit Document');await ready(c);holdMessages=true;
- try{await browser('find','label','Draft title','fill','Pending Document title');await browser('wait','--text','Saving…');await ev('history.back()');await browser('wait','--text','Your changes are not confirmed.');expect(await ev("new URL(location.href).searchParams.get('contentEdit')")).toBe('1');expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe('Pending Document title');}
+ try{await browser('find','label','Draft title','fill','Pending Document title');await browser('wait','--text','Saving…');await blockedBack();expect(await ev("new URL(location.href).searchParams.get('contentEdit')")).toBe('1');expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe('Pending Document title');}
  finally{releaseMessages();}
  await ready(c);await click('Back to saved Draft');await mode(false);await browser('reload');await mode(false);expect(await ev("document.querySelector('h1').textContent")).toBe('Pending Document title');
 },45000);
 
 native('disconnected unconfirmed changes cannot leave; confirmed access loss retires both deep-link modes',async()=>{
- const c=contents[0];await open(saved(c));await click('Edit Document');await ready(c);disconnected=true;for(const socket of sockets)socket.close(1012,'Synthetic disconnection');await browser('wait','--fn',"document.body.innerText.includes('Sync unconfirmed') || document.body.innerText.includes('Disconnected')");await browser('find','label','Draft title','fill','Local offline title');await ev('history.back()');await browser('wait','--text','Your changes are not confirmed.');await browser('wait','--fn',"new URL(location.href).searchParams.get('contentEdit')==='1'");expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe('Local offline title');
+ const c=contents[0];await open(saved(c));await click('Edit Document');await ready(c);disconnected=true;for(const socket of sockets)socket.close(1012,'Synthetic disconnection');await browser('wait','--fn',"document.body.innerText.includes('Sync unconfirmed') || document.body.innerText.includes('Disconnected')");await browser('find','label','Draft title','fill','Local offline title');await blockedBack();await browser('wait','--fn',"new URL(location.href).searchParams.get('contentEdit')==='1'");expect(await ev("document.querySelector('#draft-label-draft--title, #demo-label-draft--title').value")).toBe('Local offline title');
  disconnected=false;
  // Start a fresh Member page rather than crossing an Owner's unconfirmed guard.
  await open('/__member');expect(await ev(`fetch('/api/contents/${c.id}').then(r=>r.status)`)).toBe(200);await open(saved(c)+'&contentEdit=1');await ready(c);

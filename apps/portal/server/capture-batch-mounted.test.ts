@@ -279,7 +279,7 @@ for (const kind of ['document', 'demo'] as const) nativeTest(`${kind}: mounted R
 
 const evidencePrefix = `/tmp/${browserSession}`;
 function buttonPredicate(name: string) {
-  return `Array.from(document.querySelectorAll('button')).find(button => button.textContent.trim() === ${JSON.stringify(name)})`;
+  return `Array.from(document.querySelectorAll('button')).find(button => (button.getAttribute('aria-label') || button.textContent.trim()) === ${JSON.stringify(name)})`;
 }
 async function captureWidths(kind: string, phase: string) {
   for (const [width, height, label] of [[1280, 800, 'desktop'], [390, 844, 'narrow']] as const) {
@@ -307,8 +307,12 @@ for (const kind of ['document', 'demo'] as const) nativeTest(`${kind}: actual Dr
     await browser('find', 'role', 'button', 'click', '--name', 'Check capture Undo availability', '--exact');
     await browser('wait', '--fn', `!(${buttonPredicate('Check capture Undo availability')})`);
     const title = `${kind === 'document' ? 'Step' : 'Screen'} 2: Reviewed step 1`;
+    await browser('find', 'role', 'button', 'click', '--name', 'Contents', '--exact');
     await browser('find', 'role', 'button', 'click', '--name', title, '--exact');
-    await browser('wait', '--fn', `document.querySelector('button[aria-current="true"]')?.textContent.trim() === ${JSON.stringify(title)}`);
+    const selectedId=finished.batchSource.insertedIds[0];
+    await browser('wait', '--fn', kind==='document'
+      ? `document.querySelector('[data-document-block-id="${selectedId}"]')?.getAttribute('data-canvas-selected')==='true'`
+      : `document.querySelector('#demo-selected-heading')?.textContent.includes('Reviewed step 1')`);
     await captureWidths(kind, 'selected-capture');
     await evaluate('window.mountNetwork.loseInverse = true; true');
     await browser('find', 'role', 'button', 'click', '--name', 'Undo', '--exact');
@@ -319,13 +323,17 @@ for (const kind of ['document', 'demo'] as const) nativeTest(`${kind}: actual Dr
     expect(await evaluate(`(${buttonPredicate('Undo')})?.disabled`)).toBe(true);
     expect(await evaluate(`(${buttonPredicate('Redo')})?.disabled`)).toBe(true);
     expect(await evaluate(`document.querySelectorAll('.draft-label-field input,.draft-label-field textarea').length > 0 && Array.from(document.querySelectorAll('.draft-label-field input,.draft-label-field textarea')).every(field => field.disabled)`)).toBe(true);
-    // The vanished selected unit must repair to a visible outline entry.
-    expect(await evaluate(`!!document.querySelector('button[aria-current="true"]') && !document.querySelector('button[aria-current="true"]').textContent.includes('Reviewed step 1')`)).toBe(true);
+    // The removed unit cannot retain a live canvas selection while recovery is locked.
+    expect(await evaluate(`!document.querySelector('[data-document-block-id="${selectedId}"]')&& !document.querySelector('#demo-selected-heading')?.textContent.includes('Reviewed step 1')`)).toBe(true);
     expect((await evaluate('window.mountNetwork')).posts).toBe(1);
     await browser('find', 'role', 'button', 'click', '--name', 'Check capture history status', '--exact');
     await browser('wait', '--fn', `!(${buttonPredicate('Check capture history status')}) && !(${buttonPredicate('Redo')})?.disabled`);
     expect((await evaluate('window.mountNetwork')).posts).toBe(1);
     expect((await evaluate('window.mountNetwork')).gets).toBe(1);
+    await browser('find', 'role', 'button', 'click', '--name', 'Contents', '--exact');
+    const repaired=await evaluate(`(()=>{const selected=document.querySelector('.document-contents-dialog button[aria-current="true"]');return selected?{name:selected.getAttribute('aria-label')||selected.textContent.trim(),visible:selected.getBoundingClientRect().height>0}:null})()`);
+    expect(repaired).not.toBeNull();expect(repaired.visible).toBe(true);expect(repaired.name).not.toContain('Reviewed step 1');
+    await browser('press','Escape');
     await browser('find', 'role', 'button', 'click', '--name', 'Redo', '--exact');
     await waitFor(() => units(canonical(peer.doc)).length === 3, 'actual editor restores both captured units');
     await browser('wait', '--text', 'All changes saved');

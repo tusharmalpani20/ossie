@@ -18,13 +18,24 @@ let refusal: {
 const release = () => { for (const resolve of held.splice(0))
     resolve(); };
 async function browser(...args: string[]) { started = true; const r = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'), env: { PATH: Bun.env.PATH ?? '' }, deadlineMs: 30000, maxBytes: 1024 * 1024 }); if (r.exit)
-    throw Error(args[0] + ' ' + (r.stderr || r.stdout)); return r.stdout.trim(); }
+    throw Error(args.join(' ') + ' ' + (r.stderr || r.stdout)); return r.stdout.trim(); }
 async function ev(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
 async function activate(name: string) { await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled)`); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(row => row.includes(`- button "${name}"`) && !row.includes('[disabled'))?.match(/ref=(e\d+)/)?.[1]; expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
 async function peerTransfer(userId: string, expectedOwnerId: string) { expect((await fixture.request(`/api/projects/${project.id}/ownership`, admin.client, { userId, expectedOwnerId })).status).toBe(200); }
 async function fresh(label: string) { project = (await fixture.request(`/api/organizations/${org}/projects`, admin.client, { name: label, slug: label })).data.project; await peerTransfer(actor.userId, admin.userId); }
 async function open(view: 'members' | 'settings') { await browser('open', server.url.origin + `/projects/${project.id}?view=${view}`); await browser('wait', '--fn', view === 'members' ? "[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Add Organization member'&&!b.disabled)" : "document.getElementById('project-name')&&!document.getElementById('project-name').readOnly"); }
-async function prepareAdd() { await open('members'); await activate('Add Organization member'); await browser('find', 'label', 'Search members', 'fill', 'authority-candidate'); await browser('wait', '--fn', "[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes('authority-candidate')&&!b.disabled)"); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(row => row.includes('- button "authority-candidate'))?.match(/ref=(e\d+)/)?.[1]; expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); await activate('Review member'); }
+async function prepareAdd() {
+    await open('members');await activate('Add Organization member');
+    await browser('find','label','Search members','fill','authority-candidate');
+    await browser('press','Enter');
+    // Resolve the candidate only after the actual submitted query replaces the
+    // initial unfiltered rows; debounce retirement must not invalidate its ref.
+    await browser('wait','--fn',`document.querySelector('#member-candidate-results')?.textContent.trim()==='1 eligible member for “authority-candidate”'&&[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes('authority-candidate')&&!b.disabled)`);
+    const snapshot=await browser('snapshot','-i'),ref=snapshot.split('\n').find(row=>row.includes('- button "authority-candidate'))?.match(/ref=(e\d+)/)?.[1];
+    expect(ref).toBeDefined();await browser('focus','@'+ref);await browser('press','Enter');
+    await browser('wait','--fn',`[...document.querySelectorAll('.member-candidate[aria-pressed=true]')].some(b=>b.textContent.includes('authority-candidate'))`);
+    await activate('Review member');
+}
 const addMessage = "Couldn't add this member. Check your Project permissions and try again.", settingsMessage = "Couldn't save Project settings. Check your Project permissions and try again.";
 beforeAll(async () => {
     if (!enabled)
@@ -102,7 +113,7 @@ native('rejected stale Add remains explicit after the confirmed Member roster re
     expect(await ev(`document.body.innerText.includes(${JSON.stringify(addMessage)})`)).toBe(true);
     await browser('focus', '#member-action-result');
     await browser('press', 'Tab');
-    expect(await ev('document.activeElement.textContent.trim()')).toBe('Dismiss member action error');
+    expect(await ev('(document.activeElement.ariaLabel||document.activeElement.textContent).trim()')).toBe('Dismiss member action error');
     await browser('press', 'Enter');
     expect(await ev(`document.body.innerText.includes(${JSON.stringify(addMessage)})`)).toBe(false);
     expect(await ev('document.activeElement.tagName')).toBe('H1');
@@ -123,7 +134,7 @@ native('rejected stale Settings shows saved values and a persistent contextual r
         holdRead = false;
         release();
     }
-    await browser('wait', '--fn', "document.getElementById('project-name')?.readOnly&&![...document.querySelectorAll('button')].some(b=>b.textContent==='Save changes')");
+    await browser('wait', '--fn', "document.getElementById('project-name')?.readOnly&&![...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim())==='Save changes')");
     expect(writes.at(-1)?.status).toBe(403);
     expect(await ev(`document.body.innerText.includes(${JSON.stringify(settingsMessage)})`)).toBe(true);
     expect(await ev("document.getElementById('project-name').value")).toBe(project.name);

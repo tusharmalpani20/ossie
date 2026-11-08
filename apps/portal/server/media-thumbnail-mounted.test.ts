@@ -28,7 +28,7 @@ native('manual retry stays scoped, preserves keyboard focus and metadata, and re
  expect(requests.at(-1)).toEqual({asset:'failed',retry:'2'});expect(requests.filter(r=>r.asset==='healthy').length).toBe(1);
  expect(await ev("document.querySelectorAll('button button,button a').length")).toBe(0);expect(await ev("document.querySelectorAll('.media-thumbnail img').length")).toBe(2);
  expect(await ev("document.body.innerText.includes('Original image/png · 800 × 600 px')")).toBe(true);
- await browser('press','Tab');expect(await ev("document.activeElement.textContent")).toBe('Failed asset');
+ await browser('press','Tab');expect(await ev("(document.activeElement.ariaLabel||document.activeElement.textContent)")).toBe('Failed asset');
  for(const[w,h]of[[1280,800],[768,1024],[1024,768],[390,844]]){await browser('set','viewport',String(w),String(h));expect(await ev("document.documentElement.scrollWidth<=innerWidth")).toBe(true);}
  allowed=false;const beforeDeniedRefresh=requests.length;await browser('focus','.media-preview-recovery button');await browser('press','Space');await browser('wait','--fn',"document.querySelector('.media-preview-recovery button').getAttribute('aria-disabled')==='false'");
  expect(await ev("document.querySelector('.media-preview-recovery [role=status]').textContent")).toBe('Preview unavailable for Failed asset.');expect(requests.length).toBe(beforeDeniedRefresh);

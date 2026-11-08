@@ -147,10 +147,10 @@ native("native revoke retains focus through lost acknowledgement and read-only r
     const pending=await evaluate(focus);expect(revokesCommitted).toBe(1);releaseMutationAck();await browser("wait","--text","The response was lost.");
     for(const delay of[0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Revoke Member invitation?",inside:true,window:true,visible:true,within:true});}
     expect(pending).toMatchObject({tag:"H2",inside:true,window:true});expect(await text()).toContain("Last confirmed status: ready");expect(await evaluate("[...document.querySelectorAll('.invitation-dialog button')].some(b=>b.textContent==='Revoke invitation')")).toBe(false);
-    await browser("press","Tab");expect(await evaluate("document.activeElement.textContent")).toBe("Check invitation status");await browser("press","Enter");await browser("wait","--text","Invitation status");
+    await browser("press","Tab");expect(await evaluate("(document.activeElement.ariaLabel||document.activeElement.textContent)")).toBe("Check invitation status");await browser("press","Enter");await browser("wait","--text","Invitation status");
     for(const delay of[0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Invitation status",inside:true,window:true,visible:true,within:true});}
     expect(await text()).toContain("Current status: revoked");expect(await evaluate("resolved.id")).toBe(reference);expect(revokesCommitted).toBe(1);expect(requests.slice(requestStart)).toEqual([`POST /api/organizations/org/invitations/${reference}/revoke`,`GET /api/organizations/org/invitations/${reference}`]);
-    await browser("press","Tab");const chosen=await evaluate("document.activeElement.getAttribute('data-slot')||document.activeElement.textContent");await browser("wait","300");expect(await evaluate("document.activeElement.getAttribute('data-slot')||document.activeElement.textContent")).toBe(chosen);
+    await browser("press","Tab");const chosen=await evaluate("document.activeElement.getAttribute('data-slot')||(document.activeElement.ariaLabel||document.activeElement.textContent)");await browser("wait","300");expect(await evaluate("document.activeElement.getAttribute('data-slot')||(document.activeElement.ariaLabel||document.activeElement.textContent)")).toBe(chosen);
     await browser("press","Escape");await browser("wait","--fn","document.activeElement.id==='trigger'");commitRevoke=false;
   }
 },90_000);

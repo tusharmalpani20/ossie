@@ -103,18 +103,21 @@ afterAll(async () => {
     await Bun.write(evidence+'/candidate-queries.json',JSON.stringify(requests,null,2));
     console.log('Ownership review evidence:', evidence);
 }, 30000);
-async function activate(name: string) { await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(b=>b.textContent.trim().startsWith(${JSON.stringify(name)})&&!b.disabled)`); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes(`button "${name}`) && !line.includes('[disabled'))?.match(/ref=(\w+)/)?.[1]; if (!ref)
+async function activate(name: string) { await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim()).startsWith(${JSON.stringify(name)})&&!b.disabled)`); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes(`button "${name}`) && !line.includes('[disabled'))?.match(/ref=(\w+)/)?.[1]; if (!ref)
     console.log('Missing named action:', name, snapshot); expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
 async function openTransfer() { await browser('open', server.url.origin + `/projects/${project.id}?view=settings`); await browser('wait', '--text', 'Transfer ownership'); await activate('Transfer ownership'); await browser('wait', '--fn', "document.querySelector('[role=dialog]')&&[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)"); }
 async function choose(actor: any, name = actor.userId === recipient.userId ? 'ownership-destination' : 'ownership-replacement') {
     await browser('find', 'label', 'Search members', 'fill', name);
-    await browser('wait', '--fn', `[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes(${JSON.stringify(name)})&&!b.disabled)`);
+    await browser('press', 'Enter');
+    // Resolve a native row only after the query's confirmed page replaces the old rows.
+    await browser('wait', '--fn', `(() => {const status=document.getElementById('member-candidate-results');return !!status&&!status.textContent.includes('Updating')&&status.textContent.includes(${JSON.stringify(`for “${name}”`)});})()`);
+    await browser('wait', '--fn', `[...document.querySelectorAll('.member-candidate')].some(b=>(b.ariaLabel||b.textContent.trim()).includes(${JSON.stringify(name)})&&!b.disabled)`);
     const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes('- button "' + name))?.match(/ref=(\w+)/)?.[1];
     expect(ref).toBeDefined();
     await browser('focus', '@' + ref);
     await browser('press', 'Enter');
 }
-async function proposal() { return ev(`(()=>{const d=document.querySelector('[role=dialog]');return{selected:d?.querySelector('.member-selected')?.textContent??'',continue:[...d.querySelectorAll('button')].find(b=>b.textContent==='Continue to review')?.disabled,focus:document.activeElement?.id,inside:d.contains(document.activeElement),overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}})()`); }
+async function proposal() { return ev(`(()=>{const d=document.querySelector('[role=dialog]');return{selected:d?.querySelector('.member-selected')?.textContent??'',continue:[...d.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Continue to review')?.disabled,focus:document.activeElement?.id,inside:d.contains(document.activeElement),overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}})()`); }
 async function peerTransfer(actor: any, userId: string, expectedOwnerId: string) { const response = await fetch(server.url.origin + `/api/projects/${project.id}/ownership`, { method: 'POST', headers: { cookie: actor.client.cookie, origin: server.url.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, expectedOwnerId }) }); expect(response.status).toBe(200); }
 async function fresh(label: string) { project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: label, slug: label })).data.project; }
 // The second actor uses actual authenticated HTTP; one owned browser drives the UI.
@@ -162,7 +165,7 @@ native('stale ownership review clears the obsolete proposed Owner and requires a
         const current = await proposal();
         expect(current.continue).toBe(true);
         expect(current.selected).toBe('');
-        expect(await ev(`[...document.querySelectorAll('.member-candidate')].some(b=>b.textContent.includes('ownership-destination'))`)).toBe(false);
+        expect(await ev(`[...document.querySelectorAll('.member-candidate')].some(b=>(b.ariaLabel||b.textContent.trim()).includes('ownership-destination'))`)).toBe(false);
         expect(current.overflow).toBe(false);
         await browser('screenshot', evidence + '/refreshed-' + w + '.png');
         await browser('find', 'label', 'Search members', 'fill', '');
