@@ -9,7 +9,8 @@ import {
   type DemoDraft,
 } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, ListOrdered, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ChapterOrderIcon } from "@ossie/ui/components/ossie-action-icons";
 import "./demo-move-dialog.css";
 import {
   Dialog,
@@ -261,7 +262,7 @@ export function DemoChapterMoveDialog({
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
         {state.unknown ? <IconButton label="Check Chapter move outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
           : needsReview ? <IconButton label="Review current position" disabled={locked||disabled||stale||anchorMissing} onClick={()=>void prepare(true)}><RefreshCw /></IconButton>
-          : <IconButton label={preparing ? "Reviewing position…" : state.pending||working ? "Saving move…" : "Move Chapter"} disabled={unavailable||unchanged} onClick={submit}><ListOrdered /></IconButton>}
+          : <IconButton label={preparing ? "Reviewing position…" : state.pending||working ? "Saving move…" : "Move Chapter"} disabled={unavailable||unchanged} onClick={submit}><ChapterOrderIcon /></IconButton>}
       </footer>
     </DialogContent>
   </Dialog>;

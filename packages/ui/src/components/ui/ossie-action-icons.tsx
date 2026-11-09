@@ -1,4 +1,12 @@
 /** Small, theme-colored action marks drawn for Ossie controls. */
+/** Two spaced numbered rows keep the Chapter-order action legible at icon size. */
+export function ChapterOrderIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} aria-hidden="true" focusable="false">
+    <path d="M10 8h10M10 17h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="m3 6 1.5-1v6M3 11h3M2.8 15c0-2.5 3.7-2.5 3.7 0 0 1-3.5 4-3.5 4h3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+
 /** A small board with two lanes represents a Project's shared work. */
 export function ProjectsIcon() {
   return <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} aria-hidden="true" focusable="false">
