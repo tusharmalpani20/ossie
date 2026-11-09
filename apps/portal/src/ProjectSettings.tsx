@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, CancelChangesActionIcon, SaveChangesActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
-import { FileText, Users, Link } from "lucide-react";
+import { FileText, Users, Link, RefreshCw, FilePenLine, Trash2 } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -17,6 +16,7 @@ import { api, ApiError, formErrorMessage } from "./api";
 import type { Project } from "./projects-api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
 import "./project-settings.css";
+import "./document-option-dialog.css";
 import { ProjectLifecycle } from "./ProjectLifecycle";
 import type { ProjectLifecycleState } from "./project-lifecycle-types";
 
@@ -518,22 +518,10 @@ export function ProjectSettings({
         </div>
       )}
       {permissionError && (
-        <Button
-          type="button"
-          disabled={pending}
-          onClick={() => permissionRefresh.current()}
-        >
-          Check latest settings
-        </Button>
+        <IconButton label="Check latest settings" type="button" disabled={pending} onClick={() => permissionRefresh.current()}><RefreshCw aria-hidden="true" /></IconButton>
       )}
       {attempt && (
-        <Button
-          type="button"
-          disabled={pending}
-          onClick={() => void reconcile()}
-        >
-          {pending ? "Checking saved settings…" : "Check saved settings"}
-        </Button>
+        <IconButton label={pending ? "Checking saved settings…" : "Check saved settings"} type="button" disabled={pending} onClick={() => void reconcile()}><RefreshCw aria-hidden="true" /></IconButton>
       )}
       {conflict && (
         <section
@@ -570,11 +558,9 @@ export function ProjectSettings({
             </>
           )}
           <div className="project-settings-actions">
-            <Button type="button" variant="neutral" onClick={useCurrent}>
-              Use current values
-            </Button>
+            <IconButton label="Use current values" type="button" variant="neutral" onClick={useCurrent}><RefreshCw aria-hidden="true" /></IconButton>
             {canEdit && (
-              <Button
+              <IconButton label="Keep my proposal for review"
                 type="button"
                 onClick={() => {
                   setConflict(null);
@@ -583,9 +569,7 @@ export function ProjectSettings({
                     "Proposal kept. Review it, then save explicitly against the latest settings.",
                   );
                 }}
-              >
-                Keep my proposal for review
-              </Button>
+              ><FilePenLine aria-hidden="true" /></IconButton>
             )}
           </div>
         </section>
@@ -598,7 +582,7 @@ export function ProjectSettings({
       <section className="project-settings-state">
         <h1>Project unavailable</h1>
         <p>You no longer have access to these settings.</p>
-        <Button onClick={onBack}>Back to Projects</Button>
+        <IconButton label="Back to Projects" onClick={onBack}><BackActionIcon /></IconButton>
       </section>
     );
   if (loading)
@@ -618,10 +602,8 @@ export function ProjectSettings({
           {loadError || "The latest settings are unavailable."}
         </p>
         <div className="project-settings-actions">
-          <Button onClick={() => void retryLoad()}>Retry settings</Button>
-          <Button variant="neutral" onClick={onBack}>
-            Back to Project
-          </Button>
+          <IconButton label="Retry settings" onClick={() => void retryLoad()}><RefreshCw aria-hidden="true" /></IconButton>
+          <IconButton label="Back to Project" variant="neutral" onClick={onBack}><BackActionIcon /></IconButton>
         </div>
       </section>
     );
@@ -843,21 +825,19 @@ export function ProjectSettings({
           if (!open) dismissDiscard();
         }}
       >
-        <DialogContent className="project-settings-dialog" initialFocus={keepEditingButton} finalFocus={() =>
+        <DialogContent className="project-settings-dialog document-option-dialog" initialFocus={keepEditingButton} finalFocus={() =>
           navigationFocus.current?.isConnected ? navigationFocus.current : headingRef.current
         }>
-          <DialogTitle>Leave these settings?</DialogTitle>
-          <DialogDescription>
+          <header className="document-option-header"><DialogTitle>Leave these settings?</DialogTitle></header>
+          <div className="document-option-body"><DialogDescription>
             {attempt
               ? "The last save is unconfirmed. Leaving discards the local proposal; it does not undo a save that may already have committed."
               : "Your unsaved changes will be lost."}
-          </DialogDescription>
-          <div className="project-settings-actions">
-            <Button ref={keepEditingButton} variant="neutral" onClick={dismissDiscard}>
-              Keep editing
-            </Button>
-            <Button variant="danger" onClick={confirmLeave}>Discard changes</Button>
-          </div>
+          </DialogDescription></div>
+          <footer className="project-settings-actions document-option-footer">
+            <IconButton label="Keep editing" ref={keepEditingButton} variant="neutral" onClick={dismissDiscard}><BackActionIcon /></IconButton>
+            <IconButton label="Discard changes" variant="danger" onClick={confirmLeave}><Trash2 aria-hidden="true" /></IconButton>
+          </footer>
         </DialogContent>
       </Dialog>
     </section>

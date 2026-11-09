@@ -292,9 +292,9 @@ native("Project Settings leave guard keeps editing safe and discards only local 
     await browser("wait", "--fn", "!!document.querySelector('#project-name')&&!document.querySelector('#project-name').readOnly");
     await browser("fill", "#project-name", "Unsaved Project proposal"); await click("Open Documents");
     await browser("wait", "--text", "Leave these settings?");
-    await browser("wait", "--fn", "document.activeElement?.textContent==='Keep editing'");
+    await browser("wait", "--fn", "(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent)==='Keep editing'");
     expect(await evaluate("document.querySelector('[role=dialog] [data-slot=dialog-description]').textContent.trim()")).toBe("Your unsaved changes will be lost.");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] .project-settings-actions button')).map(b=>b.textContent)")).toEqual(["Keep editing", "Discard changes"]);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] .project-settings-actions button')).map(b=>b.getAttribute('aria-label')||b.textContent)")).toEqual(["Keep editing", "Discard changes"]);
     expect(await evaluate("(()=>{const buttons=document.querySelectorAll('[role=dialog] .project-settings-actions button');return getComputedStyle(buttons[0]).backgroundColor!==getComputedStyle(buttons[1]).backgroundColor&&buttons[1].classList.contains('bg-error')})()")).toBe(true);
     expect(await evaluate("!document.querySelector('[role=dialog]').classList.contains('danger')")).toBe(true);
     expect(await evaluate("new URL(location.href).searchParams.get('view')")).toBe("settings");
@@ -304,7 +304,7 @@ native("Project Settings leave guard keeps editing safe and discards only local 
     expect(await evaluate("document.querySelector('#project-name').value")).toBe("Unsaved Project proposal");
     expect(settingsWrites).toBe(0);
     await click("Open Documents"); await browser("wait", "--text", "Leave these settings?");
-    await browser("wait", "--fn", "document.activeElement?.textContent==='Keep editing'");
+    await browser("wait", "--fn", "(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent)==='Keep editing'");
     await click("Discard changes"); await browser("wait", "--text", "Documents destination");
     expect(await evaluate("new URL(location.href).searchParams.get('view')")).toBe("documents");
     expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(false);
