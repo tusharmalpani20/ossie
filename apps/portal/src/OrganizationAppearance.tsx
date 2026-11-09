@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { appearanceFontPairIds, type AppearanceChoice, type AppearanceFontPairId, type OrganizationAppearance as SavedAppearance } from '@ossie/shared';
-import { RotateCcw } from 'lucide-react';
+import { ArrowLeft, Eye, RefreshCw, RotateCcw, Save, Undo2 } from 'lucide-react';
 import { appearancePresets, appearanceFontPairs, selectableAppearanceFontPairIds } from '@ossie/ui/lib/appearance';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@ossie/ui/components/select';
 import { Tabs, TabsList, TabsTrigger } from '@ossie/ui/components/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import type { Organization } from './api';
 import { beforeNavigateEvent, type NavigationRequest } from './navigation';
 import { OrganizationAppearanceController, type OrganizationAppearanceView } from './organization-appearance-controller';
@@ -119,37 +119,37 @@ export function OrganizationAppearance(props: Props) {
   const fontPairOptions = selectableAppearanceFontPairIds.map(pair => selected && appearanceFontPairs[pair].label === appearanceFontPairs[selected.fontPair].label ? selected.fontPair : pair);
   const saveHelp = !locked && !member && dirty ? deniedSave ? 'Saving requires an Organization Admin.' : !fontsReady && selected && !unavailableFonts.length ? 'Checking selected fonts before Save…' : '' : '';
   const fontFeedback = <>
-    {unavailableFonts.length > 0 && <div className="appearance-status" role="alert" data-error="true"><p>Selected fonts did not load for {unavailableFonts.map(scopeName).join(' and ')}. The sample uses a system fallback. {member ? 'Retry fonts to view the saved pair.' : 'Choose an available pair or retry fonts before saving.'}</p><Button variant="neutral" disabled={locked || fontReloading} onClick={() => void retryFonts()}>Retry fonts</Button></div>}
+    {unavailableFonts.length > 0 && <div className="appearance-status" role="alert" data-error="true"><p>Selected fonts did not load for {unavailableFonts.map(scopeName).join(' and ')}. The sample uses a system fallback. {member ? 'Retry fonts to view the saved pair.' : 'Choose an available pair or retry fonts before saving.'}</p><IconButton label="Retry fonts" variant="neutral" disabled={locked || fontReloading} onClick={() => void retryFonts()}><RefreshCw aria-hidden="true" /></IconButton></div>}
     {fontReloading && <p role="status">Reloading installed fonts… Your preview is preserved.</p>}
   </>;
 
-  if (view?.accessDenied) return <section className="organization-appearance"><EmptyStateIllustration kind="permission" /><h1 className="workspace-page-title">Organization appearance is unavailable</h1><p>Your current access could not be confirmed.</p><Button onClick={props.onBack}>Back to Projects</Button></section>;
+  if (view?.accessDenied) return <section className="organization-appearance"><EmptyStateIllustration kind="permission" /><h1 className="workspace-page-title">Organization appearance is unavailable</h1><p>Your current access could not be confirmed.</p><IconButton label="Back to Projects" variant="neutral" onClick={props.onBack}><ArrowLeft aria-hidden="true" /></IconButton></section>;
   return <section className="organization-appearance" aria-label="Organization appearance" aria-busy={loading || pending}>
     <h1 className="workspace-page-title">Organization appearance</h1>
     {view?.current && <div className="appearance-current-cards" aria-label="Appearance choices"><AppearanceChoiceSummary scope="internal" saved={view.current.internal} choice={view.choices?.internal} /><AppearanceChoiceSummary scope="publication" saved={view.current.publication} choice={view.choices?.publication} /></div>}
     <div className="appearance-toolbar"><Tabs className="appearance-scope-tabs" value={scope} onValueChange={value => setScope(value === 'publication' ? 'publication' : 'internal')}>
       <TabsList aria-label="Appearance scope"><TabsTrigger value="internal">Internal app</TabsTrigger><TabsTrigger value="publication">Publication</TabsTrigger></TabsList>
     </Tabs>
-      {!member && <Button variant="neutral" disabled={!selected || same(selected, defaultChoice) || locked || loading || deniedSave}
-        aria-describedby={`${id}-reset-help`} onClick={() => stage(defaultChoice)}><RotateCcw aria-hidden="true" />Reset to defaults</Button>}
+      {!member && <IconButton label="Reset to defaults" variant="neutral" disabled={!selected || same(selected, defaultChoice) || locked || loading || deniedSave}
+        aria-describedby={`${id}-reset-help`} onClick={() => stage(defaultChoice)}><RotateCcw aria-hidden="true" /></IconButton>}
       <span id={`${id}-reset-help`} className="sr-only">Restore Iris and Studio for {scopeName(scope)}. Review the preview, then save to apply.</span>
     </div>
     <p className="appearance-scope-description">{scope === 'internal' ? 'Set the mood for your team’s workspace, editor and extension.' : 'Give public Documents, Demos and embeds their own look. Your internal app stays separate.'}</p>
     {status && <div className="appearance-status" role={view?.error || unknown || view?.reviewRequired ? 'alert' : 'status'} data-error={!!view?.error}>
       <p>{status}</p>
-      {unknown ? <Button disabled={!online} onClick={() => void save(true)}>Check status</Button>
-        : !locked && !loading && <Button variant="neutral" onClick={() => void runtime.current?.load()}>Reload saved appearance</Button>}
-      {!locked && view?.reviewRequired && view.current && <Button variant="neutral" onClick={() => runtime.current?.review()}>Review current choices</Button>}
+      {unknown ? <IconButton label="Check status" disabled={!online} onClick={() => void save(true)}><RefreshCw aria-hidden="true" /></IconButton>
+        : !locked && !loading && <IconButton label="Reload saved appearance" variant="neutral" onClick={() => void runtime.current?.load()}><RefreshCw aria-hidden="true" /></IconButton>}
+      {!locked && view?.reviewRequired && view.current && <IconButton label="Review current choices" variant="neutral" onClick={() => runtime.current?.review()}><Eye aria-hidden="true" /></IconButton>}
     </div>}
     {!online && <p role="status">You’re offline. Reconnect to confirm or save appearance. Your preview is preserved.</p>}
     <p className="appearance-notice" role="status" aria-live="polite">{notice}</p>
-    {deniedSave && !member && <div className="appearance-status"><p>Only an Organization Admin may save. Your preview is preserved.</p>{!locked && <Button variant="neutral" onClick={() => void runtime.current?.load()}>Reload saved appearance</Button>}</div>}
+    {deniedSave && !member && <div className="appearance-status"><p>Only an Organization Admin may save. Your preview is preserved.</p>{!locked && <IconButton label="Reload saved appearance" variant="neutral" onClick={() => void runtime.current?.load()}><RefreshCw aria-hidden="true" /></IconButton>}</div>}
     {member && view?.current ? <>
       <p>View only · Organization Member. Ask an Organization Admin to change these choices.</p>
       <AppearanceSurfacePreview key={scope} scope={scope} choice={view.current[scope]} />
       {fontFeedback}
       <p className="appearance-impact">Internal appearance styles the workspace, editor and extension. Publication appearance styles existing public Links and embeds without changing Publication content.</p>
-      <Button variant="neutral" onClick={props.onBack}>Back to Projects</Button>
+      <IconButton label="Back to Projects" variant="neutral" onClick={props.onBack}><ArrowLeft aria-hidden="true" /></IconButton>
     </> : <>
       <div className="appearance-layout">
         <div className="appearance-picker" id={`${id}-themes`}>
@@ -179,14 +179,14 @@ export function OrganizationAppearance(props: Props) {
       {fontFeedback}
       {(dirty || locked) && <footer className="appearance-footer"><p role="status">{locked ? unknown ? 'Exact operation retained · Check before leaving.' : 'Current choices stay active until confirmation.' : `Unsaved changes · ${changedScopes.map(scopeName).join(' and ')}`}</p>
         <div className="appearance-footer-actions">
-          {unknown ? <Button disabled={!online} onClick={() => void save(true)}>Check status</Button> : <>
-            {dirty && <Button variant="neutral" disabled={pending || loading || !view?.current} onClick={cancel}>Discard changes</Button>}
-            {!member && <Button disabled={pending || loading || deniedSave || !view?.current || !!view.reviewRequired || !dirty || !fontsReady || !online} onClick={() => void save()}>{pending ? view?.phase === 'checking' ? 'Checking…' : 'Saving appearance…' : 'Save appearance'}</Button>}
+          {unknown ? <IconButton label="Check status" disabled={!online} onClick={() => void save(true)}><RefreshCw aria-hidden="true" /></IconButton> : <>
+            {dirty && <IconButton label="Discard changes" variant="neutral" disabled={pending || loading || !view?.current} onClick={cancel}><Undo2 aria-hidden="true" /></IconButton>}
+            {!member && <IconButton label={pending ? view?.phase === 'checking' ? 'Checking…' : 'Saving appearance…' : 'Save appearance'} disabled={pending || loading || deniedSave || !view?.current || !!view.reviewRequired || !dirty || !fontsReady || !online} onClick={() => void save()}><Save aria-hidden="true" /></IconButton>}
           </>}
         </div>
       </footer>}
       {saveHelp && <p className="field-help">{saveHelp}</p>}
     </>}
-    <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}><DialogContent><DialogHeader><DialogTitle>Discard your appearance preview?</DialogTitle><DialogDescription>Your unsaved choices will be cleared. Saved Organization appearance stays unchanged.</DialogDescription></DialogHeader><DialogFooter><Button variant="neutral" onClick={() => setNavigation(null)}>Keep editing</Button><Button onClick={() => { const action = navigation?.proceed; setNavigation(null); action?.(); }}>Discard preview</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}><DialogContent className="appearance-discard-dialog"><header className="appearance-discard-header"><DialogTitle>Discard your appearance preview?</DialogTitle></header><div className="appearance-discard-body"><DialogDescription>Your unsaved choices will be cleared. Saved Organization appearance stays unchanged.</DialogDescription></div><footer className="appearance-discard-footer"><IconButton label="Keep editing" variant="neutral" onClick={() => setNavigation(null)}><ArrowLeft aria-hidden="true" /></IconButton><IconButton label="Discard preview" onClick={() => { const action = navigation?.proceed; setNavigation(null); action?.(); }}><Undo2 aria-hidden="true" /></IconButton></footer></DialogContent></Dialog>
   </section>;
 }

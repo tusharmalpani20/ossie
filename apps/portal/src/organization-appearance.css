@@ -130,3 +130,17 @@
 .appearance-capture-highlight { display: flex; justify-content: space-between; gap: 8px; padding: 10px; margin-top: 16px; border: 2px solid var(--main); border-radius: var(--radius); background: var(--secondary-background); font-size: .7rem; }
 .appearance-capture-highlight b { background: var(--main); color: var(--main-foreground); border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; }
 @media (prefers-reduced-motion: reduce) { .organization-appearance *, .organization-appearance *::before, .organization-appearance *::after { animation: none !important; transition: none !important; } .organization-appearance .appearance-preset { transform: none !important; } .organization-appearance [data-slot="button"] { translate: none !important; } }
+
+/* Action controls use the same labeled icons as the rest of settings. */
+.organization-appearance .appearance-footer { background:var(--secondary-background); }
+.organization-appearance .appearance-toolbar > [data-slot="tooltip-trigger"] { margin-left:auto; }
+.organization-appearance .appearance-footer-actions { justify-content:flex-end; }
+div.appearance-discard-dialog[data-slot="dialog-content"] { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; max-height:calc(100dvh - 32px); }
+.appearance-discard-header { flex-shrink:0; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.appearance-discard-body { min-height:0; overflow-y:auto; padding:24px; }
+.appearance-discard-footer { display:flex; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+@media(max-width:639px) {
+ .appearance-discard-header { padding:20px 56px 16px 20px; }
+ .appearance-discard-body { padding:20px; }
+ .appearance-discard-footer { padding:16px 20px; }
+}
