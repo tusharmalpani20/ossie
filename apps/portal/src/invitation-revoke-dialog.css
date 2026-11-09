@@ -1,0 +1,10 @@
+div.invitation-revoke-dialog[data-slot="dialog-content"] { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; max-height:calc(100dvh - 32px); }
+.invitation-revoke-header { flex-shrink:0; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.invitation-revoke-body { display:grid; gap:16px; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px; }
+.invitation-revoke-body p { margin:0; }
+.invitation-revoke-footer { display:flex; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+@media(max-width:639px) {
+ .invitation-revoke-header { padding:20px 56px 16px 20px; }
+ .invitation-revoke-body { padding:20px; }
+ .invitation-revoke-footer { padding:16px 20px; }
+}

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
+import "./invitation-revoke-dialog.css";
 import {
   Dialog,
   DialogContent,
@@ -161,7 +163,7 @@ export function InvitationRevoke({
       }}
     >
       <DialogContent
-        className="invitation-dialog"
+        className="invitation-dialog invitation-revoke-dialog"
         finalFocus={() => {
           const button = finalFocus.current;
           // Confirmed revocation can remove its row action or recovery-panel action.
@@ -173,10 +175,10 @@ export function InvitationRevoke({
         }}
         showCloseButton={!pending && !unknown}
       >
-        <DialogTitle ref={heading} tabIndex={-1}>
+        <header className="invitation-revoke-header"><DialogTitle ref={heading} tabIndex={-1}>
           {statusConfirmed ? "Invitation status" : `Revoke ${invitationRole(invitation.role)} invitation?`}
-        </DialogTitle>
-        <DialogDescription>
+        </DialogTitle></header>
+        <div className="invitation-revoke-body"><DialogDescription>
           {statusConfirmed && <>{invitationRole(invitation.role)} invitation. </>}
           Reference: <span className="invitation-identity">{invitation.id}</span>.{" "}
           Created by {invitation.creator.name} (
@@ -206,33 +208,31 @@ export function InvitationRevoke({
             Check this invitation's current status before retrying revocation.
           </p>
         )}
-        <div className="invitation-actions">
-          <Button
+        </div>
+        <footer className="invitation-revoke-footer">
+          <IconButton
+            label="Close"
             variant="neutral"
             disabled={pending || unknown}
             onClick={onClose}
-          >
-            Close
-          </Button>
+          ><ArrowLeft aria-hidden="true" /></IconButton>
           {(unknown || needsReview || error) && (
-            <Button
+            <IconButton
+              label="Check invitation status"
               variant="neutral"
               disabled={pending}
               onClick={() => void check()}
-            >
-              Check invitation status
-            </Button>
+            ><RefreshCw aria-hidden="true" /></IconButton>
           )}
           {!unknown && !needsReview && current?.status === "ready" && (
-            <Button
+            <IconButton
+              label="Revoke invitation"
               variant="danger"
               disabled={pending}
               onClick={() => void submit()}
-            >
-              Revoke invitation
-            </Button>
+            ><Trash2 aria-hidden="true" /></IconButton>
           )}
-        </div>
+        </footer>
       </DialogContent>
     </Dialog>
   );

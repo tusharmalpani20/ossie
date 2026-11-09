@@ -93,7 +93,7 @@ native("resolved Ready/revoked/expired/used checks use status heading and exact 
     expect(await text()).toContain(`Current status: ${outcome}`);
     expect(await text()).toContain(`Member invitation. Reference: ${reference}`);
     expect(await evaluate("resolved.id")).toBe(reference);
-    expect(await evaluate("!!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Revoke invitation')")).toBe(outcome === "ready");
+    expect(await evaluate("!!Array.from(document.querySelectorAll('button')).find(b=>(b.getAttribute('aria-label')||b.textContent)==='Revoke invitation')")).toBe(outcome === "ready");
     expect(requests.at(-1)).toBe(`GET /api/organizations/org/invitations/${reference}`);
     await browser("press", "Escape"); await browser("wait", "--fn", "document.activeElement.id==='trigger'");
   }
@@ -104,7 +104,7 @@ native("pending and failed status checks retain unknown recovery without a resol
   hold = true;
   await click("Check invitation status"); await browser("wait", "--text", "Checking invitation status…");
   expect(await text()).toContain("Revoke Member invitation?");
-  expect(await evaluate("Array.from(document.querySelectorAll('button')).filter(b=>['Close','Check invitation status'].includes(b.textContent)).every(b=>b.disabled)")).toBe(true);
+  expect(await evaluate("Array.from(document.querySelectorAll('button')).filter(b=>['Close','Check invitation status'].includes(b.getAttribute('aria-label')||b.textContent)).every(b=>b.disabled)")).toBe(true);
   failCheck = true; hold = false; release?.(); release = null;
   await browser("wait", "--text", "Synthetic status check failed");
   expect(await text()).not.toContain("Invitation status");
@@ -146,7 +146,7 @@ native("native revoke retains focus through lost acknowledgement and read-only r
     const focus="(()=>{const e=document.activeElement,d=document.querySelector('.invitation-dialog'),r=e.getBoundingClientRect();return{tag:e.tagName,text:e.tagName==='BODY'?'[BODY]':e.textContent,inside:!!d?.contains(e),window:document.hasFocus(),visible:e.matches(':focus-visible'),within:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1}})()";
     const pending=await evaluate(focus);expect(revokesCommitted).toBe(1);releaseMutationAck();await browser("wait","--text","The response was lost.");
     for(const delay of[0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Revoke Member invitation?",inside:true,window:true,visible:true,within:true});}
-    expect(pending).toMatchObject({tag:"H2",inside:true,window:true});expect(await text()).toContain("Last confirmed status: ready");expect(await evaluate("[...document.querySelectorAll('.invitation-dialog button')].some(b=>b.textContent==='Revoke invitation')")).toBe(false);
+    expect(pending).toMatchObject({tag:"H2",inside:true,window:true});expect(await text()).toContain("Last confirmed status: ready");expect(await evaluate("[...document.querySelectorAll('.invitation-dialog button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Revoke invitation')")).toBe(false);
     await browser("press","Tab");expect(await evaluate("(document.activeElement.ariaLabel||document.activeElement.textContent)")).toBe("Check invitation status");await browser("press","Enter");await browser("wait","--text","Invitation status");
     for(const delay of[0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Invitation status",inside:true,window:true,visible:true,within:true});}
     expect(await text()).toContain("Current status: revoked");expect(await evaluate("resolved.id")).toBe(reference);expect(revokesCommitted).toBe(1);expect(requests.slice(requestStart)).toEqual([`POST /api/organizations/org/invitations/${reference}/revoke`,`GET /api/organizations/org/invitations/${reference}`]);
