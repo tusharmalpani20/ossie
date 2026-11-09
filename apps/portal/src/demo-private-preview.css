@@ -127,6 +127,10 @@
  justify-content: flex-start; box-shadow: none;
 }
 .demo-playback-stage > .demo-screen-stage { min-height: 0; align-self: center; }
+/* Fit the visible crop into the steady canvas in both dimensions. A portrait
+   crop needs a narrower width to stay within a landscape canvas's height. */
 .demo-preview-focused .demo-playback-stage .demo-screen-image,
-.demo-preview-focused .demo-playback-stage .demo-screenshot-status { max-width: 100% !important; }
+.demo-preview-focused .demo-playback-stage .demo-screenshot-status {
+ max-width: min(100%, calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
+}
 .demo-playback-stage .demo-card-stage h2 { font-size: clamp(1.25rem, 2vw, 2rem); }
