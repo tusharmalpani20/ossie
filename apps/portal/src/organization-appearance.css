@@ -70,6 +70,8 @@
 .appearance-metadata { font-size: .8rem; color: var(--muted-ink); overflow-wrap: anywhere; }
 .appearance-status { padding: .75rem; background: var(--secondary-background); border: 1px solid var(--border); border-radius: var(--radius); margin: .75rem 0; }
 .appearance-status p { margin: 0 0 .5rem; }
+.appearance-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.appearance-status > p { flex-basis: 100%; }
 .appearance-status[data-error="true"] { border-color: var(--error); }
 .appearance-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); background: var(--background); }
 .appearance-footer p { margin: 0; font-size: .85rem; }
