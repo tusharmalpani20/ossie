@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw } from "lucide-react";
+import { RemoveMemberIcon, ManageRoleIcon } from "@ossie/ui/components/member-action-icons";
+import "./document-option-dialog.css";
+import "./organization-member-action.css";
 import {
   Select,
   SelectContent,
@@ -288,7 +292,8 @@ export function OrganizationMemberAction({
         if (!open && !blocked) onClose();
       }}
     >
-      <DialogContent className="org-member-dialog" showCloseButton={!blocked}>
+      <DialogContent className="org-member-dialog document-option-dialog" showCloseButton={!blocked}>
+        <header className="document-option-header">
         <DialogTitle>
           {kind === "remove"
             ? `Remove ${member.name}?`
@@ -299,6 +304,8 @@ export function OrganizationMemberAction({
             ? `They’ll lose access to ${organization.name} and its Projects.`
             : `Choose their role in ${organization.name}.`}
         </DialogDescription>
+        </header>
+        <div className="document-option-body">
         <div className="org-member-selected">
           <strong>
             {member.name}
@@ -338,13 +345,6 @@ export function OrganizationMemberAction({
         {loadError && (
           <div className="ossie-alert" role="alert">
             {loadError}
-            <Button
-              variant="neutral"
-              disabled={blocked}
-              onClick={() => setRetry((value) => value + 1)}
-            >
-              Retry member details
-            </Button>
           </div>
         )}
         {targetUnavailable && (
@@ -393,16 +393,6 @@ export function OrganizationMemberAction({
               {reviewRole === "admin" ? "Admin" : "Member"}. Your proposed{" "}
               {proposedRole} role remains selected.
             </p>
-            <Button
-              variant="neutral"
-              onClick={() => {
-                setExpectedRole(reviewRole);
-                setReviewRole(null);
-                setError("");
-              }}
-            >
-              Review current role
-            </Button>
           </div>
         )}
         {kind === "remove" && ownedProjectCount > 0 && (
@@ -429,13 +419,6 @@ export function OrganizationMemberAction({
             <p>
               Refresh after transferring all Projects.
             </p>
-            <Button
-              variant="neutral"
-              disabled={blocked}
-              onClick={() => setRetry((value) => value + 1)}
-            >
-              Refresh owned Projects
-            </Button>
           </div>
         )}
         {!soleAdmin && <div
@@ -461,26 +444,34 @@ export function OrganizationMemberAction({
             </p>
           )}
         </div>}
-        <div className="org-member-dialog-actions">
-          <Button variant="neutral" disabled={blocked} onClick={onClose}>
-            Cancel
-          </Button>
+        </div>
+        <div className="org-member-dialog-actions document-option-footer">
+          <IconButton label="Cancel" variant="neutral" disabled={blocked} onClick={onClose}>
+            <ArrowLeft aria-hidden="true" />
+          </IconButton>
+          {loadError && (<IconButton variant="neutral"
+              disabled={blocked}
+              onClick={() => setRetry((value) => value + 1)} label="Retry member details"><RefreshCw aria-hidden="true" /></IconButton>)}
+          {reviewRole && !blocked && (<IconButton variant="neutral"
+              onClick={() => {
+                setExpectedRole(reviewRole);
+                setReviewRole(null);
+                setError("");
+              }} label="Review current role"><RefreshCw aria-hidden="true" /></IconButton>)}
+          {kind === "remove" && ownedProjectCount > 0 && (<IconButton variant="neutral"
+              disabled={blocked}
+              onClick={() => setRetry((value) => value + 1)} label="Refresh owned Projects"><RefreshCw aria-hidden="true" /></IconButton>)}
           {unknown ? (
-            <Button disabled={pending} onClick={check}>
-              {pending ? "Checking…" : "Check membership status"}
-            </Button>
+            <IconButton label={pending ? "Checking…" : "Check membership status"} disabled={pending} onClick={check}><RefreshCw aria-hidden="true" /></IconButton>
           ) : soleAdmin ? null : (
-            <Button
+            <IconButton
+              label={pending ? "Saving…" : kind === "remove" ? `Remove ${member.name}` : "Save role"}
               variant={kind === "remove" ? "danger" : "default"}
               disabled={cannotSubmit}
               onClick={send}
             >
-              {pending
-                ? "Saving…"
-                : kind === "remove"
-                  ? `Remove ${member.name}`
-                  : "Save role"}
-            </Button>
+              {kind === "remove" ? <RemoveMemberIcon /> : <ManageRoleIcon />}
+            </IconButton>
           )}
         </div>
       </DialogContent>

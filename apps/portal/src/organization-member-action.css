@@ -1,0 +1,13 @@
+/* Keep Organization action dialogs on the same bounded frame as authoring confirmations. */
+.org-member-dialog.document-option-dialog[data-slot="dialog-content"] { padding:0; gap:0; }
+@media(max-width:640px) {
+  .org-member-dialog.document-option-dialog[data-slot="dialog-content"] {
+    left:8px;
+    bottom:8px;
+    top:auto;
+    translate:none;
+    transform:none;
+    width:calc(100% - 16px);
+    max-width:calc(100% - 16px);
+  }
+}
