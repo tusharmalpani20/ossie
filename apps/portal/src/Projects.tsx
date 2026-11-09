@@ -28,11 +28,12 @@ import {
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
-import { CreateProjectIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { BackActionIcon, RefreshAnalyticsIcon, CreateProjectIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { api, ApiError, formErrorMessage, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
 import "./projects.css";
+import "./project-action-dialog.css";
 
 function SelectControl({
   id,
@@ -604,9 +605,10 @@ export function CreateProject({
         if (!value && !pending && !unknown) onClose();
       }}
     >
-      <DialogContent showCloseButton={!pending && !unknown}>
-        <DialogTitle>Create Project</DialogTitle>
+      <DialogContent className="project-action-dialog project-create-dialog" showCloseButton={!pending && !unknown}>
+        <header className="project-action-header"><DialogTitle>Create Project</DialogTitle></header>
         <form className="entry-form" noValidate onSubmit={send}>
+          <div className="project-action-body">
           {error && (
             <div className="ossie-alert" role="alert">
               {error}
@@ -676,25 +678,20 @@ export function CreateProject({
               onChange={(e) => change("description", e.target.value)}
             />
           </Field>
-          <div className="project-form-actions">
-            <Button
+          </div>
+          <footer className="project-form-actions project-action-footer">
+            <IconButton label="Cancel"
               type="button"
               variant="neutral"
               disabled={pending || unknown}
               onClick={onClose}
-            >
-              Cancel
-            </Button>
+            ><BackActionIcon /></IconButton>
             {unknown ? (
-              <Button type="button" disabled={pending} onClick={check}>
-                {pending ? "Checking…" : "Check creation status"}
-              </Button>
+              <IconButton type="button" disabled={pending} onClick={check} label={pending ? "Checking…" : "Check creation status"}><RefreshAnalyticsIcon /></IconButton>
             ) : (
-              <Button type="submit" disabled={pending}>
-                {pending ? "Creating…" : "Create Project"}
-              </Button>
+              <IconButton type="submit" disabled={pending} label={pending ? "Creating…" : "Create Project"}><CreateProjectIcon /></IconButton>
             )}
-          </div>
+          </footer>
         </form>
       </DialogContent>
     </Dialog>

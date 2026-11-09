@@ -1,7 +1,8 @@
 /* Project dialogs share the authoring header/body/footer anatomy. Only the body scrolls. */
 .project-action-dialog.member-dialog[data-slot="dialog-content"],
 .project-action-dialog.project-lifecycle-dialog[data-slot="dialog-content"],
-.project-action-dialog.media-upload-dialog[data-slot="dialog-content"] {
+.project-action-dialog.media-upload-dialog[data-slot="dialog-content"],
+.project-action-dialog.project-create-dialog[data-slot="dialog-content"] {
   display:flex;
   flex-direction:column;
   gap:0;
@@ -49,3 +50,5 @@
   .project-action-dialog[data-slot="dialog-content"] .project-action-footer { padding:16px 20px; }
   .project-action-dialog.member-dialog[data-slot="dialog-content"] { translate:none; }
 }
+
+.project-create-dialog > form.entry-form { display:flex; flex-direction:column; min-height:0; gap:0; }
