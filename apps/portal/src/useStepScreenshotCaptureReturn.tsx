@@ -1,7 +1,9 @@
 import './screenshot-removal.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { StepScreenshotCaptureReturn } from '@ossie/shared';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
+import './document-option-dialog.css';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import { StepScreenshotCaptureReturnController } from './step-screenshot-capture-return-controller';
 import type { ContentReceipt } from './content-types';
@@ -48,16 +50,18 @@ export function useStepScreenshotCaptureReturn({ request, receipt, actorUserId, 
   const original = collaboration.draft && groups(collaboration.draft).find(group => group.id === request.stepId);
   const stepTitle = original?.fields[0]?.value ?? 'Original Step';
   return <Dialog open onOpenChange={open => { if (!open) { instance.dispose(); setClosed(true); } }}>
-    <DialogContent className="screenshot-removal-dialog" finalFocus={() => {
+    <DialogContent className="screenshot-removal-dialog document-option-dialog" finalFocus={() => {
       const target=flow.screenshotHeading.current; target?.scrollIntoView({block:'center'}); return target;
     }}>
-      <DialogTitle>Review captured screenshot</DialogTitle>
+      <header className="document-option-header"><DialogTitle>Review captured screenshot</DialogTitle></header>
+      <div className="document-option-body">
       <DialogDescription>For <strong>{stepTitle}</strong> in <strong>{receipt.content.title}</strong>.</DialogDescription>
       {view.pending ? <p role="status">Checking the captured screenshot…</p> : <div className="screenshot-removal-policy" role="alert"><strong>The captured screenshot could not be checked</strong><p>{view.error}</p></div>}
       <div className="screenshot-removal-review"><strong>Original Step</strong><p>{stepTitle}</p><p>This check does not attach the image.</p></div>
       <p>Retry checks this same capture and Step. Review its purpose and alt text before choosing Attach.</p>
-      <div className="screenshot-removal-actions"><Button variant="neutral" onClick={() => { instance.dispose(); setClosed(true); }}>Close</Button>
-        {!view.pending && <Button disabled={!instance.isCurrent()} onClick={() => void instance.check()}>Retry capture check</Button>}</div>
+      </div>
+      <div className="screenshot-removal-actions document-option-footer"><IconButton label="Close" variant="neutral" onClick={() => { instance.dispose(); setClosed(true); }}><ArrowLeft aria-hidden="true" /></IconButton>
+        {!view.pending && <IconButton label="Retry capture check" disabled={!instance.isCurrent()} onClick={() => void instance.check()}><RefreshCw aria-hidden="true" /></IconButton>}</div>
     </DialogContent>
   </Dialog>;
 }

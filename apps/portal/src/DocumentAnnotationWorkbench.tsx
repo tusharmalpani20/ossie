@@ -8,6 +8,9 @@ import {
   type DocumentAnnotation,
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, Trash2, Save } from "lucide-react";
+import "./document-option-dialog.css";
 import {
   Dialog,
   DialogContent,
@@ -843,25 +846,27 @@ export function DocumentAnnotationWorkbench({
           if (!open) pendingLeave.current = null;
         }}
       >
-        <DialogContent>
-          <DialogTitle>Leave with unsaved annotations?</DialogTitle>
+        <DialogContent className="document-option-dialog">
+          <header className="document-option-header"><DialogTitle>Leave with unsaved annotations?</DialogTitle></header>
+          <div className="document-option-body">
           <DialogDescription>
             {review?.step.title ?? "This Step"} has staged annotation or
             screenshot-description changes. They are only in this page. Save and
             leave continues only after confirmed success.
           </DialogDescription>
-          <div className="annotation-actions">
-            <Button
-              variant="neutral"
+          </div>
+          <div className="document-option-footer">
+            <IconButton
+              label="Stay here" variant="neutral"
               onClick={() => {
                 pendingLeave.current = null;
                 setLeave(false);
               }}
             >
-              Stay here
-            </Button>
-            <Button
-              variant="danger"
+              <ArrowLeft aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              label="Discard annotations" variant="danger"
               disabled={locked}
               onClick={() => {
                 const proceed = pendingLeave.current;
@@ -874,17 +879,17 @@ export function DocumentAnnotationWorkbench({
                 else discard();
               }}
             >
-              Discard annotations
-            </Button>
-            <Button
-              disabled={saveDisabled}
+              <Trash2 aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              label="Save and leave" disabled={saveDisabled}
               onClick={() => {
                 setLeave(false);
                 void save();
               }}
             >
-              Save and leave
-            </Button>
+              <Save aria-hidden="true" />
+            </IconButton>
           </div>
         </DialogContent>
       </Dialog>

@@ -1,3 +1,6 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import "./document-option-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
@@ -88,12 +91,15 @@ export function DocumentHistoryActors({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="document-history-actors">
+      <DialogContent className="document-history-actors document-option-dialog">
+        <header className="document-option-header">
         <DialogTitle>Filter by actor</DialogTitle>
         <DialogDescription>
           People named in this {contentKind === "demo" ? "Demo" : "Document"}’s saved changes, including former
           collaborators.
         </DialogDescription>
+        </header>
+        <div className="document-option-body">
         <label htmlFor="history-actor-search">Search actors</label>
         <Input
           id="history-actor-search"
@@ -178,9 +184,8 @@ export function DocumentHistoryActors({
             }}
           />
         )}
-        <Button variant="neutral" onClick={onClose}>
-          Close actor filter
-        </Button>
+        </div>
+        <footer className="document-option-footer"><IconButton label="Close actor filter" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton></footer>
       </DialogContent>
     </Dialog>
   );

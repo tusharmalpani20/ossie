@@ -1,3 +1,6 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import "./document-option-dialog.css";
 import { DocumentDivider } from "./DocumentDivider";
 import { DocumentGif } from "./DocumentGif";
 import { DocumentHeader } from "./DocumentHeader";
@@ -188,12 +191,13 @@ export function DocumentHistoryPreview({
         </article>
       </div>
       <Dialog open={outlineOpen} onOpenChange={setOutlineOpen}>
-        <DialogContent>
-          <DialogTitle>Historical Contents</DialogTitle>
+        <DialogContent className="document-option-dialog">
+          <header className="document-option-header"><DialogTitle>Historical Contents</DialogTitle>
           <DialogDescription>
             Choose a saved Section or block to inspect.
-          </DialogDescription>
-          {outline}
+          </DialogDescription></header>
+          <div className="document-option-body">{outline}</div>
+          <footer className="document-option-footer"><IconButton label="Close historical Contents" variant="neutral" onClick={() => setOutlineOpen(false)}><BackActionIcon /></IconButton></footer>
         </DialogContent>
       </Dialog>
     </div>

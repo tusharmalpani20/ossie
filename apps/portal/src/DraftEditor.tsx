@@ -1,3 +1,5 @@
+import { Trash2 } from "lucide-react";
+import "./document-option-dialog.css";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
 import { useDraftReconnectFocus } from "./draft-reconnect-focus";
 import { useStepScreenshotCaptureReturn } from "./useStepScreenshotCaptureReturn";
@@ -909,17 +911,17 @@ function DocumentDraftEditor({
           />
         )}
       <Dialog open={discard} onOpenChange={setDiscard}>
-        <DialogContent>
-          <DialogTitle>Discard local proposals?</DialogTitle>
+        <DialogContent className="document-option-dialog">
+          <header className="document-option-header"><DialogTitle>Discard local proposals?</DialogTitle></header>
+          <div className="document-option-body">
           <DialogDescription>
             The current Draft has changed generation. This discards the old
             proposals retained in this page and reopens the current saved Draft.
             It does not overwrite the newer Draft.
           </DialogDescription>
-          <Button variant="neutral" onClick={() => setDiscard(false)}>
-            Keep local proposals
-          </Button>
-          <Button
+          </div>
+          <footer className="document-option-footer"><IconButton label="Keep local proposals" variant="neutral" onClick={() => setDiscard(false)}><BackActionIcon /></IconButton>
+          <IconButton label="Discard and reopen"
             variant="danger"
             disabled={moving}
             onClick={() => {
@@ -928,9 +930,7 @@ function DocumentDraftEditor({
               guarded.current = false;
               onBack();
             }}
-          >
-            Discard and reopen
-          </Button>
+          ><Trash2 aria-hidden="true" /></IconButton></footer>
         </DialogContent>
       </Dialog>
     </section>

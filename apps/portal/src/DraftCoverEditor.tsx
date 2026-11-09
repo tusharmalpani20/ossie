@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { EmptyStateIllustration } from '@ossie/ui/components/empty-state-illustration';
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { SaveChangesActionIcon, CancelChangesActionIcon, DeleteActionIcon } from '@ossie/ui/components/ossie-action-icons';
+import { SaveChangesActionIcon, CancelChangesActionIcon, DeleteActionIcon, BackActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { Textarea } from '@ossie/ui/components/textarea';
@@ -14,6 +14,7 @@ import { ProjectMediaPicker } from './ProjectMediaPicker';
 import { sameCoverReview, type useDraftCover } from './useDraftCover';
 import './draft-metadata.css';
 import './screenshot-replacement.css';
+import './document-option-dialog.css';
 
 export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,contentLanguage,readiness,compact=false}: {
   saved:DraftCoverReview|null;cover:ReturnType<typeof useDraftCover>;projectId:string;disabled:boolean;
@@ -85,11 +86,13 @@ export function DraftCoverEditor({saved,cover,projectId,disabled,onFailure,conte
       {proposal&&<Button type="button" variant="neutral" onClick={discard}>Discard cover proposal</Button>}</>}</div>}
     {!compact&&disabled&&<p role={readiness?.checking?'status':undefined}>{draftControlReadinessMessage('cover',readiness)}</p>}
     <Dialog open={picker===scope&&!locked} onOpenChange={open=>{if(!open&&current())setPicker(null);}}>
-      <DialogContent className={`screenshot-replacement-dialog${compact?' draft-cover-picker':''}`} finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><DialogTitle>{compact?'Choose cover':'Choose cover from Project Library'}</DialogTitle><DialogDescription className={compact?'sr-only':undefined}>{compact?'Select an image from this Project.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription>
+      <DialogContent className={`document-option-dialog screenshot-replacement-dialog${compact?' draft-cover-picker':''}`} finalFocus={()=>!current()?false:chosenFocus.current&&description.current?.isConnected?description.current:chooser.current}><header className="document-option-header"><DialogTitle>{compact?'Choose cover':'Choose cover from Project Library'}</DialogTitle><DialogDescription className={compact?'sr-only':undefined}>{compact?'Select an image from this Project.':'Selection is a local proposal. Review the original image and its description before applying.'}</DialogDescription></header>
+        <div className="document-option-body">
         <ProjectMediaPicker key={scope} projectId={projectId} mode="image" targetName="Cover" currentAssetId={value?.assetId??null} selected={chosen} disabled={locked} onFailure={reason=>current()?onFailure(reason):Promise.resolve(false)}
           onChoose={asset=>{if(!current()||locked||asset.projectId!==projectId||!['image/png','image/jpeg','image/webp','image/gif'].includes(asset.mimeType))return;
             setCandidate({scope,asset});cover.selectAsset(asset.id);chosenFocus.current=true;setPicker(null);}}/>
-        {!compact&&<Button type="button" variant="neutral" onClick={()=>{if(current())setPicker(null);}}>Cancel image selection</Button>}
+        </div>
+        <footer className="document-option-footer"><IconButton type="button" label="Cancel image selection" variant="neutral" onClick={()=>{if(current())setPicker(null);}}><BackActionIcon /></IconButton></footer>
       </DialogContent>
     </Dialog>
   </section>;

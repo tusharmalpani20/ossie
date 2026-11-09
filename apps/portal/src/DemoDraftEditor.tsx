@@ -1,3 +1,4 @@
+import "./document-option-dialog.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, Check, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -982,8 +983,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
     {collaboration.demoScreenCrop.error && !crop.view && <div className="draft-action-error" role="alert"><p>{collaboration.demoScreenCrop.error}</p><Button variant="neutral" disabled={collaboration.demoScreenCrop.pending||collaboration.demoScreenCrop.unknown} onClick={collaboration.dismissDemoScreenCrop}>Dismiss Crop error</Button></div>}
 
-    <Dialog open={discard} onOpenChange={setDiscard}><DialogContent><DialogTitle>Discard local proposals?</DialogTitle><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription>
-      <Button variant="neutral" onClick={() => setDiscard(false)}>Keep local proposals</Button><Button variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; if(crop.owner.snapshot()&&!crop.owner.discard(crop.owner.snapshot()!.owner))return; cover.discard(); guarded.current = false; onBack(); }}>Discard and reopen</Button>
+    <Dialog open={discard} onOpenChange={setDiscard}><DialogContent className="document-option-dialog"><header className="document-option-header"><DialogTitle>Discard local proposals?</DialogTitle></header><div className="document-option-body"><DialogDescription>This discards the old proposals retained in this page and reopens the current saved Draft. It does not overwrite the newer Draft.</DialogDescription></div>
+      <footer className="document-option-footer"><IconButton label="Keep local proposals" variant="neutral" onClick={() => setDiscard(false)}><ArrowLeft /></IconButton><IconButton label="Discard and reopen" variant="danger" disabled={moving || publication.blocked} onClick={() => { if (moving || publication.blocked) return; if(crop.owner.snapshot()&&!crop.owner.discard(crop.owner.snapshot()!.owner))return; cover.discard(); guarded.current = false; onBack(); }}><Trash2 /></IconButton></footer>
     </DialogContent></Dialog>
     {publication.dialog}
     {publication.reader}
