@@ -198,6 +198,11 @@
   gap: 12px;
   min-width: 0;
 }
+.member-candidates [role="list"] {
+  /* Leave room for the candidate button shadow inside the scrolling viewport. */
+  padding-right: var(--spacing-boxShadowX, 4px);
+  overflow-x: hidden;
+}
 .member-candidate-search {
   display: grid;
   gap: 8px;
