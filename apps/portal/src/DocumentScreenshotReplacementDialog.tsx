@@ -1,3 +1,6 @@
+import { ArrowLeft, RefreshCw, ImagePlus, Eye } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import './document-option-dialog.css';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   DocumentReplacementReview,
@@ -294,7 +297,7 @@ export function DocumentScreenshotReplacementDialog({
       }}
     >
       <DialogContent
-        className="screenshot-replacement-dialog"
+        className="screenshot-replacement-dialog document-option-dialog"
         ref={popup}
         initialFocus={heading}
         finalFocus={() =>
@@ -302,7 +305,7 @@ export function DocumentScreenshotReplacementDialog({
         }
         showCloseButton={!locked}
       >
-        <DialogTitle ref={heading} tabIndex={-1}>
+        <header className="document-option-header"><DialogTitle ref={heading} tabIndex={-1}>
           {saved
             ? "Screenshot replacement confirmed"
             : confirmation
@@ -311,7 +314,8 @@ export function DocumentScreenshotReplacementDialog({
         </DialogTitle>
         <DialogDescription>
           {stepTitle} · Choose a different existing image in this Project.
-        </DialogDescription>
+        </DialogDescription></header>
+      <div className="document-option-body">
         {authorityError && (
           <div role="alert">
             <p>{authorityError}</p>
@@ -372,9 +376,7 @@ export function DocumentScreenshotReplacementDialog({
                 protected image.
               </p>
             )}
-            <div className="replacement-actions">
-              <Button onClick={close}>Done · Return to Step editor</Button>
-            </div>
+
           </>
         ) : !confirmation ? (
           <>
@@ -411,17 +413,7 @@ export function DocumentScreenshotReplacementDialog({
               Open Project Media Library to upload first
             </Button>
             {candidate && <p role="status">Selected: {candidate.title}</p>}
-            <div className="replacement-actions">
-              <Button variant="neutral" onClick={close}>
-                Cancel
-              </Button>
-              <Button
-                disabled={!candidate || !!authorityError || !connected}
-                onClick={reviewChoice}
-              >
-                Review selected image
-              </Button>
-            </div>
+
           </>
         ) : (
           <>
@@ -602,56 +594,46 @@ export function DocumentScreenshotReplacementDialog({
                 </Field>
               </>
             )}
-            <div className="replacement-actions">
-              <Button variant="neutral" disabled={locked} onClick={close}>
-                Cancel
-              </Button>
-              <Button
-                variant="neutral"
+
+          </>
+        )}
+      </div>
+      {saved ? (<div className="replacement-actions document-option-footer">
+              <IconButton onClick={close} label={"Done · Return to Step editor"}><ArrowLeft aria-hidden="true" /></IconButton>
+            </div>) : !confirmation ? (<div className="replacement-actions document-option-footer">
+              <IconButton variant="neutral" onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+              <IconButton disabled={!candidate || !!authorityError || !connected}
+                onClick={reviewChoice} label={"Review selected image"}><Eye aria-hidden="true" /></IconButton>
+            </div>) : (<div className="replacement-actions document-option-footer">
+              <IconButton variant="neutral" disabled={locked} onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+              <IconButton variant="neutral"
                 disabled={locked}
                 onClick={() => {
                   setConfirmation(false);
                   frozen.current = null;
                   setImageLoaded(false);
                   setConflict(false);
-                }}
-              >
-                Choose another image
-              </Button>
+                }} label={"Choose another image"}><ImagePlus aria-hidden="true" /></IconButton>
               {view?.phase === "unknown" ? (
-                <Button
-                  disabled={view.checking}
+                <IconButton disabled={view.checking}
                   onClick={() => {
                     void controller.current?.check();
-                  }}
-                >
-                  {view.checking
+                  }} label={view.checking
                     ? "Checking replacement…"
-                    : "Check replacement status"}
-                </Button>
+                    : "Check replacement status"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : view?.phase === "failed" ? (
-                <Button
-                  disabled={!connected || conflict}
-                  onClick={reviewChoice}
-                >
-                  Refresh comparison
-                </Button>
+                <IconButton disabled={!connected || conflict}
+                  onClick={reviewChoice} label={"Refresh comparison"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : (
-                <Button
-                  variant="danger"
+                <IconButton variant="danger"
                   disabled={disabled || !!fieldError}
                   onClick={() => {
                     void replace();
-                  }}
-                >
-                  {view?.phase === "pending"
+                  }} label={view?.phase === "pending"
                     ? "Replacing screenshot…"
-                    : "Replace screenshot"}
-                </Button>
+                    : "Replace screenshot"}><ImagePlus aria-hidden="true" /></IconButton>
               )}
-            </div>
-          </>
-        )}
+            </div>)}
       </DialogContent>
     </Dialog>
   );

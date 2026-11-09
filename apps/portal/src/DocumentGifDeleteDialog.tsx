@@ -9,6 +9,7 @@ import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-gif-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 
 export type GifDeletionReview = { gifId: string; gif: SavedGif; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
@@ -50,9 +51,10 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-delete-compact document-section-create-dialog document-gif-delete-dialog"
+    <DialogContent className="document-option-dialog document-delete-compact document-section-create-dialog document-gif-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>
         {state.unknown ? "GIF deletion awaiting confirmation" : needsReview || missing ? "GIF not deleted" : "Delete this GIF?"}
       </DialogTitle>
@@ -60,6 +62,8 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
           : `Remove this GIF from “${section?.title || "this Section"}”.`}
       </DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       {!state.unknown && !needsReview && !missing ? <DocumentGif previewOnly projectId={projectId} gif={reviewed.gif} resetKey={`delete-review:${reviewed.revision}`} />
         : <p className="content-note"><strong>{reviewed.gif.decorative ? "Decorative" : "Informative"}</strong>{!reviewed.gif.decorative && <> · Saved alt text: {reviewed.gif.altText}</>}</p>}
@@ -79,7 +83,8 @@ export function DocumentGifDeleteDialog({ projectId, draft, reviewed, state, tri
       {!locked && needsReview && <Button variant="neutral" disabled={missing} onClick={refresh}>Review current position</Button>}
       {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting GIF…" : "Reviewing position…" : "Delete GIF"}</p>}
-      <div className="document-dialog-actions">
+      </div>
+      <div className="document-dialog-actions document-option-footer">
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label="Delete GIF" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

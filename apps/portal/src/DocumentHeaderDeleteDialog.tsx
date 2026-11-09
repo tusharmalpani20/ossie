@@ -9,6 +9,7 @@ import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-header-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 
 export type HeaderDeletionReview = { headerId: string; header: SavedHeader; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
@@ -50,9 +51,10 @@ export function DocumentHeaderDeleteDialog({ draft, reviewed, state, trigger, on
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-delete-compact document-section-create-dialog document-header-delete-dialog"
+    <DialogContent className="document-option-dialog document-delete-compact document-section-create-dialog document-header-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>
         {state.unknown ? "Header deletion awaiting confirmation" : needsReview || missing ? "Header not deleted" : `Delete Header “${reviewed.header.title}”?`}
       </DialogTitle>
@@ -60,6 +62,8 @@ export function DocumentHeaderDeleteDialog({ draft, reviewed, state, trigger, on
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
           : "Remove this Header from the Document."}
       </DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       <DocumentHeader title={reviewed.header.title} />
       <p className="content-note">
@@ -78,7 +82,8 @@ export function DocumentHeaderDeleteDialog({ draft, reviewed, state, trigger, on
       {!locked && needsReview && <Button variant="neutral" disabled={missing} onClick={refresh}>Review current Header</Button>}
       {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Header…" : "Reviewing position…" : "Delete Header"}</p>}
-      <div className="document-dialog-actions">
+      </div>
+      <div className="document-dialog-actions document-option-footer">
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label="Delete Header" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

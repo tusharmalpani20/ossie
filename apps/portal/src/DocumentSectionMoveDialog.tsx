@@ -1,3 +1,5 @@
+import { ArrowLeft, ArrowRightLeft } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useState } from "react";
 import {
   documentSectionPlacement,
@@ -19,6 +21,7 @@ import {
   SelectValue,
 } from "@ossie/ui/components/select";
 import "./document-move-dialog.css";
+import "./document-option-dialog.css";
 import type { StructureView } from "./draft-structure-controller";
 
 export function DocumentSectionMoveDialog({
@@ -86,14 +89,14 @@ export function DocumentSectionMoveDialog({
         if (!open && !locked) onClose();
       }}
     >
-      <DialogContent className="document-move-dialog document-move-dialog-compact" showCloseButton={!locked}>
-        <div className="document-move-heading">
+      <DialogContent className="document-move-dialog document-move-dialog-compact document-option-dialog" showCloseButton={!locked}>
+        <div className="document-move-heading document-option-header">
         <DialogTitle>Move Section “{reviewed.title}”</DialogTitle>
         <DialogDescription className="sr-only">
           Move this Section with all its blocks attached.
         </DialogDescription>
         </div>
-        <div className="document-move-review">
+        <div className="document-move-review document-option-body">
         <label>
           Destination position
           <Select
@@ -154,12 +157,9 @@ export function DocumentSectionMoveDialog({
           </Button>
         )}
         </div>
-        <div className="document-move-buttons document-move-actions">
-          <Button variant="neutral" disabled={locked} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={
+        <div className="document-move-buttons document-move-actions document-option-footer">
+          <IconButton variant="neutral" disabled={locked} onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton disabled={
               unavailable || orderChanged || state.conflict || unchanged || !current
             }
             onClick={() => {
@@ -173,10 +173,7 @@ export function DocumentSectionMoveDialog({
                       : "The Section move failed.",
                   ),
                 );
-            }}
-          >
-            {state.pending ? "Moving…" : "Move"}
-          </Button>
+            }} label={state.pending ? "Moving…" : "Move"}><ArrowRightLeft aria-hidden="true" /></IconButton>
         </div>
       </DialogContent>
     </Dialog>

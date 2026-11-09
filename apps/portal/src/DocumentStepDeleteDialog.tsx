@@ -1,6 +1,6 @@
+import { RefreshCw } from 'lucide-react';
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentStep } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -9,6 +9,7 @@ import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-step-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 
 
@@ -47,12 +48,15 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current Step could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className={`document-delete-compact document-section-create-dialog document-step-delete-dialog${needsReview ? " document-step-delete-comparing" : ""}`}
+    <DialogContent className={`document-option-dialog document-delete-compact document-section-create-dialog document-step-delete-dialog${needsReview ? " document-step-delete-comparing" : ""}`}
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "Step deletion awaiting confirmation" : needsReview || missing ? "Step not deleted" : `Delete Step “${reviewed.step.title}”?`}</DialogTitle>
       <DialogDescription>{state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
         : "Remove this Step from the Document."}</DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       <p className="content-note">Reviewed Step in “{section?.title || "the reviewed Section"}", {previous ? `after “${documentBlockName(previous)}”` : "at the start"}{next ? ` and before “${documentBlockName(next)}”` : ", at the end"}.</p>
       <div className="document-step-delete-snapshots">
@@ -69,9 +73,10 @@ export function DocumentStepDeleteDialog({ projectId, draft, reviewed, state, tr
       {!locked && changed && <p className="form-error" role="alert">This Step’s content or position changed. Review the current whole Step before confirming again.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{state.conflict ? "The Draft changed after your review. Review the current Step before confirming again." : error || state.error}</p>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Step…" : "Reviewing Step…" : "Delete Step"}</p>}
-      <div className="document-dialog-actions">
-        {!locked && needsReview && <Button disabled={missing} onClick={refresh}>Review current Step</Button>}
-        {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
+      </div>
+      <div className="document-dialog-actions document-option-footer">
+        {!locked && needsReview && <IconButton disabled={missing} onClick={refresh} label={"Review current Step"}><RefreshCw aria-hidden="true" /></IconButton>}
+        {state.unknown && <IconButton disabled={state.pending} onClick={onCheck} label={"Check deletion status"}><RefreshCw aria-hidden="true" /></IconButton>}
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label="Delete Step" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

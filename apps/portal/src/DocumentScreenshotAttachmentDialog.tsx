@@ -1,3 +1,6 @@
+import { ArrowLeft, RefreshCw, ImagePlus, Eye, FolderOpen } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import './document-option-dialog.css';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   DocumentAttachmentReview,
@@ -306,7 +309,7 @@ export function DocumentScreenshotAttachmentDialog({
       }}
     >
       <DialogContent
-        className="screenshot-attachment-dialog"
+        className="screenshot-attachment-dialog document-option-dialog"
         ref={popup}
         initialFocus={heading}
         finalFocus={() =>
@@ -314,7 +317,7 @@ export function DocumentScreenshotAttachmentDialog({
         }
         showCloseButton={!locked}
       >
-        <DialogTitle ref={heading} tabIndex={-1}>
+        <header className="document-option-header"><DialogTitle ref={heading} tabIndex={-1}>
           {saved
             ? "Screenshot attachment confirmed"
             : confirmation
@@ -324,7 +327,8 @@ export function DocumentScreenshotAttachmentDialog({
         <DialogDescription>
           {saved ? `Screenshot attached to ${attachedStepTitle}.`
             : <>{stepTitle} · {initialCapture ? "Review the captured screenshot for this original Step, then explicitly attach it." : "Choose or upload a Project image, then review it for this screenshot-less Step."}</>}
-        </DialogDescription>
+        </DialogDescription></header>
+      <div className="document-option-body">
         {authorityError && (
           <div role="alert">
             <p>{authorityError}</p>
@@ -386,9 +390,7 @@ export function DocumentScreenshotAttachmentDialog({
                 protected image.
               </p>
             )}
-            <div className="attachment-actions">
-              <Button onClick={close}>Done · Return to Step editor</Button>
-            </div>
+
           </>
         ) : !confirmation ? (
           <>
@@ -414,33 +416,9 @@ export function DocumentScreenshotAttachmentDialog({
                 return false;
               }}
             />
-            <Button
-              variant="neutral"
-              disabled={locked}
-              onClick={() => {
-                const query = new URLSearchParams(window.location.search);
-                query.set("view", "media");
-                query.delete("contentId");
-                query.delete("contentEdit");
-                for (const key of [...query.keys()])
-                  if (key.startsWith("history")) query.delete(key);
-                navigate(`/projects/${encodeURIComponent(projectId)}?${query}`);
-              }}
-            >
-              Open Project Media Library
-            </Button>
+
             {candidate && <p role="status">Selected: {candidate.title}</p>}
-            <div className="attachment-actions">
-              <Button variant="neutral" disabled={locked} onClick={close}>
-                Cancel
-              </Button>
-              <Button
-                disabled={locked || !candidate || !!authorityError || !connected}
-                onClick={reviewChoice}
-              >
-                Review selected image
-              </Button>
-            </div>
+
           </>
         ) : (
           <>
@@ -616,57 +594,58 @@ export function DocumentScreenshotAttachmentDialog({
                 </Field>
               </>
             )}
-            <div className="attachment-actions">
-              <Button variant="neutral" disabled={locked} onClick={close}>
-                Cancel
-              </Button>
+
+          </>
+        )}
+      </div>
+      {saved ? (<div className="attachment-actions document-option-footer">
+              <IconButton onClick={close} label={"Done · Return to Step editor"}><ArrowLeft aria-hidden="true" /></IconButton>
+            </div>) : !confirmation ? (<div className="attachment-actions document-option-footer">
+              <IconButton variant="neutral" disabled={locked} onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+              <IconButton variant="neutral"
+              disabled={locked}
+              onClick={() => {
+                const query = new URLSearchParams(window.location.search);
+                query.set("view", "media");
+                query.delete("contentId");
+                query.delete("contentEdit");
+                for (const key of [...query.keys()])
+                  if (key.startsWith("history")) query.delete(key);
+                navigate(`/projects/${encodeURIComponent(projectId)}?${query}`);
+              }} label="Open Project Media Library"><FolderOpen aria-hidden="true" /></IconButton>
+              <IconButton disabled={locked || !candidate || !!authorityError || !connected}
+                onClick={reviewChoice} label={"Review selected image"}><Eye aria-hidden="true" /></IconButton>
+            </div>) : (<div className="attachment-actions document-option-footer">
+              <IconButton variant="neutral" disabled={locked} onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
               {!initialCapture && <>
-              <Button
-                variant="neutral"
+              <IconButton variant="neutral"
                 disabled={locked}
                 onClick={() => {
                   setConfirmation(false);
                   frozen.current = null;
                   setImageLoaded(false);
                   setConflict(false);
-                }}
-              >
-                Choose another image
-              </Button>
+                }} label={"Choose another image"}><ImagePlus aria-hidden="true" /></IconButton>
               </>}
               {view?.phase === "unknown" ? (
-                <Button
-                  disabled={view.checking}
+                <IconButton disabled={view.checking}
                   onClick={() => {
                     void controller.current?.check();
-                  }}
-                >
-                  {view.checking
+                  }} label={view.checking
                     ? "Checking attachment…"
-                    : "Check attachment status"}
-                </Button>
+                    : "Check attachment status"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : view?.phase === "failed" ? (
-                <Button
-                  disabled={!connected || conflict}
-                  onClick={reviewChoice}
-                >
-                  Refresh comparison
-                </Button>
+                <IconButton disabled={!connected || conflict}
+                  onClick={reviewChoice} label={"Refresh comparison"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : (
-                <Button
-                  disabled={disabled || !!fieldError}
+                <IconButton disabled={disabled || !!fieldError}
                   onClick={() => {
                     void attach();
-                  }}
-                >
-                  {view?.phase === "pending"
+                  }} label={view?.phase === "pending"
                     ? "Attaching screenshot…"
-                    : "Attach screenshot"}
-                </Button>
+                    : "Attach screenshot"}><ImagePlus aria-hidden="true" /></IconButton>
               )}
-            </div>
-          </>
-        )}
+            </div>)}
       </DialogContent>
     </Dialog>
   );

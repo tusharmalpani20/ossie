@@ -1,0 +1,36 @@
+/* Document-only dialog frame: keep the title and actions outside the scrolling proposal. */
+.document-option-dialog[data-slot="dialog-content"] {
+  display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden;
+  max-height:calc(100dvh - 32px);
+}
+.document-option-header { flex-shrink:0; display:grid; gap:8px; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.document-option-header [data-slot="dialog-title"], .document-option-header [data-slot="dialog-description"] { margin:0; }
+.document-option-body, .document-creation-dialog .document-creation-fields { min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px; padding:24px; }
+.document-option-dialog .document-option-footer,
+.document-creation-dialog .document-dialog-actions,
+.document-creation-dialog .document-move-buttons { flex-shrink:0; margin:0; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+.document-creation-dialog > form { min-height:0; display:flex; flex-direction:column; gap:0; overflow:hidden; }
+.document-creation-fields { display:grid; gap:10px; min-width:0; }
+.document-delete-compact .document-option-body > details { border:1px solid var(--border); border-radius:var(--radius-base); padding:12px; background:var(--secondary-background); }
+.document-delete-compact .document-option-body > details > summary { cursor:pointer; font-weight:600; }
+.document-delete-compact .document-option-body > details[open] > summary { margin-bottom:12px; }
+@media(max-width:639px) {
+ .document-option-dialog[data-slot="dialog-content"] { width:calc(100% - 16px); max-width:calc(100% - 16px); padding:0; }
+ .document-option-header { padding:20px 56px 16px 20px; }
+ .document-option-body, .document-creation-dialog .document-creation-fields { padding:20px; }
+ .document-option-dialog .document-option-footer, .document-creation-dialog .document-dialog-actions, .document-creation-dialog .document-move-buttons { padding:16px 20px; }
+}
+div.document-move-dialog.document-option-dialog[data-slot="dialog-content"] { padding:0; }
+.document-option-dialog .document-option-header { padding-right:64px; }
+.document-option-dialog[data-slot="dialog-content"] .document-option-footer { position:static; bottom:auto; padding:16px 24px; background:var(--secondary-background); display:flex; flex-direction:row; }
+.document-option-dialog[data-slot="dialog-content"] .document-option-footer > span { flex:0 0 44px; }
+.document-option-dialog[data-slot="dialog-content"] .document-option-footer button { width:100%; height:100%; min-height:0; margin:0; }
+@media(max-width:639px) { .document-option-dialog[data-slot="dialog-content"] .document-option-footer { padding:16px 20px; } }
+
+/* Outrank the legacy compact move insets regardless of stylesheet load order. */
+div.document-option-dialog > .document-option-header { padding:24px 64px 20px 24px; }
+div.document-option-dialog > .document-option-body { padding:24px; }
+@media(max-width:639px) {
+ div.document-option-dialog > .document-option-header { padding:20px 56px 16px 20px; }
+ div.document-option-dialog > .document-option-body { padding:20px; }
+}

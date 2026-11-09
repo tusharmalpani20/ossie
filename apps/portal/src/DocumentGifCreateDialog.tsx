@@ -1,3 +1,6 @@
+import './document-option-dialog.css';
+import { ArrowLeft, Plus, RefreshCw, ImagePlus, Eye, FolderOpen } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useEffect, useRef, useState } from "react";
 import { createId, initialDocumentGif, type DocumentDraft, type DocumentBlockPlacement, type DocumentGifInput } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -94,18 +97,15 @@ export function DocumentGifCreateDialog({ draft, projectId, placement, state, on
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The GIF could not be added."); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent ref={popup} className="document-gif-create-dialog" initialFocus={title}
+    <DialogContent ref={popup} className="document-gif-create-dialog document-option-dialog" initialFocus={title}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected ? trigger.current : null}
       showCloseButton={!locked}>
-      <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "GIF insertion not confirmed" : reviewing ? "Add GIF at this position" : "Choose a Project GIF"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another GIF." : "Choose an existing Project GIF. Its description and purpose stay fixed after insertion."}</DialogDescription>
+      <header className="document-option-header"><DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "GIF insertion not confirmed" : reviewing ? "Add GIF at this position" : "Choose a Project GIF"}</DialogTitle>
+      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another GIF." : "Choose an existing Project GIF. Its description and purpose stay fixed after insertion."}</DialogDescription></header>
+      <div className="document-option-body">
       {!reviewing && !locked ? <>
         <ProjectMediaPicker projectId={projectId} mode="gif" currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} />
-        <div className="document-dialog-actions">
-          <Button variant="neutral" onClick={onClose}>Cancel</Button>
-          <Button variant="neutral" onClick={() => { onClose(); onLibrary(); }}>Open Project Media Library</Button>
-          <Button disabled={!selected} onClick={() => setReviewing(true)}>Review selected GIF</Button>
-        </div>
+
       </> : <>
         {selected && <>
           <h3>{selected.title}</h3>
@@ -137,13 +137,19 @@ export function DocumentGifCreateDialog({ draft, projectId, placement, state, on
         </>}
         {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
         {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check GIF status</Button>}
-        <div className="document-dialog-actions">
-          <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-          <Button variant="neutral" disabled={locked} onClick={() => setReviewing(false)}>Choose another GIF</Button>
-          <Button disabled={locked || changed || state.conflict || anchorMissing || preview !== "ready" || !!fieldError} onClick={submit}>{state.pending ? "Adding GIF…" : "Add GIF"}</Button>
-        </div>
+
       </>}
       {!reviewing && error && <p className="form-error" role="alert">{error}</p>}
-    </DialogContent>
+    </div>
+      {!reviewing && !locked ? (<div className="document-dialog-actions document-option-footer">
+          <IconButton variant="neutral" onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton variant="neutral" onClick={() => { onClose(); onLibrary(); }} label={"Open Project Media Library"}><FolderOpen aria-hidden="true" /></IconButton>
+          <IconButton disabled={!selected} onClick={() => setReviewing(true)} label={"Review selected GIF"}><Eye aria-hidden="true" /></IconButton>
+        </div>) : (<div className="document-dialog-actions document-option-footer">
+          <IconButton variant="neutral" disabled={locked} onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton variant="neutral" disabled={locked} onClick={() => setReviewing(false)} label={"Choose another GIF"}><ImagePlus aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || changed || state.conflict || anchorMissing || preview !== "ready" || !!fieldError} onClick={submit} label={state.pending ? "Adding GIF…" : "Add GIF"}><Plus aria-hidden="true" /></IconButton>
+        </div>)}
+      </DialogContent>
   </Dialog>;
 }

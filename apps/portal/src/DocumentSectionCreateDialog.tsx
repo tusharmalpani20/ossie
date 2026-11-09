@@ -1,3 +1,5 @@
+import { ArrowLeft, Plus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useRef } from "react";
 import type { DocumentDraft, DocumentSectionPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -86,6 +88,7 @@ export function DocumentSectionCreateDialog({
               .catch(reason => update({ error: reason instanceof Error ? reason.message : "The Section could not be added." }));
           }}
         >
+          <div className="document-creation-fields">
           <label htmlFor="new-section-title">
             Section title <span aria-hidden="true">*</span>
           </label>
@@ -153,21 +156,14 @@ export function DocumentSectionCreateDialog({
               Check Section insertion status
             </Button>
           )}
+          </div>
           <div className="document-move-buttons">
-            <Button
-              type="button"
+            <IconButton type="button"
               variant="neutral"
               disabled={locked}
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={locked || changed || state.conflict || anchorMissing}
-            >
-              {state.pending ? "Adding Section…" : "Add Section"}
-            </Button>
+              onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+            <IconButton type="submit"
+              disabled={locked || changed || state.conflict || anchorMissing} label={state.pending ? "Adding Section…" : "Add Section"}><Plus aria-hidden="true" /></IconButton>
           </div>
         </form>
     </DocumentCreationSurface>

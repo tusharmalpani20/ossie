@@ -9,6 +9,7 @@ import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-divider-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 
 export type DividerDeletionReview = { dividerId: string; draft: DocumentDraft; revision: number; placement: DocumentBlockPlacement };
@@ -49,9 +50,10 @@ export function DocumentDividerDeleteDialog({ draft, reviewed, state, trigger, o
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-delete-compact document-section-create-dialog document-divider-delete-dialog"
+    <DialogContent className="document-option-dialog document-delete-compact document-section-create-dialog document-divider-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>
         {state.unknown ? "Divider deletion awaiting confirmation" : needsReview || missing ? "Divider not deleted" : "Delete this Divider?"}
       </DialogTitle>
@@ -59,6 +61,8 @@ export function DocumentDividerDeleteDialog({ draft, reviewed, state, trigger, o
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
           : `Remove this Divider from “${section?.title || "this Section"}”.`}
       </DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       {!state.unknown && <DocumentDivider />}
       <p className="content-note">
@@ -77,7 +81,8 @@ export function DocumentDividerDeleteDialog({ draft, reviewed, state, trigger, o
       {!locked && needsReview && <Button variant="neutral" disabled={missing} onClick={refresh}>Review current position</Button>}
       {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Divider…" : "Reviewing position…" : "Delete Divider"}</p>}
-      <div className="document-dialog-actions">
+      </div>
+      <div className="document-dialog-actions document-option-footer">
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label="Delete Divider" variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

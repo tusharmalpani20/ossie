@@ -1,7 +1,7 @@
+import { RefreshCw } from 'lucide-react';
 import { draftBodyIsEmpty } from "@ossie/shared";
 import { useRef, useState } from "react";
 import { documentBlockPlacement, type DocumentBlockPlacement, type DocumentDraft, type DocumentText as SavedText } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -10,6 +10,7 @@ import { documentBlockName } from "./document-block-name";
 import type { StructureView } from "./draft-structure-controller";
 import "./document-text-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 function TextSnapshot({ block }: { block: SavedText }) {
   const empty = draftBodyIsEmpty(block.body);
@@ -59,9 +60,10 @@ export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDe
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current position could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className="document-delete-compact document-section-create-dialog document-text-delete-dialog"
+    <DialogContent className="document-option-dialog document-delete-compact document-section-create-dialog document-text-delete-dialog"
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>
         {state.unknown ? `${label} deletion awaiting confirmation` : needsReview || missing ? `${label} not deleted` : `Delete this ${label}?`}
       </DialogTitle>
@@ -69,6 +71,8 @@ export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDe
         {state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
           : `Remove this ${label} from “${section?.title || "this Section"}”.`}
       </DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       <TextSnapshot block={reviewed.block} />
       <p className="content-note">
@@ -88,9 +92,10 @@ export function DocumentTextDeleteDialog({ draft, reviewed, state, trigger, onDe
         {state.conflict ? `The Draft changed after your review. Review the current ${label} before confirming again.` : error || state.error}
       </p>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? `Deleting ${label}…` : "Reviewing position…" : `Delete ${label}`}</p>}
-      <div className="document-dialog-actions">
-        {!locked && needsReview && <Button disabled={missing} onClick={refresh}>Review current {label}</Button>}
-        {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
+      </div>
+      <div className="document-dialog-actions document-option-footer">
+        {!locked && needsReview && <IconButton disabled={missing} onClick={refresh} label={["Review current",label].join(' ')}><RefreshCw aria-hidden="true" /></IconButton>}
+        {state.unknown && <IconButton disabled={state.pending} onClick={onCheck} label={"Check deletion status"}><RefreshCw aria-hidden="true" /></IconButton>}
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label={`Delete ${label}`} variant="danger" disabled={locked || missing || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

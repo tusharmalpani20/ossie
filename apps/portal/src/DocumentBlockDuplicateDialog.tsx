@@ -1,3 +1,6 @@
+import './document-option-dialog.css';
+import { ArrowLeft, RefreshCw, CopyPlus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useEffect, useRef, useState } from 'react';
 import { documentBlockPlacement, type DocumentBlock, type DocumentBlockPlacement, type DocumentDraft } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -67,10 +70,12 @@ export function DocumentBlockDuplicateDialog({ projectId, draft, initialDraft = 
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent className="document-block-duplicate-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="document-block-duplicate-dialog document-option-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected && trigger.getClientRects().length ? trigger : document.getElementById('draft-selected-heading')}>
-      <DialogTitle ref={heading} tabIndex={-1}>{confirmedId ? `${name} duplicated` : state.unknown ? 'Duplicate result unconfirmed' : needsReview ? `Review changed ${name} and position` : preparing ? `Reviewing ${name}…` : locked ? `Duplicating ${name}…` : `Duplicate ${name}?`}</DialogTitle>
+      <header className="document-option-header"><DialogTitle ref={heading} tabIndex={-1}>{confirmedId ? `${name} duplicated` : state.unknown ? 'Duplicate result unconfirmed' : needsReview ? `Review changed ${name} and position` : preparing ? `Reviewing ${name}…` : locked ? `Duplicating ${name}…` : `Duplicate ${name}?`}</DialogTitle>
       <DialogDescription>{confirmedId ? 'The copy is saved. The source and new block can be edited independently.' : state.unknown ? 'This block may already have been copied. Check this attempt before duplicating again or leaving.' : 'Copy the exact reviewed content into a named Section position.'}</DialogDescription>
+      </header>
+      <div className="document-option-body">
       <div className="document-block-duplicate-columns"><section><h3>{confirmedId ? 'Original source' : state.unknown ? 'Frozen source to copy' : 'Reviewed source'}</h3>
         <DocumentBlockDuplicationSnapshot key={`source:${sourceKey}`} block={source} projectId={projectId} onMediaFailure={onMediaFailure}
           disabled={locked} onReady={ready => setLoadedKey(previous => ready ? sourceKey : previous === sourceKey ? null : previous)} />
@@ -96,11 +101,12 @@ export function DocumentBlockDuplicateDialog({ projectId, draft, initialDraft = 
       {!confirmedId && !mediaReady && !locked && <p role="status">Wait for the image preview or use Retry image before duplicating.</p>}
       {stale && <p role="status">This review belongs to an earlier Draft. Resolve an unknown outcome before reopening.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      <div className="document-dialog-actions">
-        {confirmedId ? <Button disabled={locked} onClick={close}>Done · Return to editor</Button> : <>
-          <Button variant="neutral" disabled={locked} onClick={close}>Cancel</Button>
-          <Button disabled={locked || stale || !connected || needsReview || missing || revision === null || !mediaReady} onClick={submit}>{preparing ? 'Reviewing source…' : state.pending && state.unknown ? 'Checking duplication…' : locked && !state.unknown ? `Duplicating ${name}…` : `Duplicate ${name}`}</Button>
-          {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check duplication status</Button>}
+      </div>
+      <div className="document-dialog-actions document-option-footer">
+        {confirmedId ? <IconButton disabled={locked} onClick={close} label={"Done · Return to editor"}><ArrowLeft aria-hidden="true" /></IconButton> : <>
+          <IconButton variant="neutral" disabled={locked} onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || stale || !connected || needsReview || missing || revision === null || !mediaReady} onClick={submit} label={preparing ? 'Reviewing source…' : state.pending && state.unknown ? 'Checking duplication…' : locked && !state.unknown ? `Duplicating ${name}…` : `Duplicate ${name}`}><CopyPlus aria-hidden="true" /></IconButton>
+          {state.unknown && <IconButton disabled={state.pending} onClick={onCheck} label={"Check duplication status"}><RefreshCw aria-hidden="true" /></IconButton>}
         </>}
       </div>
     </DialogContent>

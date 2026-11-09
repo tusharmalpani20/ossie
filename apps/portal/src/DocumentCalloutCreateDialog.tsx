@@ -1,3 +1,5 @@
+import { ArrowLeft, Plus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useRef } from "react";
 import type { DocumentDraft, DocumentBlockPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -79,6 +81,7 @@ export function DocumentCalloutCreateDialog({
           ? "Offer a helpful detail alongside the instructions. Write its body after it is saved."
           : "Explain a caution readers should see before continuing. Write its body after it is saved."}
       importantDescription={state.unknown} initialFocus={title} headingRef={title} trigger={trigger} confirmed={confirmed} onClose={onClose}>
+      <div className="document-creation-fields">
         <p className="content-note" role="status">
           Proposed {label} in “{snapshot?.title || "the reviewed Section"}”,{" "}
           {previous ? `after “${previous.title}”` : "at the start"}
@@ -105,11 +108,10 @@ export function DocumentCalloutCreateDialog({
             Check {label} status
           </Button>
         )}
-        <div className="document-dialog-actions">
-          <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-          <Button disabled={locked || changed || state.conflict || anchorMissing} onClick={submit}>
-            {state.pending ? `Adding ${label}…` : `Add ${label}`}
-          </Button>
+        </div>
+          <div className="document-dialog-actions">
+          <IconButton variant="neutral" disabled={locked} onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || changed || state.conflict || anchorMissing} onClick={submit} label={state.pending ? `Adding ${label}…` : `Add ${label}`}><Plus aria-hidden="true" /></IconButton>
         </div>
     </DocumentCreationSurface>
   );

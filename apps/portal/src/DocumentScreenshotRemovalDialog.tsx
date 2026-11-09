@@ -1,3 +1,6 @@
+import { ArrowLeft, RefreshCw, Trash2, Check } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import './document-option-dialog.css';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type {
   DocumentRemovalReview,
@@ -217,14 +220,14 @@ export function DocumentScreenshotRemovalDialog({
     >
       <DialogContent
         ref={popup}
-        className="screenshot-removal-dialog"
+        className="screenshot-removal-dialog document-option-dialog"
         initialFocus={heading}
         finalFocus={() =>
           controller.current?.view.phase === "saved" ? false : finalFocus()
         }
         showCloseButton={!locked}
       >
-        <DialogTitle ref={heading} tabIndex={-1}>
+        <header className="document-option-header"><DialogTitle ref={heading} tabIndex={-1}>
           {saved
             ? "Screenshot removal confirmed"
             : "Remove this Step’s screenshot?"}
@@ -232,7 +235,8 @@ export function DocumentScreenshotRemovalDialog({
         <DialogDescription>
           {stepTitle} keeps its instruction and position in the
           Document.
-        </DialogDescription>
+        </DialogDescription></header>
+      <div className="document-option-body">
         {error && (
           <div role="alert">
             <p>{error}</p>
@@ -258,7 +262,7 @@ export function DocumentScreenshotRemovalDialog({
                 ? "This Step has no screenshot. Its old marks and Crop were removed."
                 : "The removal was confirmed earlier. The current Draft has newer changes; this receipt does not claim its screenshot remains absent."}
             </p>
-            <Button onClick={close}>Done · Return to Step editor</Button>
+
           </>
         ) : (
           <>
@@ -306,44 +310,32 @@ export function DocumentScreenshotRemovalDialog({
                 confirmed.
               </p>
             )}
-            <div className="screenshot-removal-actions">
-              <Button variant="neutral" disabled={locked} onClick={close}>
-                Cancel
-              </Button>
+
+          </>
+        )}
+      </div>
+      {saved ? <div className="screenshot-removal-actions document-option-footer"><IconButton label="Done · Return to Step editor" onClick={close}><Check aria-hidden="true" /></IconButton></div> : (<div className="screenshot-removal-actions document-option-footer">
+              <IconButton variant="neutral" disabled={locked} onClick={close} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
               {view?.phase === "unknown" ? (
-                <Button
-                  disabled={view.checking}
+                <IconButton disabled={view.checking}
                   onClick={() => {
                     void controller.current?.check();
-                  }}
-                >
-                  {view.checking ? "Checking removal…" : "Check removal status"}
-                </Button>
+                  }} label={view.checking ? "Checking removal…" : "Check removal status"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : view?.phase === "failed" ? (
-                <Button
-                  disabled={!connected || !!error}
+                <IconButton disabled={!connected || !!error}
                   onClick={() => {
                     void controller.current?.review();
-                  }}
-                >
-                  Refresh comparison
-                </Button>
+                  }} label={"Refresh comparison"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : (
-                <Button
-                  variant="danger"
+                <IconButton variant="danger"
                   disabled={
                     locked || !connected || !!error || view?.phase !== "ready"
                   }
                   onClick={() => {
                     void controller.current?.save();
-                  }}
-                >
-                  Remove screenshot
-                </Button>
+                  }} label={"Remove screenshot"}><Trash2 aria-hidden="true" /></IconButton>
               )}
-            </div>
-          </>
-        )}
+            </div>)}
       </DialogContent>
     </Dialog>
   );

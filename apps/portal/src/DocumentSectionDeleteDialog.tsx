@@ -1,6 +1,6 @@
+import { RefreshCw } from 'lucide-react';
 import { useRef, useState } from "react";
 import { documentSectionPlacement, type DocumentDraft, type DocumentSection, type DocumentSectionPlacement } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { CancelChangesActionIcon, DeleteActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
@@ -9,6 +9,7 @@ import type { StructureView } from "./draft-structure-controller";
 import "./document-step-delete.css";
 import "./document-section-delete.css";
 import "./document-delete-dialog.css";
+import "./document-option-dialog.css";
 
 
 export type SectionDeletionReview = { sectionId: string; section: DocumentSection; draft: DocumentDraft; revision: number; placement: DocumentSectionPlacement };
@@ -44,12 +45,15 @@ export function DocumentSectionDeleteDialog({ projectId, draft, reviewed, state,
     void onRefresh().catch(reason => setError(reason instanceof Error ? reason.message : "The current Section could not be reviewed."));
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked) onClose(); }}>
-    <DialogContent className={`document-delete-compact document-section-create-dialog document-section-delete-dialog${needsReview ? " document-section-delete-comparing" : ""}`}
+    <DialogContent className={`document-option-dialog document-delete-compact document-section-create-dialog document-section-delete-dialog${needsReview ? " document-section-delete-comparing" : ""}`}
       initialFocus={title} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger?.isConnected ? trigger : document.getElementById("draft-selected-heading")}>
+      <header className="document-option-header">
       <DialogTitle ref={title} tabIndex={-1}>{state.unknown ? "Section deletion awaiting confirmation" : needsReview || missing || lastSection ? "Section not deleted" : `Delete “${reviewed.section.title}”${reviewed.section.blocks.length ? ` and its ${reviewed.section.blocks.length} ${reviewed.section.blocks.length === 1 ? "block" : "blocks"}` : ""}?`}</DialogTitle>
       <DialogDescription>{state.unknown ? "The saved result is not confirmed. Check this attempt before making another change."
         : "Remove this Section from the Document."}</DialogDescription>
+      </header>
+      <div className="document-option-body">
       <details open={needsReview || undefined}><summary>Review contents</summary>
       <p className="content-note">Reviewed “{reviewed.section.title}”, {previous ? `after “${previous.title}”` : "at the start"}{next ? ` and before “${next.title}”` : ", at the end"}.<br />
         {reviewed.draft.sections.length} Sections in this Draft · At least one must remain.</p>
@@ -66,9 +70,10 @@ export function DocumentSectionDeleteDialog({ projectId, draft, reviewed, state,
       {!locked && changed && <p className="form-error" role="alert">This Section’s title, contained blocks or position changed. Review the current Section and all its blocks before confirming again.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{state.conflict ? "The Draft changed after your review. Review the current Section before confirming again." : error || state.error}</p>}
       {state.pending && <p className="document-delete-progress" role="status" aria-live="polite">{state.pending ? state.unknown ? "Checking deletion…" : submitting ? "Deleting Section…" : "Reviewing Section…" : "Delete Section"}</p>}
-      <div className="document-dialog-actions">
-        {!locked && needsReview && <Button disabled={missing || lastSection} onClick={refresh}>Review current Section</Button>}
-        {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check deletion status</Button>}
+      </div>
+      <div className="document-dialog-actions document-option-footer">
+        {!locked && needsReview && <IconButton disabled={missing || lastSection} onClick={refresh} label={"Review current Section"}><RefreshCw aria-hidden="true" /></IconButton>}
+        {state.unknown && <IconButton disabled={state.pending} onClick={onCheck} label={"Check deletion status"}><RefreshCw aria-hidden="true" /></IconButton>}
         <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><CancelChangesActionIcon /></IconButton>
         <IconButton label="Delete Section" variant="danger" disabled={locked || missing || lastSection || needsReview} onClick={submit}><DeleteActionIcon /></IconButton>
       </div>

@@ -1,3 +1,5 @@
+import { ArrowLeft, Plus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { documentBlockName } from "./document-block-name";
 import { useRef } from "react";
 import {
@@ -81,6 +83,7 @@ export function DocumentHeaderCreateDialog({
             }).catch(reason => update({ error: reason instanceof Error ? reason.message : "The Header could not be added." }));
           }}
         >
+          <div className="document-creation-fields">
           <label htmlFor="new-header-title">
             Header title <span aria-hidden="true">*</span>
           </label>
@@ -143,12 +146,11 @@ export function DocumentHeaderCreateDialog({
               Check Header insertion status
             </Button>
           )}
+          </div>
           <div className="document-dialog-actions">
-            <Button type="button" variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-            <Button
-              type="submit"
-              disabled={locked || changed || state.conflict || anchorMissing || (!!fieldError && invalidTitle)}
-            >{state.pending ? "Adding Header…" : "Add Header"}</Button>
+            <IconButton type="button" variant="neutral" disabled={locked} onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+            <IconButton type="submit"
+              disabled={locked || changed || state.conflict || anchorMissing || (!!fieldError && invalidTitle)} label={state.pending ? "Adding Header…" : "Add Header"}><Plus aria-hidden="true" /></IconButton>
           </div>
         </form>
     </DocumentCreationSurface>

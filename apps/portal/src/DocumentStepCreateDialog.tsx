@@ -1,3 +1,5 @@
+import { ArrowLeft, Plus } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { documentBlockName } from "./document-block-name";
 import { documentStepProposal } from "./insertion-position-copy";
 import { useRef } from "react";
@@ -80,6 +82,7 @@ export function DocumentStepCreateDialog({
             }).catch(reason => update({ error: reason instanceof Error ? reason.message : "The Step could not be added." }));
           }}
         >
+          <div className="document-creation-fields">
           <label htmlFor="new-step-title">
             Step title <span aria-hidden="true">*</span>
           </label>
@@ -140,12 +143,11 @@ export function DocumentStepCreateDialog({
               Check Step insertion status
             </Button>
           )}
+          </div>
           <div className="document-dialog-actions">
-            <Button type="button" variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-            <Button
-              type="submit"
-              disabled={locked || changed || state.conflict || anchorMissing || (!!fieldError && invalidTitle)}
-            >{state.pending ? "Adding Step…" : "Add Step"}</Button>
+            <IconButton type="button" variant="neutral" disabled={locked} onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
+            <IconButton type="submit"
+              disabled={locked || changed || state.conflict || anchorMissing || (!!fieldError && invalidTitle)} label={state.pending ? "Adding Step…" : "Add Step"}><Plus aria-hidden="true" /></IconButton>
           </div>
         </form>
     </DocumentCreationSurface>

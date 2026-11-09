@@ -1,4 +1,7 @@
+import { RefreshCw, ArrowLeft } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import './screenshot-removal.css';
+import './document-option-dialog.css';
 import type { StepScreenshotCaptureHint } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
@@ -8,9 +11,9 @@ export function StepScreenshotCapturePreparationDialog({hint,pending,error,stepT
   onRefresh:()=>void;onClose:()=>void;returnFocus:()=>HTMLElement|null;
 }) {
   return <Dialog open onOpenChange={open=>{if(!open)onClose();}}>
-    <DialogContent finalFocus={()=>{const target=returnFocus();target?.scrollIntoView({block:'center'});return target;}}>
-      <DialogTitle>Capture one screenshot</DialogTitle>
-      <DialogDescription>For <strong>{stepTitle}</strong> in <strong>{documentTitle}</strong>.</DialogDescription>
+    <DialogContent className="document-option-dialog" finalFocus={()=>{const target=returnFocus();target?.scrollIntoView({block:'center'});return target;}}>
+      <header className="document-option-header"><DialogTitle>Capture one screenshot</DialogTitle>
+      <DialogDescription>For <strong>{stepTitle}</strong> in <strong>{documentTitle}</strong>.</DialogDescription></header><div className="document-option-body">
       {hint ? <>
         <div className="screenshot-removal-policy"><strong>Saved empty Step checked</strong><p>No screenshot is attached yet.</p></div>
         <ol>
@@ -21,8 +24,8 @@ export function StepScreenshotCapturePreparationDialog({hint,pending,error,stepT
         <script type="application/json" data-ossie-step-screenshot-capture-hint>{JSON.stringify(hint)}</script>
       </> : <p role="status">{pending?'Checking the saved empty Step…':error || 'The screenshot target is not confirmed.'}</p>}
       <p>One screenshot only. It is saved to this Project’s Media Library; review and Attach in Ossie afterward.</p>
-      <div className="screenshot-removal-actions"><Button variant="neutral" disabled={disabled || pending} onClick={onRefresh}>{hint?'Refresh saved target':'Retry saved target check'}</Button>
-      <Button variant="neutral" onClick={onClose}>Close</Button></div>
+      </div><div className="screenshot-removal-actions document-option-footer"><IconButton variant="neutral" disabled={disabled || pending} onClick={onRefresh} label={hint?'Refresh saved target':'Retry saved target check'}><RefreshCw aria-hidden="true" /></IconButton>
+      <IconButton variant="neutral" onClick={onClose} label={"Close"}><ArrowLeft aria-hidden="true" /></IconButton></div>
     </DialogContent>
   </Dialog>;
 }
