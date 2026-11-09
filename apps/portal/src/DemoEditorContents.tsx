@@ -17,13 +17,13 @@ export function DemoEditorContents({ open, onOpenChange, disabled, triggerRef, c
       aria-haspopup="dialog" aria-expanded={open} onClick={() => onOpenChange(true)}><List aria-hidden="true" /></IconButton>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="document-contents-dialog demo-contents-dialog" finalFocus={finalFocus ?? (() => triggerRef.current)}>
-        <DialogTitle>Chapters &amp; Screens</DialogTitle>
-        <DialogDescription className="sr-only">Choose Demo details, a Chapter or a Screen.</DialogDescription>
+        <header className="document-contents-header"><DialogTitle>Chapters &amp; Screens</DialogTitle>
+        <DialogDescription className="sr-only">Choose Demo details, a Chapter or a Screen.</DialogDescription></header>
         <div className="document-contents-list">{children}</div>
-        <div className="demo-contents-actions">
+        <footer className="document-contents-footer demo-contents-actions">
           <IconButton label="Add Screen at Demo end" variant="neutral" disabled={insertionDisabled} onClick={onAddScreen}><Plus aria-hidden="true" /></IconButton>
           <IconButton label="Add Chapter" variant="neutral" disabled={insertionDisabled} onClick={onAddChapter}><FolderPlus aria-hidden="true" /></IconButton>
-        </div>
+        </footer>
       </DialogContent>
     </Dialog>
   </>;

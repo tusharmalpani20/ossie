@@ -75,7 +75,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
   }
   return <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
     <DialogContent className="content-lifecycle-dialog content-action-dialog" showCloseButton={!locked && !confirmed} finalFocus={finalFocus}>
-      <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
+      <header className="content-action-header"><DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>
         {view.accessDenied ? 'A Project Owner or Organization Admin can manage Content deletion and recovery.'
           : locked ? `Keep this review open until the exact ${deleting ? 'deletion' : 'restoration'} result is confirmed.`
@@ -86,7 +86,8 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
           : deleting && reviewed.content.deletedAt ? `This ${singular} is already deleted. Its private editing, public Links and embeds remain unavailable.`
           : deleting ? `This ${singular} and its shared Links and embeds will be unavailable.`
           : `Restore the retained ${singular} and make private editing available again.`}
-      </DialogDescription>
+      </DialogDescription></header>
+      <div className="content-action-body">
       {loading && !reviewed && <div role="status" aria-busy="true" className="content-lifecycle-skeleton">
         <span /><span /><span /><p>The title, dependency counts and confirmation appear after a successful read.</p>
       </div>}
@@ -138,6 +139,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
       </section>}
       {view.error && <p className="form-error" role="alert">{view.error}</p>}
       {!online && <p role="status">Reconnect to review, confirm or check this Content.</p>}
+      </div>
       <footer className="content-lifecycle-actions">
         <IconButton label={confirmed ? 'Done' : 'Cancel'} variant="neutral" disabled={locked} onClick={onClose}><BackActionIcon /></IconButton>
         {unknown ? <IconButton label={`Check ${deleting ? 'deletion' : 'restoration'} result`} disabled={!online} onClick={onCheck}><RefreshAnalyticsIcon /></IconButton>

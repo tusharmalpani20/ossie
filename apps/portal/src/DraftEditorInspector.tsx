@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type ComponentProps, type RefObject, type KeyboardEvent } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { Check } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import "./document-editor-inspector.css";
 
@@ -77,11 +78,11 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
         target?.scrollIntoView({ block: "center" });
         return target;
       })}>
-      <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
-      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" || onDemand ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription>
+      <header className="document-editor-inspector-header"><DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
+      <DialogDescription>{connectionNotice ? `${connectionNotice}. Close details to reconnect. Unapplied changes are retained.` : kind === "document" || onDemand ? "" : "Edit this selection. Closing details retains unapplied changes."}</DialogDescription></header>
       <div className="document-editor-inspector-fields">{children}</div>
       {footer}
-      {showCloseAction && !footer && <Button variant="neutral" onClick={() => onOpenChange(false)}>{kind === "document" || onDemand ? "Close" : "Done editing"}</Button>}
+      {showCloseAction && !footer && <footer className="document-editor-inspector-footer"><IconButton label={`Close ${title}`} onClick={() => onOpenChange(false)}><Check aria-hidden="true" /></IconButton></footer>}
     </DialogContent>
   </Dialog>;
 }

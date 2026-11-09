@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { ReactNode, ComponentProps } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
@@ -37,9 +38,10 @@ export function DocumentContents({ open, onOpenChange, disabled, children, final
     </IconButton>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent {...appearanceScope} className="document-contents-dialog" finalFocus={finalFocus}>
-        <DialogTitle>Contents</DialogTitle>
-        <DialogDescription className="sr-only">Jump to document details, a Section, or a content block.</DialogDescription>
+        <header className="document-contents-header"><DialogTitle>Contents</DialogTitle>
+        <DialogDescription className="sr-only">Jump to document details, a Section, or a content block.</DialogDescription></header>
         <div className="document-contents-list">{children}</div>
+        <footer className="document-contents-footer"><IconButton label="Close Contents" onClick={() => onOpenChange(false)}><Check aria-hidden="true" /></IconButton></footer>
       </DialogContent>
     </Dialog>
   </>;

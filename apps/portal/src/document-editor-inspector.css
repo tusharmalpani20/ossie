@@ -91,3 +91,28 @@
 .demo-screen-details .draft-label-field > label { font-size: 14px; }
 .demo-screen-details .draft-label-field > textarea { min-height: 120px; }
 .demo-screen-details-footer { display: flex; justify-content: flex-end; padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background); }
+
+/* A sheet has one fixed heading, one scrolling field group and one fixed action bar. */
+.document-editor-inspector-sheet[data-slot="dialog-content"] {
+  padding: 0; gap: 0; grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.document-editor-inspector-sheet.inspector-with-footer[data-slot="dialog-content"] {
+  padding: 0; grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.document-editor-inspector-sheet.inspector-without-footer[data-slot="dialog-content"] { grid-template-rows: auto minmax(0, 1fr); }
+.document-editor-inspector-header { padding: 24px; padding-right: 60px; border-bottom: 1px solid var(--border); }
+.document-editor-inspector-header [data-slot="dialog-title"] { font-size: 22px; line-height: 1.2; }
+.document-editor-inspector-header [data-slot="dialog-description"]:empty { display: none; }
+.document-editor-inspector-header [data-slot="dialog-description"]:not(:empty) { margin-top: 10px; }
+.document-editor-inspector-sheet .document-editor-inspector-fields { padding: 20px 24px; }
+.document-editor-inspector-sheet.inspector-with-footer > footer,
+.document-editor-inspector-sheet > .document-editor-inspector-footer {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px;
+  margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background);
+}
+@media (max-width: 600px) {
+  .document-editor-inspector-header { padding: 20px 56px 20px 20px; }
+  .document-editor-inspector-sheet .document-editor-inspector-fields { padding: 20px; }
+  .document-editor-inspector-sheet.inspector-with-footer > footer,
+  .document-editor-inspector-sheet > .document-editor-inspector-footer { padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
+}

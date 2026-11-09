@@ -378,7 +378,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   function inspectorInitialFocus() {
     const repair = repairFocus.current; repairFocus.current = null;
     if (repair?.scope === inspectorScope && !inspectorSuspended) {
-      const target = repair.issue.location.field === "point" ? document.getElementById("demo-guide-point-repair") : demoPublicationRepairTarget(repair.issue);
+      const target = demoPublicationRepairTarget(repair.issue);
       // Repair shortcuts must reveal advanced controls before moving focus.
       const details = target?.closest("details"); if (details) details.open = true;
       if (repair.issue.location.field === "point") target?.scrollIntoView({ block: "center" });
@@ -805,7 +805,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           disabled={capture.isOpen || cover.pending || moving || collaboration.stale || guidePosition.dirty || guideAppearance.dirty || collaboration.invalidLabels || Object.keys(proposals).length > 0}
           onReview={collaboration.reviewDemoGuideDestination} onApply={collaboration.changeDemoGuideDestination}
           onCheck={() => void collaboration.checkDemoGuideDestination()} onDismiss={collaboration.dismissDemoGuideDestination} onDirty={setDestinationDirty}>
-          <DraftEditorInspector kind="demo" className={screen?.id === active?.id ? "demo-screen-details" : undefined} footer={guide ? <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer> : screen?.id === active?.id ? <footer className="demo-screen-details-footer"><IconButton label="Close Screen details" onClick={()=>setInspectorOpen(false)}><Check /></IconButton></footer> : undefined} onDemand showCloseAction={active?.id !== 'draft' && !guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
+          <DraftEditorInspector kind="demo" className={screen?.id === active?.id ? "demo-screen-details" : undefined} footer={guide ? <footer className="demo-guide-settings-footer"><IconButton label="Delete Guide" variant="danger" disabled={insertionDisabled} onClick={openGuideDeletion}><Trash2 /></IconButton></footer> : screen?.id === active?.id ? <footer className="demo-screen-details-footer"><IconButton label="Close Screen details" onClick={()=>setInspectorOpen(false)}><Check /></IconButton></footer> : undefined} onDemand showCloseAction={!guide} title={guide ? "Guide settings" : active?.id === 'draft' ? 'Demo details' : screen?.id === active?.id ? "Screen details" : active?.id === chapter?.id ? "Chapter details" : active?.title ?? "Demo details"}
             open={inspectorOpen} suspended={inspectorSuspended} keepMounted initialFocus={inspectorInitialFocus}
             interactionActive={!collaboration.stale && inspectorInteraction?.scope === inspectorScope && inspectorInteraction.id === active?.id && inspectorInteraction.busy}
             onOpenChange={open => { titleFocusScope.current = null; if (!open && active?.id === 'draft' && all.some(group => group.id === settingsSelection.current)) setSelected(settingsSelection.current!); setInspectorOpen(open); }} trigger={inspectorTrigger}
@@ -821,7 +821,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
           </div>}
           {guide && <div className="demo-guide-settings-position">
-          <Button id="demo-guide-point-repair" variant="neutral" disabled={insertionDisabled || moving || loadedScreen !== screen?.id} onClick={guideRepair.begin}>Choose new Guide position</Button>
           {guideRepair.error && <p role="alert" className="form-error">{guideRepair.error}</p>}
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           </div>}

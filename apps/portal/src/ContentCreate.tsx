@@ -236,11 +236,11 @@ export function ContentCreate({
       }}
     >
       <DialogContent className="content-create-dialog content-action-dialog" showCloseButton={!blocked} finalFocus={finalFocus}>
-        <DialogTitle>
+        <header className="content-action-header"><DialogTitle>
           {unknown
             ? "Check Draft creation"
             : `Create ${kind === "document" ? "Document" : "Demo"}`}
-        </DialogTitle>
+        </DialogTitle></header>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -248,6 +248,7 @@ export function ContentCreate({
           }}
           className="content-create-form"
         >
+          <div className="content-create-body">
           {!unknown && (
             <>
               <div>
@@ -306,6 +307,7 @@ export function ContentCreate({
               {error}
             </p>
           )}
+          </div>
           <DialogFooter className="content-create-actions">
             <IconButton
               label="Cancel"
