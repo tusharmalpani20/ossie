@@ -1,6 +1,8 @@
 import { ApiError } from "./api";
 export type Invitation = {
   id: string;
+  recipientEmail?: string | null;
+  emailState?: string | null;
   role: "admin" | "member";
   status: "ready" | "used" | "expired" | "revoked";
   createdAt: string;
@@ -16,6 +18,7 @@ export type InvitationPage = {
 };
 export type InvitationOperation = {
   operationId: string;
+  recipientEmail?: string;
   role: "admin" | "member";
   organizationId: string;
 };
@@ -40,7 +43,8 @@ export function readInvitationOperation(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         value.operationId,
       ) &&
-      ["admin", "member"].includes(value.role)
+      ["admin", "member"].includes(value.role) &&
+      (value.recipientEmail === undefined || (typeof value.recipientEmail === "string" && value.recipientEmail.length <= 254))
     )
       return value;
     sessionStorage.removeItem(key);

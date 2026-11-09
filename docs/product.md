@@ -5,7 +5,7 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 ## Organization and project structure
 
 - One deployment supports multiple Organizations.
-- A User can sign up, sign in, create an Organization, and join another through a manually shared invitation link. No WorkOS or email delivery is required.
+- A User can sign up, sign in, create an Organization, and join another through a copied invitation link or a recipient-bound email invitation. Resend delivery is optional; no WorkOS is required.
 - An Organization has an **Organization Admin** and **Organization Members**. Admins manage the whole Organization, invite Members, and may transfer Project ownership.
 - Organization Members can create Projects and manage Projects they own.
 - Each Project has a **Project Owner** and **Project Members**. The Owner manages membership, shared links, and publication. Members can edit Documents and Demos.
@@ -16,4 +16,4 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 
 - Start with an empty new database. Do not migrate old Ossie content.
 - Publish creates an immutable Publication. A separate public Link, with an editable Project-unique readable slug, points to one Publication. Active Links use the Organization's current publication theme. Expiry and revocation stop access; Draft saves never update a Publication or Link target.
-- Editing locks, password reset, AI features, and video export are later work. My profile shows account identity and current Organization membership; signed-in users can update their own display name and change their password after verifying the current password. Email changes and broader account management remain deferred. Live collaboration and minimal per-Link analytics are initial targets.
+- Editing locks, AI features, and video export are later work. Optional Resend delivery supports Organization invitations and forgot-password recovery. My profile shows account identity and current Organization membership; signed-in users can update their own display name and change their password after verifying the current password. Email changes and broader account management remain deferred. Live collaboration and minimal per-Link analytics are initial targets.

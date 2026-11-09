@@ -59,6 +59,10 @@ Brand artwork is owned by the local `@ossie/brand` workspace package, alongside 
 
 The entry schema and route boundaries are now implemented; see [server documentation](../apps/portal/server/README.md) and [implementation status](implementation-status.md). PostgreSQL transactions atomically persist entry mutations and audit records. Session and invitation credentials are independent random values with only digests stored. Slices 013–017 add bounded label/body collaboration, Document carets, guarded block moves and stable Text insertion history below.
 
+## Transactional email
+
+Optional Resend delivery uses a PostgreSQL outbox committed with invitation/recovery state. A server-owned worker leases deliveries, retries transient failures within the provider idempotency window, and never logs provider bodies or token-bearing links. Queued credentials are encrypted with an independent stable deployment key; acceptance uses credential digests. Password recovery serializes with existing password/session mutations and revokes portal/extension sessions and pending extension approvals atomically. Emailed Organization invitations require the recipient account; existing manually copied invitations retain their rules. See [email operations](email.md).
+
 ## Capture persistence boundary
 
 The [slice 010 server boundary](../plans/010-immediate-capture-persistence.md) freezes Capture Session scope and serializes actor-scoped creation/action identities across extension logins. Multipart body reading and shared Sharp validation run before tenant locks while holding session/operation serialization; final Organization→Project→Capture Session locks and fresh database-clock checks authorize the commit. Screenshot file reservations are committed before the long transaction, held during exclusive writes/fsync, then removed atomically with the asset/event/reference/audit commit. Rollback or crash leaves durable cleanup jobs.

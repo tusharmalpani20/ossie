@@ -151,7 +151,7 @@ export function InvitationAcceptance({
             ) : (
               <p>
                 Sign in or create an account to review the Organization and role
-                before accepting.
+                before accepting. For emailed invitations, use the email address that received the invitation.
               </p>
             )}
             {error && (

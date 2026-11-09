@@ -6,6 +6,7 @@ import { Input, PasswordInput } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, ApiError, formErrorMessage, type Session } from "./api";
+import { navigate } from "./navigation";
 
 export function Brand({ onNavigate }: { onNavigate?: () => void } = {}) {
   return (
@@ -24,13 +25,17 @@ export function Brand({ onNavigate }: { onNavigate?: () => void } = {}) {
   );
 }
 
-function EntryLayout({
+export function EntryLayout({
   signUp,
   onMode,
+  modeLabel,
+  modePrompt,
   children,
 }: {
   signUp: boolean;
   onMode: () => void;
+  modeLabel?: string;
+  modePrompt?: string;
   children: ReactNode;
 }) {
   return (
@@ -83,9 +88,9 @@ function EntryLayout({
             <Brand />
           </div>
           <span>
-            {signUp ? "Already have an account?" : "New to Ossie?"}{" "}
+            {modePrompt ?? (signUp ? "Already have an account?" : "New to Ossie?")}{" "}
             <button type="button" className="text-action" onClick={onMode}>
-              {signUp ? "Sign in" : "Create account"}
+              {modeLabel ?? (signUp ? "Sign in" : "Create account")}
             </button>
           </span>
         </header>
@@ -99,9 +104,11 @@ function EntryLayout({
 export function AccountEntry({
   onSession,
   initialSignUp = true,
+  passwordUpdated = false,
 }: {
   onSession: (session: Session) => void;
   initialSignUp?: boolean;
+  passwordUpdated?: boolean;
 }) {
   const [signUp, setSignUp] = useState(initialSignUp);
   const [values, setValues] = useState({
@@ -226,6 +233,7 @@ export function AccountEntry({
       <div className="entry-mobile-summary">
         Capture → Document or Demo → Share
       </div>
+      {passwordUpdated && <p role="status">Your password has been reset. Sign in with your new password.</p>}
       <form noValidate onSubmit={submit} className="entry-form">
         {error && (
           <div className="ossie-alert" role="alert">
@@ -243,6 +251,12 @@ export function AccountEntry({
             : undefined,
         )}
         {signUp && field("confirmation", "Confirm password", "password")}
+        {!signUp && (
+          <button type="button" className="text-action" disabled={pending}
+            onClick={() => navigate(`/forgot-password?returnTo=${encodeURIComponent(location.pathname + location.search)}`)}>
+            Forgot your password?
+          </button>
+        )}
         {unknown ? (
           <Button type="button" disabled={pending} onClick={checkResult}>
             {pending ? "Checking account…" : "Check account status"}

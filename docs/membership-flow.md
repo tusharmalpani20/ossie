@@ -1,6 +1,6 @@
 # Membership, invitations, and ownership
 
-Status: design target for the new Ossie product. This expands [product-spec.md](product-spec.md); it does not claim implementation. The accepted invitation and role choices are recorded in [accepted-decisions-2026-10-01.md](accepted-decisions-2026-10-01.md). No email sender or external identity provider is required.
+Status: design target for the new Ossie product. This expands [product-spec.md](product-spec.md); it does not claim implementation. The accepted invitation and role choices are recorded in [accepted-decisions-2026-10-01.md](accepted-decisions-2026-10-01.md). Copied invitations require no email sender or external identity provider. Optional Resend delivery adds recipient-bound invitations; see [transactional email](email.md).
 
 ## Boundaries and vocabulary
 

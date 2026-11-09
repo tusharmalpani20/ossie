@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } f
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
-import { Field } from "@ossie/ui/components/field";
+import { Field, fieldDescription } from "@ossie/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -98,6 +98,8 @@ export function InvitationAdmin({
   const [role, setRole] = useState<"admin" | "member">(
     () => readInvitationOperation(storageKey, organizationId)?.role ?? "member",
   );
+  const [recipientEmail, setRecipientEmail] = useState(() => readInvitationOperation(storageKey, organizationId)?.recipientEmail ?? "");
+  const [recipientError, setRecipientError] = useState("");
   const [operation, setOperation] = useState<InvitationOperation | null>(() =>
     readInvitationOperation(storageKey, organizationId),
   );
@@ -118,7 +120,7 @@ export function InvitationAdmin({
   function closeCreation() {
     if (blocked.current) return;
     setCreationOpen(false);
-    setCreated(value => value?.recovered && value.invitation.status === "ready" ? { ...value, url: null } : null);
+    setCreated(value => value?.recovered && !value.invitation.recipientEmail && value.invitation.status === "ready" ? { ...value, url: null } : null);
     setNotice(""); setActionError(""); setCopyFeedback("");
   }
   // Switching the shared page tab ends creation-only URL visibility just as
@@ -363,11 +365,19 @@ export function InvitationAdmin({
     if (
       blocked.current ||
       authorityRef.current !== "admin" ||
-      (created?.recovered && created.invitation.status === "ready")
+      (created?.recovered && !created.invitation.recipientEmail && created.invitation.status === "ready")
     )
       return;
+    const recipient = recipientEmail.trim().toLowerCase();
+    if (recipient && (recipient.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient))) {
+      setRecipientError("Enter a valid email address.");
+      document.getElementById("invitation-create-email")?.focus();
+      return;
+    }
+    setRecipientError("");
     const proposal: InvitationOperation = {
       operationId: crypto.randomUUID(),
+      recipientEmail: recipient,
       role,
       organizationId,
     };
@@ -390,7 +400,7 @@ export function InvitationAdmin({
         invitation: Invitation;
         url: string | null;
         recovered?: boolean;
-      }>(path, { role: proposal.role, operationId: proposal.operationId });
+      }>(path, { role: proposal.role, operationId: proposal.operationId, recipientEmail: proposal.recipientEmail });
       if (
         !alive.current ||
         epoch.current !== generation ||
@@ -400,18 +410,21 @@ export function InvitationAdmin({
       setCreated({
         invitation: value.invitation,
         url: value.url,
-        recovered: !value.url,
+        recovered: value.recovered ?? false,
       });
       clearOperation();
       setUnknown(false);
       setResultFocusVersion((value) => value + 1);
       setNotice(
-        value.url
+        value.invitation.recipientEmail
+          ? `Invitation email queued for ${value.invitation.recipientEmail}. Delivery may take a moment.`
+          : value.url
           ? "Invitation created. Copy the URL now; it cannot be retrieved later."
           : "Creation recovered.",
       );
     } catch (failure) {
       if (!alive.current || epoch.current !== generation) return;
+      if (failure instanceof ApiError && failure.fields?.recipientEmail) setRecipientError(failure.fields.recipientEmail);
       unresolved = invitationUnknown(failure);
       setUnknown(unresolved);
       if (!unresolved) clearOperation();
@@ -557,7 +570,7 @@ export function InvitationAdmin({
       </section>
     );
   const recoveredReady =
-    created?.recovered && created.invitation.status === "ready";
+    created?.recovered && !created.invitation.recipientEmail && created.invitation.status === "ready";
   return (
     <div className="invitation-admin">
       <header className="invitation-page-heading">
@@ -618,10 +631,10 @@ export function InvitationAdmin({
       <Dialog open={creationOpen} onOpenChange={value => { if (!value) closeCreation(); }}>
         <DialogContent className="invitation-create-dialog" showCloseButton={!busy && !unknown}
           finalFocus={() => inviteTrigger.current}>
-          <DialogTitle>{created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
+          <DialogTitle>{created?.invitation.recipientEmail ? "Email invitation" : created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
           <DialogDescription>{created?.url
             ? "Copy and share this link privately before closing. It won't be shown again."
-            : "Single-use link · expires in 7 days. Share it privately."}</DialogDescription>
+            : "Single-use link · expires in 7 days. Email it or copy a link to share privately."}</DialogDescription>
           <div className="invitation-create-grid">
 
         {!created && <section className="invitation-card">
@@ -631,7 +644,16 @@ export function InvitationAdmin({
               event.preventDefault();
               void create();
             }}
+            noValidate
           >
+            <Field id="invitation-create-email" label="Email address (optional)"
+              help="Leave blank to copy a link. Emailed invitations can only be accepted by this email address."
+              error={recipientError}>
+              <Input id="invitation-create-email" type="email" autoComplete="email" maxLength={254}
+                value={recipientEmail} disabled={busy || unknown} aria-invalid={!!recipientError}
+                aria-describedby={fieldDescription("invitation-create-email", "email", recipientError)}
+                onChange={event => { setRecipientEmail(event.target.value); setRecipientError(""); setActionError(""); }} />
+            </Field>
             <Field id="invitation-create-role" label="Organization role">
               <Select
                 value={role}
@@ -655,7 +677,7 @@ export function InvitationAdmin({
             <Button type="submit" disabled={busy || unknown || recoveredReady}>
               {pending && !unknown
                 ? "Creating invitation…"
-                : "Create invitation"}
+                : recipientEmail.trim() ? "Send invitation" : "Create invitation"}
             </Button>
           </form>
           {unknown && (
@@ -708,6 +730,9 @@ export function InvitationAdmin({
               </p>
               </div>
               <p>Reference: <span className="invitation-identity">{created.invitation.id}</span></p>
+              {created.invitation.recipientEmail && <p>
+                Email to <strong>{created.invitation.recipientEmail}</strong> · {created.invitation.emailState === "accepted" ? "Accepted by email provider" : created.invitation.emailState === "failed" ? "Delivery failed; revoke and create a replacement" : created.invitation.emailState === "cancelled" ? "Email cancelled" : "Queued for delivery"}.
+              </p>}
               {created.url ? (
                 <>
                   <Field id="created-invitation-url" label="Invitation link">
@@ -728,7 +753,9 @@ export function InvitationAdmin({
                 </>
               ) : (
                 <p>
-                  {created.recovered && created.invitation.status === "ready"
+                  {created.invitation.recipientEmail
+                    ? "The recipient must sign in or create an account with this email address before accepting. Check the invitation list for the latest send status."
+                    : created.recovered && created.invitation.status === "ready"
                     ? "This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement."
                     : "This URL is no longer available. Copied URLs remain usable until accepted, expired or revoked."}
                 </p>
@@ -767,7 +794,7 @@ export function InvitationAdmin({
           )}
         </section>}
           </div>
-          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created?.url ? "Done" : "Cancel"}</Button></DialogFooter>
+          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created ? "Done" : "Cancel"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       {revoke && (

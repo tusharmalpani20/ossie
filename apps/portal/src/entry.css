@@ -277,9 +277,12 @@
   .entry-form-panel > header > span {
     font-size: 0;
   }
-  .entry-form-panel .text-action {
+  .entry-form-panel > header .text-action {
     font-size: 12px;
     color: var(--main-foreground);
+    min-height: 44px;
+  }
+  .entry-form-content .text-action {
     min-height: 44px;
   }
   .entry-brand {

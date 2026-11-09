@@ -89,6 +89,8 @@
 .invitation-row:focus-within { background: color-mix(in srgb, var(--main) 6%, var(--surface)); }
 .invitation-row-identity, .invitation-row-details > div { min-width: 0; }
 .invitation-row-identity strong { display: block; font-size: 14px; line-height: 20px; }
+.invitation-recipient, .invitation-email-state { display: block; overflow-wrap: anywhere; line-height: 18px; }
+.invitation-email-state { color: var(--muted-ink); }
 .invitation-row-reference { margin: 2px 0 0; }
 .invitation-row-reference dd, .invitation-row-details dd { margin: 0; overflow: hidden; text-overflow: ellipsis; }
 .invitation-row-reference dd, .invitation-row-details > div:first-child dd { white-space: nowrap; }

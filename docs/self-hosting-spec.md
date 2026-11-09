@@ -4,6 +4,11 @@ Status: later operational preparation, not an initial product feature. The curre
 
 ## Deployment configuration
 
+Optional transactional email uses installation-owned Resend credentials and a
+stable, independent queue-encryption key. The public portal origin supplies all
+email links. See [email configuration and operations](email.md). Copyable
+invitations and existing authentication remain usable without a mail provider.
+
 Configuration belongs to the installation, not an Organization theme or Project. Read secrets from environment or a protected operator-managed secret source; never expose raw values through portal HTML, logs, API responses, screenshots, or support exports. Initial configuration is outside the product UI. Future authorized diagnostics may show **set/missing/needs restart** and non-secret effective values.
 
 | Setting | Purpose and validation | User-facing safe status |

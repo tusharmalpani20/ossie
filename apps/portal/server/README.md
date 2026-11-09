@@ -18,7 +18,7 @@ bun --env-file=.env.local test apps/portal/server
 
 Each suite creates a randomly named schema in the configured database, uses four database connections for races, and drops only that schema. It uses synthetic accounts and verifies credential/session lifecycle, tenant isolation, Admin checks, expiry/revoke/accept races, and audit rollback. The configured database user requires permission to create schemas for this suite. `bun run check` remains the repository-wide code/build check.
 
-Password reset and email delivery remain deferred. This runtime reference is not a production deployment guide.
+Optional Resend email invitations and forgot-password recovery use a durable PostgreSQL outbox. See [email configuration and operations](../../../docs/email.md). This runtime reference is not a production deployment guide.
 
 With `NODE_ENV=production`, startup requires `DATABASE_URL`, an explicit HTTPS `PUBLIC_BASE_URL`, and `MEDIA_ROOT`. Public base configuration is a root origin with no credentials, path, query or fragment; a trailing root slash is accepted and canonicalized. Development may omit the database/public origin, and explicit HTTP is limited to localhost, 127.0.0.1 or ::1. Configuration is checked before database connection/migrations; existing media-directory writability verification still follows migration. Missing-database development health remains available, while readiness returns 503. These checks do not establish a supported deployment or proxy recipe.
 

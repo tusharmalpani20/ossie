@@ -20,6 +20,7 @@ import { AccountEntry, OrganizationEntry, Brand } from "./Entry";
 import { InvitationAcceptance } from "./Invitations";
 import { InvitationAdmin } from "./InvitationAdmin";
 import { ExtensionAuthorization } from "./ExtensionAuthorization";
+import { PasswordRecovery } from "./PasswordRecovery";
 import "./entry.css";
 import "./workspace.css";
 
@@ -38,6 +39,7 @@ export function App() {
     : "/?tab=projects";
   const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "home";
   const [session, setSession] = useState<Session | null>(null);
+  const sessionEpoch = useRef(0);
   const [projectNavigation, setProjectNavigation] = useState<{actorId: string; project: ProjectNavigationContext} | null>(null);
   const acceptProjectNavigation = useCallback((project: ProjectNavigationContext | null) => {
     setProjectNavigation(project && session?.user ? {actorId: session.user.id, project} : null);
@@ -58,10 +60,13 @@ export function App() {
     (o) => o.id === session.activeOrganizationId,
   );
   const refresh = useCallback(async () => {
+    const epoch = sessionEpoch.current;
     setLoadError("");
     try {
-      setSession(await api<Session>("/api/session"));
+      const next = await api<Session>("/api/session");
+      if (epoch === sessionEpoch.current) setSession(next);
     } catch (e) {
+      if (epoch !== sessionEpoch.current) return;
       if (e instanceof ApiError && e.status === 401) {
         setSession(signedOut);
         setLoadError("");
@@ -109,6 +114,7 @@ export function App() {
     };
   }, [refresh]);
   function acceptSession(next: Session) {
+    sessionEpoch.current++;
     setSession(next);
     setAuthMode(false);
     setNewOrganization(false);
@@ -174,6 +180,7 @@ export function App() {
     setPending(true);
     try {
       await api("/api/auth/signout", {});
+      sessionEpoch.current++;
       setSession(signedOut);
       setNewOrganization(false);
       setError("");
@@ -184,6 +191,9 @@ export function App() {
       setPending(false);
     }
   }
+  if (["/forgot-password", "/reset-password"].includes(route.split("?")[0]!))
+    return <PasswordRecovery key={route} reset={route.split("?")[0] === "/reset-password"}
+      onReset={() => { sessionEpoch.current++; setSession(signedOut); setInviteToken(null); setAuthMode(false); setNewOrganization(false); }} />;
   if (!session)
     return (
       <main className="initial-state">
@@ -234,7 +244,8 @@ export function App() {
         key={
           extensionConnect ? "extension" : authMode ? "invitation" : "account"
         }
-        initialSignUp={!extensionConnect}
+        initialSignUp={!extensionConnect && route.split("?")[0] !== "/signin"}
+        passwordUpdated={new URLSearchParams(route.split("?")[1]).get("updated") === "password"}
         onSession={acceptSession}
       />
     );

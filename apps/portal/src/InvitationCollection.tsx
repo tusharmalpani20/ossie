@@ -107,7 +107,7 @@ export function InvitationCollection({
             <Input
               id="invitation-search"
               type="search"
-              placeholder="Reference, creator name or email"
+              placeholder="Reference, creator or recipient email"
               value={draft}
               disabled={busy || unknown}
               onChange={(event) => onDraft(event.target.value)}
@@ -227,7 +227,7 @@ export function InvitationCollection({
           <p>
             {filtered
               ? "Change the search or filters to find another invitation."
-              : "Create a link above and share it privately."}
+              : "Email an invitation or create a link to share privately."}
           </p>
         </div>
       )}
@@ -252,6 +252,8 @@ export function InvitationCollection({
               <article className="invitation-row">
                 <div className="invitation-row-identity">
                   <strong>{invitationRole(row.role)} invitation</strong>
+                  {row.recipientEmail && <span className="invitation-recipient" title={row.recipientEmail}>{row.recipientEmail}</span>}
+                  {row.recipientEmail && <small className="invitation-email-state">{row.emailState === "accepted" ? "Accepted by email provider" : row.emailState === "failed" ? "Delivery failed" : row.emailState === "cancelled" ? "Email cancelled" : "Email queued"}</small>}
                   <dl className="invitation-row-reference"><dt className="sr-only">Reference</dt><dd className="invitation-identity" title={row.id}>{row.id}</dd></dl>
                 </div>
                 <dl className="invitation-row-details">
