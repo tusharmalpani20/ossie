@@ -1,3 +1,5 @@
+import { loadEmailConfiguration, type EmailConfiguration } from "./email-delivery";
+import { passwordRecoveryRoutes } from "./password-recovery";
 import type { CaptureFinishService } from './capture-finish';
 import { captureBatchRoutes, type CaptureBatchService } from './capture-batch-routes';
 import {projectOverviewRoutes} from './project-overview';
@@ -79,8 +81,9 @@ function cookie(request: Request, credential: string, clear = false, publicOrigi
   const secure = new URL(publicOrigin || request.url).protocol === "https:";
   return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
 }
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null, emailConfiguration: EmailConfiguration = loadEmailConfiguration({})) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
+  const emailConfig = { ...emailConfiguration, publicOrigin: configuredOrigin || emailConfiguration.publicOrigin };
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
     if (!auth) return { user: null, organizations: [], activeOrganizationId: null };
@@ -92,12 +95,12 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
   const authenticatedMutation = <T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>) => mutate(db, auth, work);
   async function invitation(token: string) {
     if (!tokenPattern.test(token)) throw new ApiError(404, "This invitation is unavailable.");
-    const rows = await db`SELECT i.id::text,i.organization_id::text,i.role,o.name FROM invitations i JOIN organizations o ON o.id=i.organization_id
+    const rows = await db`SELECT i.id::text,i.organization_id::text,i.role,i.recipient_email,o.name FROM invitations i JOIN organizations o ON o.id=i.organization_id
       WHERE i.credential_digest=${digest(token)} AND i.revoked_at IS NULL AND i.accepted_at IS NULL AND i.expires_at>now()`;
     if (!rows[0]) throw new ApiError(404, "This invitation is unavailable.");
     return rows[0];
   }
-  return async function handle(request: Request): Promise<Response> {
+  return async function handle(request: Request, clientAddress?: unknown): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
     const respond = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -110,6 +113,8 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (neutralPublicLinkResponse) return neutralPublicLinkResponse;
       const publicLinkResponse = await publicDocumentLinkRoutes(db, storage, request, configuredOrigin);
       if (publicLinkResponse) return publicLinkResponse;
+      const recoveryResponse = await passwordRecoveryRoutes(db, request, emailConfig, typeof clientAddress === "string" ? clientAddress : undefined);
+      if (recoveryResponse) return recoveryResponse;
       const auth = await readPortalSession(db, request);
       const appearanceResponse = await organizationAppearanceRoutes(db, request, auth, configuredOrigin);
       if (appearanceResponse) return appearanceResponse;
@@ -221,7 +226,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (mediaResponse) return mediaResponse;
       const lifecycleResponse = await projectLifecycleRoutes(db, request, auth, configuredOrigin);
       if (lifecycleResponse) return lifecycleResponse;
-      const invitationAdminResponse = await invitationAdminRoutes(db, request, auth, configuredOrigin);
+      const invitationAdminResponse = await invitationAdminRoutes(db, request, auth, configuredOrigin, emailConfig);
       if (invitationAdminResponse) return invitationAdminResponse;
       const organizationMemberResponse = await organizationMemberRoutes(db, request, auth, configuredOrigin);
       if (organizationMemberResponse) return organizationMemberResponse;
@@ -251,6 +256,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       if (request.method === "GET" && /^\/api\/invitations\/[^/]+$/.test(path)) {
         const invite = await invitation(path.split("/")[3]!);
         if (!auth) return respond({ available: true });
+        if (invite.recipient_email && invite.recipient_email !== auth.email.toLowerCase()) throw new ApiError(403, "Sign in with the email address that received this invitation.");
         const membership = await db`SELECT id FROM organization_memberships WHERE user_id=${auth.user_id} AND organization_id=${invite.organization_id}`;
         return respond({ available: true, organization: { id: invite.organization_id, name: invite.name }, role: invite.role, alreadyMember: !!membership[0] });
       }
@@ -362,10 +368,12 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
           const locked = await tx`SELECT id::text FROM invitations WHERE credential_digest=${digest(token)} FOR UPDATE`;
           if (!locked[0]) throw new ApiError(404, "This invitation is unavailable.");
           // Check expiry after acquiring the row lock; waiting must not extend credential validity.
-          const rows = await tx`SELECT id::text,organization_id::text,role FROM invitations WHERE id=${locked[0].id}
+          const rows = await tx`SELECT id::text,organization_id::text,role,recipient_email FROM invitations WHERE id=${locked[0].id}
             AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at>clock_timestamp()`;
           const invite = rows[0];
           if (!invite) throw new ApiError(404, "This invitation is unavailable.");
+          const account = (await tx`SELECT email FROM users WHERE id=${auth.user_id} FOR UPDATE`)[0];
+          if (invite.recipient_email && invite.recipient_email !== account?.email?.toLowerCase()) throw new ApiError(403, "Sign in with the email address that received this invitation.");
           const created = await tx`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES (${invite.organization_id},${auth.user_id},${invite.role})
             ON CONFLICT(organization_id,user_id) DO NOTHING RETURNING id::text`;
           // An existing member's role never changes, but their explicit acceptance consumes the single-use credential.

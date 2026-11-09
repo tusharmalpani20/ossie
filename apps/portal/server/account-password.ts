@@ -1,3 +1,4 @@
+import { revokePasswordRecovery } from "./password-recovery";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, jsonBody, value, type Session } from "./core";
 
@@ -35,6 +36,7 @@ export async function accountPasswordRoutes(db: SQL, request: Request, auth: Ses
     const passwordHash = await Bun.password.hash(newPassword, { algorithm: "argon2id" });
     await assertCurrentSession(tx, auth);
     await tx`UPDATE users SET password_hash=${passwordHash} WHERE id=${auth.user_id}`;
+    await revokePasswordRecovery(tx, auth.user_id);
     await tx`DELETE FROM sessions WHERE user_id=${auth.user_id} AND id<>${auth.id}`;
     const grants = await tx`UPDATE extension_authorizations SET revoked_at=clock_timestamp()
       WHERE actor_id=${auth.user_id} AND consumed_at IS NULL AND revoked_at IS NULL RETURNING id`;

@@ -1,3 +1,4 @@
+import type { EmailConfiguration } from "./email-delivery";
 import { expect } from "bun:test";
 import { SQL } from "bun";
 import { createApi } from "./api";
@@ -5,7 +6,7 @@ import { migrate } from "./database";
 
 export type Client = { cookie: string };
 
-type FixtureOptions = { schemaPrefix?: string; migrationFiles?: readonly string[] };
+type FixtureOptions = { schemaPrefix?: string; migrationFiles?: readonly string[]; emailConfiguration?: EmailConfiguration };
 
 export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?: number }, options: FixtureOptions = {}) {
   // Each suite owns only its independently named schema, never the application schema.
@@ -63,8 +64,11 @@ export function createHttpFixture(storage?: { storageRoot: string; maxFileBytes?
         }
       });
     } else await migrate(db);
-    server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: createApi(db, undefined, storage) });
+    let api: ReturnType<typeof createApi>;
+    server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request, peer) => api(request, peer) });
     origin = server.url.origin;
+    const email = options.emailConfiguration ? { ...options.emailConfiguration, publicOrigin: options.emailConfiguration.publicOrigin || origin } : undefined;
+    api = createApi(db, undefined, storage, undefined, email);
   }
   async function teardown() {
     server?.stop(true);

@@ -1,10 +1,12 @@
 import type { SQL, TransactionSQL } from "bun";
 import { createHash, randomBytes } from "node:crypto";
+import { queueInvitationEmail, emailConfigured, type EmailConfiguration } from "./email-delivery";
 import { ApiError, assertCurrentSession, audit, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
 
 const operationPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$/i;
 const invitationSelect = `SELECT i.id::text,i.role,i.created_at AS "createdAt",i.expires_at AS "expiresAt",
-  i.accepted_at AS "acceptedAt",i.revoked_at AS "revokedAt",
+  i.accepted_at AS "acceptedAt",i.revoked_at AS "revokedAt",i.recipient_email AS "recipientEmail",
+  (SELECT e.state FROM email_messages e WHERE e.invitation_id=i.id ORDER BY e.created_at DESC,e.id DESC LIMIT 1) AS "emailState",
   json_build_object('id',u.id::text,'name',u.name,'email',u.email) AS creator,
   CASE WHEN i.revoked_at IS NOT NULL THEN 'revoked' WHEN i.accepted_at IS NOT NULL THEN 'used'
     WHEN i.expires_at<=statement_timestamp() THEN 'expired' ELSE 'ready' END AS status
@@ -26,7 +28,7 @@ async function lockOperation(tx: TransactionSQL, auth: Session, operationId: str
   await assertCurrentSession(tx, auth);
 }
 
-export async function invitationAdminRoutes(db: SQL, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
+export async function invitationAdminRoutes(db: SQL, request: Request, auth: Session | null, origin?: string, emailConfig?: EmailConfiguration): Promise<Response | null> {
   const url = new URL(request.url);
   const route = /^\/api\/organizations\/([^/]+)\/invitations(?:\/([^/]+)(?:\/(revoke))?)?$/.exec(url.pathname);
   const operation = /^\/api\/organizations\/([^/]+)\/invitation-operations\/([^/]+)$/.exec(url.pathname);
@@ -68,7 +70,7 @@ export async function invitationAdminRoutes(db: SQL, request: Request, auth: Ses
       // A single statement classifies expiry once for rows, counts and pagination.
       const rows = await tx.unsafe(`WITH all_invitations AS (${invitationSelect}),
         matched AS (SELECT * FROM all_invitations WHERE ($2='all' OR role=$2) AND ($3='all' OR status=$3)
-          AND (position(lower($4) in lower(id))>0 OR position(lower($4) in lower(creator->>'name'))>0 OR position(lower($4) in lower(creator->>'email'))>0)),
+          AND (position(lower($4) in lower(id))>0 OR position(lower($4) in lower(creator->>'name'))>0 OR position(lower($4) in lower(creator->>'email'))>0 OR position(lower($4) in coalesce(lower("recipientEmail"),''))>0)),
         totals AS (SELECT count(*)::int AS total FROM matched),
         paging AS (SELECT total,least($5::int,greatest(1,ceil(total::numeric/$6::int)::int)) AS page FROM totals)
         SELECT coalesce((SELECT json_agg(items) FROM (SELECT * FROM matched ORDER BY "createdAt" ${sort === "newest" ? "DESC" : "ASC"},id ${sort === "newest" ? "DESC" : "ASC"} LIMIT $6 OFFSET ((SELECT page FROM paging)-1)*$6) items),'[]'::json) AS invitations,
@@ -88,6 +90,7 @@ export async function invitationAdminRoutes(db: SQL, request: Request, auth: Ses
       if (rows[0].accepted_at) throw new ApiError(409, "This invitation has already been used.");
       if (!rows[0].revoked_at) {
         await tx`UPDATE invitations SET revoked_at=now() WHERE id=${id}`;
+        await tx`UPDATE email_messages SET state='cancelled',encrypted_payload=NULL WHERE invitation_id=${id} AND state IN ('pending','processing')`;
         await audit(tx, auth.user_id, organizationId, id, "invitation.revoked");
       }
     });
@@ -95,26 +98,36 @@ export async function invitationAdminRoutes(db: SQL, request: Request, auth: Ses
   }
   const role = value(body, "role");
   if (role !== "admin" && role !== "member") throw new ApiError(422, "Choose an invitation role.", { role: "Choose Admin or Member." });
+  const recipientEmail = value(body, "recipientEmail").trim().toLowerCase();
+  if ((body.recipientEmail !== undefined && typeof body.recipientEmail !== "string") || (recipientEmail && (recipientEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)))) {
+    throw new ApiError(422, "Check the highlighted fields.", { recipientEmail: "Enter a valid email address or leave this field blank to copy a link." });
+  }
   const operationId = value(body, "operationId");
   if (body.operationId !== undefined && !operationPattern.test(operationId)) throw new ApiError(422, "The operation identity is invalid.");
   const result = await authenticatedMutation(db, auth, async tx => {
     await requireAdmin(tx, auth, organizationId);
     if (operationId) {
       await lockOperation(tx, auth, operationId);
-      const prior = await tx`SELECT i.id::text,i.organization_id::text,i.role FROM invitation_create_operations op JOIN invitations i ON i.id=op.invitation_id
+      const prior = await tx`SELECT i.id::text,i.organization_id::text,i.role,i.recipient_email FROM invitation_create_operations op JOIN invitations i ON i.id=op.invitation_id
         WHERE op.actor_id=${auth.user_id} AND op.operation_id=${operationId}`;
       if (prior[0]) {
-        if (prior[0].organization_id !== organizationId || prior[0].role !== role) throw new ApiError(409, "This operation was already used for a different invitation. Review it before retrying.");
+        if (prior[0].organization_id !== organizationId || prior[0].role !== role || (prior[0].recipient_email ?? "") !== recipientEmail) throw new ApiError(409, "This operation was already used for a different invitation. Review it before retrying.");
         return { invitation: await readInvitation(tx, organizationId, prior[0].id), url: null, recovered: true };
       }
     }
+    if (recipientEmail && !emailConfigured(emailConfig)) throw new ApiError(422, "Email delivery is not configured on this Ossie instance.", { recipientEmail: "Ask the instance operator to configure email delivery, or leave this blank to copy a link." });
     const credential = randomBytes(32).toString("base64url");
     const digest = createHash("sha256").update(credential).digest("hex");
-    const rows = await tx`INSERT INTO invitations(organization_id,creator_id,role,credential_digest) VALUES (${organizationId},${auth.user_id},${role},${digest}) RETURNING id::text`;
+    const rows = await tx`INSERT INTO invitations(organization_id,creator_id,role,credential_digest,recipient_email) VALUES (${organizationId},${auth.user_id},${role},${digest},${recipientEmail || null}) RETURNING id::text`;
     const id = rows[0].id;
     if (operationId) await tx`INSERT INTO invitation_create_operations(actor_id,operation_id,invitation_id) VALUES (${auth.user_id},${operationId},${id})`;
-    await audit(tx, auth.user_id, organizationId, id, "invitation.created", { role });
-    return { invitation: await readInvitation(tx, organizationId, id), url: `${origin || url.origin}/invitations/${credential}` };
+    if (recipientEmail) {
+      const organizations = await tx`SELECT name FROM organizations WHERE id=${organizationId}`;
+      await queueInvitationEmail(tx, { invitationId: id, recipient: recipientEmail, credential, organizationName: organizations[0].name }, emailConfig!);
+    }
+    await audit(tx, auth.user_id, organizationId, id, "invitation.created", { role, emailDelivery: !!recipientEmail });
+    await assertCurrentSession(tx, auth);
+    return { invitation: await readInvitation(tx, organizationId, id), url: recipientEmail ? null : `${origin || url.origin}/invitations/${credential}` };
   });
   return respond(result, "recovered" in result ? 200 : 201);
 }
