@@ -4,7 +4,9 @@ import {
   type ProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsLink, type ProjectDocumentAnalytics,
   type ProjectAnalyticsQuery, type ProjectAnalyticsLink, type ProjectAnalytics,
 } from '@ossie/shared';
-import { PageDirectionButton } from '@ossie/ui/components/page-direction-button';
+import { CollectionPagination } from '@ossie/ui/components/collection-pagination';
+import { Search, FileChartColumn, ChartNoAxesColumn } from 'lucide-react';
+import { LinkStatusBadge } from './LinkStatusBadge';
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { ClearFiltersButton } from '@ossie/ui/components/clear-filters-button';
@@ -160,7 +162,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     const range = periodRange(defaultQuery.current.to, days);
     return range.from === from && range.to === to;
   })?.toString() ?? 'custom';
-  const canReset = from !== defaultQuery.current.from || to !== defaultQuery.current.to || status !== 'all' || kind !== 'all' || view.query.page !== 1;
+  const canReset = customDates || from !== defaultQuery.current.from || to !== defaultQuery.current.to || status !== 'all' || kind !== 'all' || view.query.page !== 1;
   function resetFilters() {
     const query = defaultQuery.current;
     setFrom(query.from); setTo(query.to); setStatus(query.status); setKind(query.kind ?? 'all'); setCustomDates(false); setDateError(''); load(query);
@@ -209,8 +211,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       <Field id={`${id}-from`} label="From (UTC)" error={dateError || undefined}><Input ref={fromInput} id={`${id}-from`} type="date" min="1970-01-01" max="9999-12-31" value={from} onChange={event => setFrom(event.target.value)} aria-invalid={!!dateError} aria-describedby={fieldDescription(`${id}-from`, undefined, dateError)} /></Field>
       <Field id={`${id}-to`} label="To (UTC)"><Input ref={toInput} id={`${id}-to`} type="date" min="1970-01-01" max="9999-12-31" value={to} onChange={event => setTo(event.target.value)} aria-invalid={!!dateError} aria-describedby={dateError ? `${id}-from-error` : undefined} /></Field>
       </>}
-      {neutralProject ? <details className="project-analytics-extra-filters" open={status !== 'all' || kind !== 'all' || undefined}>
-        <summary>Filters{status !== 'all' || kind !== 'all' ? ' · active' : ''}</summary><div>
+      {neutralProject ? <>
           <Field id={`${id}-status`} label="Link status"><Select value={status} onValueChange={value => { if (options.some(option => option.value === value)) setStatus(value as typeof status); }}>
             <SelectTrigger id={`${id}-status`}><SelectValue>{options.find(option => option.value === status)?.label}</SelectValue></SelectTrigger>
             <SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
@@ -219,13 +220,12 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
             <SelectTrigger id={`${id}-kind`}><SelectValue>{kind === 'all' ? 'All content' : kind === 'document' ? 'Documents' : 'Demos'}</SelectValue></SelectTrigger>
             <SelectContent><SelectItem value="all">All content</SelectItem><SelectItem value="document">Documents</SelectItem><SelectItem value="demo">Demos</SelectItem></SelectContent>
           </Select></Field>
-        </div>
-      </details> : <Field id={`${id}-status`} label="Link status"><Select value={status} onValueChange={value => { if (options.some(option => option.value === value)) setStatus(value as typeof status); }}>
+      </> : <Field id={`${id}-status`} label="Link status"><Select value={status} onValueChange={value => { if (options.some(option => option.value === value)) setStatus(value as typeof status); }}>
         <SelectTrigger id={`${id}-status`} aria-label="Link status"><SelectValue>{options.find(option => option.value === status)?.label}</SelectValue></SelectTrigger>
         <SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
       </Select></Field>}
-      <div className="project-analytics-filter-actions"><Button type="submit">Apply filters</Button>
-      {canReset && <ClearFiltersButton label="Reset filters" onClick={resetFilters} />}</div>
+      <div className="project-analytics-filter-actions"><IconButton type="submit" label="Apply filters"><Search aria-hidden="true" /></IconButton>
+      <ClearFiltersButton label="Reset filters" variant="neutral" disabled={!canReset} onClick={resetFilters} /></div>
     </form>}
     <p className={compactReporting ? "analytics-range sr-only" : "analytics-range"}>Selected cohort: {view.query.from}–{view.query.to}, inclusive UTC days. {options.find(option => option.value === view.query.status)?.label}.{neutralProject && ` Content type: ${view.query.kind === 'all' ? 'All content' : view.query.kind === 'document' ? 'Documents' : 'Demos'}.`}</p>
 
@@ -264,28 +264,26 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       </> : <p>{view.loading ? 'Loading daily views…' : 'Daily views are unavailable.'}</p>}
     </section>
     }
-    <section className="analytics-panel"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p>Open a Link for its own views, {neutralProject ? 'Step or Screen' : unit} progress and completion.</p>
+    <section className="analytics-panel project-analytics-results"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p className="sr-only">Open a Link for its own views, {neutralProject ? 'Step or Screen' : unit} progress and completion.</p>
       {data ? <>
         {data.links.length ? <div className="project-analytics-table" role="region" aria-label={`${linkLabel} results`}><table>
           <caption className="sr-only">{linkLabel} in the selected UTC cohort and current status filter</caption>
-          <thead><tr><th scope="col">{documentScope ? 'Link' : neutralProject ? 'Link / Content' : 'Link / Document'}</th><th scope="col">Publication</th><th scope="col">Views</th><th scope="col">Completed</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Analytics actions</span></th></tr></thead>
+          <thead><tr><th scope="col">{documentScope ? 'Link' : neutralProject ? 'Link / Content' : 'Link / Document'}</th><th scope="col">Views</th><th scope="col">Completed</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
           <tbody>{data.links.map(row => <tr key={row.link.id}>
-            <th scope="row"><strong>{row.link.name}</strong>{!documentScope && <span>{rowTitle(row)}{neutralProject && ` · ${row.link.kind === "demo" ? "Demo" : "Document"}`}</span>}<code>/{row.link.slug}</code></th>
-            <td data-label="Publication"><time dateTime={row.publishedAt}>Published {new Date(row.publishedAt).toLocaleString(undefined, { timeZone: 'UTC' })} UTC</time></td>
+            <th scope="row"><strong>{row.link.name}</strong>{!documentScope && <span className="project-analytics-content" title={rowTitle(row)}><ContentLibraryIcon kind={row.link.kind} />{rowTitle(row)}</span>}</th>
             <td data-label="Views">{count(row.views)}</td>
             <td data-label="Completed">{count(row.completed)}<span>{row.completionRate === null ? 'No started visits' : `${(row.completionRate * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}% of ${count(row.started)} started`}</span></td>
-            <td data-label="Status"><span className="project-analytics-status">{linkStatus(row, data.asOf)}</span></td>
+            <td data-label="Status"><LinkStatusBadge status={linkStatus(row, data.asOf)} /></td>
             <td className="project-analytics-row-actions">
-              {!documentScope && props.onContent && <Button variant="neutral" aria-label={`View ${row.link.kind === "demo" ? "Demo" : "Document"} analytics: ${rowTitle(row)}`} onClick={() => props.onContent?.(row, view.query)}>View {row.link.kind === "demo" ? "Demo" : "Document"} summary</Button>}
-              <Button variant="neutral" aria-label={`View Link analytics: ${row.link.name}`} onClick={() => props.onLink(row, view.query)}>View Link analytics →</Button>
+              {!documentScope && props.onContent && <IconButton density="compact" variant="neutral" label={`View ${row.link.kind === "demo" ? "Demo" : "Document"} analytics: ${rowTitle(row)}`} onClick={() => props.onContent?.(row, view.query)}><FileChartColumn aria-hidden="true" /></IconButton>}
+              <IconButton density="compact" variant="neutral" label={`View Link analytics: ${row.link.name}`} onClick={() => props.onLink(row, view.query)}><ChartNoAxesColumn aria-hidden="true" /></IconButton>
             </td>
           </tr>)}</tbody>
         </table></div> : <p>{data.totalLinks ? 'There are no Links on this page. Use Previous to return to earlier results.' : 'No matching Links to list.'}</p>}
       </> : view.loading ? <div className="analytics-loading-rows" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row}><span className="analytics-skeleton analytics-label-skeleton" /><span className="analytics-skeleton analytics-row-skeleton" /></div>)}</div> : <p>Link results are unavailable.</p>}
-      <div className="project-analytics-pagination"><p>{data ? `${count(data.totalLinks)} matching Links · Page ${count(data.page)}${data.links.length ? ` · ${count((data.page - 1) * 25 + 1)}–${count((data.page - 1) * 25 + data.links.length)}` : ''}` : `Page ${count(view.query.page)} · totals unavailable`}</p>
-        <div><PageDirectionButton direction="previous" disabled={view.loading || view.query.page <= 1} onClick={() => load({ ...view.query, page: view.query.page - 1 })} />
-          <PageDirectionButton direction="next" disabled={!data || view.loading || data.page * 25 >= data.totalLinks || data.page >= 1000000} onClick={() => load({ ...view.query, page: view.query.page + 1 })} /></div>
-      </div>
+      {data && <CollectionPagination total={data.totalLinks} page={data.page} pageSize={data.pageSize}
+        onPage={page => load({ ...view.query, page })} disabled={view.loading} />}
+
     </section>
     </>}
     {showReports && <DefinitionsContainer className="project-analytics-metric-details">

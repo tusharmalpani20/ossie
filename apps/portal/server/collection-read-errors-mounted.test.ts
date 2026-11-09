@@ -565,8 +565,8 @@ native("Project Analytics simplifies empty/populated reports and preserves filte
     expect(await evaluate("Array.from(document.querySelectorAll('.analytics-metric h2')).map(e=>e.textContent)")).toEqual(["Views", "Completions"]);
     expect(await evaluate("Array.from(document.querySelectorAll('.analytics-metric strong')).map(e=>e.textContent)")).toEqual(["8", "3"]);
     expect(await evaluate("document.querySelectorAll('input[type=date]').length")).toBe(0);
-    expect(await evaluate("document.querySelectorAll('.project-analytics-extra-filters, .project-analytics-overview > details').length")).toBe(2);
-    expect(await evaluate("Array.from(document.querySelectorAll('details')).filter(e=>['Filters','About these metrics'].includes(e.querySelector('summary')?.textContent?.trim())).every(e=>!e.open)")).toBe(true);
+    expect(await evaluate("document.querySelectorAll('.project-analytics-filters [role=combobox]').length")).toBe(3);
+    expect(await evaluate("Array.from(document.querySelectorAll('details')).filter(e=>['About these metrics'].includes(e.querySelector('summary')?.textContent?.trim())).every(e=>!e.open)")).toBe(true);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
     await choose("Period (UTC)", "Last 7 days"); await click("Apply filters");
     await browser("wait", "--fn", "document.querySelector('.project-document-analytics')?.getAttribute('aria-busy')==='false'");
@@ -574,7 +574,6 @@ native("Project Analytics simplifies empty/populated reports and preserves filte
     expect((Date.parse(preset.get("to")!) - Date.parse(preset.get("from")!)) / 86400000 + 1).toBe(7);
     await choose("Period (UTC)", "Custom"); await browser("wait", "input[type=date]");
     expect(await evaluate("Array.from(document.querySelectorAll('input[type=date]')).map(e=>e.labels[0].textContent)")).toEqual(["From (UTC)", "To (UTC)"]);
-    await browser("snapshot", "-i"); await browser("find", "text", "Filters", "click", "--exact");
     await choose("Link status", "Revoked Links"); await click("Apply filters");
     await browser("wait", "--text", "No matching Links");
     expect(await evaluate("document.body.textContent.includes('No analytics yet')")).toBe(false);
