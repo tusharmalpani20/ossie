@@ -87,8 +87,8 @@ async function form(width:number,height:number){
   await browser('set','viewport',String(width),String(height));await browser('open',server.url.origin);
   await wait("[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&!b.disabled)");await focusWindow();
   await browser('find','role','button','click','--name','Create Link','--exact');
-  await wait("!!document.querySelector('.project-link-create-dialog .document-share-row button')");
-  await activate('.project-link-create-dialog .document-share-row button');
+  await wait("!!document.querySelector('.project-link-create-dialog .project-link-target-row')");
+  await activate('.project-link-create-dialog .project-link-target-row');
   await wait("!!document.querySelector('#document-share-slug')&&!document.querySelector('.project-link-create-dialog')&&!document.querySelector('.document-share-dialog [aria-busy=true]')");
   await browser('fill','#document-share-name','Synthetic duplicate');await browser('fill','#document-share-slug','existing-copy');
   const snapshot=await browser('snapshot','-i');const ref=snapshot.split('\n').find(line=>line.includes('button "Create Link')&&!line.includes('[disabled]'))?.match(/ref=(\w+)/)?.[1];expect(ref).toBeDefined();await activate('@'+ref);
@@ -114,6 +114,6 @@ native('Escape from duplicate-error date focus returns visible collection contex
 
 native('dismissing the chooser keeps the original enabled Create Link return',async()=>{
   holdRefresh=false;await browser('open',server.url.origin);await wait("[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Create Link'&&!b.disabled)");await focusWindow();
-  await browser('find','role','button','click','--name','Create Link','--exact');await wait("!!document.querySelector('.project-link-create-dialog .document-share-row button')");await browser('press','Escape');await wait("!document.querySelector('.project-link-create-dialog')");await browser('wait','300');
+  await browser('find','role','button','click','--name','Create Link','--exact');await wait("!!document.querySelector('.project-link-create-dialog .project-link-target-row')");await browser('press','Escape');await wait("!document.querySelector('.project-link-create-dialog')");await browser('wait','300');
   expect(await evaluate(focusState)).toMatchObject({tag:'BUTTON',label:'Create Link',visible:true,hasFocus:true,inViewport:true});
 },30_000);

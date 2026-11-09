@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectLinkTarget, ProjectLinkTargetsQuery } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { BackActionIcon } from '@ossie/ui/components/ossie-action-icons';
+import './project-link-target-picker.css';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import { ProjectLinkTargetPicker } from './ProjectLinkTargetPicker';
 import { ProjectLinkTargetsController, type LinkTargetsView } from './link-targets-controller';
@@ -63,9 +66,11 @@ export function ProjectLinkCreatePicker(props: Props) {
   const locked = reading || !props.online || !props.canManage;
   return <Dialog open={props.open} onOpenChange={open => { if (!open) { closeRead(); props.onClose(); } }}>
     <DialogContent className="document-share-dialog project-link-create-dialog" initialFocus={heading} finalFocus={props.finalFocus}>
-      <div className="document-share-body">
+      <header className="project-link-create-header">
         <DialogTitle ref={heading} tabIndex={-1}>Create a Shared Link</DialogTitle>
         <DialogDescription>Choose a published Document or Demo.</DialogDescription>
+      </header>
+      <div className="document-share-body">
         {!props.online && <p role="status" className="content-note">Reconnect, then retry choosing a published copy.</p>}
         {!props.canManage && <p role="alert" className="content-note">Creating Links requires Project Owner or Organization Admin access.</p>}
         <ProjectLinkTargetPicker projectId={props.projectId} view={view} selected={selected} disabled={locked}
@@ -77,7 +82,7 @@ export function ProjectLinkCreatePicker(props: Props) {
           {!selected && <Button variant="neutral" disabled={locked} onClick={() => { void runtime.current?.load(view.query); props.onRefresh(); }}>Refresh published targets</Button>}
         </div>}
       </div>
-      <div className="document-share-footer"><Button variant="neutral" onClick={() => { closeRead(); props.onClose(); }}>Cancel</Button></div>
+      <footer className="document-share-footer"><IconButton label="Cancel Shared Link creation" variant="neutral" onClick={() => { closeRead(); props.onClose(); }}><BackActionIcon /></IconButton></footer>
     </DialogContent>
   </Dialog>;
 }

@@ -1,7 +1,8 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { publicationTimestamp } from './publication-timestamp';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, FileText, Play, Check } from 'lucide-react';
+import './project-link-target-picker.css';
 import { validateProjectLinkTargetsQuery, type ProjectLinkTarget, type ProjectLinkTargetsQuery } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
@@ -57,13 +58,9 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
   }, [data]);
   const pageTo = (page: number) => { focusPage.current = true; submit({ ...view.query, page }); };
   if (view.denied) return <section aria-label="Published content targets"><p role="alert" className="content-note">Published targets are unavailable with your current Project access.</p></section>;
-  return <section className="flex min-w-0 flex-col gap-3" aria-label="Published content targets">
+  return <section className="project-link-target-picker flex min-w-0 flex-col gap-3" aria-label="Published content targets">
     <h3 className="sr-only">Published content</h3>
-    {selected ? <div className="document-share-publication">
-      <strong>Selected: {selected.content.title}</strong>
-      <p>{selected.content.kind === 'document' ? 'Document' : 'Demo'} · Published {publicationTimestamp(selected.publication.publishedAt)}</p>
-      <p>Current content title shown. Your selected published copy stays selected while browsing.</p>
-    </div> : null}
+    {selected && <p className="project-link-target-selected" role="status">Selected: <strong>{selected.content.title}</strong> · {publicationTimestamp(selected.publication.publishedAt)}</p>}
     <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
       <Field id={`${id}-search`} label="Search published content" error={error}>
         <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-5 text-[var(--muted-ink)]" />
@@ -91,15 +88,14 @@ export function ProjectLinkTargetPicker(props: ProjectLinkTargetPickerProps) {
       <h4 className="sr-only" ref={results} tabIndex={-1} aria-live="polite">Published targets · {data.total} {data.total === 1 ? 'result' : 'results'}</h4>
       {data.items.length ? <VirtualList items={data.items} getKey={targetKey} label="Published target results" total={data.total}
         offset={(data.page - 1) * 25} resetKey={`${props.projectId}:${data.kind}:${data.q}:${data.page}`}
-        renderItem={target => <article className="document-share-row min-w-0">
-          <strong className="break-words">{target.content.title}</strong>
-          <p>{target.content.kind === 'document' ? 'Document' : 'Demo'} · Published {publicationTimestamp(target.publication.publishedAt)}</p>
-          <Button type="button" variant={selected?.publication.id === target.publication.id ? 'default' : 'neutral'}
-            disabled={locked} aria-pressed={selected?.publication.id === target.publication.id}
-            onClick={() => { if (!latest.current.disabled && !latest.current.view.denied && target.content.projectId === latest.current.projectId) latest.current.onSelect(target); }}>
-            {selected?.publication.id === target.publication.id ? 'Selected Publication' : 'Choose this Publication'}
-          </Button>
-        </article>} /> : data.total === 0 ? <div className="document-share-publication">
+        renderItem={target => <Button type="button" variant="neutral" className="project-link-target-row"
+          disabled={locked} aria-pressed={selected?.publication.id === target.publication.id}
+          aria-label={`${target.content.title}, ${target.content.kind === 'document' ? 'Document' : 'Demo'}, published ${publicationTimestamp(target.publication.publishedAt)}`}
+          onClick={() => { if (!latest.current.disabled && !latest.current.view.denied && target.content.projectId === latest.current.projectId) latest.current.onSelect(target); }}>
+          <span className="project-link-target-icon" aria-hidden="true">{target.content.kind === 'document' ? <FileText /> : <Play />}</span>
+          <span className="project-link-target-copy"><strong>{target.content.title}</strong><time dateTime={target.publication.publishedAt}>Published {publicationTimestamp(target.publication.publishedAt)}</time></span>
+          <span className="project-link-target-check" aria-hidden="true">{selected?.publication.id === target.publication.id && <Check />}</span>
+        </Button>} /> : data.total === 0 ? <div className="document-share-publication">
           <strong>{data.q || data.kind !== 'all' ? 'No matching content' : 'No published content yet'}</strong>
           <p>{data.q || data.kind !== 'all' ? 'Try another search or clear the filters.' : 'Publish a Document or Demo first, then return here.'}</p>
         </div> : <p>No targets are on this page.</p>}
