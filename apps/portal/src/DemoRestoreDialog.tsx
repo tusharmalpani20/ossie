@@ -1,3 +1,5 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, History, FilePenLine, RotateCcw } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -98,7 +100,7 @@ export function DemoRestoreDialog({
         initialFocus={heading}
         finalFocus={finalFocus}
       >
-        <div className="document-restore-body">
+        <header className="document-restore-header">
         <DialogTitle ref={heading} tabIndex={-1}>
           {title}
         </DialogTitle>
@@ -113,6 +115,8 @@ export function DemoRestoreDialog({
                   ? "Loading the current saved Draft, selected history point and protected media checks."
                   : "Restore the whole Demo Working Draft, including its title, summary, Chapters, Screens, Guides, destinations, appearance and media references."}
         </DialogDescription>
+        </header>
+        <div className="document-restore-body">
         {view.error && (
           <p className="ossie-alert" role="alert">
             {view.error}
@@ -248,54 +252,20 @@ export function DemoRestoreDialog({
         </p>
         </div>
         <div className="document-restore-actions">
-          {view.phase === "pending" ? (
-            <Button disabled>Restore in progress…</Button>
-          ) : view.phase === "unknown" ? (
-            <Button disabled={view.checking} onClick={onCheck}>
-              {view.checking
-                ? "Checking restore status…"
-                : "Check restore status"}
-            </Button>
-          ) : view.phase === "success" ? (
-            <>
-              <Button
-                variant="neutral"
-                onClick={() => operation && onEvent(operation.historyId)}
-              >
-                View recorded restore
-              </Button>
-              <Button onClick={onEditor}>Open current editor</Button>
-            </>
-          ) : (
-            <>
-              <Button variant="neutral" onClick={onClose}>
-                Cancel
-              </Button>
-              {view.phase === "reviewing" ? (
-                <Button disabled>Reviewing…</Button>
-              ) : view.phase === "failed" ? (
-                view.historyId && (
-                  <Button onClick={onReview}>Review current Draft</Button>
-                )
-              ) : (
-                <>
-                  <Button variant="neutral" onClick={onReview}>
-                    Refresh comparison
-                  </Button>
-                  <Button
-                    disabled={
-                      !!missing.length ||
-                      !view.review ||
-                      view.review.media.available !== view.review.media.required
-                    }
-                    onClick={onSubmit}
-                  >
-                    Restore Working Draft
-                  </Button>
-                </>
-              )}
-            </>
-          )}
+          {view.phase === "pending" ? <IconButton label="Restore in progress…" disabled><RotateCcw /></IconButton>
+            : view.phase === "unknown" ? <IconButton label={view.checking ? "Checking restore status…" : "Check restore status"} disabled={view.checking} onClick={onCheck}><RefreshCw /></IconButton>
+            : view.phase === "success" ? <>
+              <IconButton label="View recorded restore" variant="neutral" onClick={() => operation && onEvent(operation.historyId)}><History /></IconButton>
+              <IconButton label="Open current editor" onClick={onEditor}><FilePenLine /></IconButton>
+            </> : <>
+              <IconButton label="Cancel" variant="neutral" onClick={onClose}><ArrowLeft /></IconButton>
+              {view.phase === "reviewing" ? <IconButton label="Reviewing…" disabled><RefreshCw /></IconButton>
+                : view.phase === "failed" ? view.historyId && <IconButton label="Review current Draft" onClick={onReview}><RefreshCw /></IconButton>
+                : <>
+                  <IconButton label="Refresh comparison" variant="neutral" onClick={onReview}><RefreshCw /></IconButton>
+                  <IconButton label="Restore Working Draft" disabled={!!missing.length || !view.review || view.review.media.available !== view.review.media.required} onClick={onSubmit}><RotateCcw /></IconButton>
+                </>}
+            </>}
         </div>
       </DialogContent>
     </Dialog>

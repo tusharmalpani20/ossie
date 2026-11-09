@@ -64,7 +64,7 @@ export function DocumentPublicationDialog({
     <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
       <DialogContent ref={popup} className="document-publication-dialog"
         showCloseButton={!locked} initialFocus={heading} finalFocus={finalFocus}>
-        <div className="document-publication-body">
+        <header className="document-publication-header">
         <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
         <DialogDescription>
           {view.accessDenied ? "Your current access does not allow reading this Document."
@@ -75,6 +75,8 @@ export function DocumentPublicationDialog({
             : review ? `Create a saved version of “${review.draft.title || "Untitled Document"}”.`
             : "Check your saved Document before publishing."}
         </DialogDescription>
+        </header>
+        <div className="document-publication-body">
         {(readError || view.error) && <p className="form-error" role="alert">{readError || view.error}</p>}
         {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to review, publish or check an outcome.</p>}
         {loading && <p role="status" aria-busy="true">Loading the exact saved source…</p>}

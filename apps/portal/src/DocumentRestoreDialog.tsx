@@ -1,3 +1,5 @@
+import { Undo2, RefreshCw, History, FilePenLine, ArrowLeft } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import {
@@ -103,7 +105,7 @@ export function DocumentRestoreDialog({
         initialFocus={heading}
         finalFocus={finalFocus}
       >
-        <div className="document-restore-body">
+        <header className="document-restore-header">
         <DialogTitle ref={heading} tabIndex={-1}>
           {title}
         </DialogTitle>
@@ -118,6 +120,8 @@ export function DocumentRestoreDialog({
                   ? "Loading the current saved Draft, selected history point and protected media checks."
                   : "Restore the whole Document Working Draft, including its titles, summary, Sections, block order, content and media references."}
         </DialogDescription>
+        </header>
+        <div className="document-restore-body">
         {view.error && (
           <p className="form-error" role="alert">
             {view.error}
@@ -253,49 +257,35 @@ export function DocumentRestoreDialog({
         </div>
         <div className="document-restore-actions">
           {view.phase === "pending" ? (
-            <Button disabled>Restore in progress…</Button>
+            <IconButton disabled label={"Restore in progress…"}><Undo2 aria-hidden="true" /></IconButton>
           ) : view.phase === "unknown" ? (
-            <Button disabled={view.checking} onClick={onCheck}>
-              {view.checking
+            <IconButton disabled={view.checking} onClick={onCheck} label={view.checking
                 ? "Checking restore status…"
-                : "Check restore status"}
-            </Button>
+                : "Check restore status"}><RefreshCw aria-hidden="true" /></IconButton>
           ) : view.phase === "success" ? (
             <>
-              <Button
-                variant="neutral"
-                onClick={() => operation && onEvent(operation.historyId)}
-              >
-                View recorded restore
-              </Button>
-              <Button onClick={onEditor}>Open current editor</Button>
+              <IconButton variant="neutral"
+                onClick={() => operation && onEvent(operation.historyId)} label={"View recorded restore"}><History aria-hidden="true" /></IconButton>
+              <IconButton onClick={onEditor} label={"Open current editor"}><FilePenLine aria-hidden="true" /></IconButton>
             </>
           ) : (
             <>
-              <Button variant="neutral" onClick={onClose}>
-                Cancel
-              </Button>
+              <IconButton variant="neutral" onClick={onClose} label={"Cancel"}><ArrowLeft aria-hidden="true" /></IconButton>
               {view.phase === "reviewing" ? (
-                <Button disabled>Reviewing…</Button>
+                <IconButton disabled label={"Reviewing…"}><RefreshCw aria-hidden="true" /></IconButton>
               ) : view.phase === "failed" ? (
                 view.historyId && (
-                  <Button onClick={onReview}>Review current Draft</Button>
+                  <IconButton onClick={onReview} label={"Review current Draft"}><RefreshCw aria-hidden="true" /></IconButton>
                 )
               ) : (
                 <>
-                  <Button variant="neutral" onClick={onReview}>
-                    Refresh comparison
-                  </Button>
-                  <Button
-                    disabled={
+                  <IconButton variant="neutral" onClick={onReview} label={"Refresh comparison"}><RefreshCw aria-hidden="true" /></IconButton>
+                  <IconButton disabled={
                       !!missing.length ||
                       !view.review ||
                       view.review.media.available !== view.review.media.required
                     }
-                    onClick={onSubmit}
-                  >
-                    Restore Working Draft
-                  </Button>
+                    onClick={onSubmit} label={"Restore Working Draft"}><Undo2 aria-hidden="true" /></IconButton>
                 </>
               )}
             </>

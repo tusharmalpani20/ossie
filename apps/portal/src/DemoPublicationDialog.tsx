@@ -80,7 +80,7 @@ export function DemoPublicationDialog({
     <Dialog open={open} onOpenChange={next => { if (!next && !locked) onClose(); }}>
       <DialogContent ref={popup} className="document-publication-dialog"
         showCloseButton={!locked} initialFocus={heading} finalFocus={finalFocus}>
-        <div className="document-publication-body">
+        <header className="document-publication-header">
           <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
           <DialogDescription>
             {view.accessDenied ? "Your current access does not allow reading this Demo."
@@ -91,6 +91,8 @@ export function DemoPublicationDialog({
               : review ? `Create a saved version of “${review.draft.title || "Untitled Demo"}”.`
               : "Check your saved Demo before publishing."}
           </DialogDescription>
+        </header>
+        <div className="document-publication-body">
           {!view.accessDenied && (readError || view.error) && <p className="form-error" role="alert">{readError || view.error}</p>}
           {!online && !view.accessDenied && <p className="content-note" role="status">Reconnect to continue.</p>}
           {loading && <p role="status" aria-busy="true">Loading saved content…</p>}
