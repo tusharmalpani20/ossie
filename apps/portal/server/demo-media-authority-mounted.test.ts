@@ -632,7 +632,7 @@ nativeTest('Demo explicit Chapter and final Screen insertion boundaries retain l
             for(const name of ['Add Screen at end of Later Chapter142','Add Screen at Demo end']) {
                 await boundaryEntry(name,width);
                 await browser('screenshot',`${evidence}/boundaries143-type-${width}-${name.includes('Demo')?'final':'chapter'}.png`);
-                await click('Finish card Show a closing message and one explicit Finish action.');
+                await click('Finish card Close your Demo with a message and a Finish button.');
                 expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nLater Chapter142\nAfter “Later Screen142 with a deliberately long title for narrow navigation”\nAt the end of the Chapter');
                 expect(await pin(s)).toEqual(before);
                 await browser('screenshot',`${evidence}/boundaries143-gap-${width}-${name.includes('Demo')?'final':'chapter'}.png`);
@@ -643,7 +643,7 @@ nativeTest('Demo explicit Chapter and final Screen insertion boundaries retain l
             await boundaryEntry('Add Screen at end of Later Chapter142',width);await cancelBoundary(width);
         }
         const empty=await setup('demo-empty-boundary143',true,true), emptyPin=await pin(empty);
-        await open(empty,320);await boundaryEntry('Add Screen at end of Empty Chapter143',320);await click('Finish card Show a closing message and one explicit Finish action.');
+        await open(empty,320);await boundaryEntry('Add Screen at end of Empty Chapter143',320);await click('Finish card Close your Demo with a message and a Finish button.');
         expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toBe('Proposed Screen position\nEmpty Chapter143\nFirst Screen in this Chapter');
         await browser('screenshot',`${evidence}/boundaries143-empty-320.png`);await click('Cancel');
         expect(await pin(empty)).toEqual(emptyPin);
@@ -675,10 +675,10 @@ nativeTest('Demo explicit end insertion retains stale peer review then creates o
     try {
         await peer.ready();const before=await pin(s), baseline=decodeDraft(new Uint8Array(before.draft.encoded_state));
         if(baseline.kind!=='demo')throw Error('Expected Demo');
-        await open(s,320);await boundaryEntry('Add Screen at Demo end',320);await click('Finish card Show a closing message and one explicit Finish action.');
+        await open(s,320);await boundaryEntry('Add Screen at Demo end',320);await click('Finish card Close your Demo with a message and a Finish button.');
         await boundaryFill('Card title (required)','Boundary Finish143');await boundaryFill('Button label (required)','Finish143');await boundaryFill('Accessible name (required)','Finish this explicit boundary143');
         await browser('snapshot','-i');await browser('find','role','group','click','--name','Edit Finish card body','--exact');await browser('find','role','textbox','fill','--name','Finish card body','Literal boundary prose143');
-        await click('Review Finish card');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card'&&!button.disabled)");
+        await click('Review Finish card');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add Finish card'&&!button.disabled)");
         const chapter=baseline.chapters[1]!;
         const peerResponse=await fetch(`${server.url.origin}/api/contents/${s.id}/demo-screen-operations/${crypto.randomUUID()}`,{method:'POST',headers:{cookie:member.client.cookie,origin:server.url.origin,'content-type':'application/json'},body:JSON.stringify({
             generation:1,action:'create',screenId:null,
@@ -690,12 +690,12 @@ nativeTest('Demo explicit end insertion retains stale peer review then creates o
         expect(added.status).toBe(200);
         await boundarySaved(s,before.draft.revision+1);
         await browser('wait','--text','The Draft changed. Your card text is retained');
-        expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card').disabled")).toBe(true);
+        expect(await evaluate("Array.from(document.querySelectorAll('button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add Finish card').disabled")).toBe(true);
         expect(await evaluate("document.querySelector('#demo-card-title')?.value")).toBe('Boundary Finish143');
         const peerPin=await pin(s);
         expect(peerPin.history.length).toBe(before.history.length+1);expect(peerPin.audit.length).toBe(before.audit.length+1);
         expect(peerPin.audit.at(-1).actor_id).toBe(member.userId);
-        await click('Review current position');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Add Finish card'&&!button.disabled)");
+        await click('Review current position');await browser('wait','--fn',"!!Array.from(document.querySelectorAll('button')).find(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add Finish card'&&!button.disabled)");
         expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent).join('\\n')")).toContain('Before “Peer final neighbor143”');
         await browser('screenshot',`${evidence}/boundaries143-fresh-review-320.png`);
         await click('Add Finish card');await boundarySaved(s,peerPin.draft.revision+1);
@@ -802,7 +802,7 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
                 }
             }
             await click('Add Screen');await browser('wait','--fn',"document.querySelector('[role=dialog]')?.textContent.includes('Choose what to add')");
-            await click('Finish card Show a closing message and one explicit Finish action.');
+            await click('Finish card Close your Demo with a message and a Finish button.');
             expect(await evaluate("Array.from(document.querySelector('[role=dialog] .demo-card-review > .demo-reviewed-gap').children).map(child=>child.textContent)")).toEqual(['Proposed Screen position','Workflow','After “Captured Screen134”','At the end of the Chapter']);
             await click('Cancel');await browser('wait','--fn',"!document.querySelector('[role=dialog]')&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())==='Add Screen'");
             expect(await pin(s)).toEqual(before);
