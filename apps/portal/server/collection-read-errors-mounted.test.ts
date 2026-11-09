@@ -488,7 +488,7 @@ native("Content deletion review keeps the exact title visible and limits dismiss
       await browser("open",server.url.href+"?mode=lifecycle-dialog&kind="+kind+"&phase="+phase);await click("Review deletion");
       await browser("wait","[role=dialog]");
       expect(await evaluate("!!document.querySelector('[role=dialog] [data-slot=dialog-close]')")).toBe(false);
-      expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(e=>e.textContent==='Cancel').disabled")).toBe(true);
+      expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(e=>(e.getAttribute('aria-label')||e.textContent)==='Cancel').disabled")).toBe(true);
     }
     expect(contentWrites).toBe(0);
   }

@@ -261,7 +261,7 @@ native('full App: Overview creation, precommit absence and same-operation retry 
   expect(await evaluate(`sessionStorage.getItem(${JSON.stringify(key(owner.userId, 'document'))})`)).toBe(proposal.operationId);
   const before = await fixture.db`SELECT id FROM contents`;
   expect(before).toEqual([]);
-  expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Cancel').disabled`)).toBe(true);
+  expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Cancel').disabled`)).toBe(true);
   await widths('document-unknown'); await click('Check creation status', true);
   await waitText('No Draft was created by this attempt. Retry the same creation', 'document-absence');
   expect(await evaluate(`document.getElementById('content-title').value`)).toBe(proposal.title);

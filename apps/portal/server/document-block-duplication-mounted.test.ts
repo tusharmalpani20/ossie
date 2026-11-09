@@ -247,13 +247,13 @@ async function pin(id:string,projectId:string) {
 }
 async function closeDetails128() {
  const sheet='.document-editor-inspector-sheet[role="dialog"]';
- const footer=`${sheet} > button:not([data-slot="dialog-close"])`;
- const open=await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>['Done editing','Close'].includes(button.textContent.trim()))`);
+ const footer=`${sheet} > .document-editor-inspector-footer button[aria-label^="Close "]`;
+ const open=await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>button.getAttribute('aria-label')?.startsWith('Close '))`);
  if(!open)return;
  // The shared Dialog appends its icon Close after the footer in DOM order.
  // Use the actual details footer, once native resize/entry motion has settled.
  await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
- await browser('wait','--fn',`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>!button.disabled&&button.getClientRects().length&&['Done editing','Close'].includes(button.textContent.trim()))`);
+ await browser('wait','--fn',`Array.from(document.querySelectorAll(${JSON.stringify(footer)})).some(button=>!button.disabled&&button.getClientRects().length&&button.getAttribute('aria-label')?.startsWith('Close '))`);
  const state=`(()=>{const dialog=document.querySelector(${JSON.stringify(sheet)}),active=document.activeElement;return {viewport:{width:innerWidth,height:innerHeight},active:active?{html:active.outerHTML,rect:active.getBoundingClientRect().toJSON()}:null,dialog:dialog?{html:dialog.outerHTML,rect:dialog.getBoundingClientRect().toJSON(),open:dialog.hasAttribute('data-open'),closed:dialog.hasAttribute('data-closed')}:null,dialogs:Array.from(document.querySelectorAll('[role=dialog]')).map(node=>({className:node.className,title:node.querySelector('[data-slot=dialog-title]')?.textContent,rect:node.getBoundingClientRect().toJSON()}))};})()`;
  const before=await evaluate(state);
  try{
@@ -268,7 +268,7 @@ async function closeDetails128() {
 async function click(name:string,dialog=false) {
  if(name==='Close'&&!dialog){await closeDetails128();return;}
  if(!dialog&&name!=='Close'){
-  const outsideSheet=await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return !!dialog&&Array.from(dialog.querySelectorAll('button')).some(button=>['Done editing','Close'].includes(button.textContent.trim()))&&!Array.from(dialog.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)})})()`);
+  const outsideSheet=await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return !!dialog?.querySelector('.document-editor-inspector-footer button[aria-label^=\"Close \"]')&&!Array.from(dialog.querySelectorAll('button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())===${JSON.stringify(name)})})()`);
   if(outsideSheet)await closeDetails128();
  }
  await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
@@ -351,14 +351,14 @@ nativeTest('all seven blocks duplicate through the full authorized editor with c
   for(const source of originals){
    await selectSource(source);const name=source.type==='gif'?'GIF':source.type[0]!.toUpperCase()+source.type.slice(1);
    const before=await pin(s.id,s.projectId);await openBlockDuplicate(source);
-   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="dialog"] button')).some(b=>b.textContent.trim()===${JSON.stringify(`Duplicate ${name}`)}&&!b.disabled)`);
+   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="dialog"] button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(`Duplicate ${name}`)}&&!b.disabled)`);
    await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
    await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Target Section','--exact');
    await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=option]')).some(o=>o.textContent.trim()==='Destination'&&o.getClientRects().length)");
    await browser('wait','--fn',"document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
    await browser('snapshot','-i');await browser('find','role','option','click','--name','Destination','--exact');
    await click('Review current source and gap');
-   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="dialog"] button')).some(b=>b.textContent.trim()===${JSON.stringify(`Duplicate ${name}`)}&&!b.disabled)`);
+   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role="dialog"] button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(`Duplicate ${name}`)}&&!b.disabled)`);
    if(source.type==='step')await capture('step-review');
    if(source.type==='gif')await browser('set','viewport','390','844');
    await click(`Duplicate ${name}`,true);await browser('wait','--text',`${name} duplicated`);
@@ -459,7 +459,7 @@ nativeTest('a real missing owned original retains review without writes and nati
   await peer.ready(); await rename(s.image.path, displaced); missing = true;
   const readsStart = await mountEditor(s);
   await waitFailedImageAuthority(s, readsStart);
-  expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Duplicate Step').disabled")).toBe(true);
+  expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Duplicate Step').disabled")).toBe(true);
   const review = String(await evaluate("document.querySelector('[role=dialog]').innerText"));
   for (const text of ['Source instruction', 'Rich saved Step prose', 'Source image', 'Saved Box', 'Saved Arrow', 'Crop: x 0.1', 'https://example.test/source']) expect(review).toContain(text);
   await capture('missing-original'); expect(await conserved(s.id, s.projectId)).toEqual(before);
@@ -467,7 +467,7 @@ nativeTest('a real missing owned original retains review without writes and nati
   expect(await readFile(s.image.path)).toEqual(s.image.bytes);
   const repairReads = privateReads.length; await click('Retry image', true);
   await waitRead(`/api/projects/${s.projectId}/media/${s.image.id}/original`, 200, repairReads);
-  await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.textContent.trim()==='Duplicate Step'&&!b.disabled)");
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Duplicate Step'&&!b.disabled)");
   expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] img')).every(i=>i.complete&&i.naturalWidth===80&&i.naturalHeight===48)")).toBe(true);
   await capture('repaired-original'); expect(await conserved(s.id, s.projectId)).toEqual(before);
   await click('Duplicate Step', true); await browser('wait', '--text', 'Step duplicated');
@@ -684,7 +684,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
    await browser('wait','--fn',"document.activeElement.closest('[role=dialog]')!==null");
    expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
-   if(cancel==='Cancel')await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Cancel'&&!button.disabled)");
+   if(cancel==='Cancel')await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Cancel'&&!button.disabled)");
    await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-dialog.png`);
    await Bun.write(`${evidence}/document-saved-133-${width}-duplicate-dialog-focus.json`,JSON.stringify(await evaluate("({html:document.activeElement.outerHTML.slice(0,1200),insideDialog:!!document.activeElement.closest('[role=dialog]')})")));
    if(cancel==='Escape')await browser('press','Escape');else await click('Cancel',true);

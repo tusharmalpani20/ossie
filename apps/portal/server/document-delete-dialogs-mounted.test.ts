@@ -82,7 +82,7 @@ native('stale reviews stay expanded and block deletion; unknown/pending lock dis
   for(const kind of kinds){
     await open(kind,'stale');expect(await evaluate("document.querySelector('details').open")).toBe(true);
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')===${JSON.stringify(`Delete ${label(kind)}`)}).disabled`)).toBe(true);
-    const review=await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('Review current')).textContent");
+    const review=await evaluate("[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.textContent).find(name=>name.startsWith('Review current'))");
     await click(review);expect(await evaluate('window.deleteEvents')).toEqual([['refresh']]);
     await open(kind,'unknown');await browser('press','Escape');expect(await evaluate("!!document.querySelector('[role=dialog]')")).toBe(true);
     expect(await evaluate("!document.querySelector('button[aria-label=Close]')&&[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='Cancel').disabled")).toBe(true);

@@ -116,7 +116,7 @@ native('modal default remains available and inline conflicts require position re
   expect((await evaluate("window.createEvents.find(e=>e[0]==='create')"))[1]).toBe('Named section');
   await browser('open',`${server.url.href}?kind=step&conflict=1`);await browser('wait','--fn',"!!document.querySelector('.document-inline-creation')");
   await browser('find','label','Step title','fill','Review first');
-  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add Step').disabled")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Add Step').disabled")).toBe(true);
   expect(await evaluate('window.createEvents.length')).toBe(0);
   await click('button','Review current position');
   await click('button','Add Step');await browser('wait','--fn',"window.createEvents.some(e=>e[0]==='create')");
@@ -138,7 +138,7 @@ native('an inline Step retains its title and requires reviewing a changed insert
   await browser('open',`${server.url.href}?kind=step&drift=1`);await browser('wait','--fn',"!!document.querySelector('.document-inline-creation')");
   await browser('find','label','Step title','fill','Retained title');await click('button','Change order');
   expect(await evaluate("document.querySelector('#new-step-title').value")).toBe('Retained title');
-  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add Step').disabled")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Add Step').disabled")).toBe(true);
   expect(await evaluate('window.createEvents.length')).toBe(0);
   await click('button','Review current position');await click('button','Add Step');
   await browser('wait','--fn',"window.createEvents.some(e=>e[0]==='create')");
@@ -151,7 +151,7 @@ native('moving an inline Step surface preserves its proposal and original review
   await browser('find','label','Step title','fill','Preserve across move');await click('button','Relocate surface');
   expect(await evaluate("document.querySelector('#new-step-title').value")).toBe('Preserve across move');
   expect(await evaluate("document.querySelector('.document-inline-creation').textContent.includes('block order changed')")).toBe(true);
-  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add Step').disabled")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Add Step').disabled")).toBe(true);
   expect(await evaluate("window.createEvents.filter(e=>e[0]==='create').length")).toBe(0);
   await click('button','Review current position');await click('button','Add Step');
   await browser('wait','--fn',"window.createEvents.some(e=>e[0]==='create')");
@@ -164,7 +164,7 @@ native('a removed inline Step anchor retains the proposal and blocks submission'
   await browser('find','label','Step title','fill','Keep this title');await click('button','Relocate surface');
   expect(await evaluate("document.querySelector('#new-step-title').value")).toBe('Keep this title');
   expect(await evaluate("document.querySelector('.document-inline-creation').textContent.includes('selected position is no longer available')")).toBe(true);
-  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add Step').disabled")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Add Step').disabled")).toBe(true);
   expect(await evaluate("window.createEvents.filter(e=>e[0]==='create').length")).toBe(0);
   await click('button','Cancel');
   expect(await evaluate("document.querySelector('.document-inline-creation') === null")).toBe(true);
