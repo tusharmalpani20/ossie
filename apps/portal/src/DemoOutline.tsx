@@ -1,5 +1,5 @@
 import type { DemoDraft, DemoScreenPlacement } from '@ossie/shared';
-import { Plus } from 'lucide-react';
+import { Plus, FolderOpen } from 'lucide-react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Button } from '@ossie/ui/components/button';
 import { VirtualList } from '@ossie/ui/components/virtual-list';
@@ -72,7 +72,7 @@ export function DemoOutline({ groups, draft, selectedScreenId, activeId, editorS
         projectId={projectId} scopeKey={editorScope} active={activeId === group.id}
         currentScreen={selectedScreenId === group.id} disabled={selectionDisabled}
         onSelect={() => onSelect(group.id)} onMediaFailure={onMediaFailure} />
-        : <Button variant="neutral" disabled={selectionDisabled} className="demo-outline-item"
-          aria-current={activeId === group.id ? 'true' : undefined} onClick={() => onSelect(group.id)}>{group.id === "draft" ? "Demo details" : group.title}</Button>;
+        : <Button variant="neutral" disabled={selectionDisabled} className={`demo-outline-item${group.id !== "draft" ? " demo-outline-chapter" : ""}`}
+          aria-current={activeId === group.id ? 'true' : undefined} onClick={() => onSelect(group.id)}>{group.id !== "draft" && <FolderOpen aria-hidden="true" />}<span>{group.id === "draft" ? "Demo details" : group.title}</span></Button>;
     }} />;
 }
