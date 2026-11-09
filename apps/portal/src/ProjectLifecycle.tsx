@@ -1,3 +1,4 @@
+import "./project-action-dialog.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, DeleteActionIcon, RefreshAnalyticsIcon, UndoActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -469,7 +470,7 @@ export function ProjectLifecycle({
         }}
       >
         <DialogContent
-          className="project-lifecycle-dialog"
+          className="project-lifecycle-dialog project-action-dialog"
           showCloseButton={!pending && !unknown}
           finalFocus={() =>
             trigger.current?.isConnected && !trigger.current.disabled
@@ -477,6 +478,7 @@ export function ProjectLifecycle({
               : document.getElementById("project-lifecycle-heading")
           }
         >
+          <header className="project-action-header">
           <DialogTitle>
             {unknown
               ? `${deleting ? "Deletion" : "Restoration"} is unconfirmed`
@@ -489,6 +491,8 @@ export function ProjectLifecycle({
               ? "Project access and public Links/embeds stop immediately."
               : "Restore authorized Project access with its retained Owner and memberships."}
           </DialogDescription>
+          </header>
+          <div className="project-action-body">
           {status && (
             <>
               <p>
@@ -612,7 +616,8 @@ export function ProjectLifecycle({
               dependencies and current name, then submit explicitly.
             </p>
           )}
-          <div className="project-lifecycle-actions">
+          </div>
+          <div className="project-action-footer project-lifecycle-actions">
             <IconButton
               label="Cancel"
               variant="neutral"

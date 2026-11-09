@@ -1,0 +1,51 @@
+/* Project dialogs share the authoring header/body/footer anatomy. Only the body scrolls. */
+.project-action-dialog.member-dialog[data-slot="dialog-content"],
+.project-action-dialog.project-lifecycle-dialog[data-slot="dialog-content"],
+.project-action-dialog.media-upload-dialog[data-slot="dialog-content"] {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  overflow:hidden;
+  max-height:calc(100dvh - 32px);
+}
+.project-action-header {
+  flex-shrink:0;
+  display:grid;
+  gap:8px;
+  padding:24px 64px 20px 24px;
+  border-bottom:1px solid var(--border);
+}
+.project-action-header [data-slot="dialog-title"],
+.project-action-header [data-slot="dialog-description"] { margin:0; padding:0; }
+.project-action-body {
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  display:grid;
+  align-content:start;
+  gap:16px;
+  padding:24px;
+  scroll-padding-block:12px;
+}
+.project-action-dialog[data-slot="dialog-content"] .project-action-footer {
+  flex-shrink:0;
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  align-items:center;
+  gap:12px;
+  margin:0;
+  padding:16px 24px;
+  border-top:1px solid var(--border);
+  background:var(--secondary-background);
+}
+.project-action-dialog .project-action-footer > span { flex-shrink:0; }
+.project-action-dialog .project-action-footer button { height:100%; min-height:0; white-space:normal; }
+@media(max-width:640px) {
+  .project-action-header { padding:20px 56px 16px 20px; }
+  .project-action-body { padding:20px; }
+  .project-action-dialog[data-slot="dialog-content"] .project-action-footer { padding:16px 20px; }
+  .project-action-dialog.member-dialog[data-slot="dialog-content"] { translate:none; }
+}

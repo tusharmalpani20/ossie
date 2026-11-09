@@ -1,3 +1,4 @@
+import "./project-action-dialog.css";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { InviteMemberIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
@@ -337,9 +338,10 @@ export function ProjectMemberAction({
         if (!open && !blocked) onClose();
       }}
     >
-      <DialogContent ref={focusAddEntry} className="member-dialog" showCloseButton={!blocked}
+      <DialogContent ref={focusAddEntry} className="member-dialog project-action-dialog" showCloseButton={!blocked}
         finalFocus={() => rejectedToParent.current ? false : null}>
-        <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
+        <header className="project-action-header">
+          <DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
         <DialogDescription>
           {action.kind === "remove"
             ? "Remove their direct membership. Organization Admins keep their inherited access."
@@ -347,6 +349,8 @@ export function ProjectMemberAction({
               ? `Choose an active Organization member to own ${project.name}. The Project must always have one Owner.`
               : "Choose a member from your Organization."}
         </DialogDescription>
+          </header>
+          <div className="project-action-body">
         {action.kind === "transfer" && (
           <p className="member-owner-context">
             {unknown ? "Last confirmed" : "Current"} Owner:{" "}
@@ -558,7 +562,8 @@ export function ProjectMemberAction({
             )}
           </div>
         )}
-        <div className="member-dialog-actions">
+        </div>
+          <div className="project-action-footer member-dialog-actions">
           <IconButton label="Cancel" variant="neutral" disabled={blocked} onClick={onClose}>
             <BackActionIcon />
           </IconButton>

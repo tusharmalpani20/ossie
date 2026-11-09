@@ -1,3 +1,4 @@
+import "./project-action-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -302,15 +303,18 @@ export function MediaUploads({
       }}
     >
       <DialogContent
-        className="media-upload-dialog"
+        className="media-upload-dialog project-action-dialog"
         showCloseButton={!blocked}
         initialFocus={browse}
         finalFocus={finalFocus}
       >
-        <DialogTitle>Upload images</DialogTitle>
+        <header className="project-action-header">
+          <DialogTitle>Upload images</DialogTitle>
         <DialogDescription>
           Add images to {projectName}.
         </DialogDescription>
+          </header>
+          <div className="project-action-body">
         {authorityError && (
           <div className="ossie-alert" role="alert">
             Access refresh failed: {authorityError}. New requests are paused.
@@ -457,7 +461,8 @@ export function MediaUploads({
           </p>
         )}
         <p className="media-upload-retention">Saved images stay in this Project.</p>
-        <DialogFooter className="media-upload-actions">
+        </div>
+          <DialogFooter className="project-action-footer media-upload-actions">
           <IconButton label="Done" disabled={blocked} onClick={onClose}>
             <BackActionIcon />
           </IconButton>
