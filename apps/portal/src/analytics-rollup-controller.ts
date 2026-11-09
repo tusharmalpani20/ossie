@@ -32,7 +32,14 @@ export class AnalyticsRollupController<Q extends ProjectDocumentAnalyticsQuery, 
     const abort = new AbortController(); this.abort = abort;
     const signal = abort.signal, sequence = ++this.sequence;
     const current = () => this.active && sequence === this.sequence;
-    this.view = { data: null, query: selected, loading: true, error: '', denied: false, verified: false };
+    const previousQuery: Record<string, unknown> = { ...this.view.query, pageSize: this.view.query.pageSize ?? 25 };
+    const nextQuery: Record<string, unknown> = { ...selected, pageSize: selected.pageSize ?? 25 };
+    const sameQuery = Object.keys(previousQuery).length === Object.keys(nextQuery).length
+      && Object.entries(nextQuery).every(([key, value]) => previousQuery[key] === value);
+    // A refresh must not collapse the current report. Changed filters/pages still
+    // withhold the old receipt; failures and authority loss clear it below.
+    const retained = sameQuery && this.view.verified ? this.view.data : null;
+    this.view = { data: retained, query: selected, loading: true, error: '', denied: false, verified: !!retained };
     let settled = false, denied = false;
     const cancelDeadline = this.deadline(() => { if (!settled) abort.abort(); });
     try {

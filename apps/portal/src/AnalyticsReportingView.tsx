@@ -145,7 +145,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     if (!query) { setDateError('Choose a valid status and content type.'); return; }
     setDateError(''); load(query);
   }
-  const data = view.verified && !view.loading && !view.error ? view.data : null;
+  const data = view.verified && !view.error ? view.data : null;
   useEffect(() => {
     if (data && focusPageResults.current) {
       focusPageResults.current = false;
@@ -196,7 +196,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     <header className="analytics-heading"><div>{!neutralProject && <IconButton variant="neutral" label={backLabel} onClick={props.onBack}><BackActionIcon /></IconButton>}
       <h1 className={neutralProject ? "workspace-page-title" : undefined} ref={heading} tabIndex={-1}>{documentScope ? data?.content?.title ?? `${contentLabel} analytics` : neutralProject ? 'Analytics' : 'Document analytics overview'}</h1>
       <p className={compactReporting ? "sr-only" : undefined}>{documentScope ? `Totals across this ${contentLabel}’s matching Links and embeds.` : neutralProject ? 'Project results from public Document and Demo Links and embeds.' : 'Project results from public Document Links and embeds.'}</p></div>
-      <div className="analytics-actions">{props.onProjectAnalytics && <IconButton variant="neutral" label="Project analytics" onClick={props.onProjectAnalytics}><AnalyticsActionIcon /></IconButton>}<IconButton label="Refresh analytics" variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}><RefreshAnalyticsIcon /></IconButton>
+      <div className="analytics-actions">{props.onProjectAnalytics && <IconButton variant="neutral" label="Project analytics" onClick={props.onProjectAnalytics}><AnalyticsActionIcon /></IconButton>}<IconButton label={view.loading && data ? "Refreshing analytics…" : "Refresh analytics"} variant="neutral" disabled={view.loading} onClick={() => void runtime.current?.load()}><RefreshAnalyticsIcon /></IconButton>
         {!neutralProject && <IconButton variant="neutral" label={contentsLabel} onClick={props.onContents}><ContentLibraryIcon kind={demoScope ? 'demo' : 'document'} /></IconButton>}</div>
     </header>
     {!noLinks && <form className={`project-analytics-filters${neutralProject ? " project-analytics-filters-kind" : ""}`} onSubmit={apply} noValidate>
@@ -229,11 +229,12 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     </form>}
     <p className={compactReporting ? "analytics-range sr-only" : "analytics-range"}>Selected cohort: {view.query.from}–{view.query.to}, inclusive UTC days. {options.find(option => option.value === view.query.status)?.label}.{neutralProject && ` Content type: ${view.query.kind === 'all' ? 'All content' : view.query.kind === 'document' ? 'Documents' : 'Demos'}.`}</p>
 
-    {view.loading && <p role="status">Loading confirmed {documentScope ? contentLabel : 'Project'} analytics. Totals and rows are unavailable until the response is confirmed.</p>}
+    {view.loading && data && <p role="status" className="sr-only">Refreshing analytics. Current results remain visible.</p>}
+    {view.loading && !data && <p role="status">Loading confirmed {documentScope ? contentLabel : 'Project'} analytics. Totals and rows are unavailable until the response is confirmed.</p>}
     {!documentScope && errorPanel}
     {showReports && <>
     <div className="analytics-metrics">{(neutralProject ? metrics.slice(0, 2) : metrics).map((metric, index) => <article className={`analytics-metric analytics-metric-${index}`} key={metric.label}>
-      <div className="analytics-metric-heading"><h2>{metric.label}</h2>{compactReporting && <IconButton label={metric.label === 'Views' ? `Each recorded public visit counts as a view. Repeat visits count again. ${metric.note}` : metric.note} variant="ghost"><MetricInfoIcon /></IconButton>}</div>{view.loading ? <span className="analytics-skeleton analytics-value-skeleton" aria-hidden="true" /> : <strong>{metric.value}</strong>}<p className={compactReporting ? "sr-only" : undefined}>{metric.note}</p>
+      <div className="analytics-metric-heading"><h2>{metric.label}</h2>{compactReporting && <IconButton label={metric.label === 'Views' ? `Each recorded public visit counts as a view. Repeat visits count again. ${metric.note}` : metric.note} variant="ghost"><MetricInfoIcon /></IconButton>}</div>{view.loading && !data ? <span className="analytics-skeleton analytics-value-skeleton" aria-hidden="true" /> : <strong>{metric.value}</strong>}<p className={compactReporting ? "sr-only" : undefined}>{metric.note}</p>
     </article>)}</div>
     {neutralProject && data && <p className="project-analytics-secondary">{count(data.activeLinks)} active {data.activeLinks === 1 ? 'Link' : 'Links'} · {count('linkedContents' in data ? data.linkedContents : data.linkedDocuments)} linked {('linkedContents' in data ? data.linkedContents : data.linkedDocuments) === 1 ? 'item' : 'items'} <span> · Current Link status; dates filter visits only.</span></p>}
     </>}
@@ -264,7 +265,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       </> : <p>{view.loading ? 'Loading daily views…' : 'Daily views are unavailable.'}</p>}
     </section>
     }
-    <section className="analytics-panel project-analytics-results"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p className="sr-only">Open a Link for its own views, {neutralProject ? 'Step or Screen' : unit} progress and completion.</p>
+    <section className="analytics-panel project-analytics-results"><h2 ref={resultsHeading} tabIndex={-1}>{view.loading && !data && documentScope ? 'Loading Link results' : 'Results by Link'}</h2><p className="sr-only">Open a Link for its own views, {neutralProject ? 'Step or Screen' : unit} progress and completion.</p>
       {data ? <>
         {data.links.length ? <div className="project-analytics-table" role="region" aria-label={`${linkLabel} results`}><table>
           <caption className="sr-only">{linkLabel} in the selected UTC cohort and current status filter</caption>

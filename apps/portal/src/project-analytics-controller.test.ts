@@ -58,3 +58,32 @@ test('Demo controller refuses another coherent Demo or Document and clears stall
  await controller.load({...base,kind:'all',pageSize:50});
  expect(controller.view.data).toBeNull();
 });
+
+test('same-report refresh keeps confirmed results until replacement and clears them on denied access',async()=>{
+ let resolve!: (response:Response)=>void;
+ let calls=0;
+ const controller=new ProjectAnalyticsController(projectId,()=>{},()=>{},()=>++calls===1?Promise.resolve(Response.json(project)):new Promise(done=>{resolve=done;}));
+ await controller.load(query);
+ const refreshing=controller.load();
+ expect(controller.view.loading).toBe(true);
+ expect(controller.view.verified).toBe(true);
+ expect(controller.view.data).toEqual(project);
+ const updated={...project,asOf:'2026-10-05T00:00:00.000Z'};
+ resolve(Response.json(updated));await refreshing;
+ expect(controller.view.data).toEqual(updated);
+ const denied=controller.load();
+ expect(controller.view.data).toEqual(updated);
+ resolve(new Response(null,{status:403}));await denied;
+ expect(controller.view.data).toBeNull();expect(controller.view.denied).toBe(true);
+});
+
+test('changed filters, page and size never retain results from the previous report',async()=>{
+ for(const patch of [{status:'active' as const},{kind:'demo' as const},{page:2},{pageSize:50 as const},{from:'2026-09-30'}]){
+  let resolve!:(response:Response)=>void;let calls=0;
+  const controller=new ProjectAnalyticsController(projectId,()=>{},()=>{},()=>++calls===1?Promise.resolve(Response.json(project)):new Promise(done=>{resolve=done;}));
+  await controller.load(query);
+  const pending=controller.load({...query,...patch});
+  expect(controller.view.loading).toBe(true);expect(controller.view.data).toBeNull();expect(controller.view.verified).toBe(false);
+  resolve(new Response(null,{status:503}));await pending;
+ }
+});

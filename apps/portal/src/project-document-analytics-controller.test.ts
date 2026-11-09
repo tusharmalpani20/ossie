@@ -101,7 +101,7 @@ test('Project receipts bind project/date/status/page and reject malformed metric
   }
 });
 
-test('loading/failure withhold old private rows and preserve exact filters for retry', async () => {
+test('same-report refresh retains rows while pending and clears them on failure for exact retry', async () => {
   let finish!: (response: Response) => void;
   const paths: string[] = [];
   const selected = { ...query, status: 'active' as const };
@@ -113,7 +113,7 @@ test('loading/failure withhold old private rows and preserve exact filters for r
   expect(controller.view.data?.links[0]?.documentTitle).toBe('Current Document title');
   const pending = controller.load(selected);
   expect(controller.view.loading).toBe(true);
-  expect(controller.view.data).toBeNull();
+  expect(controller.view.data).toEqual({ ...receipt, ...selected });
   finish(new Response(null, { status: 503 })); await pending;
   expect(controller.view.data).toBeNull();
   expect(controller.view.query).toEqual(selected);

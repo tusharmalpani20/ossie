@@ -424,3 +424,5 @@ remains screen-reader-only. Fresh-state and uncertain-save checks still guard
 saving, and deletion uses a compact confirmation with Undo guidance.
 
 Collection pagination reserves three desktop columns: result range and page count at left, page navigation centered, and optional Per page at right. Analytics uses the same 25/50/100 selector and resets to page 1 on size changes. Narrow layouts stack the groups without horizontal overflow.
+
+Analytics refresh retains the last confirmed report while reloading the same scope, filters and page, without replacing charts, rows or pagination with skeletons. Changed queries still withhold old results. Read failures and denied access clear the receipt; refresh status is announced without adding layout height.
