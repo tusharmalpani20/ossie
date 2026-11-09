@@ -47,3 +47,14 @@ test('Demo controller refuses another coherent Demo or Document and clears stall
   await controller.load(base); await controller.load();
   expect(cancelled).toBe(true); expect(controller.view.data).toBeNull(); expect(controller.view.denied).toBe(true); expect(lost).toBe(1);
 });
+
+ test('controller requests the selected page size and refuses a receipt for a different size',async()=>{
+ let path='';let size=50;
+ const controller=new ProjectAnalyticsController(projectId,()=>{},()=>{},async input=>{path=String(input);return Response.json({...project,pageSize:size});});
+ await controller.load({...base,kind:'all',pageSize:50});
+ expect(new URL(path,'http://localhost').searchParams.get('pageSize')).toBe('50');
+ expect(controller.view.data?.pageSize).toBe(50);
+ size=25;
+ await controller.load({...base,kind:'all',pageSize:50});
+ expect(controller.view.data).toBeNull();
+});

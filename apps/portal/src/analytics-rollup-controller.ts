@@ -10,7 +10,7 @@ export type AnalyticsRollupProtocol<Q,T> = {
   matches(data: T, query: Q): boolean;
 };
 
-/** Every receipt belongs to one authorized Project or Document, filter and fixed-size page. */
+/** Every receipt belongs to one authorized Project or Document, filter and selected page size. */
 export class AnalyticsRollupController<Q extends ProjectDocumentAnalyticsQuery, T extends RollupReceipt> {
   view: AnalyticsRollupView<Q,T>;
   private active = true;
@@ -67,7 +67,7 @@ export class AnalyticsRollupController<Q extends ProjectDocumentAnalyticsQuery, 
           if (signal.aborted) throw new Error('Interrupted analytics read');
           if (part.done) break;
           size += part.value.byteLength;
-          // Twenty-five bounded Link rows and 366 daily counts fit within this fence.
+          // Up to one hundred bounded Link rows and 366 daily counts fit within this fence.
           if (size > 1024 * 1024) throw new Error('Oversized analytics response');
           text += decoder.decode(part.value, { stream: true });
         }
@@ -77,7 +77,7 @@ export class AnalyticsRollupController<Q extends ProjectDocumentAnalyticsQuery, 
       const value: unknown = JSON.parse(text);
       const data = this.protocol.validateReceipt(value);
       if (!data || data.projectId !== this.projectId || data.from !== selected.from || data.to !== selected.to
-        || data.status !== selected.status || data.page !== selected.page || !this.protocol.matches(data, selected))
+        || data.status !== selected.status || data.page !== selected.page || (data.pageSize ?? 25) !== (selected.pageSize ?? 25) || !this.protocol.matches(data, selected))
         throw new Error('Analytics scope mismatch');
       if (current() && !signal.aborted) this.view = { ...this.view, data, verified: true };
     } catch {

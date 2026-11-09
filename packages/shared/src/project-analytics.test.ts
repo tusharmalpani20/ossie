@@ -24,7 +24,7 @@ test('neutral Project query is exact and bounded, with an explicit kind filter',
 test('Project receipts reject scope, kind, order, cohort, page and total corruption', () => {
   for (const patch of [
     { kind: 'demo' }, { kind: 'document' }, { linkedContents: 1 }, { linkedContents: 0 }, { activeLinks: 1 },
-    { views: 5 }, { started: 5 }, { completed: 5 }, { previousViews: -1 }, { pageSize: 50 }, { totalLinks: 26 },
+    { views: 5 }, { started: 5 }, { completed: 5 }, { previousViews: -1 }, { pageSize: 51 }, { totalLinks: 26 },
     { page: 2 }, { status: 'revoked' }, { asOf: '2026-10-04T00:00:00Z' }, { extra: 'private' },
     { dailyViews: [...receipt.dailyViews].reverse() }, { dailyViews: receipt.dailyViews.slice(1) },
     { links: [...receipt.links].reverse() }, { links: [demo, demo] },
@@ -44,4 +44,14 @@ test('Demo summary binds fixed kind, current title and Content, including unpubl
   const zero = { ...summary, totalLinks: 0, activeLinks: 0, linkedContents: 0, views: 0, started: 0, completed: 0, completionRate: null, previousViews: 0, links: [], dailyViews: receipt.dailyViews.map(day => ({ ...day, views: 0 })) };
   expect(shared.validateDemoAnalyticsSummary(zero)).toEqual(zero);
   expect(shared.validateDemoAnalyticsSummary({ ...zero, previousViews: 1 })).toBeNull();
+});
+
+test('analytics page size accepts bounded choices and binds page length to the selected size', () => {
+ for (const pageSize of [25,50,100] as const) {
+  const query={from:receipt.from,to:receipt.to,status:receipt.status,page:1,kind:'all' as const,pageSize};
+  expect(shared.validateProjectAnalyticsQuery(query)).toEqual(query);
+  expect(shared.validateProjectAnalytics({...receipt,pageSize})).toEqual({...receipt,pageSize});
+  expect(shared.validateProjectAnalytics({...receipt,pageSize,page:2,links:[]})).not.toBeNull();
+ }
+ for(const pageSize of [0,26,101,1.5,'50',null]) expect(shared.validateProjectAnalyticsQuery({from:receipt.from,to:receipt.to,status:'all',page:1,kind:'all',pageSize})).toBeNull();
 });

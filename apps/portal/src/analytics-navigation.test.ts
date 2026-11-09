@@ -24,3 +24,15 @@ test('mixed Project drilldown sets the row kind and leaving retires content cont
   const document = contentAnalyticsParams(link, 'instructions', 'document', summaryQuery);
   expect(document.has('kind')).toBe(false); expect(document.get('analyticsKind')).toBe('document');
 });
+
+ test('page size survives drilldowns and browser navigation while resetting restores the default',()=>{
+ const query={...projectQuery,page:1,pageSize:50 as const};
+ const overview=projectAnalyticsParams(new URLSearchParams('view=analytics'),query);
+ expect(projectAnalyticsQuery(overview)).toEqual(query);
+ const summary=contentAnalyticsParams(overview,'demo','demo',{...summaryQuery,pageSize:100},query);
+ expect(projectAnalyticsQuery(summary,'project')).toEqual(query);
+ expect(contentAnalyticsQuery(summary)?.pageSize).toBe(100);
+ const reset=projectAnalyticsParams(overview,projectQuery);
+ expect(reset.has('pageSize')).toBe(false);
+ expect(projectAnalyticsQuery(reset)).toEqual(projectQuery);
+});

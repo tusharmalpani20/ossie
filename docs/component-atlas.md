@@ -422,3 +422,5 @@ settings use the shared inspector sheet with a fixed Delete/Save icon footer;
 precise coordinate inputs and routine review copy are omitted. Its description
 remains screen-reader-only. Fresh-state and uncertain-save checks still guard
 saving, and deletion uses a compact confirmation with Undo guidance.
+
+Collection pagination reserves three desktop columns: result range and page count at left, page navigation centered, and optional Per page at right. Analytics uses the same 25/50/100 selector and resets to page 1 on size changes. Narrow layouts stack the groups without horizontal overflow.

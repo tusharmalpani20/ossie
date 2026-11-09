@@ -2,7 +2,7 @@ import { draftId, draftString } from './draft-validation';
 import { validateProjectAnalytics, type ProjectAnalytics } from './project-analytics';
 import { validateProjectDocumentAnalyticsQuery, type ProjectDocumentAnalyticsQuery } from './project-document-analytics';
 
-/** Content summaries retain the established four-field UTC/status/page query. */
+/** Content summaries retain the UTC/status/page query with optional page size. */
 export type DemoAnalyticsQuery = ProjectDocumentAnalyticsQuery;
 export const validateDemoAnalyticsQuery = validateProjectDocumentAnalyticsQuery;
 export type DemoAnalyticsContent = { id: string; projectId: string; kind: 'demo'; title: string };

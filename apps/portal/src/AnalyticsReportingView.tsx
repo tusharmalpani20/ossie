@@ -50,7 +50,7 @@ type Props<Q extends Query, R extends Receipt> = {
   onQueryChange(query: Q): void; onAccessLost(): void;
 };
 const rowTitle = (row: Row) => 'documentTitle' in row ? row.documentTitle : row.contentTitle;
-const queryKey = (query: Query) => `${query.from}/${query.to}/${query.status}/${query.page}/${query.kind ?? ''}`;
+const queryKey = (query: Query) => `${query.from}/${query.to}/${query.status}/${query.page}/${query.kind ?? ''}/${query.pageSize ?? 25}`;
 const count = (value: number) => value.toLocaleString();
 const periodRange = (to: string, days: number) => ({ from: new Date(Date.parse(to + 'T00:00:00Z') - (days - 1) * 86400000).toISOString().slice(0, 10), to });
 const statuses = [
@@ -141,7 +141,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
       (validateDocumentLinkAnalyticsDateRange({ from, to: from }) ? toInput : fromInput).current?.focus();
       return;
     }
-    const query = props.adapter.validateQuery({ ...range, status, page: 1, ...(neutralProject ? { kind } : {}) });
+    const query = props.adapter.validateQuery({ ...range, status, page: 1, ...(view.query.pageSize ? {pageSize: view.query.pageSize} : {}), ...(neutralProject ? { kind } : {}) });
     if (!query) { setDateError('Choose a valid status and content type.'); return; }
     setDateError(''); load(query);
   }
@@ -162,7 +162,7 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
     const range = periodRange(defaultQuery.current.to, days);
     return range.from === from && range.to === to;
   })?.toString() ?? 'custom';
-  const canReset = customDates || from !== defaultQuery.current.from || to !== defaultQuery.current.to || status !== 'all' || kind !== 'all' || view.query.page !== 1;
+  const canReset = customDates || from !== defaultQuery.current.from || to !== defaultQuery.current.to || status !== 'all' || kind !== 'all' || view.query.page !== 1 || (view.query.pageSize ?? 25) !== 25;
   function resetFilters() {
     const query = defaultQuery.current;
     setFrom(query.from); setTo(query.to); setStatus(query.status); setKind(query.kind ?? 'all'); setCustomDates(false); setDateError(''); load(query);
@@ -282,7 +282,8 @@ export function AnalyticsReportingView<Q extends Query, R extends Receipt>(props
         </table></div> : <p>{data.totalLinks ? 'There are no Links on this page. Use Previous to return to earlier results.' : 'No matching Links to list.'}</p>}
       </> : view.loading ? <div className="analytics-loading-rows" aria-hidden="true">{[0, 1, 2, 3].map(row => <div key={row}><span className="analytics-skeleton analytics-label-skeleton" /><span className="analytics-skeleton analytics-row-skeleton" /></div>)}</div> : <p>Link results are unavailable.</p>}
       {data && <CollectionPagination total={data.totalLinks} page={data.page} pageSize={data.pageSize}
-        onPage={page => load({ ...view.query, page })} disabled={view.loading} />}
+        onPage={page => load({ ...view.query, page })}
+        onPageSize={pageSize => load({ ...view.query, page: 1, pageSize: pageSize as 25 | 50 | 100 })} disabled={view.loading} />}
 
     </section>
     </>}

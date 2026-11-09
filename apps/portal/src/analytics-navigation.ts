@@ -1,17 +1,19 @@
 import { validateProjectAnalyticsQuery, validateProjectDocumentAnalyticsQuery,
   type ProjectAnalyticsQuery, type ProjectDocumentAnalyticsQuery } from '@ossie/shared';
 type ContentKind = 'document' | 'demo';
-const returnKeys = ['projectFrom', 'projectTo', 'projectStatus', 'projectPage', 'projectKind'];
+const returnKeys = ['projectFrom', 'projectTo', 'projectStatus', 'projectPage', 'projectKind', 'projectPageSize'];
 const queryKey = (prefix: string, key: string) => prefix ? `${prefix}${key[0]!.toUpperCase()}${key.slice(1)}` : key;
 export function contentAnalyticsQuery(params: URLSearchParams, prefix = '') {
   return validateProjectDocumentAnalyticsQuery({ from: params.get(queryKey(prefix, 'from')), to: params.get(queryKey(prefix, 'to')),
-    status: params.get(queryKey(prefix, 'status')), page: Number(params.get(queryKey(prefix, 'page'))) }) ?? undefined;
+    status: params.get(queryKey(prefix, 'status')), page: Number(params.get(queryKey(prefix, 'page'))),
+    ...(params.has(queryKey(prefix, 'pageSize')) ? {pageSize: Number(params.get(queryKey(prefix, 'pageSize')))} : {}) }) ?? undefined;
 }
 export function projectAnalyticsQuery(params: URLSearchParams, prefix = '') {
   const query = contentAnalyticsQuery(params, prefix);
   return query ? validateProjectAnalyticsQuery({ ...query, kind: params.get(queryKey(prefix, 'kind')) ?? 'all' }) ?? undefined : undefined;
 }
 function setQuery(params: URLSearchParams, query: ProjectDocumentAnalyticsQuery | ProjectAnalyticsQuery, prefix = '') {
+  if (query.pageSize === undefined) params.delete(queryKey(prefix, 'pageSize'));
   for (const [key, value] of Object.entries(query)) params.set(queryKey(prefix, key), String(value));
 }
 /** Leaving a content report retires its strict-kind reader and summary return context. */

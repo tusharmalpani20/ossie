@@ -24,10 +24,11 @@ async function analyticsRoutes(db: SQL, request: Request, auth: Session | null, 
     if (!auth) throw new ApiError(401, 'Sign in to continue.');
     const id = requiredDraftId(route[1]!);
     if (request.method !== 'GET') throw new ApiError(405, `Use GET to read ${scope === 'project' ? 'Project' : 'Document'} analytics.`);
-    const keys = [...url.searchParams.keys()];
+    const keys = ['from', 'to', 'status', 'page', ...(url.searchParams.has('pageSize') ? ['pageSize'] : [])];
     const query = validateProjectDocumentAnalyticsQuery({ from: url.searchParams.get('from'), to: url.searchParams.get('to'),
-      status: url.searchParams.get('status'), page: /^[1-9]\d*$/.test(url.searchParams.get('page') ?? '') ? Number(url.searchParams.get('page')) : NaN });
-    if (keys.length !== 4 || !['from', 'to', 'status', 'page'].every(key => url.searchParams.getAll(key).length === 1) || !query)
+      status: url.searchParams.get('status'), page: /^[1-9]\d*$/.test(url.searchParams.get('page') ?? '') ? Number(url.searchParams.get('page')) : NaN,
+      ...(url.searchParams.has('pageSize') ? {pageSize: Number(url.searchParams.get('pageSize'))} : {}) });
+    if ([...url.searchParams.keys()].length !== keys.length || !keys.every(key => url.searchParams.getAll(key).length === 1) || !query)
       throw new ApiError(422, 'Choose a valid UTC date range, Link status and page.');
     if (admitted >= 128) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');
     admitted++; active = true;

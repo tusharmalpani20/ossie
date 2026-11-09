@@ -67,7 +67,7 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
       FROM filtered l LEFT JOIN cohort v ON v.link_id=l.id GROUP BY l.id,l.project_id,l.content_id,l.publication_id,
         l.name,l.slug,l.organization_slug,l.project_slug,l.created_by,l.creator_name,l.created_at,l.expires_at,l.revoked_at,
         l.revision,l.create_audit_id,l.state_audit_id,l.document_title,l.published_at,l.status
-    ), page AS MATERIALIZED (SELECT * FROM measured ORDER BY created_at DESC,id DESC LIMIT 25 OFFSET ${(query.page - 1) * 25}),
+    ), page AS MATERIALIZED (SELECT * FROM measured ORDER BY created_at DESC,id DESC LIMIT ${query.pageSize ?? 25} OFFSET ${(query.page - 1) * (query.pageSize ?? 25)}),
     daily AS (SELECT to_char(opened_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS date,count(*)::float8 AS views
       FROM cohort WHERE opened_at>=to_timestamp(${start / 1000}) GROUP BY date)
     SELECT (SELECT jsonb_build_object('totalLinks',count(*),'activeLinks',count(*) FILTER(WHERE status='active'),
@@ -96,7 +96,7 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
       const date = new Date(start + index * DAY).toISOString().slice(0, 10);
       return { date, views: Number(result.daily.find((row: { date: string }) => row.date === date)?.views ?? 0) };
     });
-    const aggregate = { ...query, projectId, asOf: asOf.toISOString(), pageSize: 25,
+    const aggregate = { ...query, projectId, asOf: asOf.toISOString(), pageSize: query.pageSize ?? 25,
       ...result.totals, completionRate: result.totals.started ? result.totals.completed / result.totals.started : null, dailyViews, links };
     const receipt = content ? validateDocumentAnalyticsSummary({ ...aggregate, content }) : validateProjectDocumentAnalytics(aggregate);
     if (!receipt) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');

@@ -1,10 +1,10 @@
 import { validateDocumentLink, type DocumentLink } from './document-link-operations';
 import { validateDocumentLinkAnalyticsDateRange, type DocumentLinkAnalyticsDateRange } from './document-link-analytics';
 export const PROJECT_DOCUMENT_ANALYTICS_PAGE_SIZE = 25;
-export type ProjectDocumentAnalyticsQuery = DocumentLinkAnalyticsDateRange & { status: 'all' | 'active' | 'revoked' | 'expired'; page: number };
+export type ProjectDocumentAnalyticsQuery = DocumentLinkAnalyticsDateRange & { status: 'all' | 'active' | 'revoked' | 'expired'; page: number; pageSize?: 25 | 50 | 100 };
 type Counts = { views: number; started: number; completed: number; completionRate: number | null };
 export type ProjectDocumentAnalyticsLink = Counts & { link: DocumentLink; documentTitle: string; publishedAt: string };
-export type ProjectDocumentAnalytics = ProjectDocumentAnalyticsQuery & Counts & { projectId: string; asOf: string; pageSize: 25; totalLinks: number; activeLinks: number; linkedDocuments: number; previousViews: number; dailyViews: { date: string; views: number }[]; links: ProjectDocumentAnalyticsLink[] };
+export type ProjectDocumentAnalytics = ProjectDocumentAnalyticsQuery & Counts & { projectId: string; asOf: string; pageSize: 25 | 50 | 100; totalLinks: number; activeLinks: number; linkedDocuments: number; previousViews: number; dailyViews: { date: string; views: number }[]; links: ProjectDocumentAnalyticsLink[] };
 function exact(value: unknown, keys: string[]): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return null;
   const result = value as Record<string, unknown>;
@@ -17,20 +17,22 @@ function counts(value: Record<string, unknown>): Counts | null {
   return { views: value.views, started: value.started, completed: value.completed, completionRate: value.completionRate as number | null };
 }
 export function validateProjectDocumentAnalyticsQuery(value: unknown): ProjectDocumentAnalyticsQuery | null {
-  const query = exact(value, ['from', 'to', 'status', 'page']);
+  const hasPageSize = !!value && typeof value === "object" && Object.hasOwn(value, "pageSize");
+  const query = exact(value, ['from', 'to', 'status', 'page', ...(hasPageSize ? ["pageSize"] : [])]);
+  if (hasPageSize && ![25, 50, 100].includes(query?.pageSize as number)) return null;
   if (!query) return null;
   const range = validateDocumentLinkAnalyticsDateRange({ from: query.from, to: query.to });
   if (!range || !['all', 'active', 'revoked', 'expired'].includes(query.status as string) || !count(query.page) || query.page < 1 || query.page > 1e6) return null;
-  return { ...range, status: query.status as ProjectDocumentAnalyticsQuery['status'], page: query.page };
+  return { ...range, status: query.status as ProjectDocumentAnalyticsQuery['status'], page: query.page, ...(hasPageSize ? {pageSize: query.pageSize as 25 | 50 | 100} : {}) };
 }
-/** Totals cover the full filtered Link cohort; rows cover only this fixed-size page. */
+/** Totals cover the full filtered Link cohort; rows cover only the selected page. */
 export function validateProjectDocumentAnalytics(value: unknown): ProjectDocumentAnalytics | null {
   const receipt = exact(value, ['from', 'to', 'status', 'page', 'projectId', 'asOf', 'pageSize', 'totalLinks', 'activeLinks', 'linkedDocuments', 'views', 'started', 'completed', 'completionRate', 'previousViews', 'dailyViews', 'links']);
   if (!receipt) return null;
-  const query = validateProjectDocumentAnalyticsQuery({ from: receipt.from, to: receipt.to, status: receipt.status, page: receipt.page }), totals = counts(receipt);
-  if (!query || !totals || typeof receipt.projectId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(receipt.projectId) || !date(receipt.asOf) || receipt.pageSize !== PROJECT_DOCUMENT_ANALYTICS_PAGE_SIZE || !count(receipt.totalLinks) || !count(receipt.activeLinks) || !count(receipt.linkedDocuments) || !count(receipt.previousViews) || receipt.activeLinks > receipt.totalLinks || receipt.linkedDocuments > receipt.totalLinks || (receipt.totalLinks === 0) !== (receipt.linkedDocuments === 0) || query.status === 'active' && receipt.activeLinks !== receipt.totalLinks || ['revoked', 'expired'].includes(query.status) && receipt.activeLinks !== 0) return null;
+  const query = validateProjectDocumentAnalyticsQuery({ from: receipt.from, to: receipt.to, status: receipt.status, page: receipt.page, pageSize: receipt.pageSize }), totals = counts(receipt);
+  if (!query || !totals || typeof receipt.projectId !== 'string' || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(receipt.projectId) || !date(receipt.asOf) || ![25, 50, 100].includes(receipt.pageSize as number) || !count(receipt.totalLinks) || !count(receipt.activeLinks) || !count(receipt.linkedDocuments) || !count(receipt.previousViews) || receipt.activeLinks > receipt.totalLinks || receipt.linkedDocuments > receipt.totalLinks || (receipt.totalLinks === 0) !== (receipt.linkedDocuments === 0) || query.status === 'active' && receipt.activeLinks !== receipt.totalLinks || ['revoked', 'expired'].includes(query.status) && receipt.activeLinks !== 0) return null;
   const start = Date.parse(query.from + 'T00:00:00.000Z'), days = (Date.parse(query.to + 'T00:00:00.000Z') - start) / 86400000 + 1;
-  if (!Array.isArray(receipt.dailyViews) || receipt.dailyViews.length !== days || !Array.isArray(receipt.links) || receipt.links.length !== Math.min(25, Math.max(0, receipt.totalLinks - (query.page - 1) * 25))) return null;
+  if (!Array.isArray(receipt.dailyViews) || receipt.dailyViews.length !== days || !Array.isArray(receipt.links) || receipt.links.length !== Math.min(query.pageSize!, Math.max(0, receipt.totalLinks - (query.page - 1) * query.pageSize!))) return null;
   const dailyViews: ProjectDocumentAnalytics['dailyViews'] = []; let total = 0;
   for (const [index, item] of receipt.dailyViews.entries()) {
     const row = exact(item, ['date', 'views']), expected = new Date(start + index * 86400000).toISOString().slice(0, 10);
@@ -58,6 +60,6 @@ export function validateProjectDocumentAnalytics(value: unknown): ProjectDocumen
     links.push({ link, documentTitle: row.documentTitle, publishedAt: row.publishedAt, ...metrics });
   }
   if (rowViews > totals.views || rowStarted > totals.started || rowCompleted > totals.completed || rowActive > receipt.activeLinks || documents.size > receipt.linkedDocuments) return null;
-  if (query.page === 1 && receipt.totalLinks <= 25 && (rowViews !== totals.views || rowStarted !== totals.started || rowCompleted !== totals.completed || rowActive !== receipt.activeLinks || documents.size !== receipt.linkedDocuments)) return null;
-  return { ...query, ...totals, projectId: receipt.projectId, asOf: receipt.asOf, pageSize: 25, totalLinks: receipt.totalLinks, activeLinks: receipt.activeLinks, linkedDocuments: receipt.linkedDocuments, previousViews: receipt.previousViews, dailyViews, links };
+  if (query.page === 1 && receipt.totalLinks <= query.pageSize! && (rowViews !== totals.views || rowStarted !== totals.started || rowCompleted !== totals.completed || rowActive !== receipt.activeLinks || documents.size !== receipt.linkedDocuments)) return null;
+  return { ...query, ...totals, projectId: receipt.projectId, asOf: receipt.asOf, pageSize: query.pageSize!, totalLinks: receipt.totalLinks, activeLinks: receipt.activeLinks, linkedDocuments: receipt.linkedDocuments, previousViews: receipt.previousViews, dailyViews, links };
 }

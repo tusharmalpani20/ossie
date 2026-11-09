@@ -1,7 +1,8 @@
 .document-link-analytics { display: grid; gap: 1.25rem; color: var(--foreground); min-width: 0; }
 .document-link-analytics h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; overflow-wrap: anywhere; margin: .75rem 0 .25rem; }
 .document-link-analytics h2 { font-size: 1.15rem; font-weight: 800; margin: 0 0 .65rem; overflow-wrap: anywhere; }
-.document-link-analytics p { font-size: .875rem; line-height: 1.55; margin: .3rem 0 .75rem; }
+/* Shared pagination retains its own text sizes and spacing. */
+.document-link-analytics p:not(nav p) { font-size: .875rem; line-height: 1.55; margin: .3rem 0 .75rem; }
 .analytics-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
 .analytics-heading > div { min-width: 0; }
 .analytics-actions { display: flex; flex-wrap: wrap; gap: .65rem; }

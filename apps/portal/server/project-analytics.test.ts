@@ -150,6 +150,13 @@ test('mixed pages have stable newest order while full totals and high-page empti
  const before=await pin(s),first=await neutral(s),second=await neutral(s,'all','all',2),high=await neutral(s,'all','all',1000000);
  for(const result of [first,second,high]){expect(result.status).toBe(200);expect(result.data).toMatchObject({totalLinks:28,linkedContents:2,activeLinks:28,views:0,started:0,completed:0,completionRate:null});}
  expect(first.data.links).toHaveLength(25);expect(second.data.links).toHaveLength(3);expect(high.data.links).toHaveLength(0);
+ for(const size of [50,100]) {
+  const response=await fixture.request(`/api/projects/${s.projectId}/analytics?from=${day()}&to=${day()}&status=all&page=1&kind=all&pageSize=${size}`,s.actor.client);
+  expect(response.status).toBe(200);expect(response.data.pageSize).toBe(size);expect(response.data.links).toHaveLength(28);
+  const next=await fixture.request(`/api/projects/${s.projectId}/analytics?from=${day()}&to=${day()}&status=all&page=2&kind=all&pageSize=${size}`,s.actor.client);
+  expect(next.status).toBe(200);expect(next.data.links).toEqual([]);expect(next.data.totalLinks).toBe(28);
+ }
+
  const rows=[...first.data.links,...second.data.links];expect(new Set(rows.map((r:{link:{id:string}})=>r.link.id)).size).toBe(28);
  const expected=await fixture.db`SELECT id::text FROM(SELECT id,created_at FROM document_links WHERE project_id=${s.projectId} UNION ALL SELECT id,created_at FROM demo_links WHERE project_id=${s.projectId})links ORDER BY created_at DESC,id DESC`;
  expect(rows.map((r:{link:{id:string}})=>r.link.id)).toEqual(expected.map((r:{id:string})=>r.id));

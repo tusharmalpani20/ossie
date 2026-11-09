@@ -162,6 +162,9 @@ test('Project overview paginates stable newest Links while totals count every ze
   expect(first.status).toBe(200); expect(second.status).toBe(200);
   expect(first.data).toMatchObject({totalLinks:27,activeLinks:27,linkedDocuments:1,views:0,started:0,completed:0,completionRate:null});
   expect(first.data.links.length).toBe(25); expect(second.data.links.length).toBe(2);
+  const larger=await fixture.request(`/api/projects/${s.projectId}/document-analytics?from=${day()}&to=${day()}&status=all&page=1&pageSize=50`,s.actor.client);
+  expect(larger.status).toBe(200);expect(larger.data.pageSize).toBe(50);expect(larger.data.links).toHaveLength(27);
+
   const ids=(response:typeof first)=>response.data.links.map((row:{link:{id:string}})=>row.link.id);
   expect(ids(first)).toEqual(ids(repeat)); expect(new Set([...ids(first),...ids(second)]).size).toBe(27);
   expect(second.data.totalLinks).toBe(27); expect(second.data.views).toBe(0);
