@@ -10,6 +10,13 @@ the existing Check recovery. Undo restores the prior order. Insertion controls
 between thumbnails open the existing Add Screen flow at that exact gap. The Move
 chooser remains available for keyboard and cross-Chapter moves.
 
+The Move dialogs use compact destination selectors with one current-position
+line. Move Screen chooses a Chapter and insertion position; Move Chapter chooses
+a position for the entire Chapter and keeps all its Screens together. Show
+navigation consequences only when the choice changes navigation or exposes an
+issue. Cancel, Move and exact outcome recovery use labeled icons in a fixed,
+tinted footer below a divider. The chooser does not repeat the thumbnail list.
+
 ## User goal and starting point
 
 An authorized editor can move a Screen within its Chapter, move it to another Chapter, or change Chapter order without recreating captured media or rebuilding Overlays. The desktop Chapter rail and narrow Screen picker must show the selected item, its current position, and an explicit **Move** action. A drag handle may provide a quick route, but keyboard and touch users get a chooser with the same destinations. A Screen can also move using Move up/down actions where that is clearer. The destination chooser names both Chapter and insertion position before confirmation.
