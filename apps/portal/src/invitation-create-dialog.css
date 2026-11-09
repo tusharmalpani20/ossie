@@ -1,0 +1,15 @@
+/* Creation and exact-outcome recovery share one non-scrolling action strip. */
+div.invitation-create-dialog[data-slot="dialog-content"] {
+  display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden;
+  max-height:calc(100dvh - 32px); width:min(600px,calc(100vw - 32px));
+}
+.invitation-create-header { flex-shrink:0; display:grid; gap:8px; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.invitation-create-header [data-slot="dialog-title"], .invitation-create-header [data-slot="dialog-description"] { margin:0; }
+.invitation-create-body { display:grid; gap:16px; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px; }
+.invitation-create-footer { display:flex; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+@media(max-width:639px) {
+  div.invitation-create-dialog[data-slot="dialog-content"] { width:calc(100vw - 16px); max-width:calc(100vw - 16px); }
+  .invitation-create-header { padding:20px 56px 16px 20px; }
+  .invitation-create-body { padding:20px; }
+  .invitation-create-footer { padding:16px 20px; }
+}

@@ -2,9 +2,9 @@ import { IconButton } from "@ossie/ui/components/icon-button";
 import { InviteMemberIcon } from "@ossie/ui/components/member-action-icons";
 import { collectionReadError } from "./collection-read-error";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@ossie/ui/components/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@ossie/ui/components/tabs";
-import { Button } from "@ossie/ui/components/button";
+import { ArrowLeft, Check, Copy, Link2, List, RefreshCw, Send } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import {
@@ -34,6 +34,7 @@ import {
   type InvitationPage,
 } from "./invitation-types";
 import "./invitations.css";
+import "./invitation-create-dialog.css";
 
 export function InvitationAdmin({
   membersContent,
@@ -631,15 +632,17 @@ export function InvitationAdmin({
       <Dialog open={creationOpen} onOpenChange={value => { if (!value) closeCreation(); }}>
         <DialogContent className="invitation-create-dialog" showCloseButton={!busy && !unknown}
           finalFocus={() => inviteTrigger.current}>
-          <DialogTitle>{created?.invitation.recipientEmail ? "Email invitation" : created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
+          <header className="invitation-create-header"><DialogTitle>{created?.invitation.recipientEmail ? "Email invitation" : created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
           <DialogDescription>{created?.url
             ? "Copy and share this link privately before closing. It won't be shown again."
             : "Single-use link · expires in 7 days. Email it or copy a link to share privately."}</DialogDescription>
-          <div className="invitation-create-grid">
+          </header>
+          <div className="invitation-create-body"><div className="invitation-create-grid">
 
         {!created && <section className="invitation-card">
           <form
             className="invitation-form"
+            id="invitation-create-form"
             onSubmit={(event) => {
               event.preventDefault();
               void create();
@@ -674,11 +677,7 @@ export function InvitationAdmin({
             <p>
               Direct Project memberships are assigned separately.
             </p>
-            <Button type="submit" disabled={busy || unknown || recoveredReady}>
-              {pending && !unknown
-                ? "Creating invitation…"
-                : recipientEmail.trim() ? "Send invitation" : "Create invitation"}
-            </Button>
+
           </form>
           {unknown && (
             <div className="invitation-note">
@@ -687,9 +686,7 @@ export function InvitationAdmin({
                   ? "Checking creation status…"
                   : "Creation is unconfirmed. Check the saved operation before creating another link."}
               </p>
-              <Button disabled={pending} onClick={() => void checkCreation()}>
-                Check creation status
-              </Button>
+
             </div>
           )}
           {actionError && (
@@ -744,11 +741,7 @@ export function InvitationAdmin({
                       onFocus={(event) => event.target.select()}
                     />
                   </Field>
-                  <div className="invitation-actions">
-                    <Button disabled={busy} onClick={() => void copy()} aria-label={`Copy invitation link reference ${created.invitation.id}`}>
-                      Copy invitation link
-                    </Button>
-                  </div>
+
                   {copyFeedback && <p role="status">{copyFeedback}</p>}
                 </>
               ) : (
@@ -760,25 +753,7 @@ export function InvitationAdmin({
                     : "This URL is no longer available. Copied URLs remain usable until accepted, expired or revoked."}
                 </p>
               )}
-              {created.invitation.status === "ready" && (
-                <Button
-                  variant="neutral"
-                  disabled={busy}
-                  onClick={() => {
-                    const id = created.invitation.id;
-                    closeCreation();
-                    const next = new URLSearchParams(location.search);
-                    next.set("tab", "invitations");
-                    next.set("invitationsQ", id);
-                    next.set("invitationsPage", "1");
-                    next.delete("invitationsRole");
-                    next.delete("invitationsStatus");
-                    navigate(`/?${next}`);
-                  }}
-                >
-                  View invitation
-                </Button>
-              )}
+
             </>
           ) : (
             <>
@@ -793,8 +768,33 @@ export function InvitationAdmin({
             </>
           )}
         </section>}
-          </div>
-          <DialogFooter><Button variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created ? "Done" : "Cancel"}</Button></DialogFooter>
+          </div></div>
+          <footer className="invitation-create-footer">
+            <IconButton label={created ? "Done" : "Cancel"} variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created ? <Check aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}</IconButton>
+            {!created && (unknown ? <IconButton label="Check creation status" disabled={pending} onClick={() => void checkCreation()}><RefreshCw aria-hidden="true" /></IconButton>
+              : <IconButton type="submit" form="invitation-create-form" label={pending ? "Creating invitation…" : recipientEmail.trim() ? "Send invitation" : "Create invitation"} disabled={busy || unknown || recoveredReady}>{recipientEmail.trim() ? <Send aria-hidden="true" /> : <Link2 aria-hidden="true" />}</IconButton>)}
+            {created?.url && <IconButton label={`Copy invitation link reference ${created.invitation.id}`} disabled={busy} onClick={() => void copy()}><Copy aria-hidden="true" /></IconButton>}
+            {created && <>
+              {created.invitation.status === "ready" && (
+                <IconButton
+                  label="View invitation"
+                  variant="neutral"
+                  disabled={busy}
+                  onClick={() => {
+                    const id = created.invitation.id;
+                    closeCreation();
+                    const next = new URLSearchParams(location.search);
+                    next.set("tab", "invitations");
+                    next.set("invitationsQ", id);
+                    next.set("invitationsPage", "1");
+                    next.delete("invitationsRole");
+                    next.delete("invitationsStatus");
+                    navigate(`/?${next}`);
+                  }}
+                ><List aria-hidden="true" /></IconButton>
+              )}
+            </>}
+          </footer>
         </DialogContent>
       </Dialog>
       {revoke && (
