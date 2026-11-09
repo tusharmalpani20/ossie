@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
-import { Button } from '@ossie/ui/components/button';
+import { ShieldCheck, KeyRound } from 'lucide-react';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import './account-password-dialog.css';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from '@ossie/ui/components/dialog';
 import { AccountPasswordForm } from './AccountPasswordForm';
 import type { AccountFormState } from './AccountNameForm';
@@ -28,10 +29,12 @@ export function AccountPasswordDialog({ onStateChange, onAccessLost }: {
       if (next) { setNotice(''); setOpen(true); }
       else close();
     }}>
-      <DialogTrigger render={<Button className="account-password-trigger" />}>Change password</DialogTrigger>
+      <DialogTrigger render={<IconButton label="Change password" className="account-password-trigger" />}><KeyRound aria-hidden="true" /></DialogTrigger>
       <DialogContent className="account-password-dialog" showCloseButton={!state.locked}>
+        <header className="account-password-header">
         <DialogTitle>Change password</DialogTitle>
         <DialogDescription>This browser stays signed in. Other browser and extension sessions and pending extension approvals are revoked.</DialogDescription>
+        </header>
         {/* Unmount on dismissal so reopening never restores discarded credentials. */}
         {open && <AccountPasswordForm onStateChange={report} onAccessLost={onAccessLost} onCancel={close}
           onSuccess={() => { setNotice('Password updated. Your other browser and extension sessions are signed out.'); close(); }} />}

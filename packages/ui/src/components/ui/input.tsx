@@ -1,5 +1,6 @@
 // Adapted from https://neobrutalism.dev/r/input.json.
 import * as React from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 import { IconButton } from "./icon-button";
 import { cn } from "#lib/utils";
@@ -62,14 +63,14 @@ function PasswordInput(props: Omit<React.ComponentProps<"input">, "type">) {
   return (
     <div className="password-control">
       <Input {...props} type={visible ? "text" : "password"} />
-      <button
-        type="button"
-        aria-label={visible ? "Hide password" : "Show password"}
-        aria-pressed={visible}
+      <IconButton
+        type="button" variant="ghost" className="password-reveal"
+        label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible} disabled={props.disabled}
         onClick={() => setVisible(!visible)}
       >
-        {visible ? "Hide" : "Show"}
-      </button>
+        {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+      </IconButton>
     </div>
   );
 }

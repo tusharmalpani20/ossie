@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { ArrowLeft, KeyRound } from 'lucide-react';
 import { PasswordInput } from '@ossie/ui/components/input';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { api, ApiError } from './api';
@@ -64,14 +65,16 @@ export function AccountPasswordForm({ onStateChange, onAccessLost, onSuccess, on
         onChange={event => { setValues(current => ({ ...current, [key]: event.target.value })); setFields(current => ({ ...current, [key]: undefined })); }} />
     </Field>;
   }
-  return <form ref={form} className="account-form" aria-label="Change password" noValidate onSubmit={update}>
+  return <form ref={form} className="account-form account-password-form" aria-label="Change password" noValidate onSubmit={update}>
+    <div className="account-password-fields">
     {field('currentPassword', 'Current password')}
     {field('newPassword', 'New password', 'Use a unique password of 8–128 characters.')}
     {field('confirmation', 'Confirm new password')}
     {error && <p className="ossie-alert" role="alert">{error}</p>}
-    <div className="account-actions">
-      <Button type="button" variant="neutral" disabled={pending} onClick={onCancel}>Cancel</Button>
-      <Button type="submit" disabled={pending}>{pending ? 'Updating…' : 'Update password'}</Button>
+    </div>
+    <div className="account-actions account-password-actions">
+      <IconButton label="Cancel" type="button" variant="neutral" disabled={pending} onClick={onCancel}><ArrowLeft aria-hidden="true" /></IconButton>
+      <IconButton label={pending ? 'Updating password…' : 'Change password'} type="submit" disabled={pending}><KeyRound aria-hidden="true" /></IconButton>
     </div>
   </form>;
 }
