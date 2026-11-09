@@ -1,0 +1,23 @@
+/* Demo authoring dialogs share a fixed heading and action strip. */
+div.demo-dialog-anatomy[data-slot="dialog-content"] {
+  display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden;
+}
+div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-header,.demo-ordering-heading,.demo-dialog-header,.demo-replacement-header) {
+  flex-shrink: 0; display: grid; gap: 8px; padding: 24px 56px 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-scroll,.demo-ordering-review,.demo-dialog-body,.demo-card-insert-scroll) {
+  display: grid; gap: 16px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 20px 24px 24px; align-content: start;
+}
+div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-dialog-actions,.demo-delete-footer,.demo-move-footer) {
+  display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 12px;
+  padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background);
+}
+div.demo-dialog-anatomy[data-slot="dialog-content"] > .demo-dialog-actions > button { flex: none; }
+@media (max-width: 639px) {
+  div.demo-dialog-anatomy[data-slot="dialog-content"] { padding: 0; }
+  div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-header,.demo-ordering-heading,.demo-dialog-header,.demo-replacement-header) { padding: 20px 52px 16px 16px; }
+  div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-scroll,.demo-ordering-review,.demo-dialog-body,.demo-card-insert-scroll) { padding: 16px; }
+  div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-dialog-actions,.demo-delete-footer,.demo-move-footer) { padding: 16px; }
+}

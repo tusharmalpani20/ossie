@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -200,7 +201,7 @@ export function DemoChapterMoveDialog({
   return <Dialog open onOpenChange={open => {
     if (!open && !locked && !busy.current) onClose();
   }}>
-    <DialogContent className="demo-screen-move-dialog demo-ordering-dialog demo-compact-move-dialog" initialFocus={heading}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-ordering-dialog demo-compact-move-dialog" initialFocus={heading}
       showCloseButton={!locked}
       finalFocus={() => demoDialogReturnFocus(trigger.current)}>
       <div className="demo-ordering-heading">

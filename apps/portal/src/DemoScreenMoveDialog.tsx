@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoScreenPlacement, demoScreenMoveConsequences, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from "@ossie/shared";
@@ -88,7 +89,7 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-ordering-dialog demo-compact-move-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-ordering-dialog demo-compact-move-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Check the Screen order" : "Move Screen"}</DialogTitle>

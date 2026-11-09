@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import "./demo-cta-dialog.css";
 import { useEffect, useRef, useState } from "react";
 import { demoNavigation, type DemoScreenshotScreen, type DemoDraft, type DemoCta, type DemoCtaPlacement } from "@ossie/shared";
@@ -68,7 +69,7 @@ export function DemoCtaDeleteDialog({ draft, ctaId, state, stale, connected, onP
   const previousIssues=new Set(demoNavigation(snapshot).issues.map(issue=>JSON.stringify(issue)));
   const interruptsNavigation=demoNavigation(after).issues.some(issue=>!previousIssues.has(JSON.stringify(issue)));
   return <Dialog open onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose();}}>
-    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={()=>confirmed.current?false:trigger.current?.isConnected&&trigger.current.getClientRects().length?trigger.current:document.getElementById('demo-selected-heading')}>
       <div className="demo-lifecycle-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Deletion not confirmed':'Delete CTA?'}</DialogTitle>
         <DialogDescription>{state.unknown?'Check its status before trying again.':`Delete “${selected.cta?.title??'this CTA'}”?`}</DialogDescription></div>

@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import './demo-cta-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import type { DemoDraft } from '@ossie/shared';
@@ -61,7 +62,7 @@ export function DemoTextNoteDeleteDialog({draft,noteId,state,stale,connected,onP
       .finally(()=>{busy.current=false;if (alive.current) setWorking(false);});
   }
   return <Dialog open onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose();}}>
-    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={()=>confirmed.current?false:trigger.current?.isConnected&&trigger.current.getClientRects().length?trigger.current:document.getElementById('demo-selected-heading')}>
       <div className="demo-lifecycle-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown?'Deletion not confirmed':'Delete Text note?'}</DialogTitle>
         <DialogDescription>{state.unknown?'Check its status before trying again.':`Delete “${selected.note?.title??'this Text note'}”?`}</DialogDescription></div>

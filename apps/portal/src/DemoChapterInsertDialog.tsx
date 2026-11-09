@@ -1,5 +1,8 @@
+import "./demo-dialog-anatomy.css";
 import { useEffect, useRef, useState } from "react";
 import { validateDemoChapterInput, type DemoChapterInput, type DemoChapterPlacement, type DemoDraft } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, FolderPlus, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Field } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -78,11 +81,12 @@ export function DemoChapterInsertDialog({ draft, placement, state, stale, onPrep
       <p>{previous ? `After “${previous.title}”` : "At the start"}</p><p>{next ? `Before “${next.title}”` : "At the end"}</p></div>;
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-chapter-insert-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-chapter-insert-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter insertion not confirmed" : preparing ? "Review Chapter position" : "Add Chapter"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Chapter." : "Name an empty Chapter and review its exact position."}</DialogDescription>
+      <header className="demo-dialog-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter insertion not confirmed" : preparing ? "Review Chapter position" : "Add Chapter"}</DialogTitle>
+      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Chapter." : "Name an empty Chapter and review its exact position."}</DialogDescription></header>
+      <div className="demo-dialog-body">
       {fieldError && <p className="form-error" role="alert">{fieldError}</p>}
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing and reopening the current Draft.</p>}
       {state.unknown ? <div className="demo-reviewed-gap"><strong>Retained Chapter title</strong><p>{title}</p></div>
@@ -99,10 +103,13 @@ export function DemoChapterInsertDialog({ draft, placement, state, stale, onPrep
       </div>}
       {state.unknown && <div className="content-note" role="status"><strong>Editing is paused</strong><p>Check the outcome before adding another copy.</p></div>}
       <p>The new Chapter starts with no Screens. Existing Screens, Project Media Assets and Publications stay unchanged.</p>
-      {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Chapter outcome</Button>}
-      <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null || !!fieldError} onClick={submit}>{state.unknown ? "Add Chapter" : preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"}</Button></div>
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+      </div>
+      <footer className="demo-dialog-actions">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check Chapter outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : <IconButton label={preparing ? "Reviewing position…" : state.pending || working ? "Adding Chapter…" : "Add Chapter"} disabled={stale || locked || changed || state.conflict || anchorMissing || revision === null || !!fieldError} onClick={submit}><FolderPlus /></IconButton>}
+      </footer>
     </DialogContent>
   </Dialog>;
 }

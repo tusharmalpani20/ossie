@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { useEffect, useRef, useState } from "react";
 import { demoGuidePlacement, demoNavigation, type DemoScreenshotScreen, type DemoDraft, type DemoGuide, type DemoGuidePlacement } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -66,7 +67,7 @@ export function DemoGuideDeleteDialog({ draft, guideId, state, stale, connected,
   const previousIssues = new Set(demoNavigation(snapshot).issues.map(issue => JSON.stringify(issue)));
   const interruptsNavigation = demoNavigation(after).issues.some(issue => !previousIssues.has(JSON.stringify(issue)));
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-lifecycle-dialog demo-duplicate-dialog demo-guide-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : trigger.current?.isConnected && trigger.current.getClientRects().length ? trigger.current : document.getElementById("demo-selected-heading")}>
       <div className="demo-lifecycle-header">
         <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Deletion not confirmed" : changed || state.conflict ? "The Guide changed" : "Delete Guide?"}</DialogTitle>

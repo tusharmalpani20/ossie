@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoChapterPlacement, demoChapterDeletionConsequences, previewDemoChapterDeletion, type DemoChapter, type DemoChapterPlacement, type DemoDraft } from "@ossie/shared";
@@ -60,7 +61,7 @@ export function DemoChapterDeleteDialog({ draft, chapterId, state, stale, onPrep
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-chapter-delete-dialog demo-lifecycle-dialog demo-compact-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-chapter-delete-dialog demo-lifecycle-dialog demo-compact-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-lifecycle-header">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter deletion awaiting confirmation" : draft.chapters.length <= 1 ? "Keep at least one Chapter" : "Delete this Chapter?"}</DialogTitle>

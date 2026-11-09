@@ -1,3 +1,6 @@
+import "./demo-dialog-anatomy.css";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, Eye, Image, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validateDemoScreenInput, type DemoDraft, type DemoScreenInput, type DemoScreenPlacement } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
@@ -120,11 +123,12 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !uploadOpen.current && !locked && !busy.current) onClose(); }}>
-    <DialogContent ref={popup} className="demo-screen-insert-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent ref={popup} className="demo-dialog-anatomy demo-screen-insert-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
-      <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription>
+      <header className="demo-dialog-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
+      <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : "Review the screenshot, description and exact position."}</DialogDescription></header>
+      <div className="demo-dialog-body">
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing this review and reopening the current Draft.</p>}
       {!reviewing && !state.pending && !state.unknown && !working ? <>
         <ProjectImageSourcePicker key={`${projectId}:${uploadScopeKey}:${placement.chapterId}`} projectId={projectId} currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" disabled={stale || uploading}
@@ -137,8 +141,7 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
               <p>{currentPrevious ? `After “${currentPrevious.title}”` : "At the start"}</p><p>{currentNext ? `Before “${currentNext.title}”` : "At the end"}</p></div>}</div>
           {!anchorMissing && <Button variant="neutral" disabled={stale || locked || !selected} onClick={() => void prepare(true)}>Review current position</Button>}
         </div>}
-        <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={() => { if (!uploadOpen.current) onClose(); }}>Cancel</Button>
-          <Button disabled={stale || locked || !selected || changed || anchorMissing} onClick={() => void prepare(false)}>Review selected image</Button></div>
+
       </> : <>
         <div className="demo-insertion-review">
           {selected && <figure className="demo-candidate-preview" aria-busy={preview === "loading"}>
@@ -167,12 +170,19 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
             onChange={event => { setAlt(event.target.value); setFieldErrors(previous => ({ ...previous, alt: "" })); }} />
         </Field></>}
         <p>New Screen: screenshot only, no Overlays. The Media Asset and existing Publications stay unchanged.</p>
-        {state.unknown && <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Screen outcome</Button>}
-        <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-          <Button variant="neutral" disabled={stale || locked} onClick={() => setReviewing(false)}>Choose another image</Button>
-          <Button disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}>{preparing ? "Reviewing position…" : state.pending || working ? "Adding Screen…" : "Add Screen"}</Button></div>
+
       </>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+      </div>
+      <footer className="demo-dialog-actions">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={() => { if (!uploadOpen.current) onClose(); }}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check Screen outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : !reviewing && !state.pending && !working ? <IconButton label="Review selected image" disabled={stale || locked || !selected || changed || anchorMissing} onClick={() => void prepare(false)}><Eye /></IconButton>
+          : <>
+            <IconButton label="Choose another image" variant="neutral" disabled={stale || locked} onClick={() => setReviewing(false)}><Image /></IconButton>
+            <IconButton label={preparing ? "Reviewing position…" : state.pending || working ? "Adding Screen…" : "Add Screen"} disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}><Plus /></IconButton>
+          </>}
+      </footer>
     </DialogContent>
   </Dialog>;
 }

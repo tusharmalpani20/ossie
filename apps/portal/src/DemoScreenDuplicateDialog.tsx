@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from 'react';
 import { demoScreenPlacement, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from '@ossie/shared';
@@ -66,7 +67,7 @@ export function DemoScreenDuplicateDialog({ projectId, draft, screenId, state, s
         void prepare(false, placement);
     }
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-        <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog demo-duplicate-dialog" initialFocus={heading} showCloseButton={!locked}
+        <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog demo-duplicate-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
             <div className="demo-lifecycle-header">
               <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Copy not confirmed' : needsReview ? 'Source or position changed' : cardKind ? 'Duplicate card?' : 'Duplicate screen?'}</DialogTitle>

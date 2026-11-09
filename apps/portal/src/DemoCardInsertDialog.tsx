@@ -1,3 +1,6 @@
+import "./demo-dialog-anatomy.css";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, Plus, Eye } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { demoCardPositionLabels } from './insertion-position-copy';
 import * as Y from 'yjs';
@@ -201,7 +204,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     <label>Button style<Select items={[{ value: 'primary', label: 'Primary' }, { value: 'neutral', label: 'Neutral' }]} value={style} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'primary' || value === 'neutral')) setStyle(value); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
   </div>;
   return <Dialog open onOpenChange={open => { if (isCurrentRender() && !open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className={`demo-card-insert-dialog${reviewing ? ' demo-card-reviewing' : ''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
+    <DialogContent className={`demo-dialog-anatomy demo-card-insert-dialog${reviewing ? ' demo-card-reviewing' : ''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
       <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle><DialogDescription>Local proposal. Review the content, named position and action before adding.</DialogDescription></div>
       <div className="demo-card-insert-scroll" ref={scrollArea}>
         <div className="demo-card-insert-layout">{fields}<div className="demo-card-review">
@@ -221,7 +224,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
         {state.unknown && <><p role="status">Editing is paused. Check this exact attempt before adding another card.</p><Button disabled={state.pending} variant="neutral" onClick={() => { if (isCurrentRender() && !state.pending) onCheck(); }}>Check card outcome</Button></>}
         {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>
-      <div className="demo-dialog-actions demo-card-insert-actions"><Button variant="outline" disabled={locked} onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing && !state.unknown) setReviewing(false); else onClose(); }}>{reviewing && !state.unknown ? 'Back to fields' : 'Cancel'}</Button><Button disabled={disabled || gapMissing || (reviewing && (changed || state.conflict || revision === null || !resolved || !!destinationError))} onClick={reviewing ? submit : () => void prepare(false)}>{working || state.pending ? reviewing ? 'Adding card…' : 'Reviewing position…' : reviewing ? `Add ${kindName} card` : `Review ${kindName} card`}</Button></div>
+      <div className="demo-dialog-actions demo-card-insert-actions"><IconButton label={reviewing && !state.unknown ? "Back to fields" : "Cancel"} variant="neutral" disabled={locked} onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing && !state.unknown) setReviewing(false); else onClose(); }}><ArrowLeft /></IconButton><IconButton label={working || state.pending ? reviewing ? 'Adding card…' : 'Reviewing position…' : reviewing ? `Add ${kindName} card` : `Review ${kindName} card`} disabled={disabled || gapMissing || (reviewing && (changed || state.conflict || revision === null || !resolved || !!destinationError))} onClick={reviewing ? submit : () => void prepare(false)}>{reviewing ? <Plus /> : <Eye />}</IconButton></div>
     </DialogContent>
   </Dialog>;
 }

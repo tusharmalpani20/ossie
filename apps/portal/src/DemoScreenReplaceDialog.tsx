@@ -1,3 +1,4 @@
+import "./demo-dialog-anatomy.css";
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from 'react';
 import { demoNavigation, type DemoDraft, type DemoScreen, type DemoScreenshotScreen } from '@ossie/shared';
@@ -80,7 +81,7 @@ export function DemoScreenReplaceDialog({ draft, projectId, screenId, state, sta
         </section>;
     }
     return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-        <DialogContent className="demo-screen-move-dialog demo-screen-replace-dialog" initialFocus={heading} showCloseButton={!locked}
+        <DialogContent className="demo-dialog-anatomy demo-screen-move-dialog demo-screen-replace-dialog" initialFocus={heading} showCloseButton={!locked}
             finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
             <header className="demo-replacement-header">
             <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Replacement not confirmed' : reviewing ? needsReview ? 'Screen changed' : 'Replace this Screen’s screenshot?' : 'Select Project media'}</DialogTitle>
