@@ -1,9 +1,10 @@
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoScreenPlacement, demoScreenDeletionConsequences, previewDemoScreenDeletion, type DemoDraft, type DemoScreen, type DemoScreenPlacement } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
+import "./demo-delete-dialog.css";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoRetainedScreenReview } from "./DemoRetainedScreenReview";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -15,7 +16,7 @@ const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapter
   }),
 })));
 
-export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stale, onPrepare, onDelete, onFailure, onCheck, onReview, onClose }: {
+export function DemoScreenDeleteDialog({ draft, screenId, state, stale, onPrepare, onDelete, onCheck, onReview, onClose }: {
   projectId: string; draft: DemoDraft; screenId: string; state: StructureView; stale: boolean;
   onPrepare: (id: string) => Promise<DemoScreenDeletionReview>;
   onDelete: (review: DemoScreenDeletionReview) => Promise<void>;
@@ -39,16 +40,6 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
   const after = previewDemoScreenDeletion(snapshot, screenId, placement);
   const name = (id: string | null) => id === null ? "No Screen" : snapshot.chapters.flatMap(chapter => chapter.screens).find(screen => screen.id === id)?.title ?? "Unavailable Screen";
 
-  function describe(value: DemoDraft, screen: DemoScreen, label: string) {
-    const chapter = value.chapters.find(chapter => chapter.screens.some(item => item.id === screen.id))!;
-    const position = demoScreenPlacement(value, screen.id);
-    const names = (id: string | null) => value.chapters.flatMap(chapter => chapter.screens).find(item => item.id === id)?.title ?? "Unavailable Screen";
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><strong>{label}</strong>
-      <h3>{screen.title}</h3><p>“{chapter.title}” · Screen {value.chapters.flatMap(chapter => chapter.screens).findIndex(item => item.id === screen.id) + 1}</p>
-      <p>{position.previousScreenId ? `After “${names(position.previousScreenId)}”` : "At the Chapter start"}{position.nextScreenId ? ` · Before “${names(position.nextScreenId)}”` : " · At the Chapter end"}</p>
-      <DemoRetainedScreenReview projectId={projectId} draft={value} screen={screen} onFailure={onFailure} />
-    </div>;
-  }
   async function prepare() {
     if (busy.current || state.pending || state.unknown || stale || !current) return;
     busy.current = true; setWorking(true); setError("");
@@ -70,35 +61,37 @@ export function DemoScreenDeleteDialog({ projectId, draft, screenId, state, stal
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-screen-delete-dialog demo-lifecycle-dialog demo-compact-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-lifecycle-header">
         <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen deletion awaiting confirmation" : cardKind ? `Delete ${cardKind === "welcome" ? "Welcome" : "Finish"} card?` : "Delete this Screen?"}</DialogTitle>
-        <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>
+        <DialogDescription>{state.unknown ? `Deletion of “${selected.title}” is unconfirmed. Check this attempt before another change.` : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>
       </div>
       <div className="demo-lifecycle-scroll">
-      <div className={`demo-deletion-snapshots${!locked && needsReview && current ? " demo-deletion-comparing" : ""}`}>
-        {describe(snapshot, selected, state.unknown ? "Last confirmed before request" : "Reviewed Screen")}
-        {!locked && needsReview && current && describe(draft, current, "Current Screen for fresh review")}
-      </div>
+      {cardKind ? <p>The card’s content and button will be removed.</p> : selected.overlays.length>0 && <p>This also removes {selected.overlays.length} {selected.overlays.length===1?'overlay':'overlays'} on this Screen.</p>}
+      {consequences.start.beforeScreenId!==consequences.start.afterScreenId&&<p className="demo-delete-warning">{consequences.start.afterScreenId?`The Demo would start at “${name(consequences.start.afterScreenId)}”.`:'The Demo would have no starting Screen.'}</p>}
+      {!after.chapters.find(chapter=>chapter.id===placement.chapterId)!.screens.length&&<p>The Chapter would remain empty.</p>}
+      {consequences.nextChanges.length>0&&<p>{consequences.nextChanges.length} Next-screen {consequences.nextChanges.length===1?'action will':'actions will'} change.</p>}
+      {consequences.after.issues.length>0&&<p className="demo-delete-warning" role="status">Review navigation before publishing.</p>}
+      {(consequences.nextChanges.length>0||consequences.after.issues.length>0)&&<details className="demo-delete-details"><summary>Navigation impact</summary>
       <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving navigation actions keep their resolved Next targets.</p>}
-        <p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(consequences.start.beforeScreenId)}” to “${name(consequences.start.afterScreenId)}”.` : `Demo start stays “${name(consequences.start.beforeScreenId)}”.`}</p>
-        {!after.chapters.find(chapter => chapter.id === placement.chapterId)!.screens.length && <p>“{snapshot.chapters.find(chapter => chapter.id === placement.chapterId)!.title}” will remain as an empty Chapter.</p>}
+        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : null}
         <DemoNavigationIssues draft={after} issues={consequences.after.issues} />
       </div>
-      <p>{cardKind?"The full card, rich body and owned action remain available for Undo and retained history.":"The whole Screen and its Overlays remain available for Undo and retained history. The original image stays in Project Media."} Existing Publications stay unchanged.</p>
+      </details>}
+      <p className="demo-delete-retention">Available in Undo and history. Original media and published versions are kept.</p>
       {!locked && !current && <p className="form-error" role="alert">This Screen is no longer available. Cancel and choose another Screen.</p>}
       {!locked && needsReview && current && <div className="form-error demo-move-stale-review" role="alert"><p>The Screen or reviewed navigation changed. Review the current whole Screen before confirming again.</p>
-        <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Screen</Button></div>}
-      {!locked && revision === null && !needsReview && current && error && <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Screen</Button>}
+</div>}
       {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>
-      <div className="demo-dialog-actions demo-lifecycle-actions">
-        {state.unknown && <Button className="demo-lifecycle-check" disabled={state.pending} onClick={onCheck}>Check Screen deletion outcome</Button>}
-        <Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || needsReview || revision === null || !current} onClick={submit}>{state.pending || working ? state.unknown ? "Checking deletion…" : revision === null ? "Reviewing Screen…" : "Deleting Screen…" : cardKind ? "Delete card" : "Delete Screen"}</Button></div>
+      <footer className="demo-delete-footer">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check Screen deletion outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : (needsReview||revision===null&&!!error)&&current ? <IconButton label="Review current Screen" disabled={locked||stale} onClick={()=>void prepare()}><RefreshCw /></IconButton>
+          : <IconButton label={state.pending||working?revision===null?'Reviewing Screen…':'Deleting Screen…':cardKind?'Delete card':'Delete Screen'} variant="danger" disabled={locked||stale||needsReview||revision===null||!current} onClick={submit}><Trash2 /></IconButton>}
+      </footer>
     </DialogContent>
   </Dialog>;
 }

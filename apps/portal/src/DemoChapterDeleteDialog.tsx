@@ -1,9 +1,10 @@
 import { demoDialogReturnFocus } from "./demo-dialog-return-focus";
 import { useEffect, useRef, useState } from "react";
 import { demoChapterPlacement, demoChapterDeletionConsequences, previewDemoChapterDeletion, type DemoChapter, type DemoChapterPlacement, type DemoDraft } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
+import "./demo-delete-dialog.css";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
-import { DemoRetainedScreenReview } from "./DemoRetainedScreenReview";
 import { DemoNavigationIssues } from "./DemoNavigationIssues";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -14,7 +15,7 @@ const reviewKey = (draft: DemoDraft, id: string) => JSON.stringify(draft.chapter
     overlays: screen.overlays.map(guide => ({ id: guide.id, title: guide.title, ...((guide.type === "guide" || guide.type === "cta") ? { destination: guide.destination } : {}) })) })),
 }));
 
-export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, stale, onPrepare, onDelete, onFailure, onCheck, onReview, onClose }: {
+export function DemoChapterDeleteDialog({ draft, chapterId, state, stale, onPrepare, onDelete, onCheck, onReview, onClose }: {
   projectId: string; draft: DemoDraft; chapterId: string; state: StructureView; stale: boolean;
   onPrepare: (id: string) => Promise<DemoChapterDeletionReview>;
   onDelete: (review: DemoChapterDeletionReview) => Promise<void>;
@@ -28,6 +29,7 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
   const alive = useRef(true), busy = useRef(false), confirmed = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
   const selected = snapshot.chapters.find(chapter => chapter.id === chapterId)!;
+  const overlayCount = selected.screens.reduce((count,screen)=>count+screen.overlays.length,0);
   const current = draft.chapters.find(chapter => chapter.id === chapterId);
   const locked = working || state.pending || state.unknown;
   const needsReview = reviewKey(snapshot, chapterId) !== reviewKey(draft, chapterId) || state.conflict;
@@ -37,17 +39,6 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
   const screens = snapshot.chapters.flatMap(chapter => chapter.screens);
   const name = (id: string | null) => id === null ? "No Screen" : screens.find(screen => screen.id === id)?.title ?? "Unavailable Screen";
 
-  function describe(value: DemoDraft, chapter: DemoChapter, label: string) {
-    const gap = demoChapterPlacement(value, chapter.id);
-    const chapterName = (id: string) => value.chapters.find(item => item.id === id)?.title ?? "Unavailable Chapter";
-    return <div className="demo-reviewed-gap demo-deletion-snapshot"><strong>{label}</strong><h3>{chapter.title}</h3>
-      <p>Chapter {value.chapters.findIndex(item => item.id === chapter.id) + 1} of {value.chapters.length} · {chapter.screens.length} {chapter.screens.length === 1 ? "Screen" : "Screens"} · {chapter.screens.reduce((count, screen) => count + screen.overlays.length, 0)} Overlays</p>
-      <p>{gap.previousChapterId ? `After “${chapterName(gap.previousChapterId)}”` : "At the Demo start"}{gap.nextChapterId ? ` · Before “${chapterName(gap.nextChapterId)}”` : " · At the Demo end"}</p>
-      {chapter.screens.length ? <ol className="demo-chapter-deletion-screens">{chapter.screens.map((screen, index) => <li key={screen.id} className="demo-reviewed-gap demo-deletion-snapshot">
-        <h4>{index + 1} · {screen.title}</h4><DemoRetainedScreenReview projectId={projectId} draft={value} screen={screen} onFailure={onFailure} />
-      </li>)}</ol> : <p>This Chapter has no Screens. No screenshot or Overlay will be removed.</p>}
-    </div>;
-  }
   async function prepare() {
     if (busy.current || state.pending || state.unknown || stale || !current || draft.chapters.length <= 1) return;
     busy.current = true; setWorking(true); setError("");
@@ -69,30 +60,34 @@ export function DemoChapterDeleteDialog({ projectId, draft, chapterId, state, st
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
   return <Dialog open onOpenChange={open => { if (!open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className="demo-screen-move-dialog demo-chapter-delete-dialog" initialFocus={heading} showCloseButton={!locked}
+    <DialogContent className="demo-screen-move-dialog demo-chapter-delete-dialog demo-lifecycle-dialog demo-compact-delete-dialog" initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
+      <div className="demo-lifecycle-header">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Chapter deletion awaiting confirmation" : draft.chapters.length <= 1 ? "Keep at least one Chapter" : "Delete this Chapter?"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "The outcome is unknown. Check this exact attempt before another change or dismissal." : draft.chapters.length <= 1 ? "This Demo has only one Chapter. Add another Chapter before deleting this one." : `Remove “${selected.title}” and its ${selected.screens.length} Screens, including their Overlays, from the Working Draft.`}</DialogDescription>
-      <div className={`demo-deletion-snapshots${!locked && needsReview && current ? " demo-deletion-comparing" : ""}`}>
-        {describe(snapshot, selected, state.unknown ? "Last confirmed before request" : "Reviewed Chapter")}
-        {!locked && needsReview && current && describe(draft, current, "Current Chapter for fresh review")}
+      <DialogDescription>{state.unknown ? `Deletion of “${selected.title}” is unconfirmed. Check this attempt before another change.` : draft.chapters.length <= 1 ? "This Demo has only one Chapter. Add another Chapter before deleting this one." : `Remove “${selected.title}” from the Working Draft.`}</DialogDescription>
       </div>
-      {consequences && after && <div className="demo-reviewed-gap"><strong>Navigation after this deletion</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{screens.flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : <p>Surviving navigation actions keep their resolved Next targets.</p>}
-        <p>{consequences.start.beforeScreenId !== consequences.start.afterScreenId ? `Demo start changes from “${name(consequences.start.beforeScreenId)}” to “${name(consequences.start.afterScreenId)}”.` : `Demo start stays “${name(consequences.start.beforeScreenId)}”.`}</p>
+      <div className="demo-lifecycle-scroll">
+      {draft.chapters.length>1&&<p><strong>{selected.screens.length ? `${selected.screens.length} ${selected.screens.length===1?'Screen':'Screens'} and ${overlayCount} ${overlayCount===1?'overlay':'overlays'} will be deleted.` : 'This Chapter is empty.'}</strong></p>}
+      {consequences&&consequences.start.beforeScreenId!==consequences.start.afterScreenId&&<p className="demo-delete-warning">{consequences.start.afterScreenId?`The Demo would start at “${name(consequences.start.afterScreenId)}”.`:'The Demo would have no starting Screen.'}</p>}
+      {consequences&&consequences.nextChanges.length>0&&<p>{consequences.nextChanges.length} Next-screen {consequences.nextChanges.length===1?'action will':'actions will'} change.</p>}
+      {consequences&&consequences.after.issues.length>0&&<p className="demo-delete-warning" role="status">Review navigation before publishing.</p>}
+      {consequences && after && (consequences.nextChanges.length>0||consequences.after.issues.length>0) && <details className="demo-delete-details"><summary>Navigation impact</summary><div className="demo-reviewed-gap">
+        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(change.screenId)}” · Overlay “{screens.flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(change.beforeScreenId)}” to “{name(change.afterScreenId)}”.</li>)}</ul> : null}
         <DemoNavigationIssues draft={after} issues={consequences.after.issues} />
-      </div>}
-      <p>The full Chapter, its ordered Screens and all Overlays remain available for Undo and retained history. Original images stay in Project Media. Existing Publications stay unchanged.</p>
-      {!locked && draft.chapters.length <= 1 && <p className="form-error" role="alert">Keep at least one Chapter. Add another Chapter before deleting this one.</p>}
+      </div></details>}
+      {draft.chapters.length>1&&<p className="demo-delete-retention">Available in Undo and history. Original media and published versions are kept.</p>}
       {!locked && !current && <p className="form-error" role="alert">This Chapter is no longer available. Cancel and choose another Chapter.</p>}
       {!locked && needsReview && current && draft.chapters.length > 1 && <div className="form-error demo-move-stale-review" role="alert"><p>The Chapter, its Screens or reviewed navigation changed. Review the current whole Chapter before confirming again.</p>
-        <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Chapter</Button></div>}
-      {!locked && revision === null && !needsReview && current && draft.chapters.length > 1 && error && <Button variant="neutral" disabled={stale} onClick={() => void prepare()}>Review current Chapter</Button>}
+</div>}
       {stale && <p role="status">This review belongs to an earlier Draft. Resolve any unknown outcome before reopening.</p>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-      {state.unknown && <Button disabled={state.pending} onClick={onCheck}>Check Chapter deletion outcome</Button>}
-      <div className="demo-dialog-actions"><Button variant="neutral" disabled={locked} onClick={onClose}>Cancel</Button>
-        <Button variant="danger" disabled={locked || stale || needsReview || lastChapter || draft.chapters.length <= 1 || revision === null || !current} onClick={submit}>{state.pending || working ? state.unknown ? "Checking deletion…" : revision === null ? "Reviewing Chapter…" : "Deleting Chapter…" : "Delete Chapter"}</Button></div>
+      </div>
+      <footer className="demo-delete-footer">
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><ArrowLeft /></IconButton>
+        {state.unknown ? <IconButton label="Check Chapter deletion outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+          : draft.chapters.length>1 && ((needsReview||revision===null&&!!error)&&current ? <IconButton label="Review current Chapter" disabled={locked||stale} onClick={()=>void prepare()}><RefreshCw /></IconButton>
+          : <IconButton label={state.pending||working?revision===null?'Reviewing Chapter…':'Deleting Chapter…':'Delete Chapter'} variant="danger" disabled={locked||stale||needsReview||lastChapter||revision===null||!current} onClick={submit}><Trash2 /></IconButton>)}
+      </footer>
     </DialogContent>
   </Dialog>;
 }

@@ -1,0 +1,21 @@
+.demo-compact-delete-dialog.demo-lifecycle-dialog[data-slot="dialog-content"] {
+  width: min(560px, calc(100vw - 32px));
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 0; gap: 0;
+}
+.demo-compact-delete-dialog .demo-lifecycle-header { padding: 24px 52px 16px 24px; gap: 8px; }
+.demo-compact-delete-dialog .demo-lifecycle-scroll { padding: 0 24px 24px; gap: 16px; align-content: start; }
+.demo-compact-delete-dialog p { margin: 0; }
+.demo-delete-details { min-width: 0; }
+.demo-delete-details > summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.demo-delete-details > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.demo-delete-details[open] > summary { margin-bottom: 12px; }
+.demo-delete-warning { border-left: 3px solid var(--error); padding-left: 10px; font-size: 14px; }
+.demo-delete-retention { font-size: 13px; color: var(--muted-ink); }
+.demo-delete-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background); }
+@media (max-width: 639px) {
+  .demo-compact-delete-dialog.demo-lifecycle-dialog[data-slot="dialog-content"] { width: 100%; max-width: 100%; padding: 0; }
+  .demo-compact-delete-dialog .demo-lifecycle-header { padding: 20px 48px 16px 16px; }
+  .demo-compact-delete-dialog .demo-lifecycle-scroll { padding: 0 16px 20px; }
+  .demo-delete-footer { padding: 16px; }
+}
