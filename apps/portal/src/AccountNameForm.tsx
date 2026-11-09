@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '@ossie/ui/components/button';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { CancelChangesActionIcon, SaveChangesActionIcon, RefreshAnalyticsIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Input } from '@ossie/ui/components/input';
 import { Field, fieldDescription } from '@ossie/ui/components/field';
 import { api, ApiError, formErrorMessage, type Session } from './api';
@@ -76,9 +77,9 @@ export function AccountNameForm({ user, onSaved, onStateChange, onAccessLost }: 
     {notice && <p role="status">{notice}</p>}
     {phase === 'unknown' && <p>Check the saved name before retrying this update.</p>}
     <div className="account-actions">
-      <Button type="button" variant="neutral" disabled={!dirty || locked} onClick={() => { setName(baseline); setError(''); setFieldError(''); setNotice(''); }}>Cancel</Button>
-      {phase === 'unknown' || phase === 'checking' ? <Button type="button" disabled={phase === 'checking'} onClick={() => void check()}>{phase === 'checking' ? 'Checking…' : 'Check saved name'}</Button>
-        : <Button type="submit" disabled={!dirty || locked}>{phase === 'saving' ? 'Saving…' : 'Save changes'}</Button>}
+      <IconButton label="Cancel" type="button" variant="neutral" disabled={!dirty || locked} onClick={() => { setName(baseline); setError(''); setFieldError(''); setNotice(''); }}><CancelChangesActionIcon /></IconButton>
+      {phase === 'unknown' || phase === 'checking' ? <IconButton type="button" disabled={phase === 'checking'} onClick={() => void check()} label={phase === 'checking' ? 'Checking…' : 'Check saved name'}><RefreshAnalyticsIcon /></IconButton>
+        : <IconButton type="submit" disabled={!dirty || locked} label={phase === 'saving' ? 'Saving…' : 'Save changes'}><SaveChangesActionIcon /></IconButton>}
     </div>
   </form>;
 }

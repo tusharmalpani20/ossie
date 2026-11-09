@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@ossie/ui/components/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import './document-option-dialog.css';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import type { Session } from './api';
 import { AccountNameForm, type AccountFormState, type AccountUser } from './AccountNameForm';
 import { AccountPasswordDialog } from './AccountPasswordDialog';
@@ -51,10 +53,10 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
       <AccountPasswordDialog key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost} />
     </div>
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}>
-      <DialogContent><DialogTitle>Discard your profile changes?</DialogTitle>
-        <DialogDescription>Your unsaved changes will be cleared. Saved account details stay unchanged.</DialogDescription>
-        <DialogFooter><Button variant="neutral" onClick={() => setNavigation(null)}>Keep editing</Button>
-          <Button onClick={() => { const next = navigation; setNavigation(null); setFormVersion(value => value + 1); setNameState({ dirty: false, locked: false }); setPasswordState({ dirty: false, locked: false }); next?.proceed(); }}>Discard changes</Button></DialogFooter>
+      <DialogContent className="document-option-dialog"><header className="document-option-header"><DialogTitle>Discard your profile changes?</DialogTitle></header>
+        <div className="document-option-body"><DialogDescription>Your unsaved changes will be cleared. Saved account details stay unchanged.</DialogDescription></div>
+        <footer className="document-option-footer"><IconButton label="Keep editing" variant="neutral" onClick={() => setNavigation(null)}><ArrowLeft aria-hidden="true" /></IconButton>
+          <IconButton label="Discard changes" onClick={() => { const next = navigation; setNavigation(null); setFormVersion(value => value + 1); setNameState({ dirty: false, locked: false }); setPasswordState({ dirty: false, locked: false }); next?.proceed(); }}><Trash2 aria-hidden="true" /></IconButton></footer>
       </DialogContent>
     </Dialog>
   </section>;
