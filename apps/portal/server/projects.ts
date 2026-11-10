@@ -1,6 +1,8 @@
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
 
+import { projectCollectionSummaries } from "./project-overview-summaries";
+
 type Db = SQL | TransactionSQL;
 const operationPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$/i;
 const unavailable = () => new ApiError(404, "This Project is unavailable.");
@@ -104,6 +106,8 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
     const role = url.searchParams.get("role") || "all";
     const sort = url.searchParams.get("sort") || "updated";
     const status = url.searchParams.get("status") || "active";
+    const overview = url.searchParams.get("overview");
+    if (overview !== null && overview !== "1") throw new ApiError(422, "Choose a valid Project overview.");
     const page = Number(url.searchParams.get("page") || 1);
     const pageSize = Number(url.searchParams.get("pageSize") || 25);
     if (!["all", "owner", "member"].includes(role) || !["updated", "name"].includes(sort) || !["active", "deleted"].includes(status) || !Number.isSafeInteger(page) || page < 1 || page > 1000000 || ![25, 50, 100].includes(pageSize)) throw new ApiError(422, "Choose valid collection filters and pagination.");
@@ -115,8 +119,15 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
       const allRows = await tx.unsafe(`SELECT count(*)::int AS count FROM (${projectSelect} AND p.organization_id=$2::ulid AND ${state}) authorized`, [auth.user_id, organizationId]);
       const matched = await tx.unsafe(`SELECT count(*)::int AS count FROM (${projectSelect}${filter}) authorized`, [auth.user_id, organizationId, q, role]);
       const effectivePage = Math.min(page, Math.max(1, Math.ceil(matched[0].count / pageSize)));
-      const items = await tx.unsafe(`${projectSelect}${filter} ORDER BY ${sort === "name" ? "lower(p.name) ASC" : "p.updated_at DESC"},p.id ASC LIMIT $5 OFFSET $6`, [auth.user_id, organizationId, q, role, pageSize, (effectivePage - 1) * pageSize]);
-      return { items, total: matched[0].count, totalAll: allRows[0].count, page: effectivePage, pageSize };
+      const order = sort === "name" ? "lower(p.name) ASC" : overview === "1" && status === "active"
+        ? "coalesce((SELECT max(c.updated_at) FROM contents c WHERE c.project_id=p.id AND c.organization_id=p.organization_id AND c.deleted_at IS NULL),p.updated_at) DESC"
+        : "p.updated_at DESC";
+      const items = await tx.unsafe(`${projectSelect}${filter} ORDER BY ${order},p.id ASC LIMIT $5 OFFSET $6`, [auth.user_id, organizationId, q, role, pageSize, (effectivePage - 1) * pageSize]);
+      const summaries = overview === "1" && status === "active"
+        ? await projectCollectionSummaries(tx, organizationId, items.map((item: {id: string}) => item.id)) : null;
+      await assertCurrentSession(tx, auth);
+      return { items: summaries ? items.map((item: Record<string, unknown> & {id: string}) => ({ ...item, overview: summaries.get(item.id) })) : items,
+        total: matched[0].count, totalAll: allRows[0].count, page: effectivePage, pageSize };
     });
     return respond(result);
   }

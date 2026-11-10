@@ -9,6 +9,7 @@ export type Project = {
   owner: { id: string; name: string };
   memberCount: number;
   updatedAt: string;
+  overview?: { documents: number; demos: number; sharedGuides: number; lastContentUpdatedAt: string | null };
   deletedAt?: string | null;
   recoveryDeadline?: string | null;
 };

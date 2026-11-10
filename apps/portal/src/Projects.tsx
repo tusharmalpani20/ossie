@@ -32,6 +32,7 @@ import { BackActionIcon, RefreshAnalyticsIcon, CreateProjectIcon, SearchActionIc
 import { api, ApiError, formErrorMessage, type Organization } from "./api";
 import { type Project, type ProjectPage } from "./projects-api";
 import { navigate, useBrowserLocation } from "./navigation";
+import { formatCount } from "./format-count";
 import "./projects.css";
 import "./project-action-dialog.css";
 
@@ -80,11 +81,13 @@ export function ProjectsLibrary({
   onOpen,
   onAccessLost,
   embedded = false,
+  refreshRevision = 0,
 }: {
   organization: Organization;
   onOpen: (project: Project) => void;
   onAccessLost: () => void;
   embedded?: boolean;
+  refreshRevision?: number;
 }) {
   const route = useBrowserLocation();
   const params = new URLSearchParams(route.split("?")[1]);
@@ -157,6 +160,7 @@ export function ProjectsLibrary({
       role,
       sort,
       status,
+      ...(embedded ? { overview: "1" } : {}),
     });
     api<ProjectPage>(`/api/organizations/${scopeKey}/projects?${request}`)
       .then((data) => {
@@ -185,7 +189,7 @@ export function ProjectsLibrary({
     return () => {
       ignore = true;
     };
-  }, [scopeKey, query, page, pageSize, role, sort, status, retry]);
+  }, [scopeKey, query, page, pageSize, role, sort, status, retry, embedded, refreshRevision]);
   return (
     <section className={embedded ? "projects-library" : "projects-library projects-library-full"}>
       <div className="collection-heading">
@@ -324,15 +328,14 @@ export function ProjectsLibrary({
               ) : (
                 <div
                   aria-busy={loading}
-                  className={`project-results-roster${loading ? " collection-updating" : ""}`}
+                  className={`project-results-roster${loading ? " collection-updating" : ""}${embedded ? " project-overview-roster" : ""}`}
                 >
                   <div className="project-row-labels" aria-hidden="true">
                     <span>Project</span>
                     <span>Role</span>
+                    {embedded ? <><span>Documents / Demos</span><span>Actively shared guides</span><span>Last content update</span></> : <>
                     <span>Members</span>
-                    <span>
-                      {status === "deleted" ? "Recovery deadline" : "Updated"}
-                    </span>
+                    <span>{status === "deleted" ? "Recovery deadline" : "Updated"}</span></>}
                   </div>
                   <VirtualList
                     items={result.items}
@@ -363,6 +366,11 @@ export function ProjectsLibrary({
                               ? "Owner"
                               : "Member"}
                         </span>
+                        {embedded ? <>
+                          <span className="project-overview-content-counts"><span className="project-overview-mobile-label">Documents / Demos</span>{project.overview ? `${formatCount(project.overview.documents,"Document")} · ${formatCount(project.overview.demos,"Demo")}` : 'Unavailable'}</span>
+                          <span><span className="project-overview-mobile-label">Actively shared guides</span>{project.overview?.sharedGuides ?? 'Unavailable'}</span>
+                          <span><span className="project-overview-mobile-label">Last content update</span>{project.overview ? project.overview.lastContentUpdatedAt ? <time dateTime={project.overview.lastContentUpdatedAt}>{new Date(project.overview.lastContentUpdatedAt).toLocaleDateString()}</time> : 'No content yet' : 'Unavailable'}</span>
+                        </> : <>
                         <span>
                           {project.memberCount} member
                           {project.memberCount === 1 ? "" : "s"}
@@ -382,6 +390,7 @@ export function ProjectsLibrary({
                               : "Unavailable"
                             : new Date(project.updatedAt).toLocaleDateString()}
                         </time>
+                        </>}
                       </article>
                     )}
                   />
