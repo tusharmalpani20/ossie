@@ -166,7 +166,7 @@ export {getDemoTextNoteBody} from './demo-text-note-editing';
 export {getDemoBody} from './demo-body-editing';
 export {validateRecentContents,type RecentContent,type RecentContents} from './recent-content';
 export {validateOrganizationOverview,type OrganizationOverview,type OrganizationOverviewRecent} from './organization-overview';
-export {validateProjectOverview,type ProjectOverview} from './project-overview';
+export {validateProjectOverview,type ProjectOverview,type ProjectOverviewWork,type ProjectOverviewExpiringLink,type ProjectOverviewWorkflow} from './project-overview';
 
 export { editDraftCover } from "./draft-cover-editing";
 export { editDocumentIcon } from "./document-icon-editing";
@@ -185,3 +185,5 @@ export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTa
   type StepScreenshotCaptureOperation, type StepScreenshotCaptureOperationScope,
   validateStepScreenshotCaptureAttachmentDestination, type StepScreenshotCaptureAttachmentDestination } from './step-screenshot-capture';
 export { validateScopedSearchResult, SCOPED_SEARCH_MAX_QUERY, type ScopedSearchItem, type ScopedSearchResult } from './scoped-search';
+
+export type {ProjectOverviewPublishedGuide} from "./project-overview-workflow";

@@ -89,7 +89,7 @@ test('actual home snapshots and Bearer recents enforce tenant/role/lifecycle fil
   expect((await fixture.request(`/api/projects/${projectId}/members`, admin.client, { userId: member.userId })).status).toBe(200);
   const memberCredential = await login(member.client), adminCredential = await login(admin.client), orgOnlyCredential = await login(orgOnly.client);
   const projectPath = `/api/projects/${projectId}/overview`, orgPath = `/api/organizations/${org}/overview`, recentPath = `/projects/${projectId}/recent-contents`;
-  expect(await overview(projectPath, member.client)).toEqual({ projectId, totals: { documents: 0, demos: 0, mediaAssets: 0, activeLinks: 0 }, recent: [] });
+  expect(await overview(projectPath, member.client)).toMatchObject({ projectId, totals: { documents: 0, demos: 0, mediaAssets: 0, activeLinks: 0 }, recent: [], workflow: { publishedGuides: 0, work: [], expiringLinks: [] } });
   expect((await extension(recentPath, memberCredential)).data).toEqual({ projectId, items: [] });
   const records: Record[] = [];
   async function blank(pid: string, owner: Client, kind: 'document' | 'demo', title: string) {
@@ -111,7 +111,7 @@ test('actual home snapshots and Bearer recents enforce tenant/role/lifecycle fil
   await blank(projectId, admin.client, 'document', 'Unpublished Document 0');
   const capturedDoc = await capture('document', 'Published Document'), capturedDemo = await capture('demo', 'Published Demo');
   const docPub = await publish(capturedDoc), demoPub = await publish(capturedDemo);
-  await link(capturedDoc, docPub, 'active-document'); await link(capturedDemo, demoPub, 'active-demo');
+  await link(capturedDoc, docPub, 'active-document'); await link(capturedDoc, docPub, 'second-active-document'); await link(capturedDemo, demoPub, 'active-demo');
   const revoked = await link(capturedDoc, docPub, 'revoked'); expect((await request(`/api/contents/${capturedDoc.id}/link-revoke-operations/${crypto.randomUUID()}`, admin.client, { linkId: revoked.id, revision: 1 })).status).toBe(200);
   const expiresAt = new Date(Date.now() + 600).toISOString(); await link(capturedDemo, demoPub, 'expired', expiresAt);
   for (let n = 1; n < 3; n++) await blank(projectId, admin.client, 'document', `Unpublished Document ${n}`);
@@ -137,8 +137,9 @@ test('actual home snapshots and Bearer recents enforce tenant/role/lifecycle fil
   for (const row of sibling) await fixture.db`UPDATE contents SET updated_at='2026-10-08T12:34:56.124001Z'::timestamptz WHERE id=${row.id}`;
   await Bun.sleep(Math.max(1, Date.parse(expiresAt) - Date.now() + 30));
   const before = await pins(), recent = expectedRecent(ordered(active));
-  const memberProject = await overview(projectPath, member.client); expect(memberProject).toEqual({ projectId, totals: { documents: 4, demos: 3, mediaAssets: 2, activeLinks: 2 }, recent });
-  expect(await overview(projectPath, admin.client)).toEqual(memberProject);
+  const memberProject = await overview(projectPath, member.client); expect(memberProject).toMatchObject({ projectId, totals: { documents: 4, demos: 3, mediaAssets: 2, activeLinks: 3 }, recent, workflow: { publishedGuides: 2, expiringLinks: [] } });
+  expect(memberProject.workflow.work).toEqual(expectedRecent(ordered(active.filter(row => !row.hasPublication))).map(row => ({ ...row, updatedBy: { id: admin.userId, name: 'overview-admin' }, publicationState: 'unpublished' })));
+  expect(await overview(projectPath, admin.client)).toMatchObject({ ...memberProject, workflow: { ...memberProject.workflow, asOf: expect.any(String) } });
   const extensionRecent = await extension(recentPath, memberCredential); expect(extensionRecent.status).toBe(200); expect(extensionRecent.data).toEqual({ projectId, items: recent });
   expect(extensionRecent.data.items.filter((row: { hasPublication: boolean }) => row.hasPublication).map((row: { kind: string }) => row.kind).sort()).toEqual(['demo', 'document']);
   const minimalKeys = ['id', 'projectId', 'kind', 'title', 'updatedAt', 'hasPublication'];
@@ -147,6 +148,18 @@ test('actual home snapshots and Bearer recents enforce tenant/role/lifecycle fil
   expect(await overview(orgPath, member.client)).toEqual({ organizationId: org, totals: { projects: 1, documents: 4, demos: 3, members: 4 }, recent: orgRecent(active) });
   expect(await overview(orgPath, admin.client)).toEqual({ organizationId: org, totals: { projects: 2, documents: 5, demos: 4, members: 4 }, recent: orgRecent([...active, ...sibling]) });
   expect(await overview(orgPath, orgOnly.client)).toEqual({ organizationId: org, totals: { projects: 0, documents: 0, demos: 0, members: 4 }, recent: [] });
+  const projectListPath = `/api/organizations/${org}/projects?overview=1&pageSize=25&page=1`;
+  const memberList = await fixture.request(projectListPath, member.client);
+  expect(memberList.status).toBe(200);
+  expect(memberList.data.items.map((row: {id: string}) => row.id)).toEqual([projectId]);
+  expect(memberList.data.items[0].overview).toEqual({ documents: 4, demos: 3, sharedGuides: 2, lastContentUpdatedAt: '2026-10-08T12:34:56.123Z' });
+  const adminList = await fixture.request(projectListPath, admin.client);
+  expect(adminList.status).toBe(200);
+  expect(adminList.data.items.map((row: {id: string}) => row.id).sort()).toEqual([projectId, otherProject].sort());
+  expect(adminList.data.items.find((row: {id: string}) => row.id === otherProject).overview).toEqual({ documents: 1, demos: 1, sharedGuides: 0, lastContentUpdatedAt: '2026-10-08T12:34:56.124Z' });
+  const orgOnlyList = await fixture.request(projectListPath, orgOnly.client);
+  expect(orgOnlyList.status).toBe(200); expect(orgOnlyList.data.items).toEqual([]);
+
   denied(await request(projectPath, orgOnly.client), 404, 'This Project is unavailable.'); denied(await extension(recentPath, orgOnlyCredential), 404, 'This Project is unavailable.');
   expect((await request(`/api/projects/${otherProject}/overview`, member.client)).status).toBe(404); expect((await extension(`/projects/${otherProject}/recent-contents`, memberCredential)).status).toBe(404);
   denied(await request(`/api/organizations/${foreignOrg}/overview`, member.client), 403, 'This Organization is unavailable.'); expect((await extension(`/projects/${foreignProject}/recent-contents`, memberCredential)).status).toBe(404);
