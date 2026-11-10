@@ -43,15 +43,18 @@ import {initialContentLifecycleView} from '${resolve("apps/portal/src/content-li
 import {ProjectMembers} from '${resolve("apps/portal/src/ProjectMembers.tsx")}';
 import {OrganizationMembers} from '${resolve("apps/portal/src/OrganizationMembers.tsx")}';
 import {ProjectSettings} from '${resolve("apps/portal/src/ProjectSettings.tsx")}';
+import {DemoScreenInsertDialog} from '${resolve("apps/portal/src/DemoScreenInsertDialog.tsx")}';
 import {navigate,useBrowserLocation} from '${resolve("apps/portal/src/navigation.ts")}';
 import {ProjectAnalyticsOverview} from '${resolve("apps/portal/src/ProjectAnalyticsOverview.tsx")}';
 import {ProjectDocumentAnalytics} from '${resolve("apps/portal/src/ProjectDocumentAnalytics.tsx")}';
 import {DemoAnalyticsSummary} from '${resolve("apps/portal/src/DemoAnalyticsSummary.tsx")}';
 import {InvitationAdmin} from '${resolve("apps/portal/src/InvitationAdmin.tsx")}';import {ProjectMediaPicker} from '${resolve("apps/portal/src/ProjectMediaPicker.tsx")}';
 import {MediaLibrary} from '${resolve("apps/portal/src/MediaLibrary.tsx")}';import {DemoHistory} from '${resolve("apps/portal/src/DemoHistory.tsx")}';
+import '${resolve("apps/portal/src/demo-draft-editor.css")}';import '${resolve("apps/portal/src/screenshot-replacement.css")}';
 import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("apps/portal/src/workspace.css")}';import '${resolve("apps/portal/src/media.css")}';
 const mode=new URL(location.href).searchParams.get('mode'),noop=()=>{};window.failures=[];
 function LifecycleDialogFixture(){const params=new URL(location.href).searchParams,kind=params.get('kind')==='demo'?'demo':'document',phase=params.get('phase')||'review';const [open,setOpen]=React.useState(false),[confirmationTitle,setTitle]=React.useState(''),[confirms,setConfirms]=React.useState(0),launch=React.useRef(null);const base=${JSON.stringify(contentReview("document"))},review={...base,content:{...base.content,kind,title:kind==='document'?'Fixture Document':'Fixture Demo'}};return <><button ref={launch} id="lifecycle-fixture-launch" onClick={()=>setOpen(true)}>Review deletion</button><p data-confirm-count>{confirms}</p>{!open&&<p>Review closed</p>}<ContentLifecycleDialog open={open} kind={kind} action="delete" view={{...initialContentLifecycleView(),phase,review,reviewed:review,confirmationTitle,verified:phase==='review',reviewRequired:false}} online onTitle={setTitle} onReview={noop} onConfirm={()=>setConfirms(v=>v+1)} onCheck={noop} onClose={()=>setOpen(false)} finalFocus={()=>launch.current}/></>}
+function ScreenSourceFixture(){const draft={schemaVersion:1,kind:'demo',title:'Fixture Demo',summary:'',cover:null,chapters:[{id:'${id}',title:'Fixture Chapter',screens:[]}]},placement={chapterId:'${id}',previousScreenId:null,nextScreenId:null};return <DemoScreenInsertDialog projectId="${projectId}" uploadScopeKey="fixture" draft={draft} placement={placement} state={{pending:false,unknown:false,error:'',conflict:false}} stale={false} onPrepare={async position=>({draft,placement:position,revision:1})} onCreate={async()=>{throw Error('This layout fixture never creates a Screen.')}} onCheck={noop} onReview={noop} onClose={noop} onFailure={async()=>false}/>;}
 function SettingsFixture(){const route=useBrowserLocation();return new URLSearchParams(route.split('?')[1]).get('view')==='documents'?<p>Documents destination</p>:<div className="workspace-compact"><button id="settings-navigation" onClick={()=>navigate('/?mode=settings&view=documents')}>Open Documents</button><ProjectSettings project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop} onTransferOwnership={noop} onLifecycle={noop} onLifecycleAccessLost={noop}/></div>}
 createRoot(document.getElementById('root')).render(<main><h1>Collection read fixture</h1>{mode==='invitations'?<InvitationAdmin organizationId="org" organizationName="Fixture Organization" organizationRole="admin" actorUserId="actor" onSessionRefresh={noop} onAccessLost={noop}/>
 :mode==='projects'?<ProjectsLibrary organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onOpen={noop} onAccessLost={noop}/>:mode.startsWith('picker')?<ProjectMediaPicker projectId="${projectId}" currentAssetId={null} selected={null} onChoose={noop} onFailure={async failure=>{window.failures.push(failure.status);if(mode==='picker-authority'&&failure.status===403)throw new ApiError('Authority verification is still unavailable.');return false}}/>
@@ -62,6 +65,7 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
 :mode==='analytics'?<ProjectAnalyticsOverview projectId="${projectId}" onBack={noop} onContents={noop} onLink={noop} onQueryChange={noop} onAccessLost={noop}/>
 :mode==='project-members'?<div className="workspace-compact"><ProjectMembers project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/></div>
 :mode==='organization-members'?<OrganizationMembers organization={{id:'org',name:'Fixture Organization',slug:'fixture',role:'admin'}} onSessionRefresh={noop} onAccessLost={noop} onOpenProject={noop} onInvitations={noop}/>
+:mode==='screen-source'?<ScreenSourceFixture/>
 :mode==='settings'?<SettingsFixture/>
 :mode==='media'?<MediaLibrary project={${JSON.stringify(project)}} onProject={noop} onBack={noop} onAccessLost={noop}/>
 :<DemoHistory contentId="${id}" projectId="${projectId}" actorUserId="actor" canRestore={false} onEditor={noop} onBack={noop} onAccessLost={noop} checkAuthority={async()=>{const r=await fetch('/api/projects/${projectId}');return r.ok}}/>}</main>);
@@ -133,12 +137,14 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
       return Response.json({ organizationId: id, projectId, asOf: "2026-11-02T00:00:00.000Z", query: {kind:p.get("kind"),q:p.get("q"),sort:p.get("sort"),page:Number(p.get("page")),pageSize:Number(p.get("pageSize"))}, page:1,total:0,totalAll:0,items:[] });
     }
     if (req.method === "POST" && path.endsWith("/invitations")) return Response.json({ error: "Modeled creation response loss" }, { status: 503 });
+    if (req.method === "GET" && new URL(req.headers.get("referer") ?? server.url.href).searchParams.get("mode") === "screen-source" && (path.endsWith("/thumbnail") || path.endsWith("/original"))) return new Response(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aT1sAAAAASUVORK5CYII=", "base64"), { headers: { "Content-Type": "image/png" } });
     if (req.method === "GET" && (path.endsWith("/invitations") || path.endsWith("/media") || path.endsWith("/history"))) {
       if (outcome === "hold") await new Promise<void>(r => release = r);
       if (outcome === "failure") return Response.json({ error: "The server response could not be confirmed." }, { status: 503 });
       if (outcome === "malformed") return new Response("{", { headers: { "Content-Type": "application/json" } });
       if (outcome === "denied") return Response.json({ error: "Specific collection access denied" }, { status: 403 });
       if (outcome === "invalid") return Response.json({ error: "Specific collection filter is invalid" }, { status: 422 });
+      if (path.endsWith("/media") && new URL(req.headers.get("referer") ?? server.url.href).searchParams.get("mode") === "screen-source") return Response.json({ ...media, items: Array.from({length:15},(_,index)=>({...media.items[0],id:id.slice(0,-2)+String(index).padStart(2,"0"),title:`Fixture image ${index+1}`,width:1280,height:800})), total:15,totalAll:15 });
       if (path.endsWith("/media")) return Response.json(outcome === "empty" ? { ...media, items: [], total: 0, totalAll: 0 } : media);
       if (path.endsWith("/invitations")) return Response.json({ invitations: outcome === "empty" ? [] : [{ id, role: "member", status: "ready", createdAt: "2026-10-30T00:00:00.000Z", expiresAt: "2026-11-06T00:00:00.000Z", creator: { id: "actor", name: "Author", email: "author@example.test" } }], total: outcome === "empty" ? 0 : 1, totalAll: outcome === "empty" ? 0 : 1, page: 1, pageSize: 25 });
       return Response.json({ content: { id, projectId, kind: "demo", title: "Fixture Demo", generation: 1, revision: 1 }, items: [{ id: "event", label: "Demo created", summary: "Created a blank Demo.", actor: { id: "actor", name: "Author" }, createdAt: "2026-10-30T00:00:00.000Z", revision: 1, generation: 1 }], total: 1, totalAll: 1, page: 1, pageSize: 25 });
@@ -147,6 +153,27 @@ createRoot(document.getElementById('root')).render(<main><h1>Collection read fix
   } });
 }, 60000);
 afterAll(async () => { if (!enabled) return; release?.(); try { if (started) await browser("close"); } finally { server?.stop(true); if (root) await rm(root, { recursive: true, force: true }); } });
+
+// Screen galleries must retain a viewport inside the insertion dialog's intrinsic grid body.
+native("Add Screen Library keeps visible selectable images at desktop and narrow widths", async () => {
+  outcome = "success";
+  for (const width of [1350, 390]) {
+    await browser("set", "viewport", String(width), "844");
+    await fresh("screen-source");
+    await browser("wait", "--fn", "document.querySelector('.replacement-picker-gallery [role=list]')?.getBoundingClientRect().height>=160");
+    await browser("wait", "--fn", "[...document.querySelectorAll('.replacement-media-row img')].some(image=>image.complete&&image.naturalWidth>0)");
+    expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    expect(await evaluate("document.querySelectorAll('.replacement-media-row').length")).toBeGreaterThan(0);
+    expect(await evaluate("(()=>{const image=document.querySelector('.replacement-media-row img').getBoundingClientRect(),footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions').getBoundingClientRect();return image.height>0&&image.top<footer.top})()")).toBe(true);
+    expect(await evaluate("!!document.querySelector('.project-image-source-heading button')&&!document.querySelector('.project-image-source-heading button').disabled")).toBe(true);
+    expect(await evaluate("(()=>{const footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions'),buttons=[...footer.querySelectorAll('button')].map(button=>button.getBoundingClientRect());return buttons.length===2&&Math.abs(buttons[0].top-buttons[1].top)<8&&footer.getBoundingClientRect().bottom<=innerHeight})()")).toBe(true);
+    await browser("snapshot", "-i"); await browser("click", ".replacement-picker-gallery [data-index=\"0\"] .replacement-media-row");
+    expect(await evaluate("document.querySelector('.replacement-media-row').getAttribute('aria-pressed')")).toBe("true");
+    await click("Review selected image");
+    await browser("wait", "#demo-new-title");
+    expect(await evaluate("document.querySelector('#demo-new-title').value")).toBe("Fixture image 1");
+  }
+}, 60_000);
 
 native("Projects uses one desktop row and adds reset dynamically without a blank slot", async () => {
   outcome = 'success';

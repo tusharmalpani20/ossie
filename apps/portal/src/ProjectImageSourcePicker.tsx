@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { Images, Upload, ArrowLeft, RefreshCw } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { api, ApiError } from "./api";
 import { mediaError, type MediaAsset } from "./media-types";
@@ -7,6 +8,7 @@ import type { Project } from "./projects-api";
 import { MediaUploads } from "./MediaUploads";
 import { ProjectMediaPicker } from "./ProjectMediaPicker";
 import "./media.css";
+import "./project-image-source-picker.css";
 
 type Metadata = { projectId: string; maxFileBytes: number };
 type UploadContext = { epoch: number; maxFileBytes: number; projectName: string | null };
@@ -123,10 +125,15 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
   const generation = context?.epoch;
   const uploadGeneration = uploadEpoch.current;
   const currentUpload = (generation: number) => current(generation) && uploadEpoch.current === uploadGeneration;
-  return <>
+  return <section className="project-image-source-picker">
+    <header className="project-image-source-heading">
+      <div><h3><Images aria-hidden="true" />Project Library</h3><p>Choose a saved image or upload a new one.</p></div>
+      <IconButton label="Upload images" ref={trigger} variant="neutral" disabled={disabled || !!context || metadata?.projectId !== projectId || denied} onClick={openUpload}><Upload aria-hidden="true" /></IconButton>
+    </header>
+    {!metadata && !denied && <p className="project-image-source-help">Upload is available after the current Project file limit is confirmed.</p>}
     {!denied && <ProjectMediaPicker projectId={projectId} currentAssetId={currentAssetId} selected={selected}
       disabled={disabled || !!context || paused.current}
-      targetName={targetName} refreshKey={refresh}
+      targetName={targetName} fillGallery={false} refreshKey={refresh}
       onMetadata={value => {
         if (!alive.current || scope.current !== projectId || paused.current) return;
         limit.current = value?.projectId === projectId ? value : null;
@@ -152,17 +159,13 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
     {saved && <p role="status">Images saved in this Project. Choose an image from the Library, then review this {targetName}. Clear search or filters if the saved image is not shown. No {targetName} has been added.</p>}
     {denied && !context && <div className="ossie-alert" role="alert">
       Project access could not be confirmed. Images and upload details are hidden.
-      <Button variant="neutral" disabled={disabled} onClick={() => {
+      <IconButton label="Retry Project media" variant="neutral" disabled={disabled} onClick={() => {
         if (!alive.current || scope.current !== projectId || callbacks.current.disabled || opened.current) return;
         paused.current = false;
         setDenied(false);
         setRefresh(value => value + 1);
-      }}>Retry Project media</Button>
+      }}><RefreshCw aria-hidden="true" /></IconButton>
     </div>}
-    <div className="replacement-actions">
-      <Button ref={trigger} variant="neutral" disabled={disabled || !!context || metadata?.projectId !== projectId || denied} onClick={openUpload}>Upload images</Button>
-      {!metadata && !denied && <p>Upload is available after the current Project file limit is confirmed.</p>}
-    </div>
     {context && context.projectName && !denied ? <MediaUploads key={`${projectId}:${context.epoch}`}
       projectId={projectId} projectName={context.projectName} maxFileBytes={context.maxFileBytes} authorityError={error}
       finalFocus={() => trigger.current?.isConnected ? trigger.current : null}
@@ -176,17 +179,18 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
         setSaved(true);
         setRefresh(value => value + 1);
       }} /> : context && generation !== undefined && <Dialog open onOpenChange={open => { if (!open) close(generation); }}>
-      <DialogContent className="media-upload-dialog" finalFocus={() => trigger.current?.isConnected ? trigger.current : null}>
-        <DialogTitle>Upload Project images</DialogTitle>
-        <DialogDescription>Confirm Project access before choosing files. Uploaded images remain in the Project until you explicitly choose one for this {targetName}.</DialogDescription>
+      <DialogContent className="media-upload-dialog project-source-upload-dialog" finalFocus={() => trigger.current?.isConnected ? trigger.current : null}>
+        <header className="project-source-upload-header"><DialogTitle>Upload Project images</DialogTitle></header>
+        <div className="project-source-upload-body"><DialogDescription>Confirm Project access before choosing files. Uploaded images remain in the Project until you explicitly choose one for this {targetName}.</DialogDescription>
         {checking && <p role="status">Checking Project access…</p>}
         {error && <div className="ossie-alert" role="alert">{error}</div>}
         {denied && <p>Any unconfirmed upload must be checked in the Project Media Library after access is restored. Closing this view does not confirm or cancel an upload.</p>}
-        <div className="replacement-actions">
-          {error && <Button variant="neutral" disabled={checking} onClick={() => void checkAuthority(generation)}>Retry Project access</Button>}
-          <Button variant="neutral" onClick={() => close(generation)}>{denied ? "Close upload view" : "Cancel upload"}</Button>
         </div>
+        <footer className="project-source-upload-footer">
+          <IconButton label={denied ? "Close upload view" : "Cancel upload"} variant="neutral" onClick={() => close(generation)}><ArrowLeft aria-hidden="true" /></IconButton>
+          {error && <IconButton label="Retry Project access" disabled={checking} onClick={() => void checkAuthority(generation)}><RefreshCw aria-hidden="true" /></IconButton>}
+        </footer>
       </DialogContent>
     </Dialog>}
-  </>;
+  </section>;
 }

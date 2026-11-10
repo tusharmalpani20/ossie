@@ -11,7 +11,7 @@ div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-scroll
   padding: 20px 24px 24px; align-content: start;
 }
 div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-dialog-actions,.demo-delete-footer,.demo-move-footer) {
-  display: flex; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 12px;
+  display: flex; flex-direction: row; align-items: center; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; gap: 12px;
   padding: 16px 24px; border-top: 1px solid var(--border); background: var(--secondary-background);
 }
 div.demo-dialog-anatomy[data-slot="dialog-content"] > .demo-dialog-actions > button { flex: none; }

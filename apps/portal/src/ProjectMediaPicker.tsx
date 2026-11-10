@@ -37,6 +37,7 @@ export function ProjectMediaPicker({
   disabled = false,
   refreshKey,
   onMetadata,
+  fillGallery = true,
 }: {
   projectId: string;
   mode?: "image" | "gif";
@@ -47,6 +48,8 @@ export function ProjectMediaPicker({
   targetName?: "Step" | "Screen" | "Cover";
   disabled?: boolean;
   refreshKey?: number;
+  /** Fill an explicitly bounded panel; intrinsic dialog bodies keep their own list height. */
+  fillGallery?: boolean;
   onMetadata?: (metadata: { projectId: string; maxFileBytes: number } | null) => void;
 }) {
   const gallery = targetName === 'Screen', compact = gallery || targetName === 'Cover';
@@ -271,7 +274,7 @@ export function ProjectMediaPicker({
             <VirtualList
               items={result.items}
               columns={gallery ? columns : 1}
-              fill={gallery}
+              fill={gallery && fillGallery}
               getKey={(asset) => asset.id}
               label={mode === "gif" ? "Project GIF candidates" : "Replacement media candidates"}
               total={result.total}

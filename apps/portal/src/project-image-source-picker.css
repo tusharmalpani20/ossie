@@ -1,0 +1,19 @@
+/* The Library list has intrinsic height in an insertion dialog's grid body. */
+.project-image-source-picker { display:grid; gap:16px; min-width:0; align-content:start; }
+.project-image-source-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.project-image-source-heading > div { flex:1; min-width:0; }
+.project-image-source-heading h3 { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:700; margin:0; }
+.project-image-source-heading h3 svg { width:18px; height:18px; color:var(--main); }
+.project-image-source-heading p, .project-image-source-help { margin:4px 0 0; font-size:13px; color:var(--muted-ink); }
+.project-image-source-picker .replacement-picker-gallery { flex:none; }
+.demo-screen-insert-dialog[data-slot="dialog-content"] { width:min(960px,calc(100vw - 32px)); max-width:min(960px,calc(100vw - 32px)); }
+div.project-source-upload-dialog[data-slot="dialog-content"] { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; }
+.project-source-upload-header { flex-shrink:0; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.project-source-upload-body { display:grid; gap:16px; padding:24px; min-height:0; overflow-y:auto; }
+.project-source-upload-footer { display:flex; justify-content:flex-end; flex-shrink:0; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+@media(max-width:639px) {
+ .demo-screen-insert-dialog[data-slot="dialog-content"] { width:calc(100vw - 16px); max-width:calc(100vw - 16px); }
+ .project-source-upload-header { padding:20px 56px 16px 20px; }
+ .project-source-upload-body { padding:20px; }
+ .project-source-upload-footer { padding:16px 20px; }
+}
