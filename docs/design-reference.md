@@ -1305,3 +1305,5 @@ cover desktop/narrow visual and interaction checks; old Doop artifact PNGs were
 unavailable locally for this pass, so no new Doop comparison is claimed.
 
 Document reader update (2026-11-06): public links, embeds and immutable copies now follow the accepted single-column saved/Draft-preview card layout. Earlier reader rail, Slides and progress frames above are historical references, superseded by this interaction. Contents is on demand in the header; the document itself has one scroll owner.
+
+Overview update (2026-11-09): the accepted Organization overview removes the Recent work column in favor of enriched, full-width Project results; the Project overview uses compact publishing/sharing totals, a full-width dated usage strip, a latest Published guides list with Preview/Share actions and conditional expiry reminders. Header actions use existing labelled IconButtons. Earlier overview frames describe the previous Recent work layout. The live Doop service was unavailable during this change; its frames were not edited, and desktop/narrow implementation verification is recorded separately.
