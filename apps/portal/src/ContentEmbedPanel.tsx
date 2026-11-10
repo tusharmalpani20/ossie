@@ -71,6 +71,7 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
   const [now, setNow] = useState(Date.now());
   const [copy, setCopy] = useState("");
   const [showCode, setShowCode] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [copying, setCopying] = useState(false);
   const [testError, setTestError] = useState("");
   const iframe = useRef<HTMLIFrameElement>(null);
@@ -123,7 +124,7 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
     return () => { copySequence.current++; };
   }, [snippet, props.active, props.contentId, available]);
   useEffect(() => {
-    if (!props.active || !available || !chosen) return;
+    if (!props.active || !showPreview || !available || !chosen) return;
     setPreviewState("loading");
     let refreshedUnavailable = false;
     const receive = (event: MessageEvent) => {
@@ -144,7 +145,7 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
     const timer = window.setTimeout(() => setPreviewState("blocked"), 15000);
     window.addEventListener("message", receive);
     return () => { window.clearTimeout(timer); window.removeEventListener("message", receive); };
-  }, [previewKey, available, props.active, props.contentId, previewMessageType]);
+  }, [previewKey, available, props.active, showPreview, props.contentId, previewMessageType]);
   async function copyCode() {
     if (!canCopy || copying) return;
     const sequence = ++copySequence.current;
@@ -182,54 +183,61 @@ export function ContentEmbedPanel(props: ContentEmbedPanelProps) {
     {publication && <p className="document-embed-note">Published {timestamp(publication.publishedAt)}{chosen?.expiresAt ? ` · Expires ${timestamp(chosen.expiresAt)}` : ''}</p>}
     {props.readOnly && <p className="document-embed-note">Link settings are read-only. You can still copy embed code.</p>}
     {!props.verified && <div className="document-share-notice"><p>Refresh links to check availability.</p><Button variant="neutral" onClick={props.onRefresh} disabled={props.busy}>Refresh Links</Button></div>}
-    <fieldset className="document-embed-sizing" disabled={props.busy}>
-      <legend>Size</legend>
-      <RadioGroup value={sizing} onValueChange={value => setSizing(value as "responsive" | "fixed")} className="document-embed-radios">
-        <label><RadioGroupItem value="responsive" /> Responsive width</label><label><RadioGroupItem value="fixed" /> Fixed size</label>
-      </RadioGroup>
-    </fieldset>
-    {sizing === "fixed" && <div className="document-embed-dimensions">
-      <Field id={`${id}-width`} label="Width (px)" error={widthError}>
-        <Input id={`${id}-width`} value={width} disabled={props.busy} inputMode="numeric" onChange={event => setWidth(event.target.value)} aria-invalid={!!widthError} aria-describedby={fieldDescription(`${id}-width`, undefined, widthError)} />
-      </Field>
-      <Field id={`${id}-height`} label="Height (px)" error={heightError}>
-        <Input id={`${id}-height`} value={height} disabled={props.busy} inputMode="numeric" onChange={event => setHeight(event.target.value)} aria-invalid={!!heightError} aria-describedby={fieldDescription(`${id}-height`, undefined, heightError)} />
-      </Field>
-    </div>}
+    <div className="document-embed-preview-heading">
+      <p className="document-embed-note">Copy the code and paste it into your website.</p>
+      <div className="document-embed-actions">
+        <IconButton label="Open preview in new tab" variant="neutral" onClick={openTest} disabled={!available || props.busy || !online}><ExternalLink aria-hidden="true" /></IconButton>
+        <IconButton label={copying ? "Copying embed code…" : "Copy embed code"} onClick={copyCode} disabled={!canCopy || copying}><Copy aria-hidden="true" /></IconButton>
+      </div>
+    </div>
+    {copy && <p role="status" className="document-share-copy">{copy}</p>}
+    {testError && <p role="alert" className="document-share-notice">{testError}</p>}
     <details className="document-embed-options">
-      <summary>More options{titleError ? " · Check title" : ""}</summary>
+      <summary>Customize embed{titleError || widthError || heightError ? " · Check settings" : ""}</summary>
       <div className="document-embed-option-fields">
+        <fieldset className="document-embed-sizing" disabled={props.busy}>
+          <legend>Size</legend>
+          <RadioGroup value={sizing} onValueChange={value => setSizing(value as "responsive" | "fixed")} className="document-embed-radios">
+            <label><RadioGroupItem value="responsive" /> Responsive width</label><label><RadioGroupItem value="fixed" /> Fixed size</label>
+          </RadioGroup>
+        </fieldset>
+        {sizing === "fixed" && <div className="document-embed-dimensions">
+          <Field id={`${id}-width`} label="Width (px)" error={widthError}>
+            <Input id={`${id}-width`} value={width} disabled={props.busy} inputMode="numeric" onChange={event => setWidth(event.target.value)} aria-invalid={!!widthError} aria-describedby={fieldDescription(`${id}-width`, undefined, widthError)} />
+          </Field>
+          <Field id={`${id}-height`} label="Height (px)" error={heightError}>
+            <Input id={`${id}-height`} value={height} disabled={props.busy} inputMode="numeric" onChange={event => setHeight(event.target.value)} aria-invalid={!!heightError} aria-describedby={fieldDescription(`${id}-height`, undefined, heightError)} />
+          </Field>
+        </div>}
+
         <Field id={`${id}-title`} label="Accessible title" help="Describes the embed to screen readers." error={titleError}>
           <Input id={`${id}-title`} value={title} disabled={props.busy} maxLength={255} onChange={event => { titleEdited.current = true; setTitle(event.target.value); }} aria-invalid={!!titleError} aria-describedby={fieldDescription(`${id}-title`, "help", titleError)} />
         </Field>
-        <Field id={`${id}-chrome`} label="Controls" help="The document keeps its publication theme.">
+        <Field id={`${id}-chrome`} label="Controls" help={`The ${contentLabel.toLowerCase()} keeps its publication theme.`}>
           <Select value={chrome} onValueChange={value => setChrome(value as DocumentEmbedChrome)} disabled={props.busy}>
-            <SelectTrigger id={`${id}-chrome`} aria-describedby={`${id}-chrome-help`}><SelectValue>{chrome === 'current' ? 'Match document' : chrome === 'light' ? 'Light' : 'Dark'}</SelectValue></SelectTrigger>
-            <SelectContent><SelectItem value="current">Match document</SelectItem><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem></SelectContent>
+            <SelectTrigger id={`${id}-chrome`} aria-describedby={`${id}-chrome-help`}><SelectValue>{chrome === 'current' ? `Match ${contentLabel.toLowerCase()}` : chrome === 'light' ? 'Light' : 'Dark'}</SelectValue></SelectTrigger>
+            <SelectContent><SelectItem value="current">Match {contentLabel.toLowerCase()}</SelectItem><SelectItem value="light">Light</SelectItem><SelectItem value="dark">Dark</SelectItem></SelectContent>
           </Select>
         </Field>
       </div>
     </details>
-    <div className="document-embed-preview">
-      <div className="document-embed-preview-heading"><h3>Preview</h3><div className="document-embed-actions">
-        <IconButton label="Open preview in new tab" variant="neutral" onClick={openTest} disabled={!available || props.busy || !online}><ExternalLink aria-hidden="true" /></IconButton>
-        <IconButton label={copying ? "Copying embed code…" : "Copy embed code"} onClick={copyCode} disabled={!canCopy || copying}><Copy aria-hidden="true" /></IconButton>
-      </div></div>
-      <p className="document-embed-note">Private preview · Views aren’t counted.</p>
-      {props.active && available ? <div className="document-embed-preview-viewport"><iframe key={previewKey} ref={iframe} src={previewUrl} title={`Private preview: ${publication?.title ?? defaultTitle}`} referrerPolicy="no-referrer" className="document-embed-frame" style={previewSizing.sizing === "fixed" ? { width: previewSizing.width, height: previewSizing.height } : { width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 240 }} /></div> : <div className="document-embed-placeholder"><p>{!online ? "You’re offline. Reconnect to load the preview." : !activeLink ? "This link has expired or been revoked." : "Refresh links to load the preview."}</p></div>}
-      {!online && <p role="status">You’re offline. Reconnect to check availability.</p>}
-      {props.active && available && online && previewState !== "ready" && <div role="status" className="document-embed-preview-status">
-        <p>{previewState === "loading" ? "Loading preview…" : previewState === "unavailable" ? "Preview unavailable. Refresh links to check access." : previewState === "error" ? "Couldn’t load the preview. Check your connection and retry." : "Preview didn’t respond. Your connection or site settings may be blocking it."}</p>
-        {previewState !== "loading" && <Button variant="neutral" onClick={() => { setAttempt(value => value + 1); props.onRefresh(); }} disabled={props.busy}>Retry preview</Button>}
-      </div>}
-      {copy && <p role="status" className="document-share-copy">{copy}</p>}
-      {testError && <p role="alert" className="document-share-notice">{testError}</p>}
-    </div>
     <details className="document-embed-source" open={showCode} onToggle={event => setShowCode(event.currentTarget.open)}>
       <summary>Show embed code</summary>
       <Field id={`${id}-code`} label="Embed code">
         <Textarea ref={snippetField} id={`${id}-code`} className="document-embed-code" readOnly value={snippet} placeholder="Check the settings to generate embed code." />
       </Field>
+    </details>
+    <details className="document-embed-source" open={showPreview} onToggle={event => setShowPreview(event.currentTarget.open)}>
+      <summary>Show preview</summary>
+      <div className="document-embed-preview">
+        <p className="document-embed-note">Private preview · Views aren’t counted.</p>
+        {props.active && showPreview && available ? <div className="document-embed-preview-viewport"><iframe key={previewKey} ref={iframe} src={previewUrl} title={`Private preview: ${publication?.title ?? defaultTitle}`} referrerPolicy="no-referrer" className="document-embed-frame" style={previewSizing.sizing === "fixed" ? { width: previewSizing.width, height: previewSizing.height } : { width: "100%", height: "auto", aspectRatio: "16 / 9", minHeight: 240 }} /></div> : <div className="document-embed-placeholder"><p>{!online ? "You’re offline. Reconnect to load the preview." : !activeLink ? "This link has expired or been revoked." : "Refresh links to load the preview."}</p></div>}
+        {!online && <p role="status">You’re offline. Reconnect to check availability.</p>}
+        {props.active && showPreview && available && online && previewState !== "ready" && <div role="status" className="document-embed-preview-status">
+          <p>{previewState === "loading" ? "Loading preview…" : previewState === "unavailable" ? "Preview unavailable. Refresh links to check access." : previewState === "error" ? "Couldn’t load the preview. Check your connection and retry." : "Preview didn’t respond. Your connection or site settings may be blocking it."}</p>
+          {previewState !== "loading" && <Button variant="neutral" onClick={() => { setAttempt(value => value + 1); props.onRefresh(); }} disabled={props.busy}>Retry preview</Button>}
+        </div>}
+      </div>
     </details>
     <p className="document-embed-note">The embed stops working if this link expires or is revoked.</p>
     {mixedContent && <p className="document-embed-note">HTTP embeds may be blocked on HTTPS websites.</p>}

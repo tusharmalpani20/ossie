@@ -259,7 +259,7 @@ native('saved Document Publish and Share open their real read-only review flows 
 },60_000);
 
 
-native('Embed puts the preview first, hides code and advanced fields, and keeps copy recovery usable',async()=>{
+native('Embed starts with copy, reveals customization and preview on demand, and recovers denied clipboard access',async()=>{
   for(const width of [1280,390]){
     await browser('set','viewport',String(width),'844');
     await browser('open',server.url.href+'?mode=share-existing&denyClipboard');
@@ -270,7 +270,11 @@ native('Embed puts the preview first, hides code and advanced fields, and keeps 
     expect(await evaluate("document.querySelector('.document-embed-options').open")).toBe(false);
     expect(await evaluate("document.querySelector('.document-embed-source').open")).toBe(false);
     expect(await evaluate("document.querySelector('.document-embed-dimensions')===null")).toBe(true);
+    expect(await evaluate("document.querySelector('.document-embed-frame')===null")).toBe(true);
+    await browser('click','.document-embed-panel > details:last-of-type > summary');
+    await browser('wait','.document-embed-frame');
     expect(await evaluate("document.querySelector('.document-embed-frame').getAttribute('src').startsWith('/_preview/documents/')")).toBe(true);
+    await browser('click','.document-embed-options summary');
     expect(await evaluate("[...document.querySelectorAll('.document-embed-actions button')].map(b=>({label:b.getAttribute('aria-label'),text:b.textContent,icon:!!b.querySelector('svg')}))")).toEqual([{label:'Open preview in new tab',text:'',icon:true},{label:'Copy embed code',text:'',icon:true}]);
     await browser('find','role','radio','click','--name','Fixed size','--exact');
     await browser('wait','.document-embed-dimensions');
@@ -292,7 +296,6 @@ native('Embed puts the preview first, hides code and advanced fields, and keeps 
     expect(await evaluate("document.querySelector('button[aria-label=\"Copy embed code\"]').disabled")).toBe(true);
     await browser('find','label','Width (px)','fill','800');
     await browser('find','label','Height (px)','fill','600');
-    await browser('click','.document-embed-options summary');
     await browser('find','label','Accessible title','fill','Training guide');
     expect(await evaluate("document.querySelector('.document-embed-code').value")).toContain('title="Training guide"');
     await click('Copy embed code');
