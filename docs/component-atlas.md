@@ -369,7 +369,7 @@ The Document Share Link tab lists each existing link once, using a compact name/
 
 Shared Link rows use the danger button variant for Revoke. Rename is a compact name form with a team-only visibility note and Cancel/Save actions; publication details and the URL stay in the share flow. Validation, stale-review and unconfirmed-save recovery guidance appears only when needed.
 
-Embed configuration leads with Link and Size, then a live private preview with labelled Open preview/Copy code icons. Fixed dimensions appear only for Fixed size; accessible title and control appearance live under More options. Raw markup is collapsed under Show embed code and opens automatically for manual copy if clipboard access fails. Expiry, revocation, verification and authenticated preview behavior remain unchanged.
+Document and Demo Embed configuration leads with Link and labelled Open preview/Copy code icons. Responsive sizing is the default. Size, accessible title and control appearance live under Customize embed; fixed dimensions appear only for Fixed size. The live private preview loads on demand under Show preview. Raw markup is collapsed under Show embed code and opens automatically for manual copy if clipboard access fails. Expiry, revocation, verification and authenticated preview behavior remain unchanged.
 
 Responsive sizing uses valid default dimensions independently of retained fixed-size candidates. Invalid hidden fixed dimensions never block copying or keep the responsive preview fixed. Framed annotated screenshots clip the bitmap and overlay together to the frame's rounded corners; crop coordinates and zoom geometry remain unchanged.
 
@@ -422,6 +422,10 @@ settings use the shared inspector sheet with a fixed Delete/Save icon footer;
 precise coordinate inputs and routine review copy are omitted. Its description
 remains screen-reader-only. Fresh-state and uncertain-save checks still guard
 saving, and deletion uses a compact confirmation with Undo guidance.
+
+Document and Demo Publish dialogs both expose Previously published, newest first with date, publisher and a labelled Preview icon for each immutable copy. Opening an older copy leaves the Draft and existing share links unchanged; closing the reader returns to the publication review.
+
+Demo editor Welcome and Finish cards use a centered canvas and aligned toolbar, sized from the first screenshot aspect ratio (16:10 for card-only Demos) and the screenshot Fit stage height cap. Long authored content can increase card height; narrow layouts retain readable text and reachable controls.
 
 Collection pagination reserves three desktop columns: result range and page count at left, page navigation centered, and optional Per page at right. Analytics uses the same 25/50/100 selector and resets to page 1 on size changes. Narrow layouts stack the groups without horizontal overflow.
 
