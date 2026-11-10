@@ -1,6 +1,6 @@
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { unconfirmedCollectionRead } from "./collection-read-error";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Search, Upload } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -27,7 +27,6 @@ import { MediaDetail } from "./MediaDetail";
 import { MediaThumbnailPreview } from "./MediaThumbnailPreview";
 import {
   mediaBytes,
-  mediaOrigin,
   mediaFilterDescription,
   mediaError,
   mediaUUID,
@@ -35,6 +34,7 @@ import {
   type MediaPage,
 } from "./media-types";
 import "./media.css";
+import "./media-library-gallery.css";
 const filters = [
   { value: "all", label: "All media" },
   { value: "screenshots", label: "Screenshots" },
@@ -75,6 +75,7 @@ export function MediaLibrary({
   }).toString();
   const path = `/api/projects/${encodeURIComponent(project.id)}/media`;
   const key = `ossie:media-upload-operations:${project.id}`;
+  const collection = useRef<HTMLDivElement>(null), [columns, setColumns] = useState(1);
   const [draft, setDraft] = useState(q);
   const [result, setResult] = useState<MediaPage | null>(null);
   const [confirmedQuery, setConfirmedQuery] = useState("");
@@ -287,6 +288,17 @@ export function MediaLibrary({
     update({ mediaAsset: null });
     setRetry((v) => v + 1);
   }
+  useLayoutEffect(() => {
+    const node = collection.current;
+    if (!node || denied) return;
+    const resize = () => {
+      const width = node.clientWidth;
+      setColumns(width >= 1160 ? 4 : width >= 780 ? 3 : width >= 440 ? 2 : 1);
+    };
+    resize();
+    const observer = new ResizeObserver(resize); observer.observe(node);
+    return () => observer.disconnect();
+  }, [denied]);
   const returnFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
       ? trigger.current
@@ -310,7 +322,7 @@ export function MediaLibrary({
     !error &&
     !authorityError;
   return (
-    <section className="media-library">
+    <section className="media-library media-library-gallery">
       <header className="media-heading">
         <div className="media-heading-copy">
           <h1 className="workspace-page-title" id="media-library-title" tabIndex={-1}>
@@ -345,7 +357,7 @@ export function MediaLibrary({
           Unconfirmed uploads need review. Loading this instance's upload limit…
         </p>
       )}
-      <div className="workspace-card media-collection" aria-busy={loading}>
+      <div ref={collection} className="workspace-card media-collection" aria-busy={loading}>
         <form className="media-controls collection-toolbar" onSubmit={(event) => {
           event.preventDefault();
           update({ mediaQ: draft, mediaPage: 1 });
@@ -474,6 +486,7 @@ export function MediaLibrary({
             ) : (
               <VirtualList
                 items={result.items}
+                columns={columns}
                 getKey={(asset) => asset.id}
                 total={result.total}
                 offset={(result.page - 1) * result.pageSize}
@@ -598,29 +611,16 @@ function MediaCard({
   onOpen: (button: HTMLButtonElement) => void;
   checkAuthority: () => Promise<boolean>;
 }) {
+  const name = asset.title || asset.filename;
   return (
-    <article className="media-card">
+    <article className="media-card media-gallery-card">
+      {/* One stretched action opens the card; preview recovery remains a separate action above it. */}
+      <button className="media-gallery-open" type="button" aria-label={name} title={name}
+        disabled={disabled} onClick={event => onOpen(event.currentTarget)} />
       <MediaThumbnailPreview key={`${path}/${asset.id}`} src={`${path}/${asset.id}/thumbnail`}
-        name={asset.title || asset.filename} disabled={disabled} checkAuthority={checkAuthority} />
-      <div>
-        <button
-          className="project-name"
-          disabled={disabled}
-          onClick={(event) => onOpen(event.currentTarget)}
-        >
-          {asset.title || asset.filename}
-        </button>
-        <p>{asset.filename}</p>
-        <p>
-          {asset.mimeType} · {mediaBytes(asset.byteSize)} · {asset.width} ×{" "}
-          {asset.height} px
-        </p>
-        <p>
-          {mediaOrigin(asset.sourceType)} ·{" "}
-          {asset.usageCount ? `Used in ${asset.usageCount}` : "Unused"} ·{" "}
-          {asset.creator.name}
-        </p>
-      </div>
+        name={name} disabled={disabled} checkAuthority={checkAuthority} />
+      <h3 className="media-gallery-title" title={name}>{name}</h3>
+      <p className="media-gallery-meta">{asset.width} × {asset.height} px · {mediaBytes(asset.byteSize)}</p>
     </article>
   );
 }

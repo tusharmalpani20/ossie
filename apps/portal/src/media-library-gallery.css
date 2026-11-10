@@ -1,0 +1,40 @@
+/* Match the media picker's compact gallery without changing other media cards. */
+.media-library-gallery .media-gallery-card {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 10px;
+}
+.media-library-gallery .media-card-preview { height: 140px; }
+.media-gallery-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  margin: 0;
+  min-height: 2.8em;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.media-library-gallery .media-gallery-meta { margin: 0; font-size: 12px; }
+.media-gallery-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.media-gallery-open:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; }
+.media-gallery-open:disabled { cursor: default; }
+.media-gallery-card:has(.media-gallery-open:hover) { background: var(--secondary-background); }
+/* Failed-thumbnail recovery must stay clickable above the stretched open action. */
+.media-gallery-card .media-preview-recovery { position: relative; z-index: 2; }
