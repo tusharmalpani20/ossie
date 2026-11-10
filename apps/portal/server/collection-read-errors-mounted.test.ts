@@ -163,6 +163,7 @@ native("Add Screen Library keeps visible selectable images at desktop and narrow
     await browser("wait", "--fn", "document.querySelector('.replacement-picker-gallery [role=list]')?.getBoundingClientRect().height>=160");
     await browser("wait", "--fn", "[...document.querySelectorAll('.replacement-media-row img')].some(image=>image.complete&&image.naturalWidth>0)");
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+    if (width < 640) expect(await evaluate("(()=>{const sheet=document.querySelector('.demo-screen-insert-dialog').getBoundingClientRect(),backdrop=document.querySelector('[data-slot=dialog-overlay][data-open]').getBoundingClientRect();return Math.abs(sheet.left)<1&&Math.abs(sheet.right-innerWidth)<1&&Math.abs(backdrop.right-innerWidth)<1})()")).toBe(true);
     expect(await evaluate("document.querySelectorAll('.replacement-media-row').length")).toBeGreaterThan(0);
     expect(await evaluate("(()=>{const image=document.querySelector('.replacement-media-row img').getBoundingClientRect(),footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions').getBoundingClientRect();return image.height>0&&image.top<footer.top})()")).toBe(true);
     expect(await evaluate("!!document.querySelector('.project-image-source-heading button')&&!document.querySelector('.project-image-source-heading button').disabled")).toBe(true);
