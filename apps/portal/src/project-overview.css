@@ -96,3 +96,62 @@
   .project-overview-actions button { width:100%;min-height:44px;height:auto;white-space:normal; }
   .project-overview-card { padding:16px; }
 }
+
+/* Keep the overview focused on editing and distribution, with compact inventory. */
+.project-overview-panel .project-overview-actions { align-items:center;justify-content:flex-end;width:auto; }
+.project-overview-panel .project-overview-actions button { width:44px;height:44px;min-width:44px;padding:0; }
+.project-overview-totals { margin:0; }
+.project-overview-totals>div { display:grid;gap:4px;padding:14px 16px;min-width:0;border:var(--border-width) solid var(--border);border-radius:var(--radius);background:var(--surface); }
+.project-overview-totals dt { font-size:13px;color:var(--muted-ink); }
+.project-overview-totals dd { margin:0;font-family:var(--font-display);font-size:1.5rem;font-weight:800; }
+.project-overview-columns { grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr); }
+.project-overview-card>p { margin:0;color:var(--muted-ink);font-size:14px; }
+.project-overview-work { margin:16px 0 0;padding:0;list-style:none; }
+.project-overview-work li { display:grid;grid-template-columns:20px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:16px 0;border-top:1px solid color-mix(in srgb,var(--border) 20%,transparent); }
+.project-overview-work li>div { display:grid;gap:4px;min-width:0;overflow-wrap:anywhere; }
+.project-overview-work li>svg { width:20px;height:20px; }
+.project-overview-detail { display:block;color:var(--muted-ink);font-size:12px; }
+.project-overview-secondary { display:grid;gap:20px;min-width:0; }
+.project-overview-section-heading { display:flex;justify-content:space-between;gap:12px;align-items:start; }
+.project-overview-section-heading h2 { margin:0; }
+.project-overview-usage-totals { display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0; }
+.project-overview-usage-totals dt { font-size:13px;color:var(--muted-ink); }
+.project-overview-usage-totals dd { margin:4px 0 0;font-size:2rem;font-family:var(--font-display);font-weight:800; }
+.project-overview-expiring { display:grid;gap:12px;padding:0;list-style:none;margin:16px 0; }
+.project-overview-expiring li { display:grid;gap:4px;font-size:13px;overflow-wrap:anywhere; }
+@media(max-width:1000px) { .project-overview-columns { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .project-overview-panel>.collection-heading { align-items:start;flex-direction:column; } .project-overview-panel .project-overview-actions { justify-content:flex-start;gap:8px; } }
+
+/* Reuse the active theme's content and emphasis surfaces, not a new palette. */
+.project-overview-totals>div { background:var(--secondary-background);box-shadow:var(--shadow); }
+.project-overview-totals>div:nth-child(2) { background:var(--demo-card); }
+.project-overview-totals>div:nth-child(3) { background:var(--highlight);color:var(--highlight-foreground); }
+.project-overview-totals>div:nth-child(4) { background:var(--accent); }
+.project-overview-totals dt { color:inherit; }
+.project-overview-columns>section.project-overview-card { background:color-mix(in srgb,var(--secondary-background) 22%,var(--surface)); }
+.project-overview-usage { background:var(--secondary-background); }
+.project-overview-usage-totals>div { min-width:0;padding:12px;border:var(--border-width) solid var(--border);border-radius:var(--radius);background:var(--surface); }
+.project-overview-usage-totals>div:nth-child(2) { background:var(--highlight);color:var(--highlight-foreground); }
+.project-overview-usage-totals>div:nth-child(2) dt { color:inherit; }
+
+/* Usage is a compact full-width strip; publication rows share the whole canvas. */
+.project-overview-usage { display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr) 44px;align-items:center;gap:24px; }
+.project-overview-usage-context { min-width:0; }
+.project-overview-usage-context p { margin:6px 0 0;font-size:13px;overflow-wrap:anywhere; }
+.project-overview-usage .project-overview-usage-totals { margin:0; }
+.project-overview-usage .project-overview-usage-totals dd { font-size:1.6rem; }
+.project-overview-published { background:color-mix(in srgb,var(--secondary-background) 22%,var(--surface)); }
+.project-overview-published-list { list-style:none;padding:0;margin:16px 0 0; }
+.project-overview-published-list li { display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 0;border-top:1px solid color-mix(in srgb,var(--border) 20%,transparent); }
+.project-overview-published-list li>svg { width:20px;height:20px; }
+.project-overview-published-list li>div { min-width:0;overflow-wrap:anywhere; }
+.project-overview-published-list .project-overview-detail { margin-top:5px; }
+.project-overview-guide-actions { display:flex;gap:8px; }
+@media(max-width:700px) {
+ .project-overview-usage { grid-template-columns:minmax(0,1fr) 44px;gap:16px; }
+ .project-overview-usage-context { grid-column:1;grid-row:1; }
+ .project-overview-usage>.project-overview-usage-totals { grid-column:1/-1;grid-row:2; }
+ .project-overview-usage>button { grid-column:2;grid-row:1; }
+ .project-overview-published-list li { grid-template-columns:20px minmax(0,1fr);gap:10px; }
+ .project-overview-guide-actions { grid-column:2; }
+}

@@ -1,6 +1,11 @@
 import {useEffect,useRef,useState} from "react";
 import {validateProjectOverview,type ProjectOverview as OverviewReceipt} from "@ossie/shared";
 import {Button} from "@ossie/ui/components/button";
+import {IconButton} from "@ossie/ui/components/icon-button";
+import {RefreshAnalyticsIcon,ContentLibraryIcon} from "@ossie/ui/components/ossie-action-icons";
+import {ScreenShare} from "lucide-react";
+import {ProjectOverviewPublished} from "./ProjectOverviewPublished";
+import {ProjectOverviewUsage} from "./ProjectOverviewUsage";
 import {EmptyStateIllustration} from "@ossie/ui/components/empty-state-illustration";
 import {Dialog,DialogContent,DialogTitle,DialogDescription,DialogFooter} from "@ossie/ui/components/dialog";
 import {ApiError} from "./api";
@@ -8,21 +13,25 @@ import type {Project} from "./projects-api";
 import {ContentCreate} from "./ContentCreate";
 import {storedContentOperation} from "./content-types";
 import {beforeNavigateEvent} from "./navigation";
-import {formatCount} from "./format-count";
 import "./projects.css";
 import "./project-overview.css";
 
 type Resource="documents"|"demos"|"media"|"links"|"members"|"settings"|"analytics";
 type View={key:string;status:"ready";data:OverviewReceipt}|{key:string;status:"loading"|"failed"|"denied"};
-const totals=[{key:"documents",label:"Documents",view:"documents"},{key:"demos",label:"Demos",view:"demos"},{key:"mediaAssets",label:"Media Assets",view:"media"},{key:"activeLinks",label:"Active sharing Links",view:"links"}] as const;
+
 export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,onOpenContent}:{
  project:Project;actorUserId:string;onBack:()=>void;onAccessLost:()=>void;onView:(view:Resource)=>void;onOpenContent:(content:{id:string;kind:"document"|"demo"},edit?:boolean)=>void;
 }) {
  // Pending creation belongs to this actor/Project; a role refresh preserves its original attempt.
  const ownerKey=JSON.stringify([actorUserId,project.organizationId,project.id]);
  const authorityKey=JSON.stringify([ownerKey,project.role]);
- const storageKey=`ossie:content-create:${actorUserId}:${project.id}:document`;
- const recovering=!!storedContentOperation(storageKey);
+ const documentKey=`ossie:content-create:${actorUserId}:${project.id}:document`;
+ const demoKey=`ossie:content-create:${actorUserId}:${project.id}:demo`;
+ const recoveringKind=storedContentOperation(documentKey)?'document':storedContentOperation(demoKey)?'demo':null;
+ const recovering=!!recoveringKind;
+ const [createKind,setCreateKind]=useState<'document'|'demo'>(recoveringKind??'document');
+ const activeCreateKind=recoveringKind??createKind;
+ const storageKey=activeCreateKind==='document'?documentKey:demoKey;
  const [revision,setRevision]=useState(0),[loaded,setLoaded]=useState<View|null>(null);
  const [createScope,setCreateScope]=useState<string|null>(()=>recovering?ownerKey:null),[captureScope,setCaptureScope]=useState<string|null>(null);
  const [busyState,setBusyState]=useState({key:ownerKey,value:recovering});
@@ -32,7 +41,7 @@ export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,
  const currentKey=useRef(key),currentOwner=useRef(ownerKey),blocked=useRef(busy);
  currentKey.current=key;currentOwner.current=ownerKey;blocked.current=busy;
  const callbacks=useRef({onAccessLost,onOpenContent});callbacks.current={onAccessLost,onOpenContent};
- const heading=useRef<HTMLHeadingElement>(null),createButton=useRef<HTMLButtonElement>(null),captureButton=useRef<HTMLButtonElement>(null),focusAfter=useRef(false);
+ const heading=useRef<HTMLHeadingElement>(null),createButton=useRef<HTMLButtonElement>(null),demoButton=useRef<HTMLButtonElement>(null),captureButton=useRef<HTMLButtonElement>(null),focusAfter=useRef(false);
  const view:View=loaded?.key===key?loaded:{key,status:"loading"};
  const refresh=()=>setRevision(value=>value+1);
  useEffect(()=>{
@@ -69,23 +78,35 @@ export function ProjectOverview({project,actorUserId,onBack,onAccessLost,onView,
   }
   void read();return()=>{active=false;window.clearTimeout(timer);controller.abort();};
  },[key,project.id]);
- const finalFocus=()=>createButton.current?.isConnected?createButton.current:heading.current;
- if(view.status==="denied")return <section className="project-overview-panel project-overview-state" role="alert"><EmptyStateIllustration kind="permission"/><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>This Project is unavailable</h1><p className="workspace-page-subtitle">Choose a Project you can access. No Project name, counts or recent work are shown.</p><Button variant="neutral" onClick={onBack}>Back to Projects</Button></section>;
+ const finalFocus=()=>activeCreateKind==='demo'&&demoButton.current?.isConnected?demoButton.current:createButton.current?.isConnected?createButton.current:heading.current;
+ const workflow=view.status==='ready'?view.data.workflow:undefined;
+ const totals=[
+  {label:'Documents',value:view.status==='ready'?view.data.totals.documents:null},
+  {label:'Demos',value:view.status==='ready'?view.data.totals.demos:null},
+  {label:'Published guides',value:workflow?.publishedGuides??null},
+  {label:'Active sharing links',value:view.status==='ready'?view.data.totals.activeLinks:null},
+ ];
+ if(view.status==="denied")return <section className="project-overview-panel project-overview-state" role="alert"><EmptyStateIllustration kind="permission"/><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>This Project is unavailable</h1><p className="workspace-page-subtitle">Choose a Project you can access. No Project name, counts or published guides are shown.</p><Button variant="neutral" onClick={onBack}>Back to Projects</Button></section>;
  return <section className="project-overview-panel" aria-busy={view.status==="loading"}>
   <div className="collection-heading"><div><h1 className="workspace-page-title" ref={heading} tabIndex={-1}>{project.name}</h1>{project.description && <p className="workspace-page-subtitle">{project.description}</p>}</div>
-   <div className="project-overview-actions"><Button ref={captureButton} disabled={busy} onClick={()=>setCaptureScope(ownerKey)}>Capture workflow</Button><Button ref={createButton} variant="neutral" disabled={busy} onClick={()=>setCreateScope(ownerKey)}>New Document</Button><Button variant="neutral" disabled={busy||view.status==="loading"} onClick={()=>{focusAfter.current=true;refresh();}}>Refresh overview</Button></div>
+   <div className="project-overview-actions">
+    <IconButton ref={captureButton} label="Capture with extension" disabled={busy} onClick={()=>setCaptureScope(ownerKey)}><ScreenShare/></IconButton>
+    <IconButton ref={createButton} label="New Document" variant="neutral" disabled={busy} onClick={()=>{setCreateKind('document');setCreateScope(ownerKey);}}><ContentLibraryIcon kind="document"/></IconButton>
+    <IconButton ref={demoButton} label="New Demo" variant="neutral" disabled={busy} onClick={()=>{setCreateKind('demo');setCreateScope(ownerKey);}}><ContentLibraryIcon kind="demo"/></IconButton>
+    <IconButton label="Refresh overview" variant="neutral" disabled={busy||view.status==='loading'} onClick={()=>{focusAfter.current=true;refresh();}}><RefreshAnalyticsIcon/></IconButton>
+   </div>
   </div>
-  {view.status==="failed"?<div className="project-overview-state" role="alert"><EmptyStateIllustration kind="offline"/><h2>We couldn't get the latest overview</h2><p>Project totals and recent work are unavailable. This failed read did not change your work.</p><Button disabled={busy} onClick={()=>{focusAfter.current=true;refresh();}}>Retry loading</Button></div>:<>
+  {view.status==="failed"?<div className="project-overview-state" role="alert"><EmptyStateIllustration kind="offline"/><h2>We couldn't get the latest overview</h2><p>Project totals and published guides are unavailable. This failed read did not change your work.</p><Button disabled={busy} onClick={()=>{focusAfter.current=true;refresh();}}>Retry loading</Button></div>:<>
    {view.status==="loading"&&<p role="status">Loading Project overview…</p>}
-   <div className="project-overview-totals">{totals.map(total=><Button key={total.key} variant="neutral" disabled={busy||view.status!=="ready"} onClick={()=>onView(total.view)}><span>{total.label}</span><strong>{view.status==="ready"?view.data.totals[total.key]:<span className="project-overview-placeholder" aria-hidden="true"/>}</strong><span>Open {total.label}</span></Button>)}</div>
-   {view.status==="ready"?<div className="project-overview-columns">
-    <section className="project-overview-card"><h2>Recent work</h2><p>The latest Documents and Demos in this Project.</p>
-     {view.data.recent.length?<ul className="project-overview-recents">{view.data.recent.map(row=><li key={row.id}><Button variant="neutral" disabled={busy} onClick={()=>onOpenContent(row)}><span>{row.title}</span><span className="project-overview-detail">{row.kind==="document"?"Document":"Demo"} · {row.kind==="document"?formatCount(row.stepCount,"Step"):formatCount(row.screenCount,"Screen")} · {row.hasPublication?"Has Publication":"Working Draft"} · <time dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString()}</time></span></Button></li>)}</ul>:<div className="project-overview-empty"><EmptyStateIllustration kind="documents"/><h3>Make your first guide</h3><p>Capture a browser workflow or start a blank Document. Screenshots stay in this Project's Media Library.</p></div>}
-    </section>
+   <dl className="project-overview-totals">{totals.map(total=><div key={total.label}><dt>{total.label}</dt><dd>{total.value===null?'—':total.value.toLocaleString()}</dd></div>)}</dl>
+   {view.status==='ready'?<>
+    <ProjectOverviewUsage key={authorityKey} projectId={project.id} refreshKey={key} onOpen={()=>onView('analytics')} onAccessLost={onAccessLost}/>
+    <ProjectOverviewPublished key={authorityKey} projectId={project.id} rows={workflow?.published} total={workflow?.publishedGuides??0} disabled={busy} onAccessLost={onAccessLost}/>
+    {!!workflow?.expiringLinks.length&&<section className="project-overview-card"><h2>Links expiring soon</h2><p>These links expire within the next 7 days.</p><ul className="project-overview-expiring">{workflow.expiringLinks.map(link=><li key={link.id}><strong>{link.name}</strong><span>{link.contentTitle}</span><time dateTime={link.expiresAt}>{new Date(link.expiresAt).toLocaleString()}</time></li>)}</ul><Button variant="neutral" disabled={busy} onClick={()=>onView('links')}>{project.role==='member'?'View sharing links':'Manage sharing links'}</Button></section>}
+   </>:<div className="project-overview-card" aria-hidden="true"><h2>Published guides</h2>{[0,1,2].map(i=><span key={i} className="project-overview-placeholder"/>)}</div>}
 
-   </div>:<div className="project-overview-columns" aria-hidden="true"><div className="project-overview-card"><h2>Recent work</h2>{[0,1,2].map(i=><span key={i} className="project-overview-placeholder"/>)}</div></div>}
   </>}
-  {(createScope===ownerKey||recovering)&&<ContentCreate key={ownerKey} projectId={project.id} kind="document" storageKey={storageKey} finalFocus={finalFocus}
+  {(createScope===ownerKey||recovering)&&<ContentCreate key={`${ownerKey}:${activeCreateKind}`} projectId={project.id} kind={activeCreateKind} storageKey={storageKey} finalFocus={finalFocus}
    onClose={()=>{if(currentOwner.current===ownerKey)setCreateScope(null);}}
    onBusy={value=>{if(currentOwner.current!==ownerKey)return;blocked.current=value;setBusyState({key:ownerKey,value});}}
    onCreated={content=>{if(currentOwner.current!==ownerKey)return;blocked.current=false;setBusyState({key:ownerKey,value:false});setCreateScope(null);refresh();callbacks.current.onOpenContent(content,true);}}
