@@ -123,10 +123,12 @@ async function recoveredPublication(tx: TransactionSQL, scope: Scope, saved: Ope
     extensionDigest(canonicalDemoPublicationProposal({ contentId: scope.id, ...publication.source }))) throw corruptPublication();
   return publication;
 }
-async function latest(tx: TransactionSQL, scope: Scope) {
-  const row = (await tx`SELECT id::text FROM demo_publications WHERE content_id=${scope.id} AND project_id=${scope.projectId}
-    ORDER BY published_at DESC,id DESC LIMIT 1`)[0];
-  return row ? (await readStoredDemoPublication(tx, scope, row.id)).publication : null;
+async function storedDemoPublications(tx: TransactionSQL, scope: Scope) {
+  const rows = await tx`SELECT id::text FROM demo_publications WHERE content_id=${scope.id} AND project_id=${scope.projectId}
+    ORDER BY published_at DESC,id DESC`;
+  const publications: DemoPublication[] = [];
+  for (const row of rows) publications.push((await readStoredDemoPublication(tx, scope, row.id)).publication);
+  return publications;
 }
 async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DemoDraft) {
   const issues: DemoPublicationReviewIssue[] = [];
@@ -179,11 +181,11 @@ export async function reviewDemoPublication(db: SQL, storage: MediaStorage, auth
     const source = { generation: scope.generation, revision: scope.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
     const readiness = demoPublicationReadiness(draft);
     const issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
-    const latestPublication = await latest(tx, scope);
+    const publications = await storedDemoPublications(tx, scope), latestPublication = publications[0] ?? null;
     await finalAuthority(tx, auth, signal);
     return { content: { id, projectId: scope.projectId, kind: 'demo', title: draft.title, generation: scope.generation, revision: scope.revision },
       draft, source, readiness: { ...readiness, issues, ready: issues.length === 0 }, canPublish: scope.canPublish,
-      latestPublication, changedSincePublication: latestPublication ? latestPublication.source.draftDigest !== source.draftDigest : null };
+      publications, latestPublication, changedSincePublication: latestPublication ? latestPublication.source.draftDigest !== source.draftDigest : null };
   });
 }
 export async function readDemoPublication(db: SQL, auth: Session, id: string, publicationId: string, signal?: AbortSignal) {

@@ -79,6 +79,7 @@ test('an authorized saved empty Demo has a repairable publication review without
   expect(refused.data.issues).toEqual(review.data.readiness.issues);
   expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publications WHERE content_id=${id}`)[0].n).toBe(0);
   expect(review.data.latestPublication).toBeNull();
+  expect(review.data.publications).toEqual([]);
   expect(review.data.changedSincePublication).toBeNull();
   expect(await fixture.db`SELECT encoded_state,projection,generation,revision FROM content_drafts WHERE content_id=${id}`).toEqual(before);
 });
@@ -410,4 +411,18 @@ test('excluded Crop Guide review names its exact point repair and Publish preser
  expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publication_operations WHERE actor_id=${s.actor.userId} AND operation_id=${operationId}::uuid`)[0].n).toBe(0);
  expect((await fixture.db`SELECT count(*)::int AS n FROM demo_publications WHERE content_id=${s.id}`)[0].n).toBe(0);
  expect(await Bun.file(join(storage.storageRoot,s.key)).bytes()).toEqual(new Uint8Array(s.bytes));
+});
+
+test('publication review lists immutable Demo versions newest first',async()=>{
+ const s=await setup('versions-review');
+ const saved=await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`,s.actor.client,proposal(s));
+ expect(saved.status).toBe(200);
+ const pid=saved.data.operation.publication.id;
+  const second = await fixture.request(`/api/contents/${s.id}/publication-operations/${crypto.randomUUID()}`, s.actor.client, proposal(s));
+  expect(second.status).toBe(200);
+  const versions = await fixture.request(`/api/contents/${s.id}/publication-review`, s.actor.client);
+  expect(versions.data.publications.map((copy: {id: string}) => copy.id)).toEqual([second.data.operation.publication.id, pid]);
+  expect(versions.data.latestPublication.id).toBe(second.data.operation.publication.id);
+
+  expect((await fixture.request(`/api/contents/${s.id}/publications/${pid}`, s.actor.client)).data.draft).toEqual(s.draft);
 });

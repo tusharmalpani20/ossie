@@ -15,7 +15,7 @@ async function fixture(change?:(draft:DemoDraft)=>void, defaultTransport = false
  change?.(draft);
  const source={generation:2,revision:7,draftDigest:await hash(draft)};
  const review:DemoPublicationReview={content:{id:contentId,projectId,kind:'demo',title:draft.title,generation:2,revision:7},draft,source,
-  readiness:demoPublicationReadiness(draft),canPublish:true,latestPublication:null,changedSincePublication:null};
+  readiness:demoPublicationReadiness(draft),canPublish:true,publications:[],latestPublication:null,changedSincePublication:null};
  let current:typeof source|null={...source},online=true,readable=true,canPublish=true,actor:string|null=actorId,onChange=()=>{};
  const calls:{path:string;body:unknown;signal:AbortSignal|undefined}[]=[];
  let handler:(path:string,body?:unknown,options?:{signal:AbortSignal})=>Promise<unknown>=async()=>structuredClone(review);
@@ -152,7 +152,7 @@ test('default private fetch is actually aborted on disposal and malformed author
 });
 
 test('latest immutable metadata may belong to another publisher while changed-since flag and scope stay exact',async()=>{
- const f=await fixture();f.review.latestPublication=f.receipt(crypto.randomUUID()).publication;
+ const f=await fixture();f.review.latestPublication=f.receipt(crypto.randomUUID()).publication;f.review.publications=[f.review.latestPublication];
  f.review.latestPublication.publishedBy.id=createId();f.review.changedSincePublication=false;f.review.canPublish=false;
  expect(await f.controller.review()).toEqual(f.review);expect(await f.controller.publish()).toBeNull();expect(f.controller.view.publishDenied).toBe(true);
  f.review.changedSincePublication=true;expect(await f.controller.review()).toBeNull();expect(f.controller.view.review).toBeNull();
@@ -266,4 +266,17 @@ test('excluded crop Guide needs the exact locally derived point repair before Pu
   expect(await f.controller.publish()).toBeNull();
  }
  expect(f.calls.every(c=>c.body===undefined)).toBe(true);
+});
+
+test('review retains older published copies and rejects foreign, duplicate or misordered versions', async () => {
+ const f=await fixture();
+ const latest=f.receipt(crypto.randomUUID()).publication;
+ const older={...f.receipt(crypto.randomUUID()).publication,publishedAt:'2026-10-03T10:00:00.000Z'};
+ f.review.publications=[latest,older];f.review.latestPublication=latest;f.review.changedSincePublication=false;
+ expect((await f.controller.review())?.publications).toEqual([latest,older]);
+ for(const versions of [[latest,{...older,projectId:createId()}],[latest,latest],[older,latest],[older]]){
+  f.review.publications=versions;
+  expect(await f.controller.review()).toBeNull();
+  expect(f.controller.view.review).toBeNull();
+ }
 });

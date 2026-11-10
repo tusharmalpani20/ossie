@@ -23,7 +23,7 @@ export type DemoPublicationReview = {
   content: { id: string; projectId: string; kind: 'demo'; title: string; generation: number; revision: number };
   draft: DemoDraft; source: DemoPublicationProposal;
   readiness: Omit<DemoPublicationReadiness, 'issues'> & { issues: DemoPublicationReviewIssue[] };
-  canPublish: boolean; latestPublication: DemoPublication | null; changedSincePublication: boolean | null;
+  canPublish: boolean; publications: DemoPublication[]; latestPublication: DemoPublication | null; changedSincePublication: boolean | null;
 };
 export type DemoPublicationDetail = { publication: DemoPublication; draft: DemoDraft };
 

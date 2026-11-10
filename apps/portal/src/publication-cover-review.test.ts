@@ -17,7 +17,7 @@ async function fixture(kind:'document'|'demo', reused=false, covered=true) {
     const local=draft.kind==='document'?documentPublicationReadiness(draft):demoPublicationReadiness(draft);
     const coverIssue={code:'media-unavailable',location:{field:'cover'},assetId:draft.cover?.assetId};
     const review={content:{id:contentId,projectId,kind,title:draft.title,generation:2,revision:7},draft,source,
-        readiness:{...local,ready:false,issues:[coverIssue] as unknown[]},canPublish:true,latestPublication:null,...(kind==='document'?{publications:[]}:{}),changedSincePublication:null};
+        readiness:{...local,ready:false,issues:[coverIssue] as unknown[]},canPublish:true,latestPublication:null,publications:[],changedSincePublication:null};
     let response:unknown=review, readable=true, calls=0;
     const request=async<T>()=>{calls++;if(response instanceof Error)throw response;return structuredClone(response) as T;};
     const context={source:()=>source,online:()=>true,canPublish:()=>true,canRead:()=>readable,actorId:()=>actorId};

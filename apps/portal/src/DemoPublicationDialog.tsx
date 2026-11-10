@@ -58,6 +58,7 @@ export function DemoPublicationDialog({
   const review = view.accessDenied ? null : view.review;
   const publication = view.accessDenied ? null : view.operation?.publication;
   const issues = review?.readiness.issues ?? [];
+  const versions = [publication, ...(review?.publications ?? [])].filter((item, index, all): item is DemoPublication => !!item && all.findIndex(other => other?.id === item.id) === index);
   const ready = view.phase === "review" && !!review?.readiness.ready && review.canPublish
     && !view.stale && !view.publishDenied && online && !loading;
   const title = view.accessDenied ? "This Demo is unavailable"
@@ -134,6 +135,13 @@ export function DemoPublicationDialog({
           {!view.accessDenied && (ready || publication) && <p className="document-publication-policy">
             {publication ? "Create a new link to share this version. Existing links keep their original version." : "Publishing stays private until you share a link. Existing links won’t change."}
           </p>}
+        {!!versions.length && <details className="publication-version-history">
+          <summary>Previously published ({versions.length})</summary>
+          <ul>{versions.map((copy, index) => <li key={copy.id}>
+            <div><strong>{index === 0 ? 'Latest · ' : ''}{new Date(copy.publishedAt).toLocaleString()}</strong><p>{copy.publishedBy.name}</p></div>
+            <IconButton label={`Preview published version ${new Date(copy.publishedAt).toLocaleString()}`} variant="neutral" disabled={locked || loading || !online} onClick={() => onRead(copy.id)}><PreviewActionIcon /></IconButton>
+          </li>)}</ul>
+        </details>}
         </div>
         <div className="document-publication-actions">
           {view.accessDenied ? <IconButton label="Close" onClick={onClose}><BackActionIcon /></IconButton>

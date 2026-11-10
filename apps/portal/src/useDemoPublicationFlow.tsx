@@ -88,8 +88,8 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   }
   async function readCopy(id: string) {
     if (!belongs(identity) || reading === identity || !online || publication.blocked) return;
-    const confirmed = publication.view.operation?.publication, latest = publication.view.review?.latestPublication;
-    const expected = confirmed?.id === id ? confirmed : latest?.id === id ? latest : null;
+    const confirmed = publication.view.operation?.publication;
+    const expected = confirmed?.id === id ? confirmed : publication.view.review?.publications.find(copy => copy.id === id);
     if (!expected) return;
     const owner = identity, requestSequence = ++sequence.current;
     const controller = new AbortController(); activeRead.current?.abort(); activeRead.current = controller;

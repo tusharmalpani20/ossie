@@ -153,7 +153,6 @@
 .publication-version-picker > div { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .publication-version-picker label { font-weight: 700; }
 
-
 .document-publication-header { display:grid; gap:8px; flex-shrink:0; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
 .document-publication-header [data-slot="dialog-title"], .document-publication-header [data-slot="dialog-description"] { margin:0; padding:0; }
 @media(max-width:640px), (max-height:600px) { .document-publication-header { padding:20px 56px 16px 20px; } }
