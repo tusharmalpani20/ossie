@@ -51,6 +51,7 @@ type Props = DemoScreenMediaScope & {
   appearance?: {value:DemoGuideAppearance;proposed:boolean};
   onReady?: (screenId: string, ready: boolean) => void;
   editorZoom?: boolean;
+  editorCardAspect?: number;
   editorActions?: ReactNode;
   onReplace?: () => void;
   replaceDisabled?: boolean;
@@ -66,10 +67,16 @@ type Props = DemoScreenMediaScope & {
 export function DemoScreenStage(props: Props) {
   const scope = props.publicMediaBase !== undefined ? `public:${props.publicMediaBase}`
     : props.privatePreviewMediaBase !== undefined ? `private-preview:${props.privatePreviewMediaBase}` : `project:${props.projectId}`;
-  if ('cardKind' in props.screen) return <>
-    {props.editorActions && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{props.editorActions}</div>}
-    <DemoCardStage editor={props.cardEditor} key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />
-  </>;
+  if ('cardKind' in props.screen) {
+    const card = <DemoCardStage editor={props.cardEditor} key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />;
+    if (!props.editorActions) return card;
+    const aspect = props.editorCardAspect ?? 16 / 10;
+    // Match Fit stage's 480px height cap; authored cards may grow for longer text.
+    return <div className="demo-card-editor-stage" style={{ maxWidth: `${480 * aspect}px` }}>
+      <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{props.editorActions}</div>
+      {card}
+    </div>;
+  }
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 

@@ -17,3 +17,8 @@
 .demo-card-inline-title input { width: 100%; height: auto; min-height: 44px; padding: 4px 0; font-size: clamp(1.5rem,3vw,2.25rem); line-height: 1.15; font-family: var(--font-display); font-weight: 700; cursor: text; }
 .demo-card-inline-title input:not(:hover):not(:focus):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
 .demo-card-stage-body > .document-body-editor { width: 100%; }
+
+/* Keep the card and its toolbar on the same centered canvas as captured Screens. */
+.demo-card-editor-stage { display: grid; gap: 12px; width: 100%; min-width: 0; margin-inline: auto; }
+.demo-card-editor-stage > .demo-card-stage { min-height: 480px; }
+@media (max-width: 640px) { .demo-card-editor-stage > .demo-card-stage { min-height: 12rem; } }

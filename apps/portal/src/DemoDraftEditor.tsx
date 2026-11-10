@@ -250,6 +250,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (noteSettings && !noteSettingsReview && (active?.id !== noteSettings.noteId || collaboration.stale)) setNoteSettingsReview(true);
   }, [active?.id, collaboration.stale, noteSettings, noteSettingsReview]);
   const orderedScreens = draft?.chapters.flatMap(chapter => chapter.screens) ?? [];
+  const firstCapture = orderedScreens.find(candidate => !("cardKind" in candidate));
+  const cardStageAspect = firstCapture && "width" in firstCapture ? firstCapture.width / firstCapture.height : 16 / 10;
   const outlineScope = JSON.stringify([actorUserId, receipt.content.id, receipt.content.generation]);
   useEffect(() => {
     if (focusDeleted.current && !deletingScreen && !deletingChapter && !deletingGuide && !deletingCta && !deletingHighlight && !deletingNote && !replacingScreen) {
@@ -750,7 +752,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {crop.view ? <DemoCropSurface controller={crop}
       stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
       disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
-      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage cardEditor={cardEditor} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage cardEditor={cardEditor} editorCardAspect={cardStageAspect} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} guideSettingsDisabled={guideSettingsDisabled} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onDismissGuide={() => { if (screen && !insertionDisabled && !guidePosition.dirty && !guideAppearance.dirty && !destinationDirty) selectItem(screen.id); }}
             guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
             guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
