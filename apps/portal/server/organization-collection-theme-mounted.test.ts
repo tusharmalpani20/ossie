@@ -622,7 +622,8 @@ async function mediaDelivery(preset: AppearancePresetId, width: number, assetId:
     const failed=control(path,'fail');
     try {
       await open(owner,route,width);
-      await browser('wait','--text',detail?'Retry details':'Retry loading');
+      if (detail) await wait(`!!document.querySelector('button[aria-label="Retry details"]')`);
+      else await browser('wait','--text','Retry loading');
       if(detail) {await fonts(preset);await browser('screenshot',join(evidence,`${preset}-${width}-media-detail-failed.png`),'--full');}
       else await capture(preset,width,'media-library-failed',['.media-state']);
       expect(failed.hits).toBe(1); delivery=null;

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, Check, Download, Image as ImageIcon, RefreshCw, RotateCcw, Save, Trash2 } from "lucide-react";
+import "./media-detail.css";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
@@ -382,345 +384,99 @@ export function MediaDetail({
   }
   return (
     <>
-      <Dialog
-        open
-        onOpenChange={(open) => {
-          if (!open) close();
-        }}
-      >
-        <DialogContent
-          className="media-detail-dialog"
-          showCloseButton={!pending && !unknown}
-          finalFocus={finalFocus}
-        >
-          <DialogTitle>
-            {asset?.title || asset?.filename || "Media Asset"}
-          </DialogTitle>
-          <DialogDescription>
-            {asset?.sourceType === "derivative"
-              ? "Project-owned redacted copy."
-              : "Project-owned original."}{" "}
-            Metadata edits do not change its pixels.
-          </DialogDescription>
-          {loading && !asset && (
-            <div
-              className="collection-skeleton"
-              role="status"
-              aria-label="Loading media details"
-            >
-              <div />
-              <div />
-            </div>
-          )}
-          {authorityError && (
-            <div className="ossie-alert" role="alert">
-              Access refresh failed: {authorityError}. Changes are disabled.
-              <Button variant="neutral" onClick={() => void load("background")}>
-                Refresh media details
-              </Button>
-            </div>
-          )}
-          {error && (
-            <p className="ossie-alert" role="alert">
-              {error}
-            </p>
-          )}
-          {asset && (
-            <>
+      <Dialog open onOpenChange={(open) => { if (!open) close(); }}>
+        <DialogContent className="media-detail-dialog media-detail-frame" showCloseButton={!pending && !unknown} finalFocus={finalFocus}>
+          <header className="media-detail-header">
+            <DialogTitle>{asset?.title || asset?.filename || "Media Asset"}</DialogTitle>
+            <DialogDescription>Update the title and alt text without changing the image.</DialogDescription>
+          </header>
+          <div className="media-detail-body">
+            {loading && !asset && <div className="collection-skeleton" role="status" aria-label="Loading media details"><div /><div /></div>}
+            {authorityError && <div className="ossie-alert" role="alert">Access refresh failed: {authorityError}. Changes are disabled.</div>}
+            {error && <p className="ossie-alert" role="alert">{error}</p>}
+            {asset && <>
               <div className="media-detail-preview">
-                {imageFailed ? (
-                  <div>
-                    <p>Preview could not load.</p>
-                    <Button
-                      variant="neutral"
-                      onClick={() => {
-                        setImageFailed(false);
-                        setImageVersion((v) => v + 1);
-                      }}
-                    >
-                      Retry preview
-                    </Button>
-                  </div>
-                ) : (
-                  <img
-                    key={imageVersion}
-                    src={`${path}/thumbnail?v=${imageVersion}`}
-                    alt={asset.altText || asset.title || asset.filename}
-                    onError={() => {
-                      setImageFailed(true);
-                      void callbacks.current.checkAuthority();
-                    }}
-                  />
-                )}
+                {imageFailed ? <div className="media-detail-preview-error"><p>Preview could not load.</p>
+                  <IconButton label="Retry preview" variant="neutral" onClick={() => { setImageFailed(false); setImageVersion((v) => v + 1); }}><RefreshCw aria-hidden="true" /></IconButton>
+                </div> : <img key={imageVersion} src={`${path}/thumbnail?v=${imageVersion}`} alt={asset.altText || asset.title || asset.filename}
+                  onError={() => { setImageFailed(true); void callbacks.current.checkAuthority(); }} />}
               </div>
-              <dl className="media-metadata">
-                <div>
-                  <dt>Dimensions</dt>
-                  <dd>
-                    {asset.width} × {asset.height} px
-                  </dd>
-                </div>
-                <div>
-                  <dt>
-                    {asset.sourceType === "derivative" ? "File" : "Original"}
-                  </dt>
-                  <dd>
-                    {asset.mimeType} · {mediaBytes(asset.byteSize)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Source</dt>
-                  <dd>{mediaOrigin(asset.sourceType)}</dd>
-                </div>
-                <div>
-                  <dt>Added by</dt>
-                  <dd>
-                    {asset.creator.name} ·{" "}
-                    {new Date(asset.createdAt).toLocaleString()}
-                  </dd>
-                </div>
-              </dl>
-              {asset.sourceType === "derivative" && (
-                <p className="content-note">
-                  This is a separate redacted Media Asset.{" "}
-                  {asset.source ? (
-                    <>
-                      <Button
-                        variant="neutral"
-                        disabled={
-                          pending || !!unknown || !!authorityError || dirty
-                        }
-                        onClick={() => onOpenSource(asset.source!.id)}
-                      >
-                        View source image: {asset.source.title}
-                      </Button>
-                      {dirty && (
-                        <small>
-                          Save or discard these metadata changes before opening
-                          the original.
-                        </small>
-                      )}
-                    </>
-                  ) : (
-                    "The original source is no longer available."
-                  )}{" "}
-                  Other Steps and retained history keep their own image
-                  references.
-                </p>
-              )}
-              <p>Title and alt text edits leave the original file unchanged.</p>
+              <p className="media-detail-file">{asset.width} × {asset.height} px · {asset.mimeType.replace(/^image\//, "").toUpperCase()} · {mediaBytes(asset.byteSize)}{asset.sourceType === "derivative" && " · Redacted copy"}</p>
+              <details className="media-detail-provenance"><summary>Image information</summary>
+                <dl><div><dt>Filename</dt><dd>{asset.filename}</dd></div>
+                  <div><dt>Source</dt><dd>{mediaOrigin(asset.sourceType)}</dd></div>
+                  <div><dt>Added by</dt><dd>{asset.creator.name} · {new Date(asset.createdAt).toLocaleString()}</dd></div></dl>
+                {asset.sourceType === "derivative" && <div className="media-detail-source">
+                  {asset.source ? <>
+                    <span>Original: {asset.source.title}</span>
+                    <IconButton label={`View source image: ${asset.source.title}`} variant="neutral" disabled={pending || !!unknown || !!authorityError || dirty}
+                      onClick={() => onOpenSource(asset.source!.id)}><ImageIcon aria-hidden="true" /></IconButton>
+                    {dirty && <small>Save or discard these metadata changes before opening the original.</small>}
+                  </> : <p>The original source is no longer available.</p>}
+                  <p>This redacted copy is separate. Other Steps and retained history keep their own image references.</p>
+                </div>}
+              </details>
               <Field id="media-title" label="Title" error={fields.title}>
-                <Input
-                  ref={title}
-                  id="media-title"
-                  value={proposal.title}
-                  readOnly={pending || !!unknown}
-                  aria-invalid={!!fields.title}
-                  aria-describedby={fieldDescription(
-                    "media-title",
-                    undefined,
-                    fields.title,
-                  )}
-                  onChange={(event) =>
-                    setProposal({ ...proposal, title: event.target.value })
-                  }
-                />
+                <Input ref={title} id="media-title" value={proposal.title} readOnly={pending || !!unknown} aria-invalid={!!fields.title}
+                  aria-describedby={fieldDescription("media-title", undefined, fields.title)} onChange={(event) => setProposal({ ...proposal, title: event.target.value })} />
               </Field>
               <Field id="media-altText" label="Alt text" error={fields.altText}>
-                <Textarea
-                  id="media-altText"
-                  value={proposal.altText}
-                  readOnly={pending || !!unknown}
-                  aria-invalid={!!fields.altText}
-                  aria-describedby={fieldDescription(
-                    "media-altText",
-                    undefined,
-                    fields.altText,
-                  )}
-                  onChange={(event) =>
-                    setProposal({ ...proposal, altText: event.target.value })
-                  }
-                />
+                <Textarea id="media-altText" value={proposal.altText} readOnly={pending || !!unknown} aria-invalid={!!fields.altText}
+                  aria-describedby={fieldDescription("media-altText", undefined, fields.altText)} onChange={(event) => setProposal({ ...proposal, altText: event.target.value })} />
               </Field>
-              <p>
-                {asset.usageCount
-                  ? `Used in ${asset.usageCount} protected reference${asset.usageCount === 1 ? "" : "s"}. Referenced assets cannot be deleted.`
-                  : "Unused · no protected references."}
-              </p>
-              {needsReview && (
-                <section className="media-review">
-                  <h3>Current saved metadata</h3>
-                  <p>
-                    Title: {asset.title} · Alt text: {asset.altText || "None"}
-                  </p>
-                  <div className="media-actions">
-                    <Button
-                      variant="neutral"
-                      disabled={pending || !!unknown}
-                      onClick={() => {
-                        setProposal({
-                          title: asset.title,
-                          altText: asset.altText,
-                        });
-                        setNeedsReview(false);
-                        setError("");
-                      }}
-                    >
-                      Use current values
-                    </Button>
-                    <Button
-                      variant="neutral"
-                      disabled={pending || !!unknown}
-                      onClick={() => {
-                        setNeedsReview(false);
-                        setError("");
-                      }}
-                    >
-                      Keep my proposal for review
-                    </Button>
-                  </div>
-                </section>
-              )}
-              <div className="media-actions">
-                <Button
-                  disabled={
-                    pending ||
-                    !!authorityError ||
-                    !!unknown ||
-                    needsReview ||
-                    !dirty
-                  }
-                  onClick={() => void save()}
-                >
-                  Save details
-                </Button>
-                <a
-                  className="media-download"
-                  href={`${path}/original?download=1`}
-                >
-                  {asset.sourceType === "derivative"
-                    ? "Download redacted copy"
-                    : "Download original"}
-                </a>
-                {projectRole !== "member" && (
-                  <Button
-                    ref={deleteTrigger}
-                    variant="danger"
-                    disabled={
-                      pending ||
-                      !!authorityError ||
-                      !!unknown ||
-                      dirty ||
-                      !canDelete
-                    }
-                    onClick={() => void load("delete-review")}
-                  >
-                    {canDelete ? "Delete asset" : "Delete unavailable"}
-                  </Button>
-                )}
-              </div>
-            </>
-          )}
-          {notice && <p role="status">{notice}</p>}
-          {pending && <p role="status">Waiting for server confirmation…</p>}
-          {unknown && (
-            <Button disabled={pending} onClick={() => void load("check")}>
-              {unknown === "metadata"
-                ? "Check saved metadata"
-                : "Check asset status"}
-            </Button>
-          )}
-          {!asset && !loading && (
-            <Button onClick={() => void load()}>Retry details</Button>
-          )}
-          <Button
-            variant="neutral"
-            disabled={pending || !!unknown}
-            onClick={close}
-          >
-            Back to Media Library
-          </Button>
+              <p className="media-detail-usage">{asset.usageCount
+                ? `Used in ${asset.usageCount} protected reference${asset.usageCount === 1 ? "" : "s"}. Referenced assets cannot be deleted.`
+                : "Unused · no protected references."}</p>
+              {needsReview && <section className="media-review"><h3>Current saved metadata</h3><p>Title: {asset.title} · Alt text: {asset.altText || "None"}</p></section>}
+            </>}
+            {notice && <p role="status">{notice}</p>}
+            {pending && <p role="status">Waiting for server confirmation…</p>}
+          </div>
+          <footer className="media-detail-footer">
+            <IconButton label="Back to Media Library" variant="neutral" disabled={pending || !!unknown} onClick={close}><ArrowLeft aria-hidden="true" /></IconButton>
+            {authorityError && <IconButton label="Refresh media details" variant="neutral" onClick={() => void load("background")}><RefreshCw aria-hidden="true" /></IconButton>}
+            {!asset && !loading && <IconButton label="Retry details" onClick={() => void load()}><RefreshCw aria-hidden="true" /></IconButton>}
+            {unknown && <IconButton label={unknown === "metadata" ? "Check saved metadata" : "Check asset status"} disabled={pending} onClick={() => void load("check")}><RefreshCw aria-hidden="true" /></IconButton>}
+            {asset && <>
+              <IconButton label={asset.sourceType === "derivative" ? "Download redacted copy" : "Download original"} variant="neutral" nativeButton={false} role="link"
+                render={<a className="media-download" href={`${path}/original?download=1`} />}><Download aria-hidden="true" /><span className="sr-only">{asset.sourceType === "derivative" ? "Download redacted copy" : "Download original"}</span></IconButton>
+              {projectRole !== "member" && <IconButton ref={deleteTrigger} label={canDelete ? "Delete asset" : "Delete unavailable"} variant="danger"
+                disabled={pending || !!authorityError || !!unknown || dirty || !canDelete} onClick={() => void load("delete-review")}><Trash2 aria-hidden="true" /></IconButton>}
+              {needsReview && <>
+                <IconButton label="Use current values" variant="neutral" disabled={pending || !!unknown} onClick={() => {
+                  setProposal({ title: asset.title, altText: asset.altText }); setNeedsReview(false); setError("");
+                }}><RotateCcw aria-hidden="true" /></IconButton>
+                <IconButton label="Keep my proposal for review" variant="neutral" disabled={pending || !!unknown} onClick={() => { setNeedsReview(false); setError(""); }}><Check aria-hidden="true" /></IconButton>
+              </>}
+              <IconButton label="Save details" disabled={pending || !!authorityError || !!unknown || needsReview || !dirty} onClick={() => void save()}><Save aria-hidden="true" /></IconButton>
+            </>}
+          </footer>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={deleting}
-        onOpenChange={(open) => {
-          if (!open && !pending && !unknown) setDeleting(false);
-        }}
-      >
-        <DialogContent
-          showCloseButton={!pending && !unknown}
-          finalFocus={() =>
-            deleteTrigger.current?.isConnected &&
-            !deleteTrigger.current.disabled
-              ? deleteTrigger.current
-              : title.current
-          }
-        >
-          <DialogTitle>Delete {asset?.title || asset?.filename}?</DialogTitle>
-          <DialogDescription>
-            This removes the unused asset and its original file. Deletion cannot
-            be undone. Protected references are checked again by the server.
-          </DialogDescription>
-          {error && (
-            <p className="ossie-alert" role="alert">
-              {error}
-            </p>
-          )}
-          {unknown && (
-            <p>The result is unknown; the asset may already be unavailable.</p>
-          )}
-          <div className="media-actions">
-            <Button
-              variant="neutral"
-              disabled={pending || !!unknown}
-              onClick={() => setDeleting(false)}
-            >
-              Cancel
-            </Button>
-            {(unknown || needsReview) && (
-              <Button disabled={pending} onClick={() => void load("check")}>
-                Check asset status
-              </Button>
-            )}
-            {!unknown && !needsReview && (
-              <Button
-                variant="danger"
-                disabled={
-                  pending ||
-                  !!authorityError ||
-                  !canDelete ||
-                  projectRole === "member"
-                }
-                onClick={() => void remove()}
-              >
-                Delete asset
-              </Button>
-            )}
+      <Dialog open={deleting} onOpenChange={(open) => { if (!open && !pending && !unknown) setDeleting(false); }}>
+        <DialogContent className="media-detail-confirmation media-detail-frame" showCloseButton={!pending && !unknown} finalFocus={() =>
+          deleteTrigger.current?.isConnected && !deleteTrigger.current.disabled ? deleteTrigger.current : title.current}>
+          <header className="media-detail-header"><DialogTitle>Delete {asset?.title || asset?.filename}?</DialogTitle></header>
+          <div className="media-detail-body">
+            <DialogDescription>This permanently deletes the unused asset and its original file. Protected references are checked again by the server.</DialogDescription>
+            {error && <p className="ossie-alert" role="alert">{error}</p>}
+            {unknown && <p>The result is unknown; the asset may already be unavailable.</p>}
           </div>
+          <footer className="media-detail-footer">
+            <IconButton label="Cancel" variant="neutral" disabled={pending || !!unknown} onClick={() => setDeleting(false)}><ArrowLeft aria-hidden="true" /></IconButton>
+            {(unknown || needsReview) && <IconButton label="Check asset status" disabled={pending} onClick={() => void load("check")}><RefreshCw aria-hidden="true" /></IconButton>}
+            {!unknown && !needsReview && <IconButton label="Delete asset" variant="danger" disabled={pending || !!authorityError || !canDelete || projectRole === "member"} onClick={() => void remove()}><Trash2 aria-hidden="true" /></IconButton>}
+          </footer>
         </DialogContent>
       </Dialog>
       <Dialog open={discard} onOpenChange={setDiscard}>
-        <DialogContent>
-          <DialogTitle>Discard unsaved media details?</DialogTitle>
-          <DialogDescription>
-            Your title and alt text edits have not been saved.
-          </DialogDescription>
-          <div className="media-actions">
-            <Button variant="neutral" onClick={() => setDiscard(false)}>
-              Keep editing
-            </Button>
-            <Button
-              onClick={() => {
-                live.current.dirty = false;
-                callbacks.current.onBusy(false);
-                setDiscard(false);
-                navigation.current?.();
-              }}
-            >
-              Discard and leave
-            </Button>
-          </div>
+        <DialogContent className="media-detail-confirmation media-detail-frame">
+          <header className="media-detail-header"><DialogTitle>Discard unsaved media details?</DialogTitle></header>
+          <div className="media-detail-body"><DialogDescription>Your title and alt text edits have not been saved.</DialogDescription></div>
+          <footer className="media-detail-footer">
+            <IconButton label="Keep editing" variant="neutral" onClick={() => setDiscard(false)}><ArrowLeft aria-hidden="true" /></IconButton>
+            <IconButton label="Discard and leave" onClick={() => { live.current.dirty = false; callbacks.current.onBusy(false); setDiscard(false); navigation.current?.(); }}><Trash2 aria-hidden="true" /></IconButton>
+          </footer>
         </DialogContent>
       </Dialog>
     </>

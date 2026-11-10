@@ -1,0 +1,32 @@
+.media-detail-frame[data-slot="dialog-content"] {
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  overflow:hidden;
+  max-height:calc(100dvh - 32px);
+}
+.media-detail-header { flex-shrink:0; display:grid; gap:8px; padding:24px 64px 20px 24px; border-bottom:1px solid var(--border); }
+.media-detail-header [data-slot="dialog-title"], .media-detail-header [data-slot="dialog-description"] { margin:0; overflow-wrap:anywhere; }
+.media-detail-body { min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px; padding:24px; scroll-padding-block:12px; }
+.media-detail-body > p { margin:0; }
+.media-detail-file, .media-detail-usage { color:var(--muted-ink); font-size:13px; line-height:1.5; }
+.media-detail-provenance { min-width:0; font-size:13px; }
+.media-detail-provenance > summary { cursor:pointer; font-weight:600; }
+.media-detail-provenance dl { margin:12px 0 0; display:grid; gap:8px; }
+.media-detail-provenance dl > div { display:grid; grid-template-columns:80px minmax(0,1fr); gap:12px; }
+.media-detail-provenance dt { color:var(--muted-ink); }
+.media-detail-provenance dd { margin:0; overflow-wrap:anywhere; }
+.media-detail-source { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
+.media-detail-source > p, .media-detail-source > small { flex:1 1 100%; margin:0; overflow-wrap:anywhere; }
+.media-detail-preview-error { display:grid; justify-items:center; gap:12px; text-align:center; }
+.media-detail-footer { flex-shrink:0; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; padding:16px 24px; border-top:1px solid var(--border); background:var(--secondary-background); }
+@media(max-width:639px) {
+  .media-detail-frame[data-slot="dialog-content"] { padding:0; }
+  .media-detail-header { padding:20px 56px 16px 20px; }
+  .media-detail-body { padding:20px; }
+  .media-detail-footer { padding:16px 20px; }
+}
+
+/* Retain the protected native download link while presenting the shared icon control. */
+.media-detail-footer .media-download { padding:0; min-height:44px; }
