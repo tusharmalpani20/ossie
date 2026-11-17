@@ -42,8 +42,8 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, manage: 
 function assertRequest(signal?: AbortSignal) {
   if (signal?.aborted) throw new ApiError(408, "The Link request was interrupted.");
 }
-async function operationLock(tx: TransactionSQL, auth: Session, operationId: string) {
-  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${auth.user_id}:demo-link:${operationId}`},0))`;
+async function operationLock(tx: TransactionSQL, actorId: string, operationId: string) {
+  await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`${actorId}:demo-link:${operationId}`},0))`;
 }
 export async function storedDemoLink(tx: TransactionSQL, scope: { id: string; projectId: string }, id: string): Promise<Link> {
   const row = (await tx`SELECT id::text,project_id::text AS "projectId",content_id::text AS "contentId",publication_id::text AS "publicationId",
@@ -148,9 +148,9 @@ function auditResult(event: DemoLinkCreationAudit, identity: NonNullable<Link>, 
   } else throw Error();
   return result;
 }
-async function prior(tx: TransactionSQL, auth: Session, scope: Scope, operationId: string, action: DemoLinkAction, digest?: string) {
+async function prior(tx: TransactionSQL, actorId: string, scope: Pick<Scope, 'id' | 'projectId'>, operationId: string, action: DemoLinkAction, digest?: string) {
   const row = (await tx`SELECT project_id::text,content_id::text,link_id::text,action,proposal_digest,receipt_text,receipt_digest,audit_event_id::text
-    FROM demo_link_operations WHERE actor_id=${auth.user_id} AND operation_id=${operationId}::uuid`)[0];
+    FROM demo_link_operations WHERE actor_id=${actorId} AND operation_id=${operationId}::uuid`)[0];
   if (!row) return null;
   if (!row.content_id) throw new ApiError(410, 'This Link operation is no longer available.');
   if (row.content_id !== scope.id || row.project_id !== scope.projectId || row.action !== action
@@ -173,7 +173,7 @@ async function prior(tx: TransactionSQL, auth: Session, scope: Scope, operationI
       || !isDeepStrictEqual(facts, currentFacts)) throw Error();
     const event = (await tx`SELECT id::text,project_id::text,actor_id::text,operation,target_id::text,summary FROM audit_events
       WHERE id=${row.audit_event_id} AND project_id=${scope.projectId}`)[0];
-    if (!event || event.actor_id !== auth.user_id || event.target_id !== current.id
+    if (!event || event.actor_id !== actorId || event.target_id !== current.id
       || event.operation !== `content.demo.link_${action === 'create' ? 'created' : action === 'rename' ? 'renamed' : 'revoked'}`) throw Error();
     if (action === 'create') {
       const binding = (await tx`SELECT create_audit_id::text FROM demo_links WHERE id=${current.id}
@@ -225,25 +225,40 @@ export async function reviewDemoLinks(db: SQL, auth: Session, id: string, public
 export async function readDemoLinkOperation(db: SQL, auth: Session, id: string, operationId: string, action: DemoLinkAction, signal?: AbortSignal) {
   return authenticatedMutation(db, auth, async tx => {
     assertRequest(signal);
-    await operationLock(tx, auth, operationId); assertRequest(signal);
+    await operationLock(tx, auth.user_id, operationId); assertRequest(signal);
     const scope = await authority(tx, auth, id, false, signal); assertRequest(signal);
-    const operation = await prior(tx, auth, scope, operationId, action);
+    const operation = await prior(tx, auth.user_id, scope, operationId, action);
     await assertCurrentSession(tx, auth); assertRequest(signal);
     return { operation };
   });
 }
 export async function changeDemoLink(db: SQL, auth: Session, id: string, operationId: string, action: DemoLinkAction, input: Record<string, unknown>, signal?: AbortSignal) {
   const proposal = demoLinkProposal(action, input);
+  return authenticatedMutation(db, auth, tx => changeDemoLinkForActor(tx, {
+    userId: auth.user_id, name: auth.name, assertCurrent: current => assertCurrentSession(current, auth),
+  }, id, operationId, action, proposal, (current, target) => authority(current, auth, target, true, signal), signal));
+}
+/** Caller has already authorized/locked the content; immutable receipt reads need no later operation lock. */
+export async function readDemoLinkReceiptForActor(tx: TransactionSQL, actorId: string, scope: Pick<Scope, 'id' | 'projectId'>, operationId: string, action: DemoLinkAction) {
+  return prior(tx, actorId, scope, operationId, action);
+}
+/** Native operation admission precedes tenant checks; the caller supplies its real credential authority. */
+export async function changeDemoLinkForActor(tx: TransactionSQL, actor: {
+  userId: string; name: string; assertCurrent(tx: TransactionSQL): Promise<void>;
+}, id: string, operationId: string, action: DemoLinkAction, input: Record<string, unknown>,
+  authorize: (tx: TransactionSQL, id: string) => Promise<Scope>, signal?: AbortSignal) {
+  const proposal = demoLinkProposal(action, input);
   const digest = extensionDigest(action === 'create' ? canonicalDemoLinkCreateProposal({ contentId: id, ...validateDemoLinkCreateProposal(proposal) })
     : action === 'rename' ? canonicalDemoLinkRenameProposal({ contentId: id, ...validateDemoLinkRenameProposal(proposal) })
       : canonicalDemoLinkRevokeProposal({ contentId: id, ...validateDemoLinkRevokeProposal(proposal) }));
   try {
-    return await authenticatedMutation(db, auth, async tx => {
+      await actor.assertCurrent(tx);
       assertRequest(signal);
-      await operationLock(tx, auth, operationId); assertRequest(signal);
-      const scope = await authority(tx, auth, id, true, signal); assertRequest(signal);
-      const saved = await prior(tx, auth, scope, operationId, action, digest);
-      if (saved) { await assertCurrentSession(tx, auth); assertRequest(signal); return { operation: saved }; }
+      await operationLock(tx, actor.userId, operationId); assertRequest(signal);
+      const scope = await authorize(tx, id); assertRequest(signal);
+      if (scope.id !== id || !scope.canManage) throw unavailable();
+      const saved = await prior(tx, actor.userId, scope, operationId, action, digest);
+      if (saved) { await actor.assertCurrent(tx); assertRequest(signal); return { operation: saved }; }
       let linkId: string, auditId: string;
       if (action === 'create') {
         const create = validateDemoLinkCreateProposal(proposal);
@@ -254,13 +269,13 @@ export async function changeDemoLink(db: SQL, auth: Session, id: string, operati
         await tx`INSERT INTO public_document_paths(organization_slug,project_slug,link_slug)
           VALUES(${scope.organizationSlug},${scope.projectSlug},${create.slug})`;
         linkId = (await tx`SELECT gen_ulid()::text AS id`)[0].id;
-        await audit(tx, auth.user_id, scope.organizationId, linkId, 'content.demo.link_created',
+        await audit(tx, actor.userId, scope.organizationId, linkId, 'content.demo.link_created',
           { contentId: id, publicationId: create.publicationId, slug: create.slug, name: create.name,
             path: { organizationSlug: scope.organizationSlug, projectSlug: scope.projectSlug, linkSlug: create.slug },
             expiresAt: create.expiresAt, createdAt: now.toISOString() }, scope.projectId);
         auditId = (await tx`SELECT id::text FROM audit_events WHERE target_id=${linkId} AND operation='content.demo.link_created' AND project_id=${scope.projectId}`)[0].id;
         await tx`INSERT INTO demo_links(id,project_id,content_id,publication_id,name,slug,organization_slug,project_slug,created_by,creator_name,created_at,expires_at,create_audit_id,state_audit_id)
-          VALUES(${linkId},${scope.projectId},${id},${create.publicationId},${create.name},${create.slug},${scope.organizationSlug},${scope.projectSlug},${auth.user_id},${auth.name},${now},${create.expiresAt}::timestamptz,${auditId},${auditId})`;
+          VALUES(${linkId},${scope.projectId},${id},${create.publicationId},${create.name},${create.slug},${scope.organizationSlug},${scope.projectSlug},${actor.userId},${actor.name},${now},${create.expiresAt}::timestamptz,${auditId},${auditId})`;
       } else {
         const mutation = action === 'rename' ? validateDemoLinkRenameProposal(proposal) : validateDemoLinkRevokeProposal(proposal);
         const before = await storedDemoLink(tx, scope, mutation.linkId);
@@ -277,7 +292,7 @@ export async function changeDemoLink(db: SQL, auth: Session, id: string, operati
         const previousStateId = (await tx`SELECT state_audit_id::text FROM demo_links WHERE id=${linkId}
           AND content_id=${scope.id} AND project_id=${scope.projectId}`)[0].state_audit_id as string;
         const operationName = `content.demo.link_${action === 'rename' ? 'renamed' : 'revoked'}`;
-        await audit(tx, auth.user_id, scope.organizationId, linkId, operationName,
+        await audit(tx, actor.userId, scope.organizationId, linkId, operationName,
           action === 'rename' ? renameSummary(before, after, previousStateId) : revocationSummary(after), scope.projectId);
         // Audit timestamps may precede a lock wait; bind the exact resulting revision instead of newest time.
         const events = await tx`SELECT id::text FROM audit_events WHERE target_id=${linkId} AND project_id=${scope.projectId}
@@ -293,15 +308,14 @@ export async function changeDemoLink(db: SQL, auth: Session, id: string, operati
       const operation = validateDemoLinkOperation({ operationId, action, link: await storedDemoLink(tx, scope, linkId) });
       const text = JSON.stringify(operation);
       await tx`INSERT INTO demo_link_operations(actor_id,operation_id,project_id,content_id,link_id,action,proposal_digest,receipt_text,receipt_digest,audit_event_id)
-        VALUES(${auth.user_id},${operationId}::uuid,${scope.projectId},${id},${linkId},${action},${digest},${text},${extensionDigest(text)},${auditId})`;
+        VALUES(${actor.userId},${operationId}::uuid,${scope.projectId},${id},${linkId},${action},${digest},${text},${extensionDigest(text)},${auditId})`;
       await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${scope.projectId}`;
       if (action === 'create' && operation.link.expiresAt !== null) {
         const valid = (await tx`SELECT ${operation.link.expiresAt}::timestamptz>clock_timestamp() AS allowed`)[0];
         if (!valid.allowed) throw new ApiError(422, 'Choose a future Link expiry.', { expiresAt: 'Expiry must be in the future.' });
       }
-      await assertCurrentSession(tx, auth); assertRequest(signal);
+      await actor.assertCurrent(tx); assertRequest(signal);
       return { operation };
-    });
   } catch (error) {
     if ((error as { errno?: string }).errno === '23505') throw new ApiError(409, 'This public Link slug or URL has already been used.', { slug: 'Choose a new Link slug.' });
     throw error;
