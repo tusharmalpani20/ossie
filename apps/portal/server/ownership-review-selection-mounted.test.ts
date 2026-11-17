@@ -105,7 +105,7 @@ afterAll(async () => {
 }, 30000);
 async function activate(name: string) { await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(b=>(b.ariaLabel||b.textContent.trim()).startsWith(${JSON.stringify(name)})&&!b.disabled)`); const snapshot = await browser('snapshot', '-i'), ref = snapshot.split('\n').find(line => line.includes(`button "${name}`) && !line.includes('[disabled'))?.match(/ref=(\w+)/)?.[1]; if (!ref)
     console.log('Missing named action:', name, snapshot); expect(ref).toBeDefined(); await browser('focus', '@' + ref); await browser('press', 'Enter'); }
-async function openTransfer() { await browser('open', server.url.origin + `/projects/${project.id}?view=settings`); await browser('wait', '--text', 'Transfer ownership'); await activate('Transfer ownership'); await browser('wait', '--fn', "document.querySelector('[role=dialog]')&&[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)"); }
+async function openTransfer() { await browser('open', server.url.origin + `/projects/${project.id}?view=settings`); await browser('wait', '--fn', `[...document.querySelectorAll('button')].some(button=>button.getAttribute('aria-label')==='Transfer ownership'&&!button.disabled)`); await activate('Transfer ownership'); await browser('wait', '--fn', "document.querySelector('[role=dialog]')&&[...document.querySelectorAll('.member-candidate')].some(b=>!b.disabled)"); }
 async function choose(actor: any, name = actor.userId === recipient.userId ? 'ownership-destination' : 'ownership-replacement') {
     await browser('find', 'label', 'Search members', 'fill', name);
     await browser('press', 'Enter');
@@ -117,9 +117,13 @@ async function choose(actor: any, name = actor.userId === recipient.userId ? 'ow
     await browser('focus', '@' + ref);
     await browser('press', 'Enter');
 }
-async function proposal() { return ev(`(()=>{const d=document.querySelector('[role=dialog]');return{selected:d?.querySelector('.member-selected')?.textContent??'',continue:[...d.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Continue to review')?.disabled,focus:document.activeElement?.id,inside:d.contains(document.activeElement),overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...d.querySelectorAll('button')].map(b=>b.textContent)}})()`); }
+async function proposal() { return ev(`(()=>{const d=document.querySelector('[role=dialog]');return{selected:d?.querySelector('.member-selected')?.textContent??'',continue:[...d.querySelectorAll('button')].find(b=>(b.ariaLabel||b.textContent.trim())==='Continue to review')?.disabled,focus:document.activeElement?.id,inside:d.contains(document.activeElement),overflow:document.documentElement.scrollWidth>innerWidth,buttons:[...d.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.textContent.trim())}})()`); }
 async function peerTransfer(actor: any, userId: string, expectedOwnerId: string) { const response = await fetch(server.url.origin + `/api/projects/${project.id}/ownership`, { method: 'POST', headers: { cookie: actor.client.cookie, origin: server.url.origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, expectedOwnerId }) }); expect(response.status).toBe(200); }
-async function fresh(label: string) { project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: label, slug: label })).data.project; }
+async function fresh(label: string) {
+    // Every scenario owns its delivery controls, even if an earlier assertion
+    // stopped before restoring a deliberately failed or held transport.
+    failWrite=false;rejectWrite=false;holdTransfer=false;responseMode='ready';release();
+    project = (await fixture.request(`/api/organizations/${org}/projects`, owner.client, { name: label, slug: label })).data.project; }
 // The second actor uses actual authenticated HTTP; one owned browser drives the UI.
 native('stale ownership review clears the obsolete proposed Owner and requires a fresh choice across desktop/tablets', async () => {
     for (const [w, h, different] of [[1280, 800, false], [768, 1024, true], [1024, 768, false]] as const) {
@@ -187,7 +191,7 @@ native('unknown transfer retains its original proposal until an authoritative mi
     await activate('Continue to review');
     failWrite = true;
     await activate('Transfer to ownership-destination');
-    await browser('wait', '--text', 'Check current Owner');
+    await browser('wait', '--fn', `[...document.querySelectorAll('[role=dialog] button')].some(button=>button.getAttribute('aria-label')==='Check current Owner'&&!button.disabled)`);
     expect((await proposal()).selected).toContain('ownership-destination');
     expect((await proposal()).buttons).not.toContain('Transfer to ownership-destination');
     failWrite = false;
@@ -281,6 +285,18 @@ native('transfer keeps meaningful dialog focus through held rejection and subseq
         expect(await ev(`(()=>{window.__chosenRecovery=document.activeElement;return document.querySelector('[role=dialog]').contains(document.activeElement)&&document.activeElement.tagName==='BUTTON'})()`)).toBe(true);
         await browser('wait','350');
         expect(await ev('document.activeElement===window.__chosenRecovery')).toBe(true);
+        const tooltipSelector='[data-slot="tooltip-content"][data-open]';
+        const popups=await ev(`({tooltips:Array.from(document.querySelectorAll(${JSON.stringify(tooltipSelector)})).filter(node=>node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).map(node=>node.textContent),dialogs:document.querySelectorAll('[role=dialog]').length})`);
+        await Bun.write(evidence+'/error-focus-'+status+'-before-escape.json',JSON.stringify(popups,null,2));
+        // The focused icon action may expose a tooltip. Escape dismisses that
+        // observed innermost popup before dismissing the ownership dialog.
+        if(popups.tooltips.length){
+            expect(popups.dialogs).toBe(1);
+            await browser('press','Escape');
+            await browser('wait','--fn',`!Array.from(document.querySelectorAll(${JSON.stringify(tooltipSelector)})).some(node=>node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))`);
+            expect(await ev(`document.querySelectorAll('[role=dialog]').length`)).toBe(1);
+            expect(await ev('document.activeElement===window.__chosenRecovery')).toBe(true);
+        }
         await browser('press','Escape');
         await browser('wait','--fn',"!document.querySelector('[role=dialog]')");
     }

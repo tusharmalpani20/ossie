@@ -19,7 +19,8 @@ import { createContent } from "./content-store";
 import { extensionDigest } from "./extension-protocol";
 import type { Session } from "./core";
 
-// Reviewed explicit boundary: no incidental Content lifecycle / capture-destination migration.
+// Keep the reviewed duplication boundary, plus the independent email tables required by current invitation setup.
+// Content lifecycle and capture-destination migrations remain deliberately excluded.
 const migrationFiles = [
   "001-entry.sql",
   "002-projects.sql",
@@ -78,6 +79,8 @@ const migrationFiles = [
   "055-demo-link-analytics.sql",
   "056-shared-link-rename.sql",
   "059-document-block-duplication.sql",
+  "074-email-delivery.sql",
+  "075-invitation-email.sql",
 ] as const;
 const fixture = createHttpFixture(undefined, { schemaPrefix: "ossie_block_duplicate_094", migrationFiles });
 let storageRoot: string;
@@ -214,7 +217,7 @@ async function pin(s: Awaited<ReturnType<typeof setup>>) {
     refs: await fixture.db`SELECT asset_id::text,reference_kind,reference_id::text FROM media_references WHERE project_id=${s.projectId} ORDER BY asset_id,reference_kind,reference_id`,
   };
 }
-test("fixture applies exactly reviewed001..056 plus059 and excludes057/058", async () => {
+test("fixture applies reviewed duplication and invitation prerequisites while excluding057/058", async () => {
   expect((await fixture.db`SELECT name FROM schema_migrations ORDER BY name`).map((row: { name: string }) => row.name)).toEqual([...migrationFiles]);
   expect(await fixture.db`SELECT table_name FROM information_schema.tables WHERE table_schema=${fixture.schema} AND table_name='content_lifecycle_operations'`).toHaveLength(0);
 });
