@@ -14,7 +14,7 @@ function providerId(id: string, resource: string) {
  * local account remains authoritative and never gains a second login.
  */
 export async function projectOAuthIdentity(
-  db: SQL, request: Request, origin: string, connectionId: string,
+  db: SQL, request: Request, origin: string, connectionId: string, requestedClient?: string,
 ) {
   const actor = await readPortalSession(db, request);
   if (!actor) return null;
@@ -31,6 +31,14 @@ export async function projectOAuthIdentity(
 
     await tx`INSERT INTO mcp_oauth_resources(id,identifier,name,"policyVersion",disabled)
       VALUES (${resource},${resource},'Ossie MCP',1,false) ON CONFLICT(identifier) DO NOTHING`;
+    if (requestedClient) {
+      // Provider linkage allows this client to request owner consent for the
+      // exact resource. The approved Ossie grant is still required to redeem.
+      await tx`INSERT INTO mcp_oauth_client_resources(id,"clientId","resourceId","createdAt")
+        SELECT ${crypto.randomUUID()},c."clientId",${resource},clock_timestamp()
+        FROM mcp_oauth_clients c WHERE c."clientId"=${requestedClient}
+        ON CONFLICT("clientId","resourceId") DO NOTHING`;
+    }
     await tx`INSERT INTO mcp_oauth_users(id,name,email,"emailVerified")
       VALUES (${userId},'Ossie account',${userId + "@example.invalid"},false) ON CONFLICT(id) DO NOTHING`;
     await tx`INSERT INTO mcp_oauth_subject_bindings(subject_id,connection_id,owner_id)

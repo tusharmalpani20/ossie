@@ -44,14 +44,14 @@ describe("MCP OAuth provider compatibility", () => {
       });
       const origin = server.url.origin;
       const redirect = origin + "/return";
+      const secret = random();
+      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret);
       const org = await fixture.organization(portal, "mcp-provider-probe");
       const policy = JSON.stringify(defaultConnectionPolicy(org));
       const connections = await fixture.db`INSERT INTO mcp_connections(owner_id,organization_id,name,agent_label,policy)
         VALUES (${identity.user_id},${org},'One','Fixture',${policy}::text::jsonb),
                (${identity.user_id},${org},'Two','Fixture',${policy}::text::jsonb) RETURNING id::text`;
       const resources = connections.map((row: { id: string }) => mcpConnectionResource(origin, row.id));
-      const secret = random();
-      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret, resources);
       const post = (path: string, body: BodyInit, headers?: Record<string, string>) =>
         fetch(origin + "/mcp/oauth/oauth2/" + path, { method: "POST", headers, body });
 
@@ -112,7 +112,7 @@ describe("MCP OAuth provider compatibility", () => {
       expect(access.map((row: { token: string }) => row.token)).not.toContain(first.access_token);
       expect(access.map((row: { token: string }) => row.token)).not.toContain(second.access_token);
       // A fresh provider instance must resolve credentials from PostgreSQL.
-      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret, resources);
+      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret);
       const refresh = (token: string, resource: string) => post("token", new URLSearchParams({
         grant_type: "refresh_token", refresh_token: token, client_id, resource,
       }));

@@ -70,11 +70,11 @@ function safeOAuthError(error: unknown) {
 }
 
 export function createMcpOAuthRoutes(
-  db: SQL, providerDb: Pool, origin: string, secret: string, declaredResources: string[] = [],
+  db: SQL, providerDb: Pool, origin: string, secret: string,
 ) {
   const identity = new AsyncLocalStorage<Projected>();
   const auth = betterAuth({
-    ...mcpOAuthOptions(providerDb, origin, secret, declaredResources),
+    ...mcpOAuthOptions(providerDb, origin, secret),
     hooks: {
       before: createAuthMiddleware(async ctx => {
         if (ctx.path !== "/oauth2/authorize" && ctx.path !== "/oauth2/consent") return;
@@ -88,17 +88,19 @@ export function createMcpOAuthRoutes(
   async function authorize(request: Request, url: URL) {
     if (url.searchParams.getAll("resource").length !== 1 || url.search.length > 8192) throw invalid();
     const connectionId = connectionFromResource(origin, url.searchParams.get("resource"));
+    const [clientId, extraClient] = url.searchParams.getAll("client_id");
+    if (!clientId || clientId.length > 255 || extraClient !== undefined ||
+      url.searchParams.get("code_challenge_method") !== "S256" || !url.searchParams.get("code_challenge")) throw invalid();
     const actor = await readPortalSession(db, request);
     if (!actor) {
       const signIn = new URL("/account/agent-connections/sign-in", origin);
       signIn.searchParams.set("resume", url.pathname + url.search);
       return Response.redirect(signIn, 303);
     }
-    const projected = await projectOAuthIdentity(db, request, origin, connectionId);
+    const projected = await projectOAuthIdentity(db, request, origin, connectionId, clientId);
     if (!projected) throw invalid();
     // Never use provider-wide remembered consent as approval for a connection.
     url.searchParams.set("prompt", "consent");
-    if (url.searchParams.get("code_challenge_method") !== "S256" || !url.searchParams.get("code_challenge")) throw invalid();
     const response = await identity.run(projected, () => auth.handler(new Request(url, { headers: request.headers })));
     const location = response.headers.get("location");
     if (!location || !response.status.toString().startsWith("3")) return response;

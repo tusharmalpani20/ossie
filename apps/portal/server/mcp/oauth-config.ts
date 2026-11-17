@@ -25,7 +25,6 @@ export function mcpOAuthOptions(
   database: Pool,
   origin: string,
   secret: string,
-  resources: string[],
 ): BetterAuthOptions {
   return {
     database, baseURL: origin, basePath: "/mcp/oauth", secret,
@@ -39,8 +38,6 @@ export function mcpOAuthOptions(
       accessTokenExpiresIn: 15 * 60, refreshTokenExpiresIn: 30 * 86_400, codeExpiresIn: 5 * 60,
       allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true,
       clientRegistrationAllowedScopes: ["mcp", "offline_access"],
-      clientRegistrationDefaultResources: resources, clientRegistrationAllowedResources: resources,
-      resources,
       schema: {
         oauthClient: model("oauthClient"), oauthConsent: model("oauthConsent"),
         oauthAccessToken: model("oauthAccessToken"), oauthRefreshToken: model("oauthRefreshToken"),
