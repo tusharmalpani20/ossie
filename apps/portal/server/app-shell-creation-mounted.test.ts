@@ -253,7 +253,7 @@ afterAll(async () => {
 });
 
 native('full App: Overview creation, precommit absence and same-operation retry enter the Document editor', async () => {
-  await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`); await browser('wait', '--text', 'Make your first guide');
+  await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`); await browser('wait', '--text', 'No published guides yet');
   await widths('overview-empty');
   await click('New Document'); await fill('Title', 'Overview recovery Document'); await fill('Summary', 'Retained only in this page');
   await installedFault(`/api/projects/${projectId}/contents`); await click('Create Document');
@@ -274,14 +274,18 @@ native('full App: Overview creation, precommit absence and same-operation retry 
   await waitEditor('document', proposal.title);
   await widths('document-created');
   await Bun.write(`/tmp/${session}-document-created-dom.json`, JSON.stringify(await evaluate("({url:location.href,text:document.body.innerText})"), null, 2));
-  // Recents retain saved-inspection semantics even after stale recovery flags.
+  // Unpublished work belongs to the Document library, not the overview's
+  // published-only list. Library selection still retires stale inspection flags.
   await open(`/projects/${projectId}?documentsStatus=deleted&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`);
+  await browser('wait', '--text', 'No published guides yet');
+  expect(await evaluate(`document.querySelector('.project-overview-published').textContent.includes(${JSON.stringify(proposal.title)})`)).toBe(false);
+  await open(`/projects/${projectId}?view=documents&history=1&historyPreview=obsolete&demoPreview=1&contentEdit=1`);
   await browser('wait', '--text', proposal.title); await browser('snapshot', '-i');
   await browser('find', 'text', proposal.title, 'click', '--exact');
   await browser('wait', '--fn', "!!document.querySelector('.content-draft button[aria-label=\"Edit Document\"]') && !document.querySelector('.draft-editor')");
   expect(await evaluate(`['contentEdit','history','historyPreview','demoPreview','documentsStatus'].some(k=>new URLSearchParams(location.search).has(k))`)).toBe(false);
   expect(await evaluate("new URLSearchParams(location.search).get('contentId')")).toBe(id);
-  await widths('document-recent-inspection');
+  await widths('document-library-inspection');
 }, 120000);
 
 native('full App: cold absent Demo UUID requires status before explicit fresh creation', async () => {
@@ -306,7 +310,7 @@ native('full App: cold absent Demo UUID requires status before explicit fresh cr
 }, 120000);
 
 native('full App: actual membership loss during unknown creation clears private context and stored attempt', async () => {
-  await open(`/projects/${projectId}`, member.client); await browser('wait', '--text', 'New Document');
+  await open(`/projects/${projectId}`, member.client); await browser('wait', 'button[aria-label="New Document"]');
   await click('New Document'); await fill('Title', 'Member private proposal');
   await installedFault(`/api/projects/${projectId}/contents`, true); await click('Create Document'); await browser('wait', '--text', 'Creation is unconfirmed');
   const proposal = (await evaluate('window.shellRequests'))[0];
@@ -598,9 +602,12 @@ native('full App: Demo settings use one on-demand sheet and retain the selected 
     await browser('set','viewport',String(width),width===1280?'800':'844');
     await click('Guide settings',true);
     await browser('wait','--fn',"!!document.querySelector('[role=dialog] .demo-guide-appearance-fields')");
-    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label]').textContent")).toBe('Automatic');
+    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label] [data-slot=select-value]').textContent")).toBe('Automatic');
     expect(await evaluate("document.querySelector('[role=dialog] .demo-guide-appearance-fields [role=checkbox]').getAttribute('aria-checked')")).toBe('true');
     await browser('find','role','combobox','click','--name','Bubble position','--exact');
+    // The native CLI's role lookup is immediate; wait for the portal opened by
+    // this trigger rather than treating an unmounted option as a missing action.
+    await browser('wait','--fn',"document.querySelector('[role=combobox][aria-labelledby=demo-guide-bubble-placement-label]')?.getAttribute('aria-expanded')==='true'&&Array.from(document.querySelectorAll('[role=option]')).some(option=>option.textContent.trim()==='Below'&&option.getClientRects().length>0)");
     await browser('find','role','option','click','--name','Below','--exact');
     await browser('find','role','checkbox','click','--name','Show connector line','--exact');
     expect(await pin()).toEqual(before);
@@ -612,12 +619,12 @@ native('full App: Demo settings use one on-demand sheet and retain the selected 
     expect(await evaluate("document.querySelector('button[aria-label=Publish]').disabled")).toBe(true);
     await click('Guide settings',true);
     await browser('wait','--fn',"!!document.querySelector('[role=dialog] .demo-guide-appearance-fields')");
-    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label]').textContent")).toBe('Below');
+    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label] [data-slot=select-value]').textContent")).toBe('Below');
     expect(await evaluate("document.querySelector('[role=dialog] .demo-guide-appearance-fields [role=checkbox]').getAttribute('aria-checked')")).toBe('false');
     expect(await evaluate("document.querySelector('[role=dialog] button[aria-label=\"Delete Guide\"]').disabled")).toBe(true);
     expect(await pin()).toEqual(before);
     await click('Cancel');
-    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label]').textContent")).toBe('Automatic');
+    expect(await evaluate("document.querySelector('[role=dialog] [role=combobox][aria-labelledby=demo-guide-bubble-placement-label] [data-slot=select-value]').textContent")).toBe('Automatic');
     expect(await evaluate("document.querySelector('[role=dialog] .demo-guide-appearance-fields [role=checkbox]').getAttribute('aria-checked')")).toBe('true');
     expect(await pin()).toEqual(before);await closeDemoDetails();
     await click('Demo details');
@@ -690,6 +697,7 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   expect(await pin()).toEqual(before);
   expect(await evaluate("document.querySelector('#demo-new-guide-accessible')===null")).toBe(true);
   await click('More instruction options');
+  await browser('wait','--fn',"document.querySelector('button[aria-label=\"More instruction options\"]')?.getAttribute('aria-expanded')==='true'&&Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()==='Accessibility'&&item.getClientRects().length>0)");
   await browser('snapshot', '-i');
   await browser('find', 'role', 'menuitem', 'click', '--name', 'Accessibility', '--exact');
   await fill('Screen-reader label', 'Added accessible140');

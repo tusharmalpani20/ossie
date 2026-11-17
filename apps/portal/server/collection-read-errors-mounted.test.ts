@@ -304,7 +304,7 @@ native("Add Project member modal searches, resets and reviews without sending a 
     }
     await browser("snapshot", "-i"); await browser("click", ".member-candidate");
     await click("Review member"); await browser("wait", "--text", "Project role: Member");
-    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.textContent==='Add Fixture Candidate to Project'&&!b.disabled)")).toBe(true);
+    expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>(b.getAttribute('aria-label')||b.textContent)==='Add Fixture Candidate to Project'&&!b.disabled)")).toBe(true);
     expect(memberWrites).toBe(0);
     await click("Cancel");
     await browser("wait", "--fn", "!document.querySelector('[role=dialog]')&&document.activeElement.getAttribute('aria-label')==='Add Organization member'");

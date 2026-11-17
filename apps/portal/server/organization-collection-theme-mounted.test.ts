@@ -89,7 +89,7 @@ async function reachable(name: string, label: string, keyboardScroll = false) {
   const ref = line?.match(/ref=(e\d+)/)?.[1];
   if (!ref) throw Error(`Visible native button unavailable: ${name}`);
   await browser('focus', `@${ref}`);
-  const measure = () => evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom'),f=footer?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),rect:r.toJSON(),height:innerHeight,scrollY,footer:!b.closest('[role=dialog]')&&f?.height>0?f.top:innerHeight,dialog:!!b.closest('[role=dialog]'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};})()`);
+  const measure = () => evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom'),f=footer?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),rect:r.toJSON(),height:innerHeight,scrollY,footer:!b.closest('[role=dialog],.workspace-compact-bottom')&&f?.height>0?f.top:innerHeight,dialog:!!b.closest('[role=dialog]'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};})()`);
   let value = await measure();
   if (keyboardScroll) {
     await Bun.write(join(evidence, `${label}-before-keyboard-scroll.json`), JSON.stringify(value, null, 2));
@@ -98,7 +98,7 @@ async function reachable(name: string, label: string, keyboardScroll = false) {
     for (let attempt = 0; value.rect.top < 0 && attempt < 4; attempt++) {
       expect(value.name).toBe(name); const previousScroll = value.scrollY;
       await browser('press', 'ArrowUp');
-      await wait(`scrollY<${previousScroll}&&document.activeElement?.textContent.trim()===${JSON.stringify(name)}`);
+      await wait(`scrollY<${previousScroll}&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
       value = await measure();
     }
   }
@@ -189,19 +189,25 @@ async function readyProject() {
 }
 async function projectOverview(preset: AppearancePresetId, width: number) {
   await readyProject();
-  await capture(preset, width, 'project-overview-populated', ['.project-overview-card', '.project-overview-totals>button']);
-  expect(await evaluate(`document.querySelector('.project-overview-totals strong')?.textContent`)).toBe('1');
+  await capture(preset, width, 'project-overview-populated', ['.project-overview-card', '.project-overview-totals>div']);
+  expect(await evaluate(`document.querySelector('.project-overview-totals dd')?.textContent`)).toBe('1');
   await reachable('Refresh overview', `${preset}-${width}-project-refresh`);
   await click('Refresh overview'); await readyProject();
-  await Bun.write(join(evidence,`${preset}-${width}-recent-before-focus.json`),JSON.stringify(await evaluate(`(() => {const button=document.querySelector('.project-overview-recents button'),r=button.getBoundingClientRect();return {rect:r.toJSON(),scrollY,hit:button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`)));
-  await browser('focus', '.project-overview-recents button');
-  expect(await evaluate("document.activeElement.textContent.includes('Saved168 Document')")).toBe(true);
-  const recent=await evaluate(`(() => {const button=document.activeElement,r=button.getBoundingClientRect(),nav=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {rect:r.toJSON(),limit:nav?.height?nav.top:innerHeight,hit:button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
-  await Bun.write(join(evidence,`${preset}-${width}-recent-hit.json`),JSON.stringify(recent));
-  expect(recent.rect.top>=0&&recent.rect.bottom<=recent.limit&&recent.rect.left>=0&&recent.rect.right<=width&&recent.hit).toBe(true);
-  await evaluate("window.recentWorkClick=null;document.addEventListener('click',event=>{const button=event.target.closest('.project-overview-recents button');window.recentWorkClick={trusted:event.isTrusted,name:button?.textContent};},{once:true,capture:true});true");
-  await browser('click','.project-overview-recents button');
-  expect(await evaluate("window.recentWorkClick?.trusted&&window.recentWorkClick.name.includes('Saved168 Document')")).toBe(true);
+  // This fixture's saved Document is unpublished; the overview now lists
+  // published guides only. Continue to the exact saved content through its library.
+  await browser('wait', '--text', 'No published guides yet');
+  expect(await evaluate("document.querySelectorAll('.project-overview-published-list li').length")).toBe(0);
+  await reachable('Documents', `${preset}-${width}-document-library`); await click('Documents');
+  await wait(`!!document.querySelector('.content-library')`);
+  await browser('focus', '.content-row');
+  const savedDocument=await evaluate(`(() => {const button=document.activeElement,r=button.getBoundingClientRect(),footer=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {title:button.querySelector('strong')?.textContent,rect:r.toJSON(),limit:footer?.height?footer.top:innerHeight,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===button};})()`);
+  await Bun.write(join(evidence,`${preset}-${width}-saved-document-focus.json`),JSON.stringify(savedDocument));
+  expect(savedDocument.title).toBe('Saved168 Document');
+  expect(savedDocument.rect.width).toBeGreaterThanOrEqual(44);expect(savedDocument.rect.height).toBeGreaterThanOrEqual(44);
+  expect(savedDocument.rect.top>=0&&savedDocument.rect.bottom<=savedDocument.limit&&savedDocument.rect.left>=0&&savedDocument.rect.right<=width&&savedDocument.hit).toBe(true);
+  await evaluate("window.savedContentClick=null;document.addEventListener('click',event=>{const button=event.target.closest('button');window.savedContentClick={trusted:event.isTrusted,name:button?.getAttribute('aria-label')||button?.textContent};},{once:true,capture:true});true");
+  await browser('click','.content-row');
+  expect(await evaluate("window.savedContentClick?.trusted&&window.savedContentClick.name.includes('Saved168 Document')")).toBe(true);
   await wait(`!!document.querySelector('.content-draft')&&document.querySelector('.content-draft h1')?.textContent==='Saved168 Document'`);
   expect(await evaluate(`new URL(location.href).searchParams.get('view')`)).toBe('documents');
   await click('Back to Documents'); await wait(`!document.querySelector('.content-draft')&&!!document.querySelector('.content-library')`);
@@ -214,9 +220,9 @@ async function projectOverview(preset: AppearancePresetId, width: number) {
   if(width<1050)await click('More Project navigation');
   await click('Back to Projects'); await wait(`!!document.querySelector('.project-row')`);
   await click('Other168 Project'); await readyProject();
-  await browser('wait', '--text', 'Make your first guide');
-  await capture(preset, width, 'project-overview-empty', ['.project-overview-card', '.project-overview-totals>button']);
-  expect(await evaluate(`Array.from(document.querySelectorAll('.project-overview-totals strong')).map(node=>node.textContent)`)).toEqual(['0','0','0','0']);
+  await browser('wait', '--text', 'No published guides yet');
+  await capture(preset, width, 'project-overview-empty', ['.project-overview-card', '.project-overview-totals>div']);
+  expect(await evaluate(`Array.from(document.querySelectorAll('.project-overview-totals dd')).map(node=>node.textContent)`)).toEqual(['0','0','0','0']);
   expect(await evaluate(`location.pathname`)).toBe(`/projects/${emptyProject}`);
   if(width<1050)await click('More Project navigation');
   await click('Back to Projects');await wait(`!!document.querySelector('.project-row')`);
@@ -227,9 +233,9 @@ async function projectDeliveryStates(preset: AppearancePresetId, width: number) 
   try {
     await open(owner, `/projects/${project}`, width);
     await wait(`document.querySelector('.project-overview-panel')?.getAttribute('aria-busy')==='true'&&!!document.querySelector('.project-overview-card')`);
-    await capture(preset, width, 'project-overview-loading', ['.project-overview-card', '.project-overview-totals>button']);
+    await capture(preset, width, 'project-overview-loading', ['.project-overview-card', '.project-overview-totals>div']);
     expect(held.hits).toBe(1);
-    expect(await evaluate(`!!document.querySelector('.project-overview-recents')`)).toBe(false);
+    expect(await evaluate(`!!document.querySelector('.project-overview-published-list')`)).toBe(false);
   } finally { held.release(); delivery = null; }
   await readyProject();
   const failed = control(path, 'fail');
@@ -237,10 +243,10 @@ async function projectDeliveryStates(preset: AppearancePresetId, width: number) 
     await open(owner, `/projects/${project}`, width); await browser('wait', '--text', "We couldn't get the latest overview");
     await capture(preset, width, 'project-overview-failed', ['.project-overview-state']);
     expect(failed.hits).toBe(1);
-    expect(await evaluate(`!!document.querySelector('.project-overview-totals')||!!document.querySelector('.project-overview-recents')`)).toBe(false);
+    expect(await evaluate(`!!document.querySelector('.project-overview-totals')||!!document.querySelector('.project-overview-published-list')`)).toBe(false);
     delivery = null;
     await reachable('Retry loading', `${preset}-${width}-project-retry`); await click('Retry loading'); await readyProject();
-    expect(await evaluate(`document.querySelector('.project-overview-totals strong')?.textContent`)).toBe('1');
+    expect(await evaluate(`document.querySelector('.project-overview-totals dd')?.textContent`)).toBe('1');
   } finally { failed.release(); delivery = null; }
 }
 async function pin() {
@@ -360,15 +366,15 @@ native('saved six-theme collection navigation and filters preserve actual data',
       expectedOperations.push(await appearance(owner, org, preset));
       for (const width of [1280, 320]) {
         await open(owner, '/?tab=home', width);
-        await wait(`!!document.querySelector('.organization-overview-recents button')&&!!document.querySelector('.project-row')`);
-        await capture(preset, width, 'overview-populated', ['.organization-overview-total', '.organization-overview-recents', '.collection-card']);
+        await wait(`!!document.querySelector('.organization-overview .project-row')`);
+        await capture(preset, width, 'overview-populated', ['.organization-overview-total', '.organization-overview .projects-library', '.collection-card']);
         await roleContrast(preset, width, 'overview', []);
         await reachable('Refresh overview', `${preset}-${width}-overview`);
         await click('Projects'); await wait(`!!document.querySelector('.project-row')`);
         await capture(preset, width, 'projects-populated', ['.collection-card']);
         await reachable('Search', `${preset}-${width}-projects`);
         await click('Saved168 Project'); await projectOverview(preset, width);
-        await click('Overview'); await wait(`!!document.querySelector('.organization-overview-recents')`);
+        await click('Overview'); await wait(`!!document.querySelector('.organization-overview .projects-library')`);
         expect(await pin()).toEqual(baseline);
       }
       for (const width of [320, 390]) { await phoneFilters(preset, width); expect(await pin()).toEqual(baseline); }
@@ -421,8 +427,8 @@ native('collection breakpoints and controlled loading, refusal and empty states 
             await wait(`!!document.querySelector('.project-row')`);
           } finally { failed.release(); delivery = null; }
         }
-        await open(emptyOwner, '/?tab=home', width); await browser('wait', '--text', 'No recent work yet');
-        await capture(preset, width, 'overview-empty', ['.organization-overview-total', '.organization-overview-recents', '.collection-card']);
+        await open(emptyOwner, '/?tab=home', width); await browser('wait', '--text', 'Create your first Project');
+        await capture(preset, width, 'overview-empty', ['.organization-overview-total', '.organization-overview .projects-library', '.collection-card']);
         await click('Projects'); await browser('wait', '--text', 'Create your first Project');
         await capture(preset, width, 'projects-empty', ['.collection-card']);
         expect(await pin()).toEqual(baseline);
@@ -483,8 +489,8 @@ async function managementReview(name: string, label: string, cancel = true) {
   await browser('screenshot', join(evidence, `${label}-review.png`), '--full');
   if (!cancel) return;
   await click('Cancel');
-  await wait(`!Array.from(document.querySelectorAll('[role=dialog]')).some(node=>node.getBoundingClientRect().width>0)&&document.activeElement?.textContent.trim()===${JSON.stringify(name)}`);
-  const returned = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),f=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.textContent.trim(),rect:r.toJSON(),limit:f?.height>0?f.top:innerHeight,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};})()`);
+  await wait(`!Array.from(document.querySelectorAll('[role=dialog]')).some(node=>node.getBoundingClientRect().width>0)&&(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(name)}`);
+  const returned = await evaluate(`(() => {const b=document.activeElement,r=b.getBoundingClientRect(),f=document.querySelector('.workspace-compact-bottom')?.getBoundingClientRect();return {name:b.getAttribute('aria-label')||b.textContent.trim(),rect:r.toJSON(),limit:f?.height>0?f.top:innerHeight,hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===b};})()`);
   await Bun.write(join(evidence, `${label}-cancel-focus.json`), JSON.stringify(returned, null, 2));
   expect(returned.name).toBe(name); expect(returned.rect.width).toBeGreaterThanOrEqual(44); expect(returned.rect.height).toBeGreaterThanOrEqual(44);
   expect(returned.rect.top).toBeGreaterThanOrEqual(0); expect(returned.rect.bottom).toBeLessThanOrEqual(returned.limit); expect(returned.hit).toBe(true);
@@ -520,7 +526,7 @@ native('six-theme Project settings and genuine deleted recovery retain review Ca
     await wait(`!!document.querySelector('.project-lifecycle-danger button:not(:disabled)')`);
     await managementReview('Delete Project', 'confirmed-delete171', false);
     await browser('find', 'label', 'Type the current Project name', 'fill', 'Managed171 Project');
-    await wait(`Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>button.textContent.trim()==='Delete Project'&&!button.disabled)`);
+    await wait(`Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Delete Project'&&!button.disabled)`);
     const dialogSnapshot = await browser('snapshot', '-i', '-s', '[role=dialog]');
     const deleteRef = dialogSnapshot.split('\n').find(row=>row.includes('- button \"Delete Project\" ['))?.match(/ref=(e\d+)/)?.[1];
     if (!deleteRef) throw Error('Enabled native Delete Project review action unavailable');
@@ -571,7 +577,10 @@ native('six-theme Project settings and genuine deleted recovery retain review Ca
     // A failed review must not leave this test's setup Project in later filter
     // scenarios. Cleanup uses the real lifecycle API after all behavior proofs.
     const row=(await fixture.db`SELECT revision,deleted_at FROM projects WHERE id=${managed}`)[0];
-    if(row&&!row.deleted_at)expect((await request(owner,`/api/projects/${managed}/delete`,{revision:row.revision,confirmationName:'Managed171 Project'})).status).toBe(200);
+    if(row&&!row.deleted_at){
+      const review=await request(owner,`/api/projects/${managed}/lifecycle`);expect(review.status).toBe(200);
+      expect((await request(owner,`/api/projects/${managed}/delete`,{revision:review.data.project.revision,confirmationName:'Managed171 Project',dependencies:review.data.dependencies})).status).toBe(200);
+    }
   }
 },600_000);
 
@@ -601,11 +610,22 @@ async function downloadReachable(path: string, label: string) {
   expect(value.hit).toBe(true);expect(value.edges).toEqual([true,true,true,true]);
 }
 async function closeMedia(returnTitle?: string, label='media-return') {
+  const tooltipSelector='[data-slot="tooltip-content"][data-open]';
+  const before=await evaluate(`({tooltips:Array.from(document.querySelectorAll(${JSON.stringify(tooltipSelector)})).filter(node=>node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})).map(node=>node.textContent),tooltipNodes:Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).map(node=>({text:node.textContent,role:node.getAttribute('role'),open:node.hasAttribute('data-open'),visible:node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})})),dialogs:document.querySelectorAll('[role=dialog]').length,active:document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim()})`);
+  await Bun.write(join(evidence,`${label}-before-escape.json`),JSON.stringify(before,null,2));
+  // Escape dismisses the innermost open popup. Only dismiss an observed tooltip;
+  // without one, the dialog must still close after the original single Escape.
+  if(before.tooltips.length){
+    expect(before.dialogs).toBe(1);
+    await browser('press','Escape');
+    await wait(`!Array.from(document.querySelectorAll(${JSON.stringify(tooltipSelector)})).some(node=>node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))`);
+    expect(await evaluate(`document.querySelectorAll('[role=dialog]').length`)).toBe(1);
+  }
   await browser('press','Escape');
   await wait(`!document.querySelector('[role=dialog]')`);
   if(returnTitle){
-    await wait(`document.activeElement?.closest('.media-card')&&document.activeElement.textContent.trim()===${JSON.stringify(returnTitle)}`);
-    const returned=await evaluate(`(() => {const a=document.activeElement,r=a.getBoundingClientRect();return {name:a.textContent.trim(),rect:r.toJSON(),card:!!a.closest('.media-card'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===a};})()`);
+    await wait(`document.activeElement?.closest('.media-card')&&(document.activeElement.getAttribute('aria-label')||document.activeElement.textContent.trim())===${JSON.stringify(returnTitle)}`);
+    const returned=await evaluate(`(() => {const a=document.activeElement,r=a.getBoundingClientRect();return {name:a.getAttribute('aria-label')||a.textContent.trim(),rect:r.toJSON(),card:!!a.closest('.media-card'),hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')===a};})()`);
     await Bun.write(join(evidence,`${label}-dismissal-focus.json`),JSON.stringify(returned,null,2));expect(returned.name).toBe(returnTitle);expect(returned.card).toBe(true);expect(returned.hit).toBe(true);
   }
 }
@@ -850,7 +870,7 @@ native('Project creation responses stay with their actual App and form owner', a
     expect(geometry.rect.left).toBeGreaterThanOrEqual(0); expect(geometry.rect.right).toBeLessThanOrEqual(geometry.width); expect(geometry.rect.top).toBeGreaterThanOrEqual(0); expect(geometry.rect.bottom).toBeLessThanOrEqual(geometry.height); await browser('press','Enter');
   };
   const begin = async (width: number) => {
-    await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.organization-overview-recents')`);
+    await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.organization-overview .projects-library')`);
     await click('Projects'); await wait(`new URL(location.href).searchParams.get('tab')==='projects'&&!!document.querySelector('.project-row')`);
     await click('Create Project'); await wait(`!!document.querySelector('[role=dialog] #create-project-name')`);
   };
@@ -858,7 +878,7 @@ native('Project creation responses stay with their actual App and form owner', a
     expect(await evaluate(`(()=>{const dialog=document.querySelector('[role=dialog]');return {name:dialog.querySelector('#create-project-name').readOnly,cancel:Array.from(dialog.querySelectorAll('button')).find(node=>(node.getAttribute('aria-label')||node.textContent.trim())==='Cancel').disabled,close:!!dialog.querySelector('[data-slot=dialog-close]')}})()`)).toEqual({name:true,cancel:true,close:false});
     await browser('press','Escape'); expect(await evaluate(`!!document.querySelector('[role=dialog] #create-project-name')`)).toBe(true);
   };
-  const back = async () => { await browser('back'); await wait(`new URL(location.href).searchParams.get('tab')==='home'&&!document.querySelector('[role=dialog]')&&!!document.querySelector('.organization-overview-recents')`); };
+  const back = async () => { await browser('back'); await wait(`new URL(location.href).searchParams.get('tab')==='home'&&!document.querySelector('[role=dialog]')&&!!document.querySelector('.organization-overview .projects-library')`); };
   const committed = async (record: ProjectCreationDeliveryRecord) => {
     expect(record.status).toBe(201); expect(record.body.operationId).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
     const current = await completePin(), id = record.data.project.id;
