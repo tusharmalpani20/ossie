@@ -691,7 +691,9 @@ native('actual App cropped Screen keeps its source plane, clipped rectangles and
     for(const [sourceWidth,sourceHeight] of [[800,600],[600,900]] as const){
       const bytes=await sharp(Buffer.from(cropStagePattern(sourceWidth,sourceHeight))).png().toBuffer();
       const upload=await fetch(`${server.url.origin}/api/projects/${project}/media/uploads/${crypto.randomUUID()}?filename=crop183-${sourceWidth}.png`,{method:'POST',headers:{cookie:owner.client.cookie,origin:server.url.origin,'content-type':'image/png'},body:new Uint8Array(bytes)});expect(upload.status).toBe(201);const asset=(await upload.json()).asset.id as string;
-      const seed=croppedStageSeed(asset,sourceWidth,sourceHeight);
+      // Keep the link wholly below the crop at narrow Fit, then exposed at200%.
+      // The44px selector needs a deliberate cut-off fixture rather than incidental font wrapping.
+      const seed=croppedStageSeed(asset,sourceWidth,sourceHeight,.59);
       const auth=(await fixture.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${owner.userId} AND kind='portal'`)[0] as Session;
       const created=await fixture.db.begin(tx=>createContent(tx,auth,{id:project,organizationId:org},{state:seed.state,canonical:seed.canonical},'capture',[asset]));const id=created.content.id as string;seedId=id;
       const before=await pin(id),media=before.media.find((row:any)=>row.id===asset);if(!media)throw Error('Expected original media');const originalPath=join(storage,media.original_key),thumbnailPath=join(storage,media.thumbnail_key),thumbnail=await readFile(thumbnailPath);

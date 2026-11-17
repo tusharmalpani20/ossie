@@ -5,7 +5,7 @@ import { buildCaptureDraft, createDemoCta, createDemoGuide, createDemoHighlight,
 
 export const stageCrop183 = { x: .25, y: .25, width: .5, height: .4 };
 /** Initial saved-source fixture only; this does not claim UI authoring or Save. */
-export function croppedStageSeed(assetId: string, width: number, height: number) {
+export function croppedStageSeed(assetId: string, width: number, height: number, partialNoteY = .55) {
   const doc = new Y.Doc();
   try {
     Y.applyUpdate(doc, buildCaptureDraft('demo', `Crop183 ${width}×${height}`, 'Original source geometry retained', [{
@@ -24,7 +24,7 @@ export function croppedStageSeed(assetId: string, width: number, height: number)
     for (const [kind, rect] of Object.entries(rects)) {
       const ctaRect = kind === 'partial' ? { x:.2,y:.35,width:.3,height:.1 } : rect;
       const highlightRect = kind === 'partial' ? { x:.6,y:.48,width:.3,height:.12 } : rect;
-      const noteRect = kind === 'partial' ? { x:.35,y:.55,width:.25,height:.2 } : rect;
+      const noteRect = kind === 'partial' ? { x:.35,y:partialNoteY,width:.25,height:.2 } : rect;
       const cta = createId(); createDemoCta(doc, cta, { title: `${kind} Crop183 CTA`, accessibleText: `${kind} Crop183 CTA`, rect:ctaRect, destination: { type: 'finish' }, style: 'primary' }, { screenId, previousOverlayId: previous, nextOverlayId: null }, {}); previous = cta;
       const highlight = createId(); createDemoHighlight(doc, highlight, { title: `${kind} Crop183 Highlight`, tooltip: `${kind} original rectangle`, rect:highlightRect, style: 'outline', intensity: 'medium', color: 'primary' }, { screenId, previousOverlayId: previous, nextOverlayId: null }, {}); previous = highlight;
       const note = createId(); createDemoTextNote(doc, note, { title: `${kind} Crop183 Note`, rect:noteRect }, { screenId, previousOverlayId: previous, nextOverlayId: null }, {}); previous = note;

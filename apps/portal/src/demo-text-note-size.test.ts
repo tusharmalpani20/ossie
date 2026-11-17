@@ -23,3 +23,11 @@ test('content minimums respect the source edges and unavailable geometry', () =>
   expect(next.y + next.height).toBeCloseTo(1);
   expect(constrainTextNoteSize(rect, null, { width: 72, height: 40 })).toBe(rect);
 });
+
+test('moving a saved note preserves its authored dimensions even when its caption needs more display space', () => {
+  const before = { x: .6, y: .2, width: .3, height: .25 };
+  const moved = { ...before, x: .61 };
+  expect(constrainTextNoteSize(moved, { width: 600, height: 400 }, { width: 220, height: 180 }, before)).toBe(moved);
+  expect(constrainTextNoteSize({ ...moved, width: .2 }, { width: 600, height: 400 }, { width: 220, height: 180 }, before))
+    .toEqual({ ...moved, width: 220 / 600, height: .45 });
+});

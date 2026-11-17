@@ -1,6 +1,6 @@
 import { useDemoOverlayDrag } from "./useDemoOverlayDrag";
 import { ScreenshotLoadingPlaceholder } from "./ReadingLoadingPlaceholder";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { useDemoCropFocusVisibility } from "./useDemoCropFocusVisibility";
 import { DemoHighlightTarget } from "./DemoHighlightTarget";
 import { constrainTextNoteSize, measureTextNoteMinimum } from './demo-text-note-size';
@@ -94,11 +94,37 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const projected = (point: GuidePoint) => projectGuidePoint(point, sourceViewport);
   const pointVisible = (point: GuidePoint) => { const value=projected(point);return value.x>=0&&value.x<=1&&value.y>=0&&value.y<=1; };
   const image = useRef<HTMLImageElement>(null);
+  const savedHandleFocus = useRef<{ id: string; label: string; plane: HTMLDivElement; settled: boolean } | null>(null);
+  const [focusVersion, setFocusVersion] = useState(0);
+  async function saveRectangle(id: string, before: DemoCtaRect, after: DemoCtaRect) {
+    const focused = document.activeElement, plane = sourcePlane.current;
+    const owner = focused instanceof HTMLButtonElement && focused.matches('.demo-cta-placement-handle') && plane?.contains(focused)
+      ? { id, label: focused.getAttribute('aria-label') ?? '', plane, settled: false } : null;
+    savedHandleFocus.current = owner;
+    try { await onMoveOverlay?.(id, before, after); }
+    finally {
+      if (owner && savedHandleFocus.current === owner && owner.plane.isConnected && sourcePlane.current === owner.plane) {
+        owner.settled = true; setFocusVersion(value => value + 1);
+      }
+    }
+  }
+  useLayoutEffect(() => {
+    const owner = savedHandleFocus.current;
+    if (!owner?.settled || positionDisabled || !loaded) return;
+    savedHandleFocus.current = null;
+    if (selectedGuideId !== owner.id || sourcePlane.current !== owner.plane || !owner.plane.isConnected) return;
+    // Pending Save disables the focused handle. Restore only its same selected
+    // owner after settlement, without stealing another control's focus.
+    if (document.activeElement !== document.body && !document.activeElement?.matches('.demo-cta-placement-handle')) return;
+    const target = Array.from(owner.plane.querySelectorAll<HTMLButtonElement>('.demo-cta-placement-handle'))
+      .find(button => button.getAttribute('aria-label') === owner.label && !button.disabled);
+    target?.focus({ preventScroll: true });
+  }, [focusVersion, positionDisabled, selectedGuideId, loaded]);
   const rectangleDrag = useDemoOverlayDrag({
     resetKey: `${screen.id}:${screen.assetId}:${cropKey}:${zoom}:${availableWidth}:${geometryEpoch}:${JSON.stringify(screen.overlays.filter(item => item.type !== "guide"))}`,
     disabled: !!positionDisabled || !!playback || !loaded || !!rectanglePicking || !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement,
     bounds: () => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null,
-    select: id => onSelectGuide?.(id), save: playback ? undefined : onMoveOverlay, onGesture: onOverlayGesture,
+    select: id => onSelectGuide?.(id), save: playback || !onMoveOverlay ? undefined : saveRectangle, onGesture: onOverlayGesture,
   });
   const rectangles = screen.overlays.filter((overlay): overlay is Exclude<DemoOverlay, DemoGuide> => overlay.type !== "guide").map(overlay => {
     const rect = rectangleDrag.preview?.id === overlay.id ? rectangleDrag.preview.rect : overlay.type === "cta" && ctaPlacement?.editingCtaId === overlay.id ? ctaPlacement.rect
@@ -106,14 +132,26 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
       : overlay.type === "text" && textNotePlacement?.editingNoteId === overlay.id ? textNotePlacement.rect : overlay.rect;
     return {...overlay, rect};
   }).filter(overlay => !!intersectDemoCropRectangle(overlay.rect, screen.crop));
-  function fitTextNote(id: string | undefined, rect: DemoCtaRect) {
+  function fitTextNote(id: string | undefined, rect: DemoCtaRect, before?: DemoCtaRect) {
     const caption = sourcePlane.current?.querySelector<HTMLElement>(`[data-demo-text-note-id="${id}"]`);
     if (!caption || !image.current) return rect;
     const bounds = displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height);
-    return constrainTextNoteSize(rect, bounds, measureTextNoteMinimum(caption, rect.width * bounds.width, bounds.width));
+    return constrainTextNoteSize(rect, bounds, measureTextNoteMinimum(caption, rect.width * bounds.width, bounds.width), before);
   }
   function originalRectangle(id: string, fallback: DemoCtaRect) {
     const item = screen.overlays.find(item=>item.id===id); return item && item.type!=="guide" ? item.rect : fallback;
+  }
+  function cancelRectangleSelection(id: string) {
+    const plane = sourcePlane.current;
+    rectangleDrag.cancel(); onDismissGuide?.();
+    // Dismissing the selection removes its focused handles. Return to the
+    // retained Overlay, but never follow a stale Screen/generation mount.
+    requestAnimationFrame(() => {
+      if (!plane?.isConnected || sourcePlane.current !== plane) return;
+      const target = Array.from(plane.querySelectorAll<HTMLButtonElement>('button[data-demo-overlay-id]'))
+        .find(button => button.dataset.demoOverlayId === id && !button.disabled && button.getClientRects().length);
+      target?.focus({ preventScroll: true });
+    });
   }
   const placing = !!rectanglePicking || !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement;
   const placingOnlyNote = !rectanglePicking && !!textNotePlacement && !placement && !ctaPlacement && !highlightPlacement;
@@ -284,9 +322,9 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           externalUrl={playback?.externalUrl?.(guide.id)} /> : null)}
         {loaded && !playback && !placing && onMoveOverlay && rectangles.filter(item=>item.id===selectedGuideId).map(item=><DemoCtaPlacementTarget key={`handles:${item.id}`}
           kind={item.type==="highlight"?"Highlight":item.type==="text"?"Text note":"CTA"} surface={false} autoFocus={false}
-          rect={item.rect} onRect={rect=>rectangleDrag.propose(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect) : rect)}
-          onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect) : rect)}
-          onGesture={onOverlayGesture} onReview={()=>onInspectGuide?.(item.id)} onCancel={()=>{rectangleDrag.cancel();onDismissGuide?.();}} disabled={positionDisabled}
+          rect={item.rect} onRect={rect=>rectangleDrag.propose(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect, originalRectangle(item.id,item.rect)) : rect)}
+          onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect, originalRectangle(item.id,item.rect)) : rect)}
+          onGesture={onOverlayGesture} onReview={()=>onInspectGuide?.(item.id)} onCancel={()=>cancelRectangleSelection(item.id)} disabled={positionDisabled}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${JSON.stringify(originalRectangle(item.id,item.rect))}`}
           bounds={()=>image.current?displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height):null} />)}
         {loaded && ctaPlacement && !placement && !highlightPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...ctaPlacement}
@@ -296,7 +334,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
         {loaded && textNotePlacement && !placement && !ctaPlacement && !highlightPlacement && <DemoCtaPlacementTarget {...textNotePlacement} kind="Text note"
-          onRect={rect => textNotePlacement.onRect(fitTextNote(textNotePlacement.editingNoteId, rect))}
+          onRect={rect => textNotePlacement.onRect(fitTextNote(textNotePlacement.editingNoteId, rect, textNotePlacement.rect))}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${textNotePlacement.editingNoteId ?? "new"}`}
           bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
         </div>

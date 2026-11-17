@@ -32,7 +32,9 @@ export function measureTextNoteMinimum(caption: HTMLElement, proposedWidth: numb
 }
 
 /** Content-derived local resize limits; missing geometry never rewrites a rect. */
-export function constrainTextNoteSize(rect: DemoCtaRect, bounds: Size | null, minimum?: Size): DemoCtaRect {
+export function constrainTextNoteSize(rect: DemoCtaRect, bounds: Size | null, minimum?: Size, before?: DemoCtaRect): DemoCtaRect {
+  // Moving a caption never turns its presentation minimum into saved source geometry.
+  if (before && rect.width === before.width && rect.height === before.height) return rect;
   if (!bounds || !minimum || bounds.width <= 0 || bounds.height <= 0) return rect;
   return { ...rect,
     width: Math.max(rect.width, Math.min(minimum.width / bounds.width, 1 - rect.x)),
