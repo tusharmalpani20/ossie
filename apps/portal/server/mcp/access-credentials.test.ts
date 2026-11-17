@@ -6,6 +6,7 @@ import { createHttpFixture } from "../http-test-fixture";
 import { mcpConnectionResource, withMcpAuthority } from "./access-credentials";
 import { mcpProjectAccess } from "./authority";
 import { migrateMcp } from "./migrate";
+import { mcpConnectionInfo, mcpListProjects } from "./project-directory";
 
 test("locked MCP credentials use exact resource, fresh Project roles and separate credential kinds", async () => {
   const env = testDatabaseEnvironment(Bun.env);
@@ -53,6 +54,15 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
       expect(principal.lineage.kind).toBe("oauth");
       return mcpProjectAccess(tx, principal, "publish_content", projectId, []);
     })).toMatchObject({ role: "admin" });
+
+    expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
+      mcpConnectionInfo(tx, principal))).toMatchObject({ method: "pat", name: "Test", organization: { id: organization } });
+    expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
+      mcpListProjects(tx, principal, {}, "cursor-secret"))).toMatchObject({
+        projects: [{ id: projectId, name: "Guide project", role: "member" }], nextCursor: null,
+      });
+    expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
+      mcpListProjects(tx, principal, { query: "missing" }, "cursor-secret"))).toMatchObject({ projects: [] });
 
     const verify = () => Promise.resolve("unexpected");
     await expect(withMcpAuthority(fixture.db, { ...pat, connectionId: oauth.connectionId }, verify)).rejects.toMatchObject({ status: 401 });
