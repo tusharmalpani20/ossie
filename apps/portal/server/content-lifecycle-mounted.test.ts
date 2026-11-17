@@ -198,7 +198,13 @@ for(const kind of ['document','demo'] as const)native(`actual App ${kind} Delete
       await browser('wait','--fn',`!!document.querySelector('.content-library .content-row')`);
       await click(`Delete Document “${s.title}”`);
     }else{
-      await click('More Demo actions');await click('Delete Demo','menuitem');
+      // Open with native keyboard input and observe the menu before choosing an
+      // item; a completed driver click alone does not establish that it opened.
+      const snapshot=await browser('snapshot','-i');
+      const ref=snapshot.split('\n').find(line=>line.includes('button "More Demo actions"'))?.match(/ref=(\w+)/)?.[1];
+      expect(ref).toBeDefined();await browser('focus','@'+ref);await browser('press','Enter');
+      await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(e=>e.textContent.trim()==='Delete Demo'&&e.checkVisibility())`);
+      await click('Delete Demo','menuitem');
     }
     await browser('wait','--fn',`!!document.querySelector('.content-lifecycle-dialog input')`);
     const deleteReviews=await reviews(s,'delete',before);expect(writes()).toHaveLength(0);await browser('set','viewport',kind==='document'?'390':'1280',kind==='document'?'844':'800');await focusAction(`Delete ${noun}`);expect(oldPeer.closeCode).toBeNull();await browser('press','Enter');await browser('wait','--text',`${noun} deletion confirmed`);
