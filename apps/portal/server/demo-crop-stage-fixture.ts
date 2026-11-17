@@ -1,4 +1,6 @@
 import * as Y from 'yjs';
+import {expect} from 'bun:test';
+import {nativeCropGesture} from './crop-stage-native';
 import { buildCaptureDraft, createDemoCta, createDemoGuide, createDemoHighlight, createDemoTextNote, createId, decodeDraft } from '@ossie/shared';
 
 export const stageCrop183 = { x: .25, y: .25, width: .5, height: .4 };
@@ -72,11 +74,14 @@ export async function drawInlineNativeCrop(
     await browser('find','role','button','click','--name','Remove crop','--exact');
   await browser('scrollintoview','.demo-crop-editor .crop-stage');
   const bounds=await evaluate(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(document.querySelector('.demo-crop-editor .crop-stage').getBoundingClientRect().toJSON()))))`);
-  await browser('mouse','move',String(bounds.left+bounds.width*candidate.x),String(bounds.top+bounds.height*candidate.y));
+  const {from,to,crop}=nativeCropGesture(bounds,candidate);
+  await browser('mouse','move',String(from.x),String(from.y));
   await browser('mouse','down','left');
-  try {await browser('mouse','move',String(bounds.left+bounds.width*(candidate.x+candidate.width)),String(bounds.top+bounds.height*(candidate.y+candidate.height)));}
+  try {await browser('mouse','move',String(to.x),String(to.y));}
   finally {await browser('mouse','up','left');}
-  return readInlineNativeCrop(evaluate);
+  const actual=await readInlineNativeCrop(evaluate);
+  for(const key of ['x','y','width','height'] as const)expect(actual[key]).toBeCloseTo(crop[key],5);
+  return crop;
 }
 export async function readInlineNativeCrop(evaluate:(source:string)=>Promise<any>) {
   return evaluate(`(()=>{const selection=document.querySelector('.demo-crop-editor .crop-selection');return selection?{x:parseFloat(selection.style.left)/100,y:parseFloat(selection.style.top)/100,width:parseFloat(selection.style.width)/100,height:parseFloat(selection.style.height)/100}:null})()`);

@@ -166,23 +166,29 @@ function nativeFingerprint(bytes:Uint8Array){
     }));
   }finally{doc.destroy();}
 }
-// A visible direct action owns return focus; dismissed menu items use the selection fallback.
-let cropReturnLabel: string | null = null;
+// Pin the actual invoker: a replacement button is not the disconnected original.
 async function assertReturnFocus(){
-  const target=cropReturnLabel?`(()=>{const trigger=[...document.querySelectorAll('button')].find(b=>b.ariaLabel===${JSON.stringify(cropReturnLabel)}&&b.checkVisibility());return trigger?node===trigger:node.id==='demo-selected-heading'})()`:"node.id==='demo-selected-heading'";
+  const target=`(()=>{const trigger=window.__crop183ReturnInvoker;return trigger?.isConnected&&trigger.checkVisibility()?node===trigger:node.id==='demo-selected-heading'})()`;
   await browser('wait','--fn',`(()=>{const node=document.activeElement;return ${target}})()`);
   const focused=await evaluate(`(()=>{const node=document.activeElement,rect=node.getBoundingClientRect();return {matching:${target},tag:node.tagName,text:node.textContent,rect:rect.toJSON(),visibleBottom:innerHeight}})()`);
   expect(focused.matching).toBe(true);expect(focused.rect.width).toBeGreaterThan(0);expect(focused.rect.height).toBeGreaterThan(0);
   expect(focused.rect.top).toBeGreaterThanOrEqual(0);expect(focused.rect.bottom).toBeLessThanOrEqual(focused.visibleBottom);return focused;
 }
-async function drawCandidate(){const actual=await drawInlineNativeCrop(browser,evaluate,literalCrop);for(const key of ['x','y','width','height'] as const)expect(actual[key]).toBeCloseTo(literalCrop[key],5);}
+let drawnCrop:DocumentCrop={...literalCrop};
+async function drawCandidate(){drawnCrop=await drawInlineNativeCrop(browser,evaluate,literalCrop);}
 async function waitInlineReady(){await browser('wait','--fn',`(()=>{const image=document.querySelector('.demo-crop-editor .crop-stage img');return image?.complete&&image.naturalWidth===800&&!document.querySelector('.demo-crop-editor-image-status')})()`);}
+// Keyboard activation avoids a native pointer landing on a moving stage during responsive reflow.
+async function activateCropButton(name:string){
+  const snapshot=await browser('snapshot','-i');
+  const ref=snapshot.split('\n').find(line=>line.includes(`button "${name}"`)&&!line.includes('[disabled'))?.match(/ref=(\w+)/)?.[1];
+  expect(ref).toBeDefined();await browser('focus','@'+ref);await browser('press','Enter');
+}
 async function openCrop(clear=false,expectFailure=false,holdLoading=false){
   if(await evaluate("!!document.querySelector('.document-editor-inspector-sheet[role=dialog]')")){await browser('press','Escape');await browser('wait','--fn',"!document.querySelector('.document-editor-inspector-sheet[role=dialog]')");}
   const action=clear?'Clear crop':'Crop screenshot';
   const direct=await evaluate(`Array.from(document.querySelectorAll('button')).some(button=>button.ariaLabel===${JSON.stringify(action)}&&!button.disabled&&button.checkVisibility())`);
-  cropReturnLabel=direct?action:null;
-  if(direct)await click(action);else{await click('Screen actions');await click(action,'menuitem');}
+  await evaluate(`window.__crop183ReturnInvoker=${direct?`Array.from(document.querySelectorAll('button')).find(button=>button.ariaLabel===${JSON.stringify(action)}&&!button.disabled&&button.checkVisibility())`:'null'};true`);
+  if(direct)await activateCropButton(action);else{await activateCropButton('Screen actions');await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>(item.ariaLabel||item.textContent.trim())===${JSON.stringify(action)}&&item.checkVisibility())`);await click(action,'menuitem');}
   await browser('wait','--fn',`!!document.querySelector('.demo-crop-editor')`);
   if(expectFailure)await browser('wait','--text','The original screenshot could not load.');else if(!holdLoading)await waitInlineReady();
 }
@@ -258,14 +264,14 @@ async function localCandidate(s:Seed){
 async function cropButtons(){return evaluate(`Object.fromEntries(Array.from(document.querySelectorAll('.demo-crop-editor-actions button')).map(button=>[button.ariaLabel||button.textContent.trim(),button.disabled]))`);}
 async function assertUncertainLocked(){const buttons=await cropButtons();for(const name of ['Save crop','Cancel crop','Remove crop','Undo crop adjustment','Redo crop adjustment'])expect(buttons[name]).toBe(true);}
 async function savedCrop(s:Seed,before:Pin,after:Pin,post:typeof cropRequests[number]){
-  const committedCrop=post.body.crop as DocumentCrop;for(const key of ['x','y','width','height'] as const)expect(committedCrop[key]).toBeCloseTo(literalCrop[key],5);
+  const committedCrop=post.body.crop as DocumentCrop;for(const key of ['x','y','width','height'] as const)expect(committedCrop[key]).toBeCloseTo(drawnCrop[key],5);
   const expected=expectedDraft(s.canonical,committedCrop,true),beforeScreen=s.canonical.chapters[0]!.screens[0]!,afterScreen=expected.chapters[0]!.screens[0]!;
   const rows=await oneChange(s,before,after,expected,owner.userId,1),operation=after.operations[0];
   const removedOverlayIds=beforeScreen.overlays.filter(overlay=>overlay.title!=='Visible Crop183 Guide').map(overlay=>overlay.id);
   expect(removedOverlayIds).toHaveLength(10);
   const proposal={generation:1,action:'save',screenId:s.screenId,expectedScreenDigest:sha(JSON.stringify(beforeScreen)),crop:committedCrop,expectedRevision:1,sourceOperationId:null,expectedOperationId:null,removeOverlayIds:removedOverlayIds};
   expect(post.body).toEqual(proposal);expect(post.apiStatus).toBe(200);
-  expect(operation).toMatchObject({actor_id:owner.userId,project_id:project,content_id:s.id,generation:1,screen_id:s.screenId,action:'save',revision:2,before_digest:proposal.expectedScreenDigest,after_digest:sha(JSON.stringify(afterScreen)),source_operation_id:null,before_screen:beforeScreen,after_screen:afterScreen,proposal_digest:sha(JSON.stringify({contentId:s.id,...proposal}))});
+  expect(operation).toMatchObject({actor_id:owner.userId,project_id:project,content_id:s.id,generation:1,screen_id:s.screenId,action:'save',revision:2,before_digest:proposal.expectedScreenDigest,after_digest:sha(JSON.stringify(afterScreen)),source_operation_id:null,before_screen:beforeScreen,after_screen:afterScreen,proposal_digest:sha(JSON.stringify({contentId:s.id,generation:1,action:'save',screenId:s.screenId,expectedScreenDigest:proposal.expectedScreenDigest,crop:committedCrop,removeOverlayIds:[...removedOverlayIds].sort(),expectedRevision:1,sourceOperationId:null,expectedOperationId:null}))});
   expect(operation.operation_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);expect(Number(operation.causal_anchor)).toBeGreaterThan(0);
   expect(post.path).toBe(`/api/contents/${s.id}/demo-screen-crop-operations/${operation.operation_id}`);
   expect(post.operation).toMatchObject({operationId:operation.operation_id,action:'save',screenId:s.screenId,beforeDigest:operation.before_digest,afterDigest:operation.after_digest,sourceOperationId:null,generation:1,revision:2,history:{before:beforeScreen,after:afterScreen}});
@@ -299,6 +305,8 @@ native('actual App Crop lost response after real Save recovers by same UUID GET 
   await observed(s,live,async()=>{
     await localCandidate(s);await unchanged(s,before,live,0);gate='after';await click('Save crop');await click('Yes, remove items and save crop');
     await browser('wait','--text','Screenshot Crop unverified');await browser('wait','--text','Check Crop outcome');
+    // Wait for the status control to be hit-testable after the confirmation closes.
+    await browser('wait','--fn',"(()=>{const button=Array.from(document.querySelectorAll('button')).find(item=>(item.ariaLabel||item.textContent.trim())==='Check Crop outcome');if(!button||button.disabled)return false;const r=button.getBoundingClientRect();return button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()");
     expect(posts()).toHaveLength(1);expect(checks()).toHaveLength(0);
     const post=posts()[0]!;expect(post).toMatchObject({status:503,apiStatus:200,gate:'after'});
     await assertUncertainLocked();
@@ -306,7 +314,7 @@ native('actual App Crop lost response after real Save recovers by same UUID GET 
     const unknown=await capture('committed-unconfirmed-390');expect(unknown.pageOverflow).toBe(false);
     await click('Check Crop outcome');await browser('wait','--fn',`!document.querySelector('.demo-crop-editor')`);
     expect(checks()).toHaveLength(1);expect(checks()[0]).toMatchObject({method:'GET',path:post.path+'?generation=1',status:200,apiStatus:200,gate:'pass',body:null,operation:post.operation});
-    await unchanged(s,committed,live,1);const recovered=await capture('committed-confirmed-390');assertViewport(recovered.saved,recovered.savedImage,literalCrop);expect(recovered.pageOverflow).toBe(false);
+    await unchanged(s,committed,live,1);const recovered=await capture('committed-confirmed-390');assertViewport(recovered.saved,recovered.savedImage,drawnCrop);expect(recovered.pageOverflow).toBe(false);
     await Bun.write(join(evidence,'proof183-lost-response-committed.json'),JSON.stringify({actualCropActions:1,transport:'Injected503 after realAPI200/SQLcommit, not an actual network outage',saved,cropRequests,peer:live.diagnostics(),immutablePublicationUnchanged:true},null,2));
   });
 },120_000);
@@ -315,6 +323,8 @@ native('actual App Crop confirmed absence retains candidate and requires fresh r
   await observed(s,live,async()=>{
     await localCandidate(s);const retainedCandidate=await readInlineNativeCrop(evaluate);await unchanged(s,before,live,0);gate='before';await click('Save crop');await click('Yes, remove items and save crop');
     await browser('wait','--text','Screenshot Crop unverified');await browser('wait','--text','Check Crop outcome');
+    // Wait for the status control to be hit-testable after the confirmation closes.
+    await browser('wait','--fn',"(()=>{const button=Array.from(document.querySelectorAll('button')).find(item=>(item.ariaLabel||item.textContent.trim())==='Check Crop outcome');if(!button||button.disabled)return false;const r=button.getBoundingClientRect();return button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()");
     expect(posts()).toHaveLength(1);expect(checks()).toHaveLength(0);const absent=posts()[0]!;
     expect(absent).toMatchObject({status:503,apiStatus:null,gate:'before',operation:null});await unchanged(s,before,live,1);
     await assertUncertainLocked();
@@ -370,7 +380,7 @@ native('actual App Crop real protected original failure retains nonempty candida
       expect(loaded.selection).toBe(retained.selection);expect(loaded.images).toEqual([{src:retained.src.replace('cropImageRetry=0','cropImageRetry=1'),width:800,height:600}]);
       expect(mediaRequests.slice(retryStart).some(row=>row.path===loaded.images[0].src&&row.status===200&&row.cache==='no-store')).toBe(true);await unchanged(s,baseline,live,1);
       await frames('retry-recovered');
-      const adjusted={...literalCrop,x:.2};await drawInlineNativeCrop(browser,evaluate,adjusted);for(const key of ['x','y','width','height'] as const)expect((await readInlineNativeCrop(evaluate))[key]).toBeCloseTo(adjusted[key],5);
+      const adjusted=await drawInlineNativeCrop(browser,evaluate,{...literalCrop,x:.2});for(const key of ['x','y','width','height'] as const)expect((await readInlineNativeCrop(evaluate))[key]).toBeCloseTo(adjusted[key],5);
       await unchanged(s,baseline,live,1);await click('Cancel crop');await assertReturnFocus();await unchanged(s,baseline,live,1);
       await Bun.write(join(evidence,'proof183-original-retry.json'),JSON.stringify({setupApiCropActions:1,nativeCropActions:0,baselineRevision:2,setup,retained,loaded,failed,mediaRequests,contentRequests,cropRequests,peer:live.diagnostics(),scope:'Actual protected original missing-file503 then exactbytes restored, native Retry sameoriginal800x600, nonempty rectangle retained and local adjustment/Cancel; no release/public reading'},null,2));
     } finally {if(heldOriginal){await rename(heldOriginal.backup,heldOriginal.original);heldOriginal=null;}await originalBytes(s);}

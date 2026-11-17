@@ -61,14 +61,23 @@ async function pickNewGuidePoint() {
   expect(await evaluate("document.querySelector('[aria-label=\"Proposed Guide point\"]')===null")).toBe(true);
   await browser('scrollintoview', '.demo-screen-image');
   const rect = await evaluate("document.querySelector('.demo-screen-image img').getBoundingClientRect().toJSON()");
-  // This fixture is an uncropped square screenshot, so these are the visible
-  // source-image bounds rather than a containing stage or its border.
-  expect(rect.width).toBeCloseTo(rect.height, 1);
-  const x = Math.round(rect.left + rect.width * .2), y = Math.round(rect.top + rect.height * .2);
+  // The uncropped 80×48 fixture must retain its source aspect ratio at either
+  // viewport; the bitmap bounds, not the containing stage, own placement.
+  expect(await evaluate("(()=>{const image=document.querySelector('.demo-screen-image img');return[image.naturalWidth,image.naturalHeight]})()")).toEqual([80,48]);
+  expect(rect.width).toBeGreaterThan(0);
+  expect(rect.height).toBeCloseTo(rect.width * 48 / 80, 0);
+  // CSS rounds the element box independently on each axis. Derive the painted
+  // 5:3 bitmap independently: contain fits one axis and centers the other.
+  const sourceAspect = 5 / 3;
+  const paintedWidth = rect.width / rect.height > sourceAspect ? rect.height * sourceAspect : rect.width;
+  const paintedHeight = rect.width / rect.height > sourceAspect ? rect.height : rect.width / sourceAspect;
+  const painted = { left: rect.left + (rect.width - paintedWidth) / 2, top: rect.top + (rect.height - paintedHeight) / 2, width: paintedWidth, height: paintedHeight };
+  const x = Math.round(painted.left + painted.width * .2), y = Math.round(painted.top + painted.height * .2);
+  await Bun.write(`/tmp/${session}-guide-placement-bounds.json`, JSON.stringify({ source: { width: 80, height: 48 }, rect, painted, pointer: { x, y } }));
   await browser('mouse', 'move', String(x), String(y));
   await browser('mouse', 'down'); await browser('mouse', 'up');
   await browser('wait', '--fn', "document.activeElement?.id==='demo-new-guide-title'&&document.activeElement.closest('[role=dialog]')!==null");
-  return { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height };
+  return { x: (x - painted.left) / painted.width, y: (y - painted.top) / painted.height };
 }
 async function drawNewTextNote() {
   expect(await evaluate("document.querySelector('[role=dialog]')===null&&document.querySelector('[aria-label^=\"Move proposed \"]')===null")).toBe(true);

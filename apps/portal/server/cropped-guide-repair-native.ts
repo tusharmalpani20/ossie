@@ -124,9 +124,13 @@ export async function croppedGuideRepairJourney<T extends CropRepairPin>(p: Port
   await p.browser('scrollintoview','.demo-screen-image');
   const bounds=await p.evaluate(`(() => {const image=document.querySelector('.demo-screen-image img').getBoundingClientRect(),viewport=document.querySelector('.demo-screen-image').getBoundingClientRect();return {image:image.toJSON(),viewport:viewport.toJSON()};})()`);
   // These source fractions are independently within the fixture's 40–90% crop.
-  const pointer={x:Math.round(bounds.image.left+bounds.image.width*.6),y:Math.round(bounds.image.top+bounds.image.height*.7)};
+  // CSS rounds element dimensions independently; object-fit contains the original
+  // bitmap inside that box. Derive its painted bounds from the fixture dimensions.
+  const scale=Math.min(bounds.image.width/screen.width,bounds.image.height/screen.height);
+  const painted={width:screen.width*scale,height:screen.height*scale,left:bounds.image.left+(bounds.image.width-screen.width*scale)/2,top:bounds.image.top+(bounds.image.height-screen.height*scale)/2};
+  const pointer={x:Math.round(painted.left+painted.width*.6),y:Math.round(painted.top+painted.height*.7)};
   expect(pointer.x>=bounds.viewport.left&&pointer.x<=bounds.viewport.right&&pointer.y>=bounds.viewport.top&&pointer.y<=bounds.viewport.bottom).toBe(true);
-  const expectedPoint={x:(pointer.x-bounds.image.left)/bounds.image.width,y:(pointer.y-bounds.image.top)/bounds.image.height};
+  const expectedPoint={x:(pointer.x-painted.left)/painted.width,y:(pointer.y-painted.top)/painted.height};
   await p.browser('mouse','move',String(pointer.x),String(pointer.y));await p.browser('mouse','down');await p.browser('mouse','up');
   await p.waitRevision(p.id, before.content[0]!.revision + 1);
   await p.browser('wait','--fn',"!!document.querySelector('[role=dialog] #demo-guide-point-repair')");
