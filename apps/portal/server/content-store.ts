@@ -48,29 +48,41 @@ export async function readDraft(tx: TransactionSQL, id: string): Promise<Draft> 
 }
 export type ContentCreationSource = "blank" | "capture" | {
   type: "duplicate"; contentId: string; generation: number; revision: number;
+} | {
+  type: "mcp"; connectionId: string; operationId: string;
 };
 export async function createContent(tx: TransactionSQL, auth: Session, project: { id: string; organizationId: string }, bootstrap: DraftBootstrap, source: ContentCreationSource, assetIds: readonly string[] = []) {
+  return createContentForActor(tx, {
+    userId: auth.user_id, assertCurrent: current => assertCurrentSession(current, auth),
+  }, project, bootstrap, source, assetIds);
+}
+/** Caller holds its real credential and Project authority through this transaction. */
+export async function createContentForActor(tx: TransactionSQL, actor: {
+  userId: string; assertCurrent(tx: TransactionSQL): Promise<void>;
+}, project: { id: string; organizationId: string }, bootstrap: DraftBootstrap, source: ContentCreationSource, assetIds: readonly string[] = []) {
   const draft = decodeDraft(bootstrap.state);
   const projection = JSON.stringify(draft);
   const state = Buffer.from(bootstrap.state);
   const rows = await tx`INSERT INTO contents(organization_id,project_id,kind,title,summary,creator_id,editor_id)
-    VALUES (${project.organizationId},${project.id},${draft.kind},${draft.title},${draft.summary},${auth.user_id},${auth.user_id}) RETURNING id::text`;
+    VALUES (${project.organizationId},${project.id},${draft.kind},${draft.title},${draft.summary},${actor.userId},${actor.userId}) RETURNING id::text`;
   const contentId = rows[0].id;
-  const provenance = typeof source === "string" ? { source } : {
+  const provenance = typeof source === "string" ? { source } : source.type === "mcp" ? {
+    source: "mcp", connectionId: source.connectionId, operationId: source.operationId,
+  } : {
     source: source.type, sourceContentId: source.contentId, sourceGeneration: source.generation, sourceRevision: source.revision,
   };
   await tx`INSERT INTO content_drafts(content_id,project_id,schema_version,generation,revision,encoded_state,projection)
     VALUES (${contentId},${project.id},1,1,1,${state},${projection}::text::jsonb)`;
   const audits = await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-    VALUES (${auth.user_id},${project.organizationId},${project.id},${contentId},'content.draft.created',${JSON.stringify({ kind: draft.kind, ...provenance, generation: 1, revision: 1 })}::text::jsonb) RETURNING id::text`;
+    VALUES (${actor.userId},${project.organizationId},${project.id},${contentId},'content.draft.created',${JSON.stringify({ kind: draft.kind, ...provenance, generation: 1, revision: 1 })}::text::jsonb) RETURNING id::text`;
   const history = await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
-    VALUES (${contentId},${project.id},${auth.user_id},${audits[0].id},1,1,1,${state},${projection}::text::jsonb) RETURNING id::text`;
+    VALUES (${contentId},${project.id},${actor.userId},${audits[0].id},1,1,1,${state},${projection}::text::jsonb) RETURNING id::text`;
   for (const assetId of [...new Set(assetIds)].sort()) {
     await protectMediaReference(tx, project.id, assetId, "draft", contentId);
     await protectMediaReference(tx, project.id, assetId, "history", history[0].id);
   }
   await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${project.id}`;
-  await assertCurrentSession(tx, auth);
+  await actor.assertCurrent(tx);
   return { content: await readContent(tx, contentId), draft, historyId: history[0].id as string, auditEventId: audits[0].id as string };
 }
 export async function purgeProjectContents(tx: TransactionSQL, projectId: string) {
