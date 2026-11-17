@@ -1,0 +1,34 @@
+import { useEffect, useRef, useState } from "react";
+import { PanelRightOpen } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
+
+export function OpenSidePanelButton({ onError }: { onError: (message: string) => void }) {
+  const [windowId, setWindowId] = useState<number | null>(null);
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    if (typeof chrome.sidePanel?.open === "function") {
+      // Resolve context before the click, preserving Chrome's user-gesture grant.
+      void chrome.windows.getCurrent().then((window) => {
+        if (alive.current && typeof window.id === "number") setWindowId(window.id);
+      }).catch(() => {});
+    }
+    return () => { alive.current = false; };
+  }, []);
+
+  function open() {
+    if (windowId === null || typeof chrome.sidePanel?.open !== "function") return;
+    // Chrome requires this call directly in the trusted click handler.
+    try {
+      void chrome.sidePanel.open({ windowId }).catch(() => {
+        if (alive.current) onError("The side panel could not open. Click Open side panel again from the extension popup.");
+      });
+    } catch {
+      if (alive.current) onError("The side panel is unavailable in this browser window.");
+    }
+  }
+
+  return <IconButton label="Open side panel" variant="neutral" disabled={windowId === null} onClick={open}>
+    <PanelRightOpen aria-hidden="true" />
+  </IconButton>;
+}

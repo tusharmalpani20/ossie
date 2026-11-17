@@ -132,11 +132,16 @@ body,
 .extension-icon-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 10px;
 }
 .extension-icon-actions button {
   height: 100%;
   padding: 0;
+}
+.extension-popup[data-connection="signed-out"] .extension-context {
+  margin-top: 0;
 }
 .extension-status {
   padding: 12px;
@@ -253,6 +258,27 @@ html.extension-action-popup #root {
   max-width: none;
   height: 600px;
   max-height: none;
+}
+
+/* The connection screen is a compact form; recording keeps its full workspace.
+   Do not shrink the browser's full-height side panel. */
+html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]),
+html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]) body,
+html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]) #root {
+  height: auto;
+  max-height: 600px;
+}
+html:not(.extension-sidepanel) .extension-popup[data-connection="signed-out"] {
+  height: auto;
+  max-height: 600px;
+}
+@media (min-width: 320px) and (min-height: 320px) {
+  html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]),
+  html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]) body,
+  html:not(.extension-sidepanel):has(.extension-popup[data-connection="signed-out"]) #root,
+  html:not(.extension-sidepanel) .extension-popup[data-connection="signed-out"] {
+    max-height: min(600px, 100dvh);
+  }
 }
 
 /* Keep the bootstrap size above for Chrome's tiny provisional viewport. Once a

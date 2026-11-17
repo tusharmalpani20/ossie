@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
-import { Pause, Play, PanelRightOpen } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
-import { IconButton } from "@ossie/ui/components/icon-button";
+import { OpenSidePanelButton } from "./OpenSidePanelButton";
 import {
   Dialog,
   DialogContent,
@@ -32,12 +32,14 @@ export function CaptureControls({
   onBlocked,
   onHasRecord,
   startBlocked = false,
+  showSidePanelButton = true,
   onBusy,
   onRefreshConnection,
 }: {
   connection: ConnectionState | null;
   connectionDisabled: boolean;
   startBlocked?: boolean;
+  showSidePanelButton?: boolean;
   onBusy?: (busy: boolean) => void;
   onBlocked: (blocked: boolean) => void;
   onHasRecord: (hasRecord: boolean) => void;
@@ -55,7 +57,6 @@ export function CaptureControls({
     [pausing, setPausing] = useState(false),
     [uncertain, setUncertain] = useState(false);
   useEffect(() => { onBusy?.(loading || busy || pausing); }, [loading, busy, pausing, onBusy]);
-  const [panelWindowId, setPanelWindowId] = useState<number | null>(null);
   const [, expireConnection] = useState(0);
   useEffect(() => {
     const expiry = Date.parse(connection?.sessionExpiresAt ?? '');
@@ -138,37 +139,6 @@ export function CaptureControls({
   }
   const refresher = useRef(refresh);
   refresher.current = refresh;
-  useEffect(() => {
-    let cancelled = false;
-    if (typeof chrome.sidePanel?.open !== "function") return;
-    // Resolve context before the click, preserving Chrome's user-gesture grant.
-    void chrome.windows
-      .getCurrent()
-      .then((window) => {
-        if (!cancelled && typeof window.id === "number")
-          setPanelWindowId(window.id);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  function openPanel() {
-    if (panelWindowId === null || typeof chrome.sidePanel?.open !== "function")
-      return;
-    // Call directly in the trusted click handler, without awaiting broker work.
-    try {
-      void chrome.sidePanel.open({ windowId: panelWindowId }).catch(() => {
-        if (alive.current)
-          setError(
-            "The side panel could not open. Click Open side panel again from the extension popup.",
-          );
-      });
-    } catch {
-      if (alive.current)
-        setError("The side panel is unavailable in this browser window.");
-    }
-  }
   useEffect(() => {
     alive.current = true;
     void refresher.current();
@@ -668,14 +638,7 @@ export function CaptureControls({
           )}
         </>
       )}
-      <IconButton
-        label="Open side panel"
-        variant="neutral"
-        disabled={panelWindowId === null}
-        onClick={openPanel}
-      >
-        <PanelRightOpen aria-hidden="true" />
-      </IconButton>
+      {showSidePanelButton && <OpenSidePanelButton onError={setError} />}
       {dialog && startDialogCurrent && (
         <Dialog
           open

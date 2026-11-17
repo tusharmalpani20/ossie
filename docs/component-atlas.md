@@ -48,6 +48,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Projects visually hides settled result counts and list keyboard instructions while retaining their screen-reader status/description semantics. Refresh/loading and errors remain visible, and a gap separates filters from the column headings.
 
+- The signed-out extension popup fits its connection form instead of reserving the recording workspace height. A verified instance shows its name, address and sign-in status without a lock illustration. Sign in, Open side panel and Open portal share one compact icon row with hover/focus labels. The side panel retains its full-height workspace, and unresolved connection/recovery messages remain visible.
+
 - Project filters use their panel width rather than the browser width. Keep Search, filters and their action icons together when they fit; otherwise put Search above readable filter rows with Search/Clear paired. The Organization overview retains table columns at desktop widths, like the Projects library. Shared pagination keeps the range, page controls and page-size selector on one row when its own panel has room, including below 1024px browser width; compact panels show the current numbered page before expanding to neighboring page buttons.
 
 - Organization Members omits the visible active-member/Admin summary. Its settled result-count announcement and list keyboard instructions remain screen-reader accessible; the results focus heading remains available for recovery. Pending member changes and refresh messages remain visible. The list and footer pagination carry the visible counts and roles.

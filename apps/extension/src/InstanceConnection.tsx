@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { LogIn } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
-import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import {
   connectionError,
   connectionStatus,
@@ -13,6 +12,7 @@ import {
 import { verifyInstance, normalizeInstanceOrigin } from "./runtime-client";
 
 type Props = {
+  children?: ReactNode;
   state: ConnectionState;
   connect: boolean;
   unknown: boolean;
@@ -31,6 +31,7 @@ type Props = {
 
 /** Verification is distinct from approval and activating an extension session. */
 export function InstanceConnection({
+  children,
   state,
   connect,
   unknown,
@@ -158,6 +159,7 @@ export function InstanceConnection({
             </Button>
           </div>
         </form>
+        <div className="extension-icon-actions">{children}</div>
       </>
     );
   return (
@@ -168,11 +170,6 @@ export function InstanceConnection({
         <span>{instance.origin}</span>
         <span>Not signed in</span>
       </div>
-      {!state.pendingSignIn && !unknown && (
-        <div className="extension-empty">
-          <EmptyStateIllustration kind="permission" />
-        </div>
-      )}
       {state.pendingSignIn && (
         <form
           className="extension-card"
@@ -258,6 +255,7 @@ export function InstanceConnection({
             Retry sign-out of {instance.label}
           </Button>
         )}
+        {children}
       </div>
     </>
   );

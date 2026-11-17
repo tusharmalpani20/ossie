@@ -15,6 +15,7 @@ import {
 } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { InstanceConnection } from "./InstanceConnection";
+import { OpenSidePanelButton } from "./OpenSidePanelButton";
 import { DestinationPicker } from "./DestinationPicker";
 import { StepScreenshotCaptureControls } from "./StepScreenshotCaptureControls";
 import { CaptureControls } from "./CaptureControls";
@@ -269,6 +270,7 @@ export function Popup() {
   return (
     <main
       className="extension-popup"
+      data-connection={state && !signedIn ? "signed-out" : "signed-in"}
       data-sidepanel={location.pathname.endsWith("/sidepanel.html")}
     >
       <header className="extension-header">
@@ -343,7 +345,12 @@ export function Popup() {
               setConnect(false);
             }}
             onAction={act}
-          />
+          >
+            <OpenSidePanelButton onError={setError} />
+            {state.instance && <IconButton label="Open portal" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
+              <ArrowUpRight aria-hidden="true" />
+            </IconButton>}
+          </InstanceConnection>
         ) : (
           <>
             {captureHasRecord && !captureBlocked && (
@@ -469,6 +476,7 @@ export function Popup() {
           </>
         )}
         <CaptureControls
+          showSidePanelButton={signedIn}
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
           startBlocked={screenshotBlocked}
@@ -494,7 +502,7 @@ export function Popup() {
         <span>
           {state?.instance ? "One connected instance" : "No instance connected"}
         </span>
-        {state?.instance && (
+        {state?.instance && signedIn && (
           <IconButton
             label="Open portal"
             variant="neutral"
