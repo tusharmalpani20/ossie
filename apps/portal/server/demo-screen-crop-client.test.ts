@@ -330,7 +330,7 @@ test('real Crop controller and actor chronology Save/Clear/Undo/Redo preserve mi
         const audits = await fixture.db`SELECT operation,summary FROM audit_events WHERE target_id=${s.id} AND operation LIKE 'content.draft.demo_screen_crop_%' ORDER BY (summary->>'revision')::int`;
         expect(audits).toEqual([
             ['saved',2,null,area],['saved',4,area,null],['undone',5,null,area],['undone',7,area,null],['redone',8,null,area],['redone',10,area,null]
-        ].map(([action,revision,beforeCrop,afterCrop]) => ({operation:'content.draft.demo_screen_crop_'+action,summary:{kind:'demo',generation:1,revision,changes:{screenId:s.sourceId,assetId:s.assetId,beforeCrop,afterCrop}}})));
+        ].map(([action,revision,beforeCrop,afterCrop]) => ({operation:'content.draft.demo_screen_crop_'+action,summary:{kind:'demo',generation:1,revision,changes:{screenId:s.sourceId,assetId:s.assetId,beforeCrop,afterCrop,removedOverlayIds:[]}}})));
         const final = await durable(s);
         expect(final.history[0]).toEqual(initial.history[0]); expect(final.assets).toEqual(initial.assets);
         await claims(s); expect(await Bun.file(join(storageRoot,s.key)).bytes()).toEqual(s.bytes);

@@ -96,6 +96,30 @@ test('Crop migration fences literal snapshots, actor UUIDs, inverses and complet
         { action: 'replace' }, { action: 'undo', source: originalOperation, before: null, after: null },
         { action: 'redo', before: null, after: null, anchor: null },
       ] satisfies Partial<Row>[]) await rejected(change);
+      // Upgrade an existing populated receipt table: old immutable rows stay literal,
+      // while a new Save can remove exactly the source geometry cut off by its crop.
+      await tx.unsafe(await Bun.file(new URL('./migrations/076-demo-screen-crop-removals.sql', import.meta.url)).text());
+      const inside = { id: 'inside', type: 'guide', point: { x: 0.1, y: 0.2 } };
+      const partial = { id: 'partial', type: 'highlight', rect: { x: 0.05, y: 0.3, width: 0.1, height: 0.1 } };
+      const outside = { id: 'outside', type: 'cta', rect: { x: 0.95, y: 0.3, width: 0.04, height: 0.1 } };
+      const note = { id: 'note', type: 'text', rect: { x: 0.2, y: 0.3, width: 0.1, height: 0.1 }, body: { type: 'doc' } };
+      const mixed = { ...screen, overlays: [screen.overlays[0], inside, partial, outside, note] };
+      const removed = { ...mixed, crop, overlays: [inside, note] };
+      const [removal] = await insert({ ...valid, operation: crypto.randomUUID(), before: mixed, after: removed });
+      expect(removal.before_screen).toEqual(mixed);
+      expect(removal.after_screen).toEqual(removed);
+      const [allRemoved] = await insert({ ...valid, operation: crypto.randomUUID(), after: { ...screen, crop, overlays: [] } });
+      expect(allRemoved.after_screen.overlays).toEqual([]);
+      // Crop-only legacy receipts remain valid even with out-of-crop overlays.
+      await insert({ ...valid, operation: crypto.randomUUID(), before: mixed, after: { ...mixed, crop } });
+      for (const overlays of [
+        [], [inside], [note, inside], [inside, partial, note],
+        [inside, { ...note, body: { type: 'changed' } }],
+        [inside, note, { ...inside, id: 'new' }],
+      ]) await rejected({ before: mixed, after: { ...mixed, crop, overlays } });
+      await rejected({ before: { ...mixed, crop }, after: { ...mixed, overlays: [inside, note] } });
+      await rejected({ before: mixed, after: { ...removed, title: 'Changed' } });
+      await rejected({ before: mixed, after: { ...removed, crop: { ...crop, width: 1 } } });
       // Complete tombstones keep actor/UUID collision reservations; partial erasure must reject.
       const tombstone: Row = { ...valid, operation: crypto.randomUUID(), project: null, content: null, generation: null,
         screen: null, action: null, beforeDigest: null, afterDigest: null, proposalDigest: null, revision: null,

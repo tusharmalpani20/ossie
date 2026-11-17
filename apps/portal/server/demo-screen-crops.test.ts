@@ -312,7 +312,7 @@ test('Clear and sequential own Undo/Redo preserve original receipts, literal abs
         const audits = await fixture.db `SELECT operation,summary FROM audit_events WHERE target_id=${s.id} AND operation LIKE 'content.draft.demo_screen_crop_%' ORDER BY (summary->>'revision')::int`;
         expect(audits).toEqual([
             ['saved', 2, null, area], ['saved', 4, area, null], ['undone', 5, null, area], ['undone', 6, area, null], ['redone', 7, null, area], ['redone', 8, area, null]
-        ].map(([action, revision, beforeCrop, afterCrop]) => ({ operation: 'content.draft.demo_screen_crop_' + action, summary: { kind: 'demo', generation: 1, revision, changes: { screenId: s.sourceId, assetId: s.assetId, beforeCrop, afterCrop } } })));
+        ].map(([action, revision, beforeCrop, afterCrop]) => ({ operation: 'content.draft.demo_screen_crop_' + action, summary: { kind: 'demo', generation: 1, revision, changes: { screenId: s.sourceId, assetId: s.assetId, beforeCrop, afterCrop, removedOverlayIds: [] } } })));
         await claims(s);
     }
     finally {
