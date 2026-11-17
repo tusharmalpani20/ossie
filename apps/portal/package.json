@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/oauth-provider": "1.7.25",
+    "better-auth": "1.7.25",
+    "pg": "8.22.0",
     "@hocuspocus/provider": "4.7.0",
     "@hocuspocus/server": "4.7.0",
     "@ossie/mcp": "workspace:*",
@@ -46,8 +49,7 @@
     "@ossie/brand": "workspace:*"
   },
   "devDependencies": {
-    "@better-auth/oauth-provider": "1.7.25",
-    "better-auth": "1.7.25",
+    "@types/pg": "8.20.0",
     "@tailwindcss/vite": "^4.3.2",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
