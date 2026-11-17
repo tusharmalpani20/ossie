@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { chmod, lstat, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { unzipSync, strFromU8 } from "fflate";
 import sharp from "sharp";
 import * as Y from "yjs";
@@ -19,6 +19,7 @@ import { newStorageKey, writeMediaFile } from "../media-storage";
 import { readPortalSession } from "../portal-session";
 import { withMcpAuthority } from "./access-credentials";
 import { privateArtifactDownloads } from "./artifact-download";
+import { maxArtifactChunk } from "./artifact-io";
 import { readMcpArtifactState } from "./artifact-lifecycle";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
 import { mcpArtifactFilePath, mcpExportStorageConfig, runMcpDocumentExport } from "./export-run";
@@ -65,17 +66,20 @@ test("MCP exports render real native HTML, Markdown and sandboxed PDF into exact
       return { origin: fixture.origin, connectionId, authorization: `Bearer ${token.secret}` };
     };
     const credential = await issue();
-    const sourcePixels = await sharp({ create: { width: 32, height: 20, channels: 3, background: "#7151d8" } }).png().toBuffer();
+    const imageWidth = 384, imageHeight = 256;
+    const sourcePixels = await sharp(randomBytes(imageWidth * imageHeight * 3), {
+      raw: { width: imageWidth, height: imageHeight, channels: 3 },
+    }).png().toBuffer();
     const assetId = createId(), original = newStorageKey(), thumbnail = newStorageKey();
     const { ensureMediaRoot } = await import("../media-storage");
     await ensureMediaRoot(media);
     await writeMediaFile(media, original, sourcePixels);
     await writeMediaFile(media, thumbnail, await sharp(sourcePixels).webp().toBuffer());
     await fixture.db`INSERT INTO media_assets(id,project_id,creator_id,filename,title,mime_type,width,height,byte_size,sha256,original_key,thumbnail_key)
-      VALUES (${assetId},${projectId},${owner.userId},'original.png','Private original','image/png',32,20,
+      VALUES (${assetId},${projectId},${owner.userId},'original.png','Private original','image/png',${imageWidth},${imageHeight},
         ${sourcePixels.length},${checksum(sourcePixels)},${original},${thumbnail})`;
     const seed = buildCaptureDraft("document", "Frozen exported guide", "Published procedure", [{
-      assetId, width: 32, height: 20, instruction: "Inspect the purple image", altText: "A purple rectangle", sourceUrl: null,
+      assetId, width: imageWidth, height: imageHeight, instruction: "Inspect the example image", altText: "Example image", sourceUrl: null,
       click: { x: 0.5, y: 0.5 },
     }]);
     if (seed.canonical.kind !== "document") throw new Error("Expected a Document fixture.");
@@ -209,12 +213,18 @@ test("MCP exports render real native HTML, Markdown and sandboxed PDF into exact
     expect(await run(failedInput)).toMatchObject({ state: "failed", result: { error: "This private export did not complete." } });
     expect(await readdir(insecure)).toEqual([]);
     expect(await readdir(storage.storageRoot)).toHaveLength(3);
+    const progressive = await portalDownloads(browser(`/api/account/private-exports/${html.receipt.artifact_id}`));
+    const downloadReader = progressive!.body!.getReader();
+    const authorizedChunk = await downloadReader.read();
+    expect(authorizedChunk.value?.byteLength).toBe(maxArtifactChunk);
+    expect(html.bytes.byteLength).toBeGreaterThan(maxArtifactChunk);
     const detail = await (await manage(browser(`${managementPath}/${credential.connectionId}`)))!.json();
     await manage(browser(managementPath, { operationId: crypto.randomUUID(), proposal: {
       action: "set-policy", connectionId: credential.connectionId, revision: detail.revision,
       policy: { ...defaultConnectionPolicy(organizationId), capabilities: defaultConnectionPolicy(organizationId).capabilities
         .filter(value => value !== "exports:read") },
     } }));
+    await expect(downloadReader.read()).rejects.toThrow("This private export is unavailable.");
     await expect(run(failedInput)).rejects.toMatchObject({ status: 404 });
     await expect(run(htmlInput)).rejects.toMatchObject({ status: 404 });
   } finally {
