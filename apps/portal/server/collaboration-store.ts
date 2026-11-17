@@ -53,8 +53,8 @@ export async function lockedDraft(tx: TransactionSQL, auth: Session, id: string,
   if (row.generation !== generation || row.draft_generation !== generation || row.revision !== row.draft_revision) throw conflict();
   return row;
 }
-async function collaborationIdentity(tx: TransactionSQL, auth: Session) {
-  const user = (await tx`SELECT id::text,name FROM users WHERE id=${auth.user_id}`)[0];
+async function collaborationIdentity(tx: TransactionSQL, userId: string) {
+  const user = (await tx`SELECT id::text,name FROM users WHERE id=${userId}`)[0];
   if (!user) throw new ApiError(401, "Sign in to continue.");
   return { user: { id: user.id as string, name: user.name as string } };
 }
@@ -96,7 +96,7 @@ export async function loadCollaborationDraft(db: SQL, auth: Session, contentId: 
     }
     if (current.draft.kind !== row.kind || current.draft.schemaVersion !== row.schema_version) throw invalid();
     await validateCollaborationAssets(tx, row.project_id, retainedDraftAssets(current));
-    const who = await collaborationIdentity(tx, auth);
+    const who = await collaborationIdentity(tx, auth.user_id);
     await assertOwner?.();
     await assertCurrentSession(tx, auth);
     return { ...current, revision: row.revision, changed: false, identity: who };
@@ -136,32 +136,42 @@ export async function commitCollaborationUpdate(db: SQL, auth: Session, contentI
 export async function persistCollaborationDraft(tx: TransactionSQL, auth: Session, contentId: string, generation: number,
   row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: ReturnType<typeof collaborationScratch>,
   operation: string, summary: object): Promise<CollaborationDraft> {
+  return persistCollaborationDraftForActor(tx, {
+    userId: auth.user_id, assertCurrent: current => assertCurrentSession(current, auth),
+  }, contentId, generation, row, previous, current, operation, summary);
+}
+
+/** Actor authority is verified by the caller; portal and delegated commands share native persistence. */
+export async function persistCollaborationDraftForActor(tx: TransactionSQL,
+  actor: { userId: string; assertCurrent(tx: TransactionSQL): Promise<void> }, contentId: string, generation: number,
+  row: LockedCollaborationDraft, previous: {state: Uint8Array; draft: Draft}, current: ReturnType<typeof collaborationScratch>,
+  operation: string, summary: object): Promise<CollaborationDraft> {
   const assetIds = retainedDraftAssets(current); await validateCollaborationAssets(tx, row.project_id, assetIds);
   // Causal metadata shares even canonical-equal encoded-state transactions.
-  await persistScreenshotCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistStepCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistHeaderCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistCalloutCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistTextCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoChapterCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoGuideCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoCtaSaveCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoCtaCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoTextNoteSaveCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoTextNoteCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoHighlightCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoScreenCausality(tx, auth.user_id, contentId, generation, previous, current);
-  await persistDemoDestinationCausality(tx,auth.user_id,contentId,generation,previous,current);
-  await persistSectionCausality(tx, auth.user_id, contentId, generation, previous, current);
+  await persistScreenshotCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistStepCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistHeaderCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistCalloutCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistTextCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoChapterCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoGuideCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoCtaSaveCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoCtaCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoTextNoteSaveCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoTextNoteCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoHighlightCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoScreenCausality(tx, actor.userId, contentId, generation, previous, current);
+  await persistDemoDestinationCausality(tx,actor.userId,contentId,generation,previous,current);
+  await persistSectionCausality(tx, actor.userId, contentId, generation, previous, current);
   const changed = JSON.stringify(previous.draft) !== JSON.stringify(current.draft);
   const revision = row.revision + (changed ? 1 : 0), projection = JSON.stringify(current.draft), state = Buffer.from(current.state);
   if (!state.equals(Buffer.from(row.encoded_state))) await tx`UPDATE content_drafts SET encoded_state=${state},projection=${projection}::text::jsonb,revision=${revision} WHERE content_id=${contentId}`;
   if (changed) {
-    await tx`UPDATE contents SET title=${current.draft.title},summary=${current.draft.summary},revision=${revision},editor_id=${auth.user_id},updated_at=clock_timestamp() WHERE id=${contentId}`;
+    await tx`UPDATE contents SET title=${current.draft.title},summary=${current.draft.summary},revision=${revision},editor_id=${actor.userId},updated_at=clock_timestamp() WHERE id=${contentId}`;
     const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-      VALUES (${auth.user_id},${row.organization_id},${row.project_id},${contentId},${operation},${JSON.stringify({ kind: row.kind, generation, revision, changes: summary })}::text::jsonb) RETURNING id::text`)[0];
+      VALUES (${actor.userId},${row.organization_id},${row.project_id},${contentId},${operation},${JSON.stringify({ kind: row.kind, generation, revision, changes: summary })}::text::jsonb) RETURNING id::text`)[0];
     const history = (await tx`INSERT INTO content_history(content_id,project_id,actor_id,audit_event_id,schema_version,generation,revision,encoded_state,projection)
-      VALUES (${contentId},${row.project_id},${auth.user_id},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
+      VALUES (${contentId},${row.project_id},${actor.userId},${audit.id},${row.schema_version},${generation},${revision},${state},${projection}::text::jsonb) RETURNING id::text`)[0];
     // Only current Draft claims change. Retained history/Publication claims stay
     // protected even when a Step switches to a derivative or another screenshot.
     const existing = await tx`SELECT asset_id::text FROM media_references WHERE project_id=${row.project_id} AND reference_kind='draft' AND reference_id=${contentId}`;
@@ -173,6 +183,6 @@ export async function persistCollaborationDraft(tx: TransactionSQL, auth: Sessio
     }
     await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${row.project_id}`;
   }
-  const who = await collaborationIdentity(tx, auth); await assertCurrentSession(tx, auth);
+  const who = await collaborationIdentity(tx, actor.userId); await actor.assertCurrent(tx);
   return { ...current, revision, changed, identity: who };
 }
