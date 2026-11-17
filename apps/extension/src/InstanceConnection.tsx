@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { LogIn } from "lucide-react";
+import { LogIn, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import {
@@ -149,14 +148,14 @@ export function InstanceConnection({
               </p>
             </div>
           )}
-          <div className="extension-actions">
-            <Button type="submit" disabled={busy || !url.trim()}>
-              {busy
+          <div className="extension-actions extension-icon-actions">
+            <IconButton type="submit" disabled={busy || !url.trim()} label={busy
                 ? "Verifying…"
                 : failure
                   ? "Retry verification"
-                  : "Verify instance"}
-            </Button>
+                  : "Verify instance"}>
+              <ShieldCheck aria-hidden="true" />
+            </IconButton>
           </div>
         </form>
         <div className="extension-icon-actions">{children}</div>
@@ -230,14 +229,14 @@ export function InstanceConnection({
       )}
       <div className="extension-actions extension-icon-actions">
         {(permissionDenied || state.signoutUnknown) && (
-          <Button variant="neutral" disabled={busy} onClick={onRestoreAccess}>
-            Restore instance access
-          </Button>
+          <IconButton label="Restore instance access" variant="neutral" disabled={busy} onClick={onRestoreAccess}>
+            <ShieldCheck aria-hidden="true" />
+          </IconButton>
         )}
         {unknown ? (
-          <Button disabled={busy} onClick={() => void onAction("refresh")}>
-            Check connection status
-          </Button>
+          <IconButton label="Check connection status" disabled={busy} onClick={() => void onAction("refresh")}>
+            <RefreshCw aria-hidden="true" />
+          </IconButton>
         ) : (
           <IconButton
             label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
@@ -248,13 +247,14 @@ export function InstanceConnection({
           </IconButton>
         )}
         {state.signoutUnknown && signoutChecked && (
-          <Button
+          <IconButton
+            label={`Retry sign-out of ${instance.label}`}
             variant="danger"
             disabled={busy}
             onClick={() => void onAction("signout")}
           >
-            Retry sign-out of {instance.label}
-          </Button>
+            <LogOut aria-hidden="true" />
+          </IconButton>
         )}
         {children}
       </div>

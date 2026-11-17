@@ -88,6 +88,11 @@ export function ExtensionAuthorization({
   const alive = useRef(false);
   const generation = useRef(0);
   const locked = useRef(false);
+  const backgroundRead = useRef<number | null>(null);
+  const clipboardSequence = useRef(0);
+  const latestAuthorization = useRef<Authorization | null>(null);
+  const sessionFailure = useRef(sessionError);
+  sessionFailure.current = sessionError;
   const callbacks = useRef({ onSession });
   callbacks.current = { onSession };
   const [authorization, setAuthorization] = useState<Authorization | null>(
@@ -95,6 +100,7 @@ export function ExtensionAuthorization({
   );
   const [unconfirmed, setUnconfirmed] = useState(!!attempt.current);
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCode, setShowCode] = useState(true);
@@ -104,23 +110,44 @@ export function ExtensionAuthorization({
   const handoffScript = useRef<HTMLScriptElement>(null);
   const active = (sequence: number) =>
     alive.current && sequence === generation.current;
+  function maskRenderedCode() {
+    if (codeInput.current) codeInput.current.value = "";
+    if (handoffScript.current) handoffScript.current.textContent = "";
+  }
+  function publishAuthorization(value: Authorization | null) {
+    latestAuthorization.current = value;
+    setAuthorization(value);
+  }
+  function retireBackgroundRead() {
+    // Foreground actions may supersede a read, never an approval/revocation POST.
+    if (backgroundRead.current === null) return;
+    generation.current++;
+    backgroundRead.current = null;
+    locked.current = false;
+    setChecking(false);
+  }
   function clearCode() {
     if (attempt.current) {
       attempt.current.code = null;
       attempt.current.codeDigest = null;
     }
     generation.current++;
+    clipboardSequence.current++;
+    backgroundRead.current = null;
+    locked.current = false;
     // Clear synchronously before a page can enter the browser's back/forward cache.
-    if (codeInput.current) codeInput.current.value = "";
-    if (handoffScript.current) handoffScript.current.textContent = "";
+    maskRenderedCode();
+    setPending(false);
+    setChecking(false);
+    if (attempt.current) setUnconfirmed(true);
     setShowCode(false);
   }
   function forgetAttempt() {
     // A consumed/revoked result must remove the handoff code immediately, while
     // keeping the in-flight status request's generation valid for its finally.
     if (attempt.current) { attempt.current.code = null; attempt.current.codeDigest = null; }
-    if (codeInput.current) codeInput.current.value = "";
-    if (handoffScript.current) handoffScript.current.textContent = "";
+    clipboardSequence.current++;
+    maskRenderedCode();
     attempt.current = null;
     try {
       sessionStorage.removeItem(storageKey);
@@ -151,15 +178,18 @@ export function ExtensionAuthorization({
       throw new Error(
         "This approval does not match the extension request. Revoke the saved approval before starting again.",
       );
-    setAuthorization(value);
+    publishAuthorization(value);
     setUnconfirmed(false);
     if (value.status !== "ready") {
       forgetAttempt();
       setShowCode(false);
+      setNotice("");
     }
   }
-  async function sameAccount() {
+  async function sameAccount(sequence: number) {
     const current = await api<Session>("/api/session");
+    // A superseded background read cannot switch the current account.
+    if (!active(sequence)) return false;
     if (!current.user || current.user.id !== user.id) {
       clearCode();
       callbacks.current.onSession(current);
@@ -167,23 +197,28 @@ export function ExtensionAuthorization({
     }
     return true;
   }
-  async function check() {
+  async function check(background = false) {
+    if (!background) retireBackgroundRead();
     const expected = attempt.current;
     if (!expected || locked.current) return;
     locked.current = true;
     const sequence = generation.current;
-    setPending(true);
+    backgroundRead.current = background ? sequence : null;
+    clipboardSequence.current++;
+    maskRenderedCode();
+    if (background) setChecking(true);
+    else setPending(true);
     setError("");
     try {
-      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!(await sameAccount(sequence)) || !active(sequence)) return;
       const result = await api<{ authorization: Authorization | null }>(
         `/api/extension/authorizations/${expected.operationId}`,
       );
       if (!active(sequence)) return;
-      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!(await sameAccount(sequence)) || !active(sequence)) return;
       if (!result.authorization) {
         forgetAttempt();
-        setAuthorization(null);
+        publishAuthorization(null);
         setUnconfirmed(false);
         setNotice(
           "No approval was committed. You can explicitly approve a new code.",
@@ -195,8 +230,12 @@ export function ExtensionAuthorization({
         setError(message(failure));
       }
     } finally {
-      if (sequence === generation.current) locked.current = false;
-      if (active(sequence)) setPending(false);
+      if (active(sequence)) {
+        locked.current = false;
+        backgroundRead.current = null;
+        if (background) setChecking(false);
+        else setPending(false);
+      }
     }
   }
   async function approve() {
@@ -213,9 +252,9 @@ export function ExtensionAuthorization({
     setPending(true);
     setError("");
     setNotice("");
-    setAuthorization(null);
+    publishAuthorization(null);
     try {
-      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!(await sameAccount(sequence)) || !active(sequence)) return;
       const secret = await newCode();
       if (!active(sequence)) return;
       const next = { operationId: crypto.randomUUID(), ...secret };
@@ -238,7 +277,7 @@ export function ExtensionAuthorization({
         },
       );
       if (!active(sequence)) return;
-      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!(await sameAccount(sequence)) || !active(sequence)) return;
       accept(result.authorization, next);
       setShowCode(true);
     } catch (failure) {
@@ -260,6 +299,7 @@ export function ExtensionAuthorization({
     }
   }
   async function revoke() {
+    retireBackgroundRead();
     const expected = attempt.current;
     if (!expected || locked.current) return;
     locked.current = true;
@@ -267,13 +307,13 @@ export function ExtensionAuthorization({
     setPending(true);
     setError("");
     setShowCode(false);
+    clipboardSequence.current++;
     // Removing every rendered/memory copy immediately fences an uncertain revoke.
-    if (codeInput.current) codeInput.current.value = "";
-    if (handoffScript.current) handoffScript.current.textContent = "";
+    maskRenderedCode();
     expected.code = null;
     expected.codeDigest = null;
     try {
-      if (!(await sameAccount()) || !active(sequence)) return;
+      if (!(await sameAccount(sequence)) || !active(sequence)) return;
       const result = await api<{ authorization: Authorization }>(
         `/api/extension/authorizations/${expected.operationId}/revoke`,
         {},
@@ -290,10 +330,10 @@ export function ExtensionAuthorization({
           "Revocation could not be confirmed. Check approval status.",
         );
       forgetAttempt();
-      setAuthorization(result.authorization);
+      publishAuthorization(result.authorization);
       setUnconfirmed(false);
       setNotice(
-        "The previous code was revoked. Approve again to create a new code.",
+        automatic ? "" : "The previous code was revoked. Approve again to create a new code.",
       );
     } catch (failure) {
       if (active(sequence)) {
@@ -312,58 +352,78 @@ export function ExtensionAuthorization({
     alive.current = true;
     if (attempt.current) void check();
     const clear = () => clearCode();
+    const restore = (event: PageTransitionEvent) => {
+      // A restored page checks its retained operation; it never replays a POST.
+      if (event.persisted && attempt.current) void check();
+    };
     window.addEventListener("pagehide", clear);
     window.addEventListener(beforeNavigateEvent, clear);
+    window.addEventListener("pageshow", restore);
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       alive.current = false;
       generation.current++;
       locked.current = false;
+      backgroundRead.current = null;
       if (attempt.current) {
         attempt.current.code = null;
         attempt.current.codeDigest = null;
       }
       window.removeEventListener("pagehide", clear);
       window.removeEventListener(beforeNavigateEvent, clear);
+      window.removeEventListener("pageshow", restore);
       clearInterval(timer);
     };
   }, []);
   const expired = !!authorization && Date.parse(authorization.expiresAt) <= now;
-  const usable =
+  const ready =
     authorization?.status === "ready" &&
     !expired &&
     !unconfirmed &&
-    !pending &&
     !sessionError &&
     !!attempt.current?.code;
+  const usable = ready && !pending && !checking;
   const lostCode = !!attempt.current && !attempt.current.code;
-  const handoffReady = automatic && usable && validRequest && !!authorization &&
+  const restartAutomatic = automatic && (lostCode || authorization?.status === "revoked" ||
+    authorization?.status === "expired" || authorization?.status === "ready" && expired);
+  const currentProof = validRequest && !!authorization &&
     !!attempt.current?.codeDigest && validReceipt(authorization, attempt.current);
+  const automaticReady = automatic && ready && currentProof;
+  const handoffReady = automaticReady && usable;
   useEffect(() => {
     if (!handoffReady || error || fallbackOpen) return;
     // Manual fallback stays usable while open; a foreground check otherwise
     // intentionally masks the code until this same approval is confirmed again.
-    const timer = window.setInterval(() => { void check(); }, 2000);
+    const timer = window.setInterval(() => { void check(true); }, 2000);
     return () => window.clearInterval(timer);
   }, [handoffReady, error, fallbackOpen, authorization?.id, authorization?.expiresAt]);
   async function copyCode() {
-    if (!usable || !attempt.current?.code) return;
+    if (!usable || locked.current || !attempt.current?.code) return;
     const sequence = generation.current;
+    const expected = attempt.current, code = expected.code!;
+    const receipt = latestAuthorization.current;
+    const copy = ++clipboardSequence.current;
+    const currentCopy = () => active(sequence) && clipboardSequence.current === copy &&
+      attempt.current === expected && expected.code === code &&
+      latestAuthorization.current === receipt && receipt?.status === "ready" &&
+      Date.parse(receipt.expiresAt) > Date.now() && !sessionFailure.current;
     try {
-      await navigator.clipboard.writeText(attempt.current.code);
-      if (active(sequence))
+      await navigator.clipboard.writeText(code);
+      if (currentCopy())
         setNotice(
           "Code copied. Paste it into the Ossie extension for this instance.",
         );
     } catch {
-      if (active(sequence)) {
+      if (currentCopy()) {
         setShowCode(true);
         setError(
           "Clipboard access was unavailable. Select and copy the code manually.",
         );
         requestAnimationFrame(() => {
-          codeInput.current?.focus();
-          codeInput.current?.select();
+          if (currentCopy()) {
+            codeInput.current?.focus();
+            codeInput.current?.select();
+          }
         });
       }
     }
@@ -407,10 +467,11 @@ export function ExtensionAuthorization({
         {error && <p className="ossie-alert" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {pending && <p role="status">Checking with this instance…</p>}
+        {checking && fallbackOpen && <p role="status">Checking approval status…</p>}
         {handoffReady && <script ref={handoffScript} type="application/json" data-ossie-extension-approval>{JSON.stringify({
           code: attempt.current!.code, instanceId, codeChallenge, credentialDigest, expiresAt: authorization!.expiresAt,
         })}</script>}
-        {usable && (!automatic || handoffReady) && <section className="extension-approved-code">
+        {(automatic ? automaticReady : usable) && <section className="extension-approved-code" aria-busy={checking}>
           {automatic ? <>
             <p className="extension-approval-success" role="status">Approved. Return to the extension.</p>
             <details className="extension-code-fallback" open={fallbackOpen} onToggle={event => setFallbackOpen(event.currentTarget.open)}>
@@ -419,12 +480,13 @@ export function ExtensionAuthorization({
           </> : fallbackCode}
         </section>}
         {!pending && authorization?.status === "consumed" && <p role="status">Choose a destination in the extension.</p>}
-        {!pending && (authorization?.status === "expired" || (authorization?.status === "ready" && expired)) && <p role="status">This code expired. Check its status before approving a replacement.</p>}
+        {!pending && (authorization?.status === "expired" || (authorization?.status === "ready" && expired)) && <p role="status">{automatic ? "This code expired." : "This code expired. Check its status before approving a replacement."}</p>}
         {!pending && authorization?.status === "revoked" && <p role="status">This code was revoked and can no longer sign in.</p>}
         {lostCode && <p>The code is no longer available. Revoke this approval before creating another.</p>}
+        {restartAutomatic && <p>Reopen sign-in from the extension.</p>}
         <footer className="extension-approval-actions extension-approval-footer">
           <IconButton label="Back to Ossie" variant="neutral" disabled={pending} onClick={() => navigate("/")}><ArrowLeft aria-hidden="true" /></IconButton>
-          {!attempt.current && !unconfirmed && validRequest && authorization?.status !== "consumed" && <IconButton label="Approve extension access" disabled={pending || signingOut || !!sessionError} onClick={() => void approve()}><ShieldCheck aria-hidden="true" /></IconButton>}
+          {!attempt.current && !unconfirmed && validRequest && !restartAutomatic && authorization?.status !== "consumed" && <IconButton label="Approve extension access" disabled={pending || signingOut || !!sessionError} onClick={() => void approve()}><ShieldCheck aria-hidden="true" /></IconButton>}
           {attempt.current && <IconButton label="Check approval status" disabled={pending || signingOut} variant="neutral" onClick={() => void check()}><RefreshCw aria-hidden="true" /></IconButton>}
           {attempt.current && <IconButton label="Revoke this approval" disabled={pending || signingOut} variant="danger" onClick={() => void revoke()}><Trash2 aria-hidden="true" /></IconButton>}
         </footer>
