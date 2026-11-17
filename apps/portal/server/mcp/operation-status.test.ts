@@ -1,12 +1,19 @@
 import { expect, test } from "bun:test";
+import { sourceRef } from "@ossie/mcp/contracts";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
+import { createCollaboration } from "../collaboration";
 import { createHttpFixture } from "../http-test-fixture";
+import { withMcpAuthority } from "./access-credentials";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
 import { createDraftReceiptGuard, draftCreationBinding } from "./creation-tool";
+import { authorizeMcpDemoEditResult } from "./demo-edit";
+import { authorizeMcpDocumentEditResult } from "./document-edit";
+import { draftEditBindings } from "./edit-tools";
 import { migrateMcp } from "./migrate";
 import { operationStatusBinding } from "./operation-status";
 import { createMcpPersonalTokens } from "./personal-tokens";
+import { readMcpFetchedPage } from "./readable-page";
 import { createMcpResourceTransport } from "./transport";
 
 test("native MCP creation and status share pre-parse admission and exact receipt authority", async () => {
@@ -14,6 +21,7 @@ test("native MCP creation and status share pre-parse admission and exact receipt
   if (Bun.env.DATABASE_URL !== env.DATABASE_URL) throw new Error("Use the isolated integration test lane.");
   const fixture = createHttpFixture(undefined, { schemaPrefix: "ossie_mcp_status" });
   let transport: ReturnType<typeof createMcpResourceTransport> | undefined;
+  let rooms: Awaited<ReturnType<typeof createCollaboration>> | undefined;
   const release = Promise.withResolvers<void>();
   try {
     await fixture.setup();
@@ -43,9 +51,14 @@ test("native MCP creation and status share pre-parse admission and exact receipt
     }
     const first = await connection("First agent");
     const second = await connection("Second agent");
+    rooms = await createCollaboration(fixture.db, fixture.origin);
     transport = createMcpResourceTransport(fixture.db, fixture.origin, [
       draftCreationBinding(fixture.db, { origin: fixture.origin }),
-      operationStatusBinding(fixture.db, { create_draft: createDraftReceiptGuard }),
+      ...draftEditBindings(fixture.db, rooms),
+      operationStatusBinding(fixture.db, {
+        create_draft: createDraftReceiptGuard,
+        update_document_block: authorizeMcpDocumentEditResult, update_demo_screen: authorizeMcpDemoEditResult,
+      }),
     ]);
     function message(name: string, args: object) {
       return JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
@@ -61,7 +74,8 @@ test("native MCP creation and status share pre-parse admission and exact receipt
       return JSON.parse(data).result;
     }
     const proposal = { tool: "create_draft", arguments: { kind: "document", project_id: projectId,
-      operation_id: crypto.randomUUID(), title: "Created during admission", summary: "Exact status" } };
+      operation_id: crypto.randomUUID(), title: "Created during admission", summary: "Exact status",
+      initial_content: { sections: [{ title: "Guide", blocks: [{ type: "header", title: "Start here" }] }] } } };
     const observed = Promise.withResolvers<void>();
     const delayed = new ReadableStream<Uint8Array>({
       async pull(controller) {
@@ -87,9 +101,39 @@ test("native MCP creation and status share pre-parse admission and exact receipt
     const absent = { ...proposal, arguments: { ...proposal.arguments, operation_id: crypto.randomUUID() } };
     expect((await check(first, { proposal: absent })).structuredContent).toEqual({ state: "absent" });
     expect(await fixture.db`SELECT id FROM contents WHERE project_id=${projectId}`).toHaveLength(1);
+
+    const current = (saved: unknown, nodeId: string) => withMcpAuthority(fixture.db, {
+      origin: fixture.origin, connectionId: first.id, authorization: first.authorization,
+    }, (tx, principal) => readMcpFetchedPage(tx, principal, { source: sourceRef.parse(saved), node_id: nodeId }, "test-cursor"));
+    async function checkEdit(tool: string, saved: unknown, nodeId: string, patch: object) {
+      const page = await current(saved, nodeId);
+      const guard = page.nodes[0]?.edit_guard;
+      if (!guard) throw new Error("Expected an authorized editable node.");
+      const args = {
+        operation_id: crypto.randomUUID(), content_id: page.source.content_id,
+        [tool === "update_document_block" ? "block_id" : "screen_id"]: nodeId,
+        generation: guard.generation, revision: guard.revision, draft_digest: guard.draft_digest, target_digest: guard.target_digest, patch,
+      };
+      const response = (await call(first, message(tool, args))).structuredContent;
+      expect(response).toMatchObject({ state: "committed", result: { source: { revision: 2 } } });
+      expect((await check(first, { proposal: { tool, arguments: args } })).structuredContent).toEqual(response);
+      expect((await current(response.result.source, nodeId)).nodes[0]?.title).toBe("Changed through MCP");
+    }
+    await checkEdit("update_document_block", effect.result.source, effect.result.sections[0].blocks[0].id,
+      { type: "header", title: "Changed through MCP" });
+    const demo = (await call(first, message("create_draft", {
+      operation_id: crypto.randomUUID(), project_id: projectId, kind: "demo", title: "Demo from MCP",
+      initial_content: { chapters: [{ title: "Intro", screens: [{
+        type: "finish", title: "Finish", body: "Done", action: "finish",
+      }] }] },
+    }))).structuredContent;
+    expect(demo.state).toBe("committed");
+    await checkEdit("update_demo_screen", demo.result.source, demo.result.chapters[0].screens[0].id,
+      { type: "finish", title: "Changed through MCP" });
   } finally {
     release.resolve();
     await transport?.close();
+    await rooms?.close();
     await fixture.teardown();
   }
 }, 30_000);
