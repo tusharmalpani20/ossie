@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {CaptureDestination} from '@ossie/shared';
-import {Button} from '@ossie/ui/components/button';
+import {IconButton} from '@ossie/ui/components/icon-button';
+import {Check, RefreshCw, X} from 'lucide-react';
 import {CaptureEditorReviewClient} from './capture-editor-review';
 import type {ConnectionState} from './extension-types';
 
@@ -27,18 +28,18 @@ export function CaptureEditorDestination({connection,disabled,onChecked,onAuthor
  const client=owner?.key===key?owner.client:null,view=client?.view,checked=view?.checked?.hint.destination.kind===kind?view.checked:null;
  const busy=disabled||!client||!!view?.loading;
  return <div className="capture-destination-chooser">
-  <p>Use the exact position selected in the {kind === 'demo' ? 'Demo' : 'Document'} editor. Check it here, then close the popup and open Ossie on the page you want to record.</p>
+  <p>Check the position chosen in Ossie before recording.</p>
   {view?.loading?<p role="status">Checking the editor position…</p>:checked?<div className="capture-scope" role="status">
    <h3>{checked.review.content.title}</h3>
    <p>{kind === 'demo' ? 'Chapter' : 'Section'}: {checked.review.gap.parent.title}</p>
    <p>{checked.review.gap.previous?`After ${checked.review.gap.previous.title??checked.review.gap.previous.type}`:'At the start'} · {checked.review.gap.next?`Before ${checked.review.gap.next.title??checked.review.gap.next.type}`:'At the end'}</p>
-   <p>Position checked. Open Ossie from the recording tab and review this position again before Start.</p>
+   <p>Position checked. Open Ossie from the recording tab to start.</p>
   </div>:!view?.error?<p>No editor position is prepared. In the {kind === 'demo' ? 'Demo' : 'Document'}, choose Capture at the required position, then check that editor tab here.</p>:null}
   {view?.error&&<p role="alert" className="field-error">{view.error}</p>}
   <div className="capture-destination-search-actions">
-   <Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorPrepare')}>Check editor position</Button>
-   {checked&&<Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorReview')}>Review saved position</Button>}
-   {checked&&<Button variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorClear')}>Clear position</Button>}
+   <IconButton label="Check editor position" variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorPrepare')}><Check aria-hidden="true" /></IconButton>
+   {checked&&<IconButton label="Review saved position" variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorReview')}><RefreshCw aria-hidden="true" /></IconButton>}
+   {checked&&<IconButton label="Clear position" variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorClear')}><X aria-hidden="true" /></IconButton>}
   </div>
  </div>;
 }

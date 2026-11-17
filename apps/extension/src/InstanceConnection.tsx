@@ -51,9 +51,6 @@ export function InstanceConnection({
   const [code, setCode] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const instance = state.instance;
-  const urlHelp = validation
-    ? undefined
-    : "HTTPS required; localhost may use HTTP. Paths and queries are removed.";
   async function verify() {
     setValidation("");
     setFailure("");
@@ -85,7 +82,7 @@ export function InstanceConnection({
   if (!instance || connect)
     return (
       <>
-        <h1>Connect an Ossie instance</h1>
+        <h1>Connect to Ossie</h1>
         {instance && (
           <div className="extension-status">
             Not signed in · previously verified {instance.origin}
@@ -99,11 +96,9 @@ export function InstanceConnection({
             void verify();
           }}
         >
-          <h2>Instance address</h2>
           <Field
             id="instance-url"
-            label="Instance URL"
-            help={urlHelp}
+            label="Ossie URL"
             error={validation}
           >
             <Input
@@ -116,7 +111,7 @@ export function InstanceConnection({
               aria-invalid={!!validation}
               aria-describedby={fieldDescription(
                 "instance-url",
-                urlHelp,
+                undefined,
                 validation,
               )}
               onChange={(event) => {
@@ -130,7 +125,6 @@ export function InstanceConnection({
           {busy && (
             <div className="extension-status" role="status">
               <strong>Verifying instance…</strong>
-              <p>Checking this exact origin. Sign-in has not started.</p>
             </div>
           )}
           {failure && (
@@ -171,7 +165,7 @@ export function InstanceConnection({
       </div>
       {state.pendingSignIn && (
         <>
-        <p>Approve the request in your browser to connect automatically.</p>
+        <p>Approve access in the browser to finish signing in.</p>
         <details className="extension-code-fallback">
           <summary>Use a sign-in code instead</summary>
         <form
@@ -181,7 +175,6 @@ export function InstanceConnection({
             void onAction("exchange", { code }).then(() => setCode(""));
           }}
         >
-          <p>Paste the one-time code from the approval page.</p>
           <Field
             id="extension-code"
             label="One-time code"
@@ -196,7 +189,7 @@ export function InstanceConnection({
               onChange={(event) => setCode(event.target.value)}
             />
           </Field>
-          <div className="extension-actions">
+          <div className="extension-actions extension-icon-actions">
             <IconButton
               label={busy ? "Signing in…" : "Complete sign-in"}
               type="submit"

@@ -1,0 +1,22 @@
+.extension-account-context { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:10px 0 14px; padding:10px; }
+.extension-account-context > div { min-width:0; }
+.extension-destination-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-block:12px; }
+.extension-destination-grid .extension-choice { padding:10px; gap:6px; min-width:0; font-size:12px; }
+.extension-destination-grid .extension-choice small { color:var(--foreground); font-size:13px; }
+.extension-empty-status { margin:8px 0 !important; }
+.extension-dialog .extension-results,.capture-destination-chooser { min-width:0; }
+.extension-dialog [role="list"],.capture-destination-chooser [role="list"] { scroll-padding:6px; }
+.extension-dialog [data-virtual-row],.capture-destination-chooser [data-virtual-row] { padding:4px 6px; }
+.extension-choice > svg { flex-shrink:0; }
+.capture-destination-chooser > h3 { margin:0; }
+.capture-destination-chooser [data-slot="select-trigger"] { max-width:100%; min-width:0; }
+.capture-destination-chooser .extension-choice { padding:10px; min-width:0; }
+.capture-destination-search-actions { justify-content:flex-end; }
+.extension-recents { margin-top:12px; }
+.extension-recents-heading h2 { font-size:18px; }
+.extension-recents-heading { flex-wrap:nowrap; }
+
+.extension-search-row { display:flex; align-items:center; gap:8px; min-width:0; }
+.extension-search-row .extension-search { flex:1; min-width:0; }
+
+.extension-search-row .capture-destination-search-actions { flex-shrink:0; flex-wrap:nowrap; }

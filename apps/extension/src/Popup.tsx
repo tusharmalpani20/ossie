@@ -2,9 +2,10 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Unplug } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
 import {
@@ -13,7 +14,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@ossie/ui/components/dialog";
-import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import "./destination-ui.css";
 import { InstanceConnection } from "./InstanceConnection";
 import { OpenSidePanelButton } from "./OpenSidePanelButton";
 import { DestinationPicker } from "./DestinationPicker";
@@ -61,6 +62,11 @@ export function Popup() {
   current.current = state;
   const trigger = useRef<HTMLButtonElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const cancelDialog = useRef<HTMLButtonElement>(null);
+  const labelTrigger = useRef<HTMLButtonElement>(null);
+  const organizationTrigger = useRef<HTMLButtonElement>(null);
+  const projectTrigger = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef<"label" | "organization" | "project" | null>(null);
   const unknown =
     uncertain || !!state?.exchangeUnknown || !!state?.signoutUnknown;
   function setWorking(value: boolean) {
@@ -194,6 +200,8 @@ export function Popup() {
           : await request<ConnectionState>(action, args);
       if (!alive.current || started !== epoch.current) return;
       const wasSigningOut = current.current?.signoutUnknown;
+      if (action === "label") restoreFocus.current = "label";
+      if (action === "selectDestination") restoreFocus.current = args?.projectId ? "project" : "organization";
       accept(value);
       if (action === "refresh" || action === "restoreAccess")
         setSignoutChecked(value.signoutUnknown);
@@ -272,6 +280,28 @@ export function Popup() {
   const disabled = busy || unknown || !!readError || captureBlocked;
   const showDestinationControls =
     !captureBlocked && (!captureHasRecord || showCaptureDestination);
+  // A successful scope change briefly remounts these controls while capture
+  // readers reconcile. BaseUI's close-time target may therefore be unavailable.
+  useEffect(() => {
+    const requested = restoreFocus.current;
+    if (!requested) return;
+    if (!state?.user || unknown || readError) { restoreFocus.current = null; return; }
+    if (busy || captureBlocked || picker || dialog || !showDestinationControls) return;
+    // BaseUI restores focus during the closing Popup's cleanup. Wait until that
+    // cleanup has completed before restoring a trigger remounted by reconciliation.
+    const frame = window.requestAnimationFrame(() => {
+      const target = requested === "label" ? labelTrigger.current
+        : requested === "organization" ? organizationTrigger.current : projectTrigger.current;
+      if (!target || target.disabled || restoreFocus.current !== requested) return;
+      const active = document.activeElement;
+      restoreFocus.current = null;
+      // Do not steal focus if the user has already reached another live control.
+      if (active && active !== document.body && active !== document.documentElement && active !== heading.current &&
+        active.isConnected && !active.closest("[data-slot='dialog-content']")) return;
+      target.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [state, busy, unknown, readError, captureBlocked, picker, dialog, showDestinationControls]);
   return (
     <main
       className="extension-popup"
@@ -295,7 +325,7 @@ export function Popup() {
         )}
       </header>
       <div className="extension-content">
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p role="status" className="sr-only">{notice}</p>}
         {readError && (
           <div className="extension-status" data-state="error" role="alert">
             <p>{readError}</p>
@@ -303,18 +333,8 @@ export function Popup() {
               Connection status could not be refreshed. Destination changes are
               disabled.
             </p>
-            <Button disabled={busy} onClick={() => void act("refresh")}>
-              Retry status check
-            </Button>
-            {readErrorStatus === 403 && state?.instance && (
-              <Button
-                variant="neutral"
-                disabled={busy}
-                onClick={() => void act("restoreAccess")}
-              >
-                Restore instance access
-              </Button>
-            )}
+            <div className="extension-icon-actions"><IconButton label="Retry status check" disabled={busy} onClick={() => void act("refresh")}><RefreshCw aria-hidden="true" /></IconButton></div>
+
           </div>
         )}
         {!state ? (
@@ -359,28 +379,24 @@ export function Popup() {
         ) : (
           <>
             {captureHasRecord && !captureBlocked && (
-              <Button
+              <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
                 variant="neutral"
                 onClick={() => setShowCaptureDestination((value) => !value)}
                 aria-expanded={showCaptureDestination}
               >
-                {showCaptureDestination
-                  ? "Hide destination controls"
-                  : "Change destination"}
-              </Button>
+                <ChevronDown aria-hidden="true" />
+              </IconButton>
             )}
             {showDestinationControls && (
               <>
                 <h1 ref={heading} tabIndex={-1}>
                   {state.project ? "Destination ready" : "Choose a destination"}
                 </h1>
-                <p>
-                  Signed in as {state.user!.name} · {state.user!.email}
-                </p>
-                <div className="extension-context">
-                  <strong>{state.instance!.label}</strong>
-                  <span>{state.instance!.origin}</span>
-                  <Button
+
+                <div className="extension-context extension-account-context">
+                  <div><strong>{state.instance!.label}</strong>
+                  <span>{state.instance!.origin}</span><Tooltip><TooltipTrigger render={<span tabIndex={0} aria-label={`${state.user!.name} · ${state.user!.email}`} />}>{state.user!.name}</TooltipTrigger><TooltipContent>{state.user!.email}</TooltipContent></Tooltip></div>
+                  <IconButton ref={labelTrigger} label="Edit label"
                     variant="neutral"
                     disabled={disabled}
                     onClick={(event) => {
@@ -390,8 +406,8 @@ export function Popup() {
                       setDialog("label");
                     }}
                   >
-                    Edit label
-                  </Button>
+                    <Pencil aria-hidden="true" />
+                  </IconButton>
                 </div>
                 {error && (
                   <div
@@ -409,18 +425,16 @@ export function Popup() {
                       Check the original instance before changing the connection
                       or destination.
                     </p>
-                    <Button disabled={busy} onClick={() => void act("refresh")}>
-                      Check connection status
-                    </Button>
+                    <div className="extension-icon-actions"><IconButton label="Check connection status" disabled={busy} onClick={() => void act("refresh")}><RefreshCw aria-hidden="true" /></IconButton></div>
                   </div>
                 )}
                 <section
-                  className="extension-card"
+                  className="extension-destination"
                   aria-label="Selected destination"
                 >
-                  <h2>Destination</h2>
-                  <div className="extension-actions">
+                  <div className="extension-destination-grid">
                     <Button
+                      ref={organizationTrigger}
                       className="extension-choice"
                       variant="neutral"
                       disabled={disabled}
@@ -438,6 +452,7 @@ export function Popup() {
                       <ChevronDown aria-hidden="true" />
                     </Button>
                     <Button
+                      ref={projectTrigger}
                       className="extension-choice"
                       variant="neutral"
                       disabled={disabled || !state.organization}
@@ -455,33 +470,14 @@ export function Popup() {
                       <ChevronDown aria-hidden="true" />
                     </Button>
                   </div>
-                  {!state.organization && (
-                    <p>Choose an Organization before choosing a Project.</p>
-                  )}
                 </section>
-                {!state.project && (
-                  <div className="extension-card extension-empty">
-                    <EmptyStateIllustration kind="projects" />
-                    <h2>No Project selected</h2>
-                    <p>
-                      Choose an authorized Project. If none is available, ask a
-                      Project Owner for access or create one in the portal.
-                    </p>
-                    <Button
-                      variant="neutral"
-                      disabled={busy || unknown}
-                      onClick={openPortal}
-                    >
-                      Open portal <ArrowUpRight aria-hidden="true" />
-                    </Button>
-                  </div>
-                )}
+                {!state.project && <p className="extension-empty-status">No Project selected</p>}
               </>
             )}
           </>
         )}
         <CaptureControls
-          showSidePanelButton={signedIn}
+          showSidePanelButton={signedIn && !location.pathname.endsWith("/sidepanel.html")}
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
           startBlocked={screenshotBlocked}
@@ -490,6 +486,10 @@ export function Popup() {
           onHasRecord={setWorkflowHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
+        {!captureHasRecord && state?.user && state.project &&
+          state.organization && state.instance && !busy && !unknown && !readError && (
+          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
+        )}
         <StepScreenshotCaptureControls
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
@@ -498,14 +498,11 @@ export function Popup() {
           onHasRecord={setScreenshotHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
-        {location.pathname.endsWith("/sidepanel.html") && state?.user && state.project &&
-          state.organization && state.instance && !busy && !unknown && !readError && (
-          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
-        )}
+
       </div>
       <footer className="extension-footer">
         <span>
-          {state?.instance ? "One connected instance" : "No instance connected"}
+          {state?.user ? "Connected" : state?.instance ? "Not signed in" : "Not connected"}
         </span>
         {state?.instance && signedIn && (
           <IconButton
@@ -550,6 +547,7 @@ export function Popup() {
             className="extension-dialog"
             showCloseButton={!busy && !unknown}
             finalFocus={finalFocus}
+            initialFocus={dialog === "signout" ? cancelDialog : undefined}
           >
             <DialogTitle>
               {dialog === "label"
@@ -560,9 +558,9 @@ export function Popup() {
             </DialogTitle>
             <DialogDescription>
               {dialog === "label"
-                ? "This changes only the name shown on this device. The origin and destination stay attached to the same instance."
+                ? "A local name for this connection."
                 : state.user
-                  ? `The extension session at ${state.instance.origin} will end, and its Organization and Project choices will clear. Your portal session stays signed in. Sign out before connecting another instance.`
+                  ? `Sign out of ${state.instance.origin} before connecting elsewhere. Your portal stays signed in.`
                   : `Change from ${state.instance.label} (${state.instance.origin}). This cancels any pending local sign-in and clears destination choices before verifying another instance. An approved one-time code expires automatically after five minutes.`}
             </DialogDescription>
             {dialog === "label" && (
@@ -586,13 +584,12 @@ export function Popup() {
                 leaving.
               </p>
             )}
-            <div className="extension-actions">
+            <div className="extension-actions extension-icon-actions">
               {unknown ? (
-                <Button disabled={busy} onClick={() => void act("refresh")}>
-                  Check connection status
-                </Button>
+                <IconButton label="Check connection status" disabled={busy} onClick={() => void act("refresh")}><RefreshCw aria-hidden="true" /></IconButton>
               ) : (
-                <Button
+                <IconButton
+                  label={dialog === "label" ? "Save label" : "Sign out and change instance"}
                   variant={dialog === "signout" ? "danger" : "default"}
                   disabled={busy || (dialog === "label" && !label.trim())}
                   onClick={() =>
@@ -602,16 +599,10 @@ export function Popup() {
                     )
                   }
                 >
-                  {busy
-                    ? "Please wait…"
-                    : dialog === "label"
-                      ? "Save label"
-                      : state.user
-                        ? "Sign out and change instance"
-                        : "Change instance"}
-                </Button>
+                  {dialog === "label" ? <Check aria-hidden="true" /> : <Unplug aria-hidden="true" />}
+                </IconButton>
               )}
-              <Button
+              <IconButton label="Cancel" ref={cancelDialog}
                 variant="neutral"
                 disabled={busy || unknown}
                 onClick={() => {
@@ -619,8 +610,8 @@ export function Popup() {
                   setError("");
                 }}
               >
-                Cancel
-              </Button>
+                <X aria-hidden="true" />
+              </IconButton>
             </div>
           </DialogContent>
         </Dialog>

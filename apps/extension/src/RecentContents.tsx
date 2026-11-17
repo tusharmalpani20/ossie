@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, FileText, MonitorPlay } from "lucide-react";
+import { ArrowUpRight, FileText, MonitorPlay, RefreshCw } from "lucide-react";
 import { validateRecentContents, type RecentContents as RecentReceipt } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { request } from "./runtime-client";
@@ -51,8 +52,8 @@ export function RecentContents({ connection, onRefreshConnection }: {
   const projectPath = origin && projectId ? `${origin}/projects/${encodeURIComponent(projectId)}` : undefined;
   return <section className="extension-recents" aria-label="Recent in this Project" aria-busy={view.status === "loading"}>
     <div className="extension-recents-heading">
-      <h2>Recent in this Project</h2>
-      <Button variant="neutral" disabled={view.status === "loading"} onClick={() => setRetry(value => value + 1)}>Refresh</Button>
+      <h2>Recent work</h2>
+      <IconButton label="Refresh recent items" variant="neutral" disabled={view.status === "loading"} onClick={() => setRetry(value => value + 1)}><RefreshCw aria-hidden="true" /></IconButton>
     </div>
     {view.status === "loading" ? <>
       <p role="status">Loading recent items…</p>
@@ -61,7 +62,7 @@ export function RecentContents({ connection, onRefreshConnection }: {
     </> : view.status === "error" ? <div className="extension-status" data-state="error" role="alert">
       <strong>Recent items could not load</strong>
       <p>{view.denied ? "Project access needs checking. Your saved work has not changed." : "Your Project selection and capture controls are still available."}</p>
-      <Button variant="neutral" onClick={() => setRetry(value => value + 1)}>Retry recent items</Button>
+      <IconButton label="Retry recent items" variant="neutral" onClick={() => setRetry(value => value + 1)}><RefreshCw aria-hidden="true" /></IconButton>
     </div> : !view.data?.items.length ? <div className="extension-recent-empty">
       <EmptyStateIllustration kind="documents" />
       <div><strong>No recent items yet</strong><p>Saved Documents and Demos for this Project will appear here.</p></div>
@@ -75,7 +76,7 @@ export function RecentContents({ connection, onRefreshConnection }: {
         </Button>
       </li>)}
     </ul>}
-    {!view.denied && projectPath && <Button variant="neutral" nativeButton={false}
-      render={<a href={projectPath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}>View all in Project <ArrowUpRight aria-hidden="true" /></Button>}
+    {!view.denied && projectPath && <div className="extension-icon-actions"><IconButton label="View all in Project" variant="neutral" nativeButton={false}
+      render={<a href={projectPath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}><ArrowUpRight aria-hidden="true" /></IconButton></div>}
   </section>;
 }

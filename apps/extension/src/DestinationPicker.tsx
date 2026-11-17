@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Search } from "lucide-react";
+import { Check, Search, RefreshCw } from "lucide-react";
+import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
@@ -44,6 +46,8 @@ export function DestinationPicker({
   finalFocus,
 }: Props) {
   const [draft, setDraft] = useState("");
+  const [composing, setComposing] = useState(false);
+  const composition = useRef(false);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -56,12 +60,14 @@ export function DestinationPicker({
   const sequence = useRef(0);
   const scope = `${state.instance?.id}:${state.user?.id}:${state.organization?.id}:${kind}`;
   useEffect(() => {
+    if (composing) return;
     const timer = window.setTimeout(() => {
+      if (composition.current) return;
       setQ(draft);
       setPage(1);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [draft]);
+  }, [draft, composing]);
   useEffect(() => {
     const read = ++sequence.current;
     let active = true;
@@ -120,22 +126,32 @@ export function DestinationPicker({
         <DialogTitle>
           Choose {kind === "organization" ? "an Organization" : "a Project"}
         </DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="sr-only">
           {state.instance?.label}
           {kind === "project" ? ` · ${state.organization?.name}` : ""}. Only
           your authorized destinations on this instance are shown.
         </DialogDescription>
         <Field id="destination-search" label={`Search ${noun}s`}>
-          <div className="extension-search">
+          <div className="extension-search-row"><div className="extension-search">
             <Search aria-hidden="true" />
             <Input
               id="destination-search"
-              type="search"
+              type="text" role="searchbox" inputMode="search"
               value={draft}
               disabled={busy}
               onChange={(event) => setDraft(event.target.value)}
+              onCompositionStart={() => {
+                composition.current = true;
+                setComposing(true);
+              }}
+              onCompositionEnd={(event) => {
+                composition.current = false;
+                setComposing(false);
+                setDraft(event.currentTarget.value);
+              }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !composition.current &&
+                  !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                   event.preventDefault();
                   setQ(draft);
                   setPage(1);
@@ -143,23 +159,20 @@ export function DestinationPicker({
               }}
             />
           </div>
-        </Field>
-        {q && (
-          <div>
-            <p>Search “{q}”</p>
-            <Button
+        {(draft || q) && (
+            <ClearFiltersButton label="Clear search"
               variant="neutral"
-              disabled={busy}
+              disabled={busy || composing}
               onClick={() => {
                 setDraft("");
                 setQ("");
                 setPage(1);
+                document.getElementById("destination-search")?.focus();
               }}
-            >
-              Clear search
-            </Button>
-          </div>
+            />
         )}
+          </div>
+        </Field>
         {mutationError && (
           <p className="field-error" role="alert">
             {mutationError}
@@ -168,12 +181,12 @@ export function DestinationPicker({
         {error ? (
           <div className="extension-status" data-state="error" role="alert">
             <p>{error}</p>
-            <Button
+            <IconButton label="Retry loading"
               disabled={busy}
               onClick={() => setRetry((value) => value + 1)}
             >
-              Retry loading
-            </Button>
+              <RefreshCw aria-hidden="true" />
+            </IconButton>
           </div>
         ) : !result ? (
           <div
@@ -186,7 +199,7 @@ export function DestinationPicker({
           </div>
         ) : (
           <>
-            <p ref={heading} tabIndex={-1} role="status">
+            <p ref={heading} tabIndex={-1} role="status" className={loading ? undefined : "sr-only"}>
               {loading ? "Updating… Last confirmed: " : ""}
               {result.total} {noun}
               {result.total === 1 ? "" : "s"}
@@ -239,15 +252,13 @@ export function DestinationPicker({
                     </span>
                     {selected === item.id ? (
                       <Check aria-label="Selected" />
-                    ) : (
-                      <span>Choose</span>
-                    )}
+                    ) : null}
                   </Button>
                 )}
               />
             )}
-            {result.total > 0 && (
-              <CollectionPagination
+            {result.total > result.pageSize && (
+              <CollectionPagination compact
                 total={result.total}
                 page={result.page}
                 pageSize={result.pageSize}
@@ -265,9 +276,7 @@ export function DestinationPicker({
             )}
           </>
         )}
-        <Button variant="neutral" disabled={busy} onClick={onClose}>
-          Close
-        </Button>
+
       </DialogContent>
     </Dialog>
   );

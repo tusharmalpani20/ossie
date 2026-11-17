@@ -28,7 +28,9 @@ export function OpenSidePanelButton({ onError }: { onError: (message: string) =>
     }
   }
 
-  return <IconButton label="Open side panel" variant="neutral" disabled={windowId === null} onClick={open}>
+  if (location.pathname.endsWith("/sidepanel.html")) return null;
+
+  return <IconButton className="extension-open-side-panel" label="Open side panel" variant="neutral" disabled={windowId === null} onClick={open}>
     <PanelRightOpen aria-hidden="true" />
   </IconButton>;
 }
