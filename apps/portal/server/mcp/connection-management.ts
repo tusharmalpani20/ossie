@@ -50,7 +50,7 @@ export async function assertPolicyTargets(tx: TransactionSQL, actor: Pick<Sessio
   if (policy.projects.mode === "all" || !policy.projects.projectIds.length) return;
   const available = await tx`SELECT p.id FROM projects p
     WHERE p.organization_id=${policy.organizationId} AND p.deleted_at IS NULL
-      AND p.id::text=ANY(${policy.projects.projectIds as string[]}::text[])
+      AND p.id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))
       AND (${membership.role}='admin' OR EXISTS(SELECT 1 FROM project_memberships pm
         WHERE pm.project_id=p.id AND pm.user_id=${actor.user_id}))
     ORDER BY p.id FOR UPDATE OF p`;
@@ -161,7 +161,7 @@ async function connectionDetail(tx: TransactionSQL, actor: Session, origin: stri
     policy = connectionPolicy.parse(connection.policy);
     if (policy.projects.mode === "selected") {
       const accessible = await tx`SELECT p.id::text FROM projects p WHERE p.organization_id=${connection.organization_id}
-        AND p.deleted_at IS NULL AND p.id::text=ANY(${[...policy.projects.projectIds]}::text[])
+        AND p.deleted_at IS NULL AND p.id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))
         AND (${organization.role}='admin' OR EXISTS(SELECT 1 FROM project_memberships pm
           WHERE pm.project_id=p.id AND pm.user_id=${actor.user_id}))`;
       policy = { ...policy, projects: { mode: "selected", projectIds: accessible.map((row: { id: string }) => row.id) } };

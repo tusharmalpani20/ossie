@@ -41,7 +41,7 @@ export async function mcpListProjects(
   const binding = cursorBinding(authority, query);
   const cursor = input.cursor ? decodeCursor(input.cursor, secret, binding) : null;
   const limit = input.limit ?? 25;
-  const selected = policy.projects.mode === "selected" ? [...policy.projects.projectIds] : null;
+  const selected = policy.projects.mode === "selected" ? JSON.stringify(policy.projects.projectIds) : null;
   const rows = await tx`SELECT p.id::text,p.name,
       CASE WHEN om.role='admin' THEN 'admin' WHEN p.owner_id=${authority.userId} THEN 'owner' ELSE 'member' END AS role
     FROM projects p
@@ -49,7 +49,7 @@ export async function mcpListProjects(
     LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=${authority.userId}
     WHERE p.organization_id=${policy.organizationId} AND p.deleted_at IS NULL
       AND (om.role='admin' OR pm.user_id IS NOT NULL)
-      AND (${selected}::text[] IS NULL OR p.id::text=ANY(${selected}::text[]))
+      AND (${selected}::text IS NULL OR p.id::text IN (SELECT jsonb_array_elements_text(${selected}::text::jsonb)))
       AND (${cursor}::ulid IS NULL OR p.id<${cursor}::ulid)
       AND (${query}='' OR strpos(lower(p.name),lower(${query}))>0)
     ORDER BY p.id DESC LIMIT ${limit + 1}` as { id: string; name: string; role: "admin" | "owner" | "member" }[];

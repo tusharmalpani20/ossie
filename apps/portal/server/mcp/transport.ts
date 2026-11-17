@@ -21,14 +21,14 @@ async function listVisibleTools(tx: TransactionSQL, authority: LockedMcpAuthorit
       (!("anySource" in rule) || rule.anySource.some(capability => policy.capabilities.includes(capability)));
   });
   if (!candidates.some(id => "managesProject" in toolPolicies[id])) return new Set<ToolId>(candidates);
-  const selected = policy.projects.mode === "selected" ? [...policy.projects.projectIds] : null;
+  const selected = policy.projects.mode === "selected" ? JSON.stringify(policy.projects.projectIds) : null;
   const [entry] = await tx`SELECT EXISTS (
     SELECT 1 FROM projects p
     JOIN organization_memberships om ON om.organization_id=p.organization_id AND om.user_id=${authority.userId}
     LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=${authority.userId}
     WHERE p.organization_id=${policy.organizationId} AND p.deleted_at IS NULL
       AND (om.role='admin' OR (p.owner_id=${authority.userId} AND pm.user_id IS NOT NULL))
-      AND (${selected}::text[] IS NULL OR p.id::text=ANY(${selected}::text[]))
+      AND (${selected}::text IS NULL OR p.id::text IN (SELECT jsonb_array_elements_text(${selected}::text::jsonb)))
   ) AS permitted`;
   return new Set<ToolId>(candidates.filter(id => entry.permitted || !("managesProject" in toolPolicies[id])));
 }
