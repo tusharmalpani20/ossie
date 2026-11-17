@@ -209,39 +209,51 @@ export async function readDocumentPublicationOperation(db: SQL, auth: Session, i
 }
 export async function createDocumentPublication(db: SQL, storage: MediaStorage, auth: Session, id: string,
   operationId: string, proposal: DocumentPublicationProposal): Promise<{ operation: DocumentPublicationOperation }> {
+  canonicalDocumentPublicationProposal({ contentId: id, ...proposal });
+  return authenticatedMutation(db, auth, tx => createDocumentPublicationForActor(tx, storage, {
+    userId: auth.user_id, name: auth.name, assertCurrent: current => assertCurrentSession(current, auth),
+  }, id, operationId, proposal, (current, target) => authority(current, auth, target, true)));
+}
+
+/** Caller supplies verified actor authority; acquire the native operation lock before target/tenant locks. */
+export async function createDocumentPublicationForActor(
+  tx: TransactionSQL, storage: MediaStorage,
+  actor: { userId: string; name: string; assertCurrent(tx: TransactionSQL): Promise<void> },
+  id: string, operationId: string, proposal: DocumentPublicationProposal,
+  authorize: (tx: TransactionSQL, id: string) => Promise<Scope>,
+): Promise<{ operation: DocumentPublicationOperation }> {
   const proposalDigest = extensionDigest(canonicalDocumentPublicationProposal({ contentId: id, ...proposal }));
-  return authenticatedMutation(db, auth, async tx => {
-    await operationLock(tx, auth.user_id, operationId);
-    const scope = await authority(tx, auth, id, true), saved = await prior(tx, auth.user_id, operationId);
-    match(saved, scope, proposalDigest);
-    if (saved) {
-      const operation = { operationId, publication: await recoveredPublication(tx, scope, saved, auth.user_id) };
-      await assertCurrentSession(tx, auth);
-      return { operation };
-    }
-    const draft = savedDocument(scope), canonical = JSON.stringify(draft);
-    if (scope.generation !== proposal.generation || scope.revision !== proposal.revision || extensionDigest(canonical) !== proposal.draftDigest)
-      throw new ApiError(409, 'This saved Document changed. Review it again before publishing.');
-    const readiness = documentPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewStoredDocumentMedia(tx, storage, scope, draft)];
-    if (issues.length) throw new ApiError(422, 'Fix the Publication review issues before publishing.', undefined, { issues });
-    const history = (await tx`SELECT id::text,encoded_state FROM content_history WHERE content_id=${id} AND project_id=${scope.projectId}
-      AND generation=${scope.generation} AND revision=${scope.revision}`)[0];
-    if (!history || JSON.stringify(decodeDraft(new Uint8Array(history.encoded_state))) !== canonical) throw unavailableContent();
-    const counts = readiness.counts;
-    const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
-      VALUES(${auth.user_id},${scope.organizationId},${scope.projectId},${id},'content.document.published',
-      ${JSON.stringify({ generation: scope.generation, revision: scope.revision, sectionCount: counts.sectionCount,
-        blockCount: counts.blockCount, stepCount: counts.stepCount, mediaCount: counts.mediaCount })}::text::jsonb) RETURNING id::text`)[0];
-    const created = (await tx`INSERT INTO document_publications(project_id,content_id,source_history_id,source_generation,source_revision,
-      draft_digest,canonical_text,publisher_id,publisher_name,audit_event_id,section_count,block_count,step_count,media_count)
-      VALUES(${scope.projectId},${id},${history.id},${scope.generation},${scope.revision},${proposal.draftDigest},${canonical},
-      ${auth.user_id},${auth.name},${audit.id},${counts.sectionCount},${counts.blockCount},${counts.stepCount},${counts.mediaCount}) RETURNING id::text`)[0];
-    for (const assetId of readiness.assetIds) await protectMediaReference(tx, scope.projectId, assetId, 'publication', created.id);
-    await tx`INSERT INTO document_publication_operations(actor_id,operation_id,project_id,content_id,publication_id,proposal_digest)
-      VALUES(${auth.user_id},${operationId}::uuid,${scope.projectId},${id},${created.id},${proposalDigest})`;
-    await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${scope.projectId}`;
-    const operation = { operationId, publication: (await readStoredDocumentPublication(tx, scope, created.id)).publication };
-    await assertCurrentSession(tx, auth);
+  await operationLock(tx, actor.userId, operationId);
+  const scope = await authorize(tx, id), saved = await prior(tx, actor.userId, operationId);
+  if (scope.id !== id || !scope.canPublish) throw new ApiError(403, 'Only Organization Admins and Project Owners can publish this Document.');
+  match(saved, scope, proposalDigest);
+  if (saved) {
+    const operation = { operationId, publication: await recoveredPublication(tx, scope, saved, actor.userId) };
+    await actor.assertCurrent(tx);
     return { operation };
-  });
+  }
+  const draft = savedDocument(scope), canonical = JSON.stringify(draft);
+  if (scope.generation !== proposal.generation || scope.revision !== proposal.revision || extensionDigest(canonical) !== proposal.draftDigest)
+    throw new ApiError(409, 'This saved Document changed. Review it again before publishing.');
+  const readiness = documentPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewStoredDocumentMedia(tx, storage, scope, draft)];
+  if (issues.length) throw new ApiError(422, 'Fix the Publication review issues before publishing.', undefined, { issues });
+  const history = (await tx`SELECT id::text,encoded_state FROM content_history WHERE content_id=${id} AND project_id=${scope.projectId}
+    AND generation=${scope.generation} AND revision=${scope.revision}`)[0];
+  if (!history || JSON.stringify(decodeDraft(new Uint8Array(history.encoded_state))) !== canonical) throw unavailableContent();
+  const counts = readiness.counts;
+  const audit = (await tx`INSERT INTO audit_events(actor_id,organization_id,project_id,target_id,operation,summary)
+    VALUES(${actor.userId},${scope.organizationId},${scope.projectId},${id},'content.document.published',
+    ${JSON.stringify({ generation: scope.generation, revision: scope.revision, sectionCount: counts.sectionCount,
+      blockCount: counts.blockCount, stepCount: counts.stepCount, mediaCount: counts.mediaCount })}::text::jsonb) RETURNING id::text`)[0];
+  const created = (await tx`INSERT INTO document_publications(project_id,content_id,source_history_id,source_generation,source_revision,
+    draft_digest,canonical_text,publisher_id,publisher_name,audit_event_id,section_count,block_count,step_count,media_count)
+    VALUES(${scope.projectId},${id},${history.id},${scope.generation},${scope.revision},${proposal.draftDigest},${canonical},
+    ${actor.userId},${actor.name},${audit.id},${counts.sectionCount},${counts.blockCount},${counts.stepCount},${counts.mediaCount}) RETURNING id::text`)[0];
+  for (const assetId of readiness.assetIds) await protectMediaReference(tx, scope.projectId, assetId, 'publication', created.id);
+  await tx`INSERT INTO document_publication_operations(actor_id,operation_id,project_id,content_id,publication_id,proposal_digest)
+    VALUES(${actor.userId},${operationId}::uuid,${scope.projectId},${id},${created.id},${proposalDigest})`;
+  await tx`UPDATE projects SET revision=revision+1,updated_at=clock_timestamp() WHERE id=${scope.projectId}`;
+  const operation = { operationId, publication: (await readStoredDocumentPublication(tx, scope, created.id)).publication };
+  await actor.assertCurrent(tx);
+  return { operation };
 }
