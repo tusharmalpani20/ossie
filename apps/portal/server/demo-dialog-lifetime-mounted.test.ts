@@ -71,7 +71,7 @@ async function reviewedCard() {
   for (const [label, value] of [['Card title (required)', 'Private proposal'], ['Button label (required)', 'Finish'], ['Accessible name (required)', 'Complete walkthrough']])
     await browser('find', 'label', label!, 'fill', value!);
   await click('Review Finish card');
-  await browser('wait', '--text', 'Add Finish card');
+  await browser('wait', '[role=dialog] button[aria-label="Add Finish card"]');
 }
 async function changedAction() {
   await evaluate("fixture.mount('cta')");

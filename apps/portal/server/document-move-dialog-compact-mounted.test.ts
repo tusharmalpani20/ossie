@@ -54,7 +54,7 @@ async function open(width:number,query=''){
  await wait('!!document.querySelector("[role=dialog]")');
 }
 async function choose(index:number,label:string){await browser('focus',`.document-move-review > label:nth-of-type(${index}) [data-slot=select-trigger]`);await browser('press','ArrowDown');await wait('!!document.querySelector("[aria-expanded=true]")');await click('option',label)}
-async function stable(){expect(await evaluate('document.querySelectorAll("[data-ordering-handle], [role=list]").length')).toBe(0);expect(await evaluate('[...document.querySelectorAll(".document-move-actions button")].map(e=>e.getAttribute("aria-label")||e.textContent)')).toEqual(['Cancel','Move']);expect(await evaluate('document.querySelector(".document-move-actions button:last-child").disabled')).toBe(true);expect(await evaluate('(()=>{const r=document.querySelector("[role=dialog]").getBoundingClientRect();return r.width<=440&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()')).toBe(true)}
+async function stable(){expect(await evaluate('document.querySelectorAll("[data-ordering-handle], [role=list]").length')).toBe(0);expect(await evaluate('[...document.querySelectorAll(".document-move-actions button")].map(e=>e.getAttribute("aria-label")||e.textContent)')).toEqual(['Cancel','Move']);expect(await evaluate("document.querySelector('.document-move-actions button[aria-label=\"Move\"]').disabled")).toBe(true);expect(await evaluate('(()=>{const r=document.querySelector("[role=dialog]").getBoundingClientRect();return r.width<=440&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()')).toBe(true)}
 const id=(n:string)=>'000000000000000000000000'+n;
 native('compact block and Section dialogs keep exact neighbor proposals with no-op guards at both widths',async()=>{
  for(const width of [1280,390]){
@@ -70,7 +70,7 @@ native('compact move dialogs retain stale review, unknown status checks and pend
  for(const section of [false,true]){
   const query=section?'?section':'?block';await open(390,query);await evaluate('window.remote();true');
   await wait('!!document.querySelector("[role=alert]")');expect(await evaluate('[...document.querySelectorAll("[data-slot=select-trigger]")].every(e=>e.disabled)')).toBe(true);
-  expect(await evaluate('document.querySelector(".document-move-actions button:last-child").disabled')).toBe(true);
+  expect(await evaluate("document.querySelector('.document-move-actions button[aria-label=\"Move\"]').disabled")).toBe(true);
   await click('button',section?'Review current Section order':'Review current position');await wait('!document.querySelector("[role=alert]")');
   expect(await evaluate('[...document.querySelectorAll("[data-slot=select-trigger]")].every(e=>!e.disabled)')).toBe(true);expect(await evaluate('window.moves.length')).toBe(0);
   await open(390,query+'&unknown');expect(await evaluate('document.querySelector(".document-move-actions button").disabled')).toBe(true);expect(await evaluate('document.querySelector("[data-slot=dialog-close]")===null')).toBe(true);

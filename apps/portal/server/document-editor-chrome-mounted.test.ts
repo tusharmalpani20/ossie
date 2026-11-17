@@ -203,7 +203,7 @@ native('Compact Document tags remain literal local proposals until explicit Save
     expect(await evaluate("document.activeElement?.getAttribute('aria-label')==='New tag'&&document.activeElement.value===''")).toBe(true);
     expect(await evaluate('window.metadataSaves')).toEqual([]);
     await browser('screenshot', `/tmp/ossie-document-metadata-chips-${width}.png`);
-    await browser('click', '.document-editor-inspector > button:not([data-slot="dialog-close"])');
+    await click('Close Document settings');
     await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
     await click('Open metadata settings'); await browser('wait', 'button[aria-label="Remove tag: Café 🌟"]');
     expect(await evaluate('window.metadataSaves')).toEqual([]);
@@ -222,7 +222,7 @@ native('Compact Document tags remain literal local proposals until explicit Save
     await browser('wait', '--text', 'Use a unique tag of 1–80 characters, without surrounding spaces.');
     expect(await evaluate('window.metadataSaves.length')).toBe(1);
     expect(await evaluate("document.querySelector('input[aria-label=\"New tag\"]').getAttribute('aria-invalid')")).toBe('true');
-    await browser('click', '.document-editor-inspector > button:not([data-slot="dialog-close"])');
+    await click('Close Document settings');
     await wait("!document.querySelector('.document-editor-inspector')||!document.querySelector('.document-editor-inspector').checkVisibility()");
     await click('Open metadata settings'); await browser('wait','input[aria-label="New tag"]');
     await click('Save details');

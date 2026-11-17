@@ -179,7 +179,7 @@ native('full App shell: dirty Appearance guards Organization switching, Sign out
   await chooseOrganization(alphaName); await menuAbsent();
   await open(`/projects/${projectId}?view=settings`); await browser('wait', '--text', 'Project Settings');
   await browser('find','label','Project name','fill','Unsaved Project settings proposal');
-  await chooseOrganization('Shell Beta');await browser('wait','--text','Discard');
+  await chooseOrganization('Shell Beta');await browser('wait','--fn', `!!document.querySelector('[role=dialog] button[aria-label="Discard changes"]')`);
   expect(await current()).toBe(alpha);
   expect(await evaluate("document.querySelector('#project-name').value")).toBe('Unsaved Project settings proposal');
   await widths('project-settings-navigation-guard');await browser('press','Escape');

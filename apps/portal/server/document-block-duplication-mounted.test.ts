@@ -331,8 +331,8 @@ async function capture(phase:string) {
   await Bun.write(`${evidence}/${phase}-${label}-layout.json`,JSON.stringify(await evaluate(`(()=>{const d=document.querySelector('[role=dialog]');return {viewport:innerWidth,dialog:d?{width:getComputedStyle(d).width,maxWidth:getComputedStyle(d).maxWidth,rect:d.getBoundingClientRect().toJSON()}:null}})()`)));
   if(w===390&&(phase==='step-review'||phase==='step-confirmed')){
    const target=phase==='step-review'?'Duplicate Step':'Done · Return to editor';
-   for(let step=0;step<16;step++){await browser('press','Tab');if(await evaluate(`document.activeElement?.textContent.trim()===${JSON.stringify(target)}`))break;}
-   const focused=await evaluate(`(()=>{const e=document.activeElement;if(e?.textContent.trim()!==${JSON.stringify(target)})return false;const r=e.getBoundingClientRect();if(r.width<=0||r.height<=0||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)return false;for(let p=e.parentElement;p;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(r.top<b.top-1||r.bottom>b.bottom+1))return false;}return true})()`);
+   for(let step=0;step<16;step++){await browser('press','Tab');if(await evaluate(`document.activeElement?.getAttribute('aria-label')===${JSON.stringify(target)}`))break;}
+   const focused=await evaluate(`(()=>{const e=document.activeElement;if(e?.getAttribute('aria-label')!==${JSON.stringify(target)})return false;const r=e.getBoundingClientRect();if(r.width<=0||r.height<=0||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)return false;for(let p=e.parentElement;p;p=p.parentElement){const s=getComputedStyle(p),b=p.getBoundingClientRect();if(/auto|scroll|hidden|clip/.test(s.overflowY)&&(r.top<b.top-1||r.bottom>b.bottom+1))return false;}return true})()`);
    expect(focused).toBe(true);await browser('screenshot',`${evidence}/${phase}-narrow-keyboard.png`);
   }
 
