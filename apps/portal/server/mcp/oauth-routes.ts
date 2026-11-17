@@ -14,6 +14,7 @@ import { redeemApprovedOAuthCode, refreshApprovedOAuthGrant } from "./oauth-auth
 import { mcpOAuthOptions } from "./oauth-config";
 import { linkOAuthClientResource, projectOAuthIdentity } from "./oauth-identities";
 import { confirmOAuthInteraction, openOAuthInteraction, readOAuthInteraction } from "./oauth-interactions";
+import { revokeMcpOAuthToken } from "./oauth-revocation";
 
 const prefix = "/mcp/oauth/oauth2/";
 const ownerConsent = /^\/api\/account\/agent-connections\/consent\/([0-9a-f-]{36})$/i;
@@ -77,6 +78,17 @@ function safeOAuthError(error: unknown) {
   if (!(error instanceof ApiError) || error.status >= 500) throw error;
   const code = error.status === 401 ? "invalid_client" : "invalid_request";
   return Response.json({ error: code }, { status: error.status, headers: { "Cache-Control": "no-store" } });
+}
+
+async function normalizeRevocation(response: Response) {
+  if (response.status !== 400) return response;
+  const body = await response.clone().json().catch(() => null) as { error?: string; error_description?: string } | null;
+  // The provider has validated the client by the time it reports these token
+  // outcomes. RFC 7009 uses success for unknown or previously revoked tokens.
+  if (body?.error === "invalid_request" && ["token not found", "Invalid access token", "refresh token revoked"].includes(body.error_description ?? "")) {
+    return new Response(null, { status: 200, headers: { "Cache-Control": "no-store" } });
+  }
+  return response;
 }
 
 export function createMcpOAuthRoutes(
@@ -182,13 +194,24 @@ export function createMcpOAuthRoutes(
         if (value) forwardedHeaders.set(name, value);
       }
       const prepared = new Request(url, { method: "POST", headers: forwardedHeaders, body: text });
-      if (endpoint !== "token") return auth.handler(prepared);
+      if (endpoint === "register") return auth.handler(prepared);
       if (forwardedHeaders.get("content-type")?.split(";")[0] !== "application/x-www-form-urlencoded") throw invalid();
       const form = new URLSearchParams(text);
+      const clientId = clientIdFromRequest(request.headers, form);
+      if (endpoint === "revoke") {
+        const token = form.get("token")?.replace(/^Bearer +/i, "");
+        if (!clientId || !token || token.length > 2048 || form.getAll("token").length !== 1 ||
+          form.getAll("token_type_hint").length > 1) throw invalid();
+        return await revokeMcpOAuthToken(db, token, clientId, form.get("token_type_hint"), async recognized => {
+          if (recognized) return normalizeRevocation(await auth.handler(prepared));
+          form.set("token", crypto.randomUUID());
+          const unknown = new Request(url, { method: "POST", headers: forwardedHeaders, body: form.toString() });
+          return normalizeRevocation(await auth.handler(unknown));
+        });
+      }
       for (const key of ["grant_type", "code", "refresh_token", "resource"]) {
         if (form.getAll(key).length > 1) throw invalid();
       }
-      const clientId = clientIdFromRequest(request.headers, form);
       const resource = form.get("resource");
       if (!clientId || !resource) throw invalid();
       connectionFromResource(origin, resource);

@@ -168,7 +168,21 @@ describe("MCP OAuth provider compatibility", () => {
       expect(await verify(connections[0].id, rotated.access_token)).toBe(resources[0]);
       expect((await refresh(first.refresh_token, resources[0])).status).toBe(400);
       await expect(verify(connections[0].id, rotated.access_token)).rejects.toMatchObject({ status: 401 });
-      expect((await refresh(second.refresh_token, resources[1])).status).toBe(200);
+      const secondRefresh = await refresh(second.refresh_token, resources[1]);
+      expect(secondRefresh.status).toBe(200);
+      const secondRotated = await secondRefresh.json();
+      const revoke = (token: string, client: string = client_id, token_type_hint = "refresh_token") =>
+        post("revoke", new URLSearchParams({ token, client_id: client, token_type_hint }));
+      expect((await revoke(secondRotated.refresh_token, metadataClientId)).status).toBe(200);
+      expect(await verify(connections[1].id, second.access_token)).toBe(resources[1]);
+      expect(await verify(connections[1].id, secondRotated.access_token)).toBe(resources[1]);
+      expect((await revoke(secondRotated.refresh_token)).status).toBe(200);
+      await expect(verify(connections[1].id, second.access_token)).rejects.toMatchObject({ status: 401 });
+      await expect(verify(connections[1].id, secondRotated.access_token)).rejects.toMatchObject({ status: 401 });
+      expect(await verify(connections[0].id, fromMetadata.access_token)).toBe(resources[0]);
+      expect(await verify(connections[0].id, secretToken)).toBe(resources[0]);
+      expect((await revoke(fromMetadata.access_token, metadataClientId, "access_token")).status).toBe(200);
+      await expect(verify(connections[0].id, fromMetadata.access_token)).rejects.toMatchObject({ status: 401 });
     } finally {
       server?.stop(true);
       await routes?.close();
