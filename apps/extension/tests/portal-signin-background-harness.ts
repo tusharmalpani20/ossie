@@ -18,7 +18,9 @@ let local: Record<string, unknown> = { 'ossie.connection': initial }, session: R
 const connection = () => local['ossie.connection'] as Connection;
 let listener!: (message: unknown, sender: Sender, respond: (reply: Reply) => void) => boolean;
 let removed!: (tabId: number) => void;
+let updated!: (tabId: number, change: { url?: string; status?: string }, tab?: { id: number; url: string }) => void;
 let nextTab = 10, scripts = 0, activated = false, expectedCredential = '', expectedVerifier = '';
+let injectionFailures = scenario === 'retry-on-complete' ? 1 : 0;
 const tabs: { id: number; url: string }[] = [], requests: string[] = [];
 const receipt = { session: { id: id(5), expiresAt: '2099-01-01T00:00:00.000Z' },
   user: { id: id(1), name: 'Fixture member', email: 'member@example.test' } };
@@ -33,11 +35,12 @@ const sessionAdapter = {
     async set(value: Record<string, unknown>) { Object.assign(local, structuredClone(value)); } }, session: sessionAdapter },
   permissions: { async contains() { return true; } },
   tabs: { async create({ url }: { url: string }) { const tab = { id: nextTab++, url }; tabs.push(tab); return tab; },
-    onUpdated: { addListener() {} }, onRemoved: { addListener(fn: typeof removed) { removed = fn; } } },
+    onUpdated: { addListener(fn: typeof updated) { updated = fn; } }, onRemoved: { addListener(fn: typeof removed) { removed = fn; } } },
   scripting: { async executeScript(request: { target: { tabId: number; frameIds: number[] }; world: string }) {
     assert.equal(request.world, 'ISOLATED');
     assert.deepEqual(request.target.frameIds, [0]);
     assert(tabs.some(tab => tab.id === request.target.tabId)); scripts++;
+    if (injectionFailures > 0) { injectionFailures--; throw Error('Synthetic approval document not ready'); }
     return [{ frameId: 0 }];
   } },
   runtime: { id: extensionId, getURL: (path: string) => `chrome-extension://${extensionId}/${path}`,
@@ -133,6 +136,39 @@ try {
     assert.deepEqual(requests, ['POST /api/extension/session/exchange', 'GET /api/extension/session']);
     assert(connection().credential === expectedCredential); assert.equal(connection().handoff, null);
     assert.equal(session[bindingKey], undefined);
+  } else if (scenario === 'retry-on-complete') {
+    // The immediate injection can race initial navigation. Completion must
+    // retry the bound main frame, rather than strand the pending approval.
+    updated(source.tab!.id, { status: 'complete' }, tabs[0]);
+    await dispatch('state');
+    assert.equal(scripts, 2); noActivation();
+    assert.equal((await dispatch('completePortalSignIn', { code }, source)).ok, true);
+    assert(connection().credential === expectedCredential);
+    assert.deepEqual(requests, ['POST /api/extension/session/exchange']);
+  } else if (scenario === 'unrelated-tab-updates') {
+    updated(999, { status: 'complete' }, { id: 999, url: source.url });
+    updated(source.tab!.id, { url: 'https://foreign.example/extension/connect' }, tabs[0]);
+    updated(source.tab!.id, { status: 'complete' }, { ...tabs[0]!, url: origin + '/other' });
+    updated(source.tab!.id, { status: 'complete' });
+    await dispatch('state');
+    assert.equal(scripts, 1); noActivation();
+    updated(source.tab!.id, { url: source.url }, tabs[0]);
+    await dispatch('state');
+    assert.equal(scripts, 2); noActivation();
+    assert.equal((await dispatch('completePortalSignIn', { code }, source)).ok, true);
+    assert.deepEqual(requests, ['POST /api/extension/session/exchange']);
+  } else if (scenario === 'worker-restart') {
+    // New background-module evaluation represents a fresh worker listener and
+    // queue; browser-owned local/session storage and the approval tab survive.
+    const previousListener = listener, savedBinding = structuredClone(session[bindingKey]);
+    await import('../src/background?portal-signin-worker-restart');
+    assert.notEqual(listener, previousListener);
+    assert.deepEqual(session[bindingKey], savedBinding);
+    assert.equal(tabs.length, 1); assert.equal(scripts, 1); noActivation();
+    assert.equal((await dispatch('completePortalSignIn', { code }, source)).ok, true);
+    assert(connection().credential === expectedCredential); assert.equal(connection().handoff, null);
+    assert.equal(session[bindingKey], undefined);
+    assert.deepEqual(requests, ['POST /api/extension/session/exchange']);
   } else if (scenario === 'manual-fallback') {
     assert.equal((await dispatch('exchange', { code })).ok, true);
     assert(connection().credential === expectedCredential); assert.equal(connection().handoff, null);

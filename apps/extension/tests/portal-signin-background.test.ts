@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 const harness = fileURLToPath(new URL('./portal-signin-background-harness.ts', import.meta.url));
 const scenarios = [
   'valid', 'wrong-tab', 'wrong-origin', 'opaque-origin', 'wrong-runtime', 'wrong-frame', 'wrong-proof', 'arguments',
-  'generic-page-actions', 'superseded-tab', 'cancelled', 'browser-restart',
+  'generic-page-actions', 'superseded-tab', 'cancelled', 'browser-restart', 'worker-restart',
+  'retry-on-complete', 'unrelated-tab-updates',
   'duplicate', 'uncertain-recovery', 'unapproved', 'revoked', 'expired', 'removed-tab', 'manual-fallback',
 ] as const;
 

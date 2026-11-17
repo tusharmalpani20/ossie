@@ -49,14 +49,17 @@ test('ready payload must have canonical code, exact proof binding and a future e
 });
 
 function fixture() {
-  const originals = new Map(['window', 'document', 'location', 'MutationObserver', 'chrome'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const originals = new Map(['window', 'document', 'location', 'MutationObserver', 'chrome', 'Date'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   let nodes: { textContent: string }[] = [];
   let scan = () => {};
-  const timers = new Map<number, () => void>();
+  const timers = new Map<number, { callback: () => void; at: number }>();
+  const ActualDate = Date;
+  let now = Date.now();
+  class Clock extends ActualDate { static now() { return now; } }
   const events = new EventTarget();
-  let disconnected = false, sends = 0, timerId = 0;
+  let disconnected = false, sends = 0, timerId = 0, rejectReply = false;
   const window = Object.assign(events, {
-    setTimeout: (callback: () => void, duration: number) => { expect(duration).toBe(300_000); const id = ++timerId; timers.set(id, callback); return id; },
+    setTimeout: (callback: () => void, duration: number) => { const id = ++timerId; timers.set(id, { callback, at: now + duration }); return id; },
     clearTimeout: (id: number) => { timers.delete(id); },
   });
   const location = { href: url };
@@ -71,9 +74,11 @@ function fixture() {
   const chrome = { runtime: { sendMessage: async (message: unknown) => {
     // Disconnect synchronously before the operation crosses the worker boundary.
     expect(disconnected).toBe(true); expect(timers.size).toBe(0);
-    expect(parsePortalCompletion(message, sender(), binding, runtimeId) !== null).toBe(true); sends++; return { ok: true };
+    expect(parsePortalCompletion(message, sender(), binding, runtimeId) !== null).toBe(true); sends++;
+    if (rejectReply) throw Error('Synthetic lost worker reply');
+    return { ok: true };
   } } };
-  for (const [key, value] of Object.entries({ window, document, location, MutationObserver: Observer, chrome }))
+  for (const [key, value] of Object.entries({ window, document, location, MutationObserver: Observer, chrome, Date: Clock }))
     Object.defineProperty(globalThis, key, { configurable: true, value });
   const requests: PortalApprovalInjection[] = [];
   const executeScript = async (request: PortalApprovalInjection) => {
@@ -87,7 +92,10 @@ function fixture() {
     inject: () => injectPortalApprovalWatcher(binding, { executeScript }), requests, location,
     nodes: (values: unknown[]) => { nodes = values.map(value => ({ textContent: JSON.stringify(value) })); },
     scan: () => scan(), sent: () => sends, disconnected: () => disconnected,
-    expire: () => { for (const callback of [...timers.values()]) callback(); },
+    rejectReply: () => { rejectReply = true; },
+    advance: (duration: number) => { now += duration; for (const [id, timer] of [...timers]) {
+      if (timer.at <= now) { timers.delete(id); timer.callback(); }
+    } },
     hide: () => events.dispatchEvent(new Event('pagehide')),
     restore: () => { events.dispatchEvent(new Event('pagehide')); for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor); else Reflect.deleteProperty(globalThis, key);
@@ -117,16 +125,57 @@ test('immediate ready payload and duplicate payload elements are handled without
     } finally { f.restore(); }
   }
 });
-test('expiry, page departure and a changed URL retire the observer before late payloads', async () => {
-  for (const retire of ['expiry', 'pagehide', 'navigation'] as const) {
+test('page departure and a changed URL retire the observer before late payloads', async () => {
+  for (const retire of ['pagehide', 'navigation'] as const) {
     const f = fixture();
     try {
       await f.inject();
-      if (retire === 'expiry') f.expire();
-      else if (retire === 'pagehide') f.hide();
+      if (retire === 'pagehide') f.hide();
       else { f.location.href = binding.origin + '/'; f.scan(); }
       f.nodes([receipt()]); f.scan();
       expect(f.sent()).toBe(0); expect(f.disconnected()).toBe(true);
     } finally { f.restore(); }
   }
+});
+
+test('same-document recovery rearms a stopped watcher after pagehide or route return', async () => {
+  for (const reason of ['pagehide', 'route'] as const) {
+    const f = fixture();
+    try {
+      await f.inject();
+      if (reason === 'pagehide') f.hide();
+      else { f.location.href = binding.origin + '/'; f.scan(); f.location.href = url; }
+      expect(f.disconnected()).toBe(true);
+      await f.inject();
+      f.nodes([receipt()]); f.scan();
+      expect(f.sent()).toBe(1);
+      await f.inject(); f.scan(); expect(f.sent()).toBe(1);
+    } finally { f.restore(); }
+  }
+});
+test('a forwarded handoff never automatically resends even when its worker reply is lost', async () => {
+  const f = fixture();
+  try {
+    f.rejectReply();
+    f.nodes([receipt()]); await f.inject();
+    expect(f.sent()).toBe(1);
+    // A page restored or reinjected after an uncertain exchange must leave
+    // recovery to the worker, rather than posting another activation request.
+    f.hide(); await f.inject(); f.scan();
+    expect(f.sent()).toBe(1);
+  } finally { f.restore(); }
+});
+
+test('a delayed browser approval can return a fresh code after more than five minutes', async () => {
+  const f = fixture();
+  try {
+    const expired = receipt();
+    await f.inject();
+    // Waiting on sign-in does not start a grant: its server expiry begins only
+    // after explicit approval. An old code must still remain unusable.
+    f.advance(300_001);
+    f.nodes([expired]); f.scan(); expect(f.sent()).toBe(0);
+    f.nodes([receipt()]); f.scan(); expect(f.sent()).toBe(1);
+    f.advance(300_001); await f.inject(); f.scan(); expect(f.sent()).toBe(1);
+  } finally { f.restore(); }
 });

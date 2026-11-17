@@ -60,12 +60,16 @@ export function validPortalApproval(payload: unknown, binding: ApprovalTabBindin
 // Chrome serializes this function into the isolated main frame. Keep it
 // self-contained: it cannot reference module helpers or worker-owned secrets.
 function watchPortalApproval(expected: ApprovalTabBinding) {
-  const host = window as Window & { __ossiePortalSignInWatcher?: { key: string; stop: () => void } };
+  const host = window as Window & { __ossiePortalSignInWatcher?: {
+    key: string; active: boolean; forwarded: boolean; stop: () => void;
+  } };
   const key = JSON.stringify(expected);
-  if (host.__ossiePortalSignInWatcher?.key === key) return;
+  const previous = host.__ossiePortalSignInWatcher;
+  // BFCache and SPA route returns can reuse the isolated world. Retirements
+  // without a handoff may reattach; an attempted handoff must never auto-replay.
+  if (previous?.key === key && (previous.active || previous.forwarded)) return;
   host.__ossiePortalSignInWatcher?.stop();
   let stopped = false;
-  let timer: number | undefined;
   const proof = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
   function samePage() {
     try {
@@ -79,8 +83,8 @@ function watchPortalApproval(expected: ApprovalTabBinding) {
   }
   function stop() {
     stopped = true;
+    watcher.active = false;
     observer.disconnect();
-    if (timer !== undefined) window.clearTimeout(timer);
     window.removeEventListener('pagehide', stop);
   }
   function scan() {
@@ -102,6 +106,7 @@ function watchPortalApproval(expected: ApprovalTabBinding) {
         || payload.instanceId !== expected.instanceId || payload.codeChallenge !== expected.codeChallenge
         || payload.credentialDigest !== expected.credentialDigest || typeof payload.expiresAt !== 'string'
         || payload.expiresAt.length > 64 || !Number.isFinite(Date.parse(payload.expiresAt)) || Date.parse(payload.expiresAt) <= Date.now()) return;
+      watcher.forwarded = true;
       stop();
       // Forward exactly once. The worker owns exchange/unknown-result recovery;
       // this page watcher must never retry an activation request itself.
@@ -110,11 +115,13 @@ function watchPortalApproval(expected: ApprovalTabBinding) {
     } catch { /* React may still be replacing an empty or incomplete payload. */ }
   }
   const observer = new MutationObserver(scan);
-  host.__ossiePortalSignInWatcher = { key, stop };
+  const watcher = { key, active: true, forwarded: false, stop };
+  host.__ossiePortalSignInWatcher = watcher;
   observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ['data-ossie-extension-approval', 'type'] });
   window.addEventListener('pagehide', stop);
-  timer = window.setTimeout(stop, 300_000);
+  // Login can take longer than a grant's five-minute validity. Observe only this
+  // document until departure or handoff; validate each approved code's own expiry.
   scan();
 }
 

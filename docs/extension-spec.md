@@ -99,8 +99,15 @@ the current pending request before using the existing exchange endpoint. It
 never reads browser cookies or starts capture. Reopening sign-in, cancellation,
 closing the tab and browser restart retire the old tab binding. Unknown exchange
 results use the existing session check rather than automatic resubmission.
+The watcher follows the exact approval document rather than expiring while the
+user is still signing in. Each code's five-minute validity still starts at
+approval. Returning to a retired document can reattach its watcher; a document
+that already forwarded a code never forwards it again.
 Manual code entry remains available as a fallback, with unchanged expiry,
 revocation, account and proof checks. Older manual approval URLs still work.
+Automatic requests with revoked, expired or lost codes reopen sign-in from the
+extension in a fresh bound tab; they do not offer same-document reapproval after
+a possible handoff. Legacy manual requests retain their inline replacement flow.
 
 | Action | Visible result | Recovery |
 | --- | --- | --- |
