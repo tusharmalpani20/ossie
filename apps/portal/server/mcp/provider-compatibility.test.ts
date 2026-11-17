@@ -8,8 +8,8 @@ import { createHttpFixture } from "../http-test-fixture";
 import { readPortalSession } from "../portal-session";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 
-import { createMcpOAuthRoutes } from "./oauth-routes";
-import { ApiError } from "../core";
+import { directoryToolBindings } from "./directory-tools";
+import { createMcpHttpRoutes } from "./http-routes";
 
 const hash = (value: string) => createHash("sha256").update(value);
 const random = () => randomBytes(32).toString("base64url");
@@ -23,6 +23,7 @@ describe("MCP OAuth provider compatibility", () => {
     const fixture = createHttpFixture(undefined, { schemaPrefix: "ossie_mcp_provider" });
     let server: ReturnType<typeof Bun.serve> | undefined;
     let pool: Pool | undefined;
+    let routes: ReturnType<typeof createMcpHttpRoutes> | undefined;
     try {
       await fixture.setup();
       await migrateMcp(fixture.db);
@@ -32,26 +33,29 @@ describe("MCP OAuth provider compatibility", () => {
       const identity = await readPortalSession(fixture.db, portalRequest);
       if (!identity) throw new Error("Expected the fixture to have a real Ossie portal session.");
 
-      let handle: ReturnType<typeof createMcpOAuthRoutes>;
       server = Bun.serve({
         hostname: "127.0.0.1", port: 0, async fetch(request) {
-          try { return await handle(request) ?? new Response(null, { status: 404 }); }
-          catch (error) {
-            if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status });
-            throw error;
-          }
+          return await routes?.fetch(request) ?? new Response(null, { status: 404 });
         },
       });
       const origin = server.url.origin;
       const redirect = origin + "/return";
       const secret = random();
-      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret);
+      routes = createMcpHttpRoutes(fixture.db, pool, origin, secret, directoryToolBindings(fixture.db, secret));
       const org = await fixture.organization(portal, "mcp-provider-probe");
-      const policy = JSON.stringify(defaultConnectionPolicy(org));
-      const connections = await fixture.db`INSERT INTO mcp_connections(owner_id,organization_id,name,agent_label,policy)
-        VALUES (${identity.user_id},${org},'One','Fixture',${policy}::text::jsonb),
-               (${identity.user_id},${org},'Two','Fixture',${policy}::text::jsonb) RETURNING id::text`;
-      const resources = connections.map((row: { id: string }) => mcpConnectionResource(origin, row.id));
+      const management = origin + "/api/account/agent-connections";
+      const portalPost = (url: string, body: object) => fetch(url, { method: "POST",
+        headers: { origin, cookie: portal.cookie, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const connections = await Promise.all(["One", "Two"].map(async name => {
+        const result = await portalPost(management, { operationId: crypto.randomUUID(),
+          proposal: { action: "create", name, agentLabel: "Fixture", policy: defaultConnectionPolicy(org) },
+        });
+        expect(result.ok).toBe(true);
+        return { id: (await result.json()).receipt.connectionId as string };
+      }));
+      const resources = connections.map(row => mcpConnectionResource(origin, row.id));
       const post = (path: string, body: BodyInit, headers?: Record<string, string>) =>
         fetch(origin + "/mcp/oauth/oauth2/" + path, { method: "POST", headers, body });
 
@@ -111,8 +115,31 @@ describe("MCP OAuth provider compatibility", () => {
       expect(access.map((row: { resources: string[] }) => row.resources[0]).sort()).toEqual([...resources].sort());
       expect(access.map((row: { token: string }) => row.token)).not.toContain(first.access_token);
       expect(access.map((row: { token: string }) => row.token)).not.toContain(second.access_token);
+      const firstPat = await portalPost(`${management}/${connections[0].id}/tokens`, {
+        operationId: crypto.randomUUID(), proposal: { action: "issue", label: "Fixture PAT", policyVersion: 1 },
+      });
+      expect(firstPat.ok).toBe(true);
+      const inspect = (target: string, accessToken?: string) => fetch(target, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_connection_info", arguments: {} } }),
+      });
+      const anonymous = await inspect(resources[0]);
+      expect(anonymous.status).toBe(401);
+      expect(anonymous.headers.get("www-authenticate")).toContain(connections[0].id);
+      const secretToken = (await firstPat.json()).secret as string;
+      for (const [credential, method] of [[first.access_token, "oauth"], [secretToken, "pat"]]) {
+        const own = await inspect(resources[0], credential);
+        expect(own.status).toBe(200);
+        expect(await own.text()).toContain(`"method":"${method}"`);
+        expect((await inspect(resources[1], credential)).status).toBe(401);
+      }
       // A fresh provider instance must resolve credentials from PostgreSQL.
-      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret);
+      await routes.close();
+      routes = createMcpHttpRoutes(fixture.db, pool, origin, secret, directoryToolBindings(fixture.db, secret));
       const refresh = (token: string, resource: string) => post("token", new URLSearchParams({
         grant_type: "refresh_token", refresh_token: token, client_id, resource,
       }));
@@ -126,6 +153,7 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await refresh(second.refresh_token, resources[1])).status).toBe(200);
     } finally {
       server?.stop(true);
+      await routes?.close();
       await pool?.end();
       await fixture.teardown();
     }

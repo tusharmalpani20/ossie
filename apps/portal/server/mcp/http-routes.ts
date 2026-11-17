@@ -1,0 +1,49 @@
+import type { SQL } from "bun";
+import type { Pool } from "pg";
+import type { ToolBinding } from "@ossie/mcp/server";
+import { ApiError } from "../core";
+import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
+import { mcpDiscovery } from "./discovery";
+import { createMcpOAuthRoutes } from "./oauth-routes";
+import { createMcpPersonalTokens } from "./personal-tokens";
+import { createMcpResourceTransport, type McpResourceRequest } from "./transport";
+
+const accountRoot = "/api/account/agent-connections";
+const noStore = { "Cache-Control": "no-store" };
+
+/** Compose the routes for an instance whose MCP and provider tables have been migrated. */
+export function createMcpHttpRoutes(
+  db: SQL, providerDb: Pool, origin: string, secret: string,
+  bindings: readonly ToolBinding<McpResourceRequest>[],
+) {
+  const admission = createMcpManagementAdmission();
+  const oauth = createMcpOAuthRoutes(db, providerDb, origin, secret);
+  const manage = createMcpConnectionManagement(db, origin, admission);
+  const personalTokens = createMcpPersonalTokens(db, origin, admission);
+  const transport = createMcpResourceTransport(db, origin, bindings);
+
+  return {
+    async fetch(request: Request): Promise<Response | null> {
+      const { pathname } = new URL(request.url);
+      const reserved = pathname === accountRoot || pathname.startsWith(accountRoot + "/") ||
+        pathname === "/mcp" || pathname.startsWith("/mcp/") ||
+        pathname.startsWith("/.well-known/oauth-protected-resource/mcp/") ||
+        pathname === "/.well-known/oauth-authorization-server/mcp/oauth";
+      if (!reserved) return null;
+      try {
+        return mcpDiscovery(request, origin) ??
+          await transport.fetch(request) ??
+          await oauth(request) ??
+          await personalTokens(request) ??
+          await manage(request) ??
+          new Response(null, { status: 404, headers: noStore });
+      } catch (error) {
+        if (error instanceof ApiError && error.status < 500) {
+          return Response.json({ error: error.message, ...error.data }, { status: error.status, headers: noStore });
+        }
+        return Response.json({ error: "Agent Connections are temporarily unavailable." }, { status: 503, headers: noStore });
+      }
+    },
+    close: () => transport.close(),
+  };
+}
