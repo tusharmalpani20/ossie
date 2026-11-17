@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { BetterAuthOptions } from "better-auth";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import type { Pool } from "pg";
@@ -15,6 +16,8 @@ export const oauthTables = {
   oauthClientResource: "mcp_oauth_client_resources",
 } as const;
 
+export const oauthCredentialDigest = (credential: string) => createHash("sha256").update(credential).digest("hex");
+
 const model = (key: keyof typeof oauthTables) => ({ modelName: oauthTables[key] });
 
 /** The provider stores delegated OAuth state separately from Ossie login. */
@@ -31,7 +34,7 @@ export function mcpOAuthOptions(
     emailAndPassword: { enabled: false },
     plugins: [oauthProvider({
       loginPage: "/signin", consentPage: "/account/agent-connections/consent",
-      disableJwtPlugin: true, storeTokens: "hashed", scopes: ["mcp", "offline_access"],
+      disableJwtPlugin: true, storeTokens: { hash: oauthCredentialDigest }, scopes: ["mcp", "offline_access"],
       grantTypes: ["authorization_code", "refresh_token"],
       accessTokenExpiresIn: 15 * 60, refreshTokenExpiresIn: 30 * 86_400, codeExpiresIn: 5 * 60,
       allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true,

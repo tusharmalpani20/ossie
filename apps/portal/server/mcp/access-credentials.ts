@@ -41,9 +41,11 @@ async function currentAccess(
     FROM mcp_access_credentials b
     JOIN mcp_authorizations a ON a.id=b.authorization_id
     JOIN mcp_connections c ON c.id=b.connection_id
+    LEFT JOIN mcp_oauth_access_tokens t ON t.id=b.oauth_provider_token_id
     WHERE b.connection_id=${connectionId} AND b.credential_digest=${digest}
       AND a.resource=${resource} AND c.revoked_at IS NULL
       AND b.revoked_at IS NULL AND a.revoked_at IS NULL
+      AND (b.oauth_provider_token_id IS NULL OR (t.revoked IS NULL AND t."expiresAt">clock_timestamp()))
       AND b.expires_at>clock_timestamp() AND a.expires_at>clock_timestamp()`;
   return row as AccessRow | undefined;
 }

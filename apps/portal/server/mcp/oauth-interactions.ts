@@ -1,0 +1,99 @@
+import type { SQL, TransactionSQL } from "bun";
+import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
+import { connectionPolicy } from "@ossie/mcp/contracts";
+import { ApiError, type Session } from "../core";
+import { mcpConnectionResource } from "./access-credentials";
+import { lockConnection, withPortalAuthority } from "./connection-management";
+import { oauthCredentialDigest } from "./oauth-config";
+import { storeApprovedOAuthCode } from "./oauth-authority";
+
+const unavailable = () => new ApiError(404, "This OAuth approval is unavailable.");
+type Interaction = {
+  id: string;
+  connection_id: string;
+  client_id: string;
+  policy_version: number;
+  resource: string;
+  signed_query: string;
+};
+
+export async function openOAuthInteraction(
+  db: SQL, actor: Session, origin: string, secret: string,
+  connectionId: string, signedQuery: string,
+) {
+  if (Buffer.byteLength(signedQuery) > 8192 || !await verifyOAuthQueryParams(signedQuery, secret)) throw unavailable();
+  const query = new URLSearchParams(signedQuery);
+  const resource = mcpConnectionResource(origin, connectionId);
+  const clientId = query.get("client_id");
+  if (!clientId || query.getAll("resource").length !== 1 || query.get("resource") !== resource) throw unavailable();
+
+  return withPortalAuthority(db, actor, async tx => {
+    const connection = await lockConnection(tx, actor, connectionId);
+    if (connection.revoked_at) throw unavailable();
+    const [interaction] = await tx`INSERT INTO mcp_oauth_interactions
+      (owner_id,connection_id,portal_session_id,client_id,policy_version,resource,signed_query,query_digest)
+      VALUES (${actor.user_id},${connectionId},${actor.id},${clientId},${connection.policy_version},
+        ${resource},${signedQuery},${oauthCredentialDigest(signedQuery)})
+      ON CONFLICT(query_digest) DO NOTHING RETURNING id::text`;
+    if (!interaction) throw unavailable();
+    return interaction.id as string;
+  });
+}
+
+async function currentInteraction(tx: TransactionSQL, actor: Session, id: string): Promise<Interaction> {
+  const [interaction] = await tx`SELECT id::text,connection_id::text,client_id,policy_version,resource,signed_query
+    FROM mcp_oauth_interactions WHERE id=${id}::uuid AND owner_id=${actor.user_id}
+      AND portal_session_id=${actor.id} AND consumed_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`;
+  if (!interaction) throw unavailable();
+  return interaction as Interaction;
+}
+
+export async function readOAuthInteraction(db: SQL, actor: Session, id: string) {
+  return withPortalAuthority(db, actor, async tx => {
+    const interaction = await currentInteraction(tx, actor, id);
+    const connection = await lockConnection(tx, actor, interaction.connection_id);
+    if (connection.revoked_at || connection.policy_version !== interaction.policy_version) throw unavailable();
+    const [client] = await tx`SELECT name FROM mcp_oauth_clients WHERE "clientId"=${interaction.client_id} AND disabled IS NOT TRUE`;
+    if (!client) throw unavailable();
+    return {
+      id, resource: interaction.resource, policyVersion: interaction.policy_version,
+      client: { name: client.name as string | null },
+      connection: { id: connection.id, name: connection.name, policy: connectionPolicy.parse(connection.policy) },
+    };
+  });
+}
+
+export async function confirmOAuthInteraction(
+  db: SQL, actor: Session, origin: string, id: string, accept: boolean,
+  submit: (signedQuery: string, accept: boolean, resource: string) => Promise<string>,
+): Promise<string> {
+  return withPortalAuthority(db, actor, async tx => {
+    const interaction = await currentInteraction(tx, actor, id);
+    const connection = await lockConnection(tx, actor, interaction.connection_id);
+    if (connection.revoked_at || connection.policy_version !== interaction.policy_version) throw unavailable();
+
+    const redirect = await submit(interaction.signed_query, accept, interaction.resource);
+    const target = new URL(redirect);
+    const redirectUri = new URLSearchParams(interaction.signed_query).get("redirect_uri");
+    if (!redirectUri) throw unavailable();
+    const expected = new URL(redirectUri);
+    if (target.protocol !== expected.protocol || target.host !== expected.host ||
+        target.pathname !== expected.pathname || target.hash !== expected.hash ||
+        target.username !== expected.username || target.password !== expected.password) throw unavailable();
+    for (const key of new Set(expected.searchParams.keys())) {
+      if (JSON.stringify(target.searchParams.getAll(key)) !== JSON.stringify(expected.searchParams.getAll(key))) {
+        throw unavailable();
+      }
+    }
+    const code = target.searchParams.get("code");
+    if (accept && code) {
+      await storeApprovedOAuthCode(tx, actor, origin, {
+        code, clientId: interaction.client_id, connectionId: interaction.connection_id, policyVersion: interaction.policy_version,
+      });
+    } else if (!accept && code) {
+      throw unavailable();
+    }
+    await tx`UPDATE mcp_oauth_interactions SET consumed_at=clock_timestamp() WHERE id=${id}::uuid`;
+    return target.href;
+  });
+}

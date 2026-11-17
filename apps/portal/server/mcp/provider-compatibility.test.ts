@@ -1,16 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
-import { betterAuth } from "better-auth";
 import { Pool } from "pg";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
-import { createAuthMiddleware } from "better-auth/api";
-import { mcpOAuthOptions } from "./oauth-config";
 import { migrateMcp } from "./migrate";
-import { mcpConnectionResource } from "./access-credentials";
-import { projectOAuthIdentity } from "./oauth-identities";
+import { withMcpAuthority, mcpConnectionResource } from "./access-credentials";
 import { createHttpFixture } from "../http-test-fixture";
 import { readPortalSession } from "../portal-session";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
+
+import { createMcpOAuthRoutes } from "./oauth-routes";
+import { ApiError } from "../core";
 
 const hash = (value: string) => createHash("sha256").update(value);
 const random = () => randomBytes(32).toString("base64url");
@@ -33,8 +32,16 @@ describe("MCP OAuth provider compatibility", () => {
       const identity = await readPortalSession(fixture.db, portalRequest);
       if (!identity) throw new Error("Expected the fixture to have a real Ossie portal session.");
 
-      let handle: (request: Request) => Promise<Response>;
-      server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: request => handle(request) });
+      let handle: ReturnType<typeof createMcpOAuthRoutes>;
+      server = Bun.serve({
+        hostname: "127.0.0.1", port: 0, async fetch(request) {
+          try { return await handle(request) ?? new Response(null, { status: 404 }); }
+          catch (error) {
+            if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status });
+            throw error;
+          }
+        },
+      });
       const origin = server.url.origin;
       const redirect = origin + "/return";
       const org = await fixture.organization(portal, "mcp-provider-probe");
@@ -43,34 +50,8 @@ describe("MCP OAuth provider compatibility", () => {
         VALUES (${identity.user_id},${org},'One','Fixture',${policy}::text::jsonb),
                (${identity.user_id},${org},'Two','Fixture',${policy}::text::jsonb) RETURNING id::text`;
       const resources = connections.map((row: { id: string }) => mcpConnectionResource(origin, row.id));
-      for (const connection of connections) {
-        expect(await projectOAuthIdentity(fixture.db, portalRequest, origin, connection.id)).not.toBeNull();
-      }
-
-      const options = mcpOAuthOptions(pool, origin, random(), resources);
-      // Use actual portal login with test-only consent handling. Both the
-      // app account and provider credentials use real PostgreSQL persistence.
-      const auth = betterAuth({
-        ...options,
-        hooks: {
-          before: createAuthMiddleware(async ctx => {
-            if (ctx.path !== "/oauth2/authorize" && ctx.path !== "/oauth2/consent") return;
-            const headers = ctx.headers ?? ctx.request?.headers;
-            const resource = ctx.path === "/oauth2/consent"
-              ? new URLSearchParams(ctx.body?.oauth_query).get("resource")
-              : ctx.query?.resource;
-            if (typeof resource !== "string") return;
-            const index = resources.indexOf(resource);
-            if (index < 0) return;
-            const projected = await projectOAuthIdentity(
-              fixture.db, new Request(origin, { headers }), origin, connections[index].id,
-            );
-            if (!projected) return;
-            return { context: { context: { session: { user: projected.user, session: projected.session } } } };
-          }),
-        },
-      });
-      handle = auth.handler;
+      const secret = random();
+      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret, resources);
       const post = (path: string, body: BodyInit, headers?: Record<string, string>) =>
         fetch(origin + "/mcp/oauth/oauth2/" + path, { method: "POST", headers, body });
 
@@ -91,16 +72,25 @@ describe("MCP OAuth provider compatibility", () => {
         });
         const url = origin + "/mcp/oauth/oauth2/authorize?" + params;
         const signedOut = await fetch(url, { redirect: "manual" });
-        expect(new URL(signedOut.headers.get("location")!, origin).pathname).toBe("/signin");
+        expect(new URL(signedOut.headers.get("location")!, origin).pathname).toBe("/account/agent-connections/sign-in");
         const start = await fetch(url, { redirect: "manual", headers: { cookie: portal.cookie } });
-        expect(start.status).toBe(302);
+        expect(start.status).toBe(303);
         const consent = new URL(start.headers.get("location")!, origin);
         expect(consent.pathname).toBe("/account/agent-connections/consent");
-        const approved = await post("consent", JSON.stringify({
-          accept: true, oauth_query: consent.searchParams.toString(),
-        }), { origin, cookie: portal.cookie, "content-type": "application/json" });
-        expect(approved.status).toBe(200);
-        const code = new URL((await approved.json()).url).searchParams.get("code");
+        const interaction = consent.searchParams.get("interaction");
+        if (!interaction) throw new Error("Expected an owner-bound consent interaction.");
+        const consentApi = origin + "/api/account/agent-connections/consent/" + interaction;
+        const details = await fetch(consentApi, { headers: { cookie: portal.cookie } });
+        expect(await details.json()).toMatchObject({ resource });
+        const approve = () => fetch(consentApi, {
+          method: "POST",
+          headers: { origin, cookie: portal.cookie, "content-type": "application/json" },
+          body: JSON.stringify({ accept: true }),
+        });
+        const approval = await approve();
+        expect(approval.status).toBe(200);
+        expect((await approve()).status).toBe(404);
+        const code = new URL((await approval.json()).redirect).searchParams.get("code");
         if (!code) throw new Error("Expected a provider-issued authorization code.");
         const exchanged = await post("token", new URLSearchParams({
           grant_type: "authorization_code", client_id, redirect_uri: redirect, code,
@@ -112,18 +102,27 @@ describe("MCP OAuth provider compatibility", () => {
 
       const [first, second] = await Promise.all(resources.map(authorize));
       expect(first.access_token).not.toBe(second.access_token);
+      const verify = (connectionId: string, token: string) => withMcpAuthority(fixture.db, {
+        origin, connectionId, authorization: `Bearer ${token}`,
+      }, async (_tx, principal) => principal.resource);
+      expect(await verify(connections[0].id, first.access_token)).toBe(resources[0]);
+      await expect(verify(connections[1].id, first.access_token)).rejects.toMatchObject({ status: 401 });
       const access = await fixture.db`SELECT resources,token FROM mcp_oauth_access_tokens`;
       expect(access.map((row: { resources: string[] }) => row.resources[0]).sort()).toEqual([...resources].sort());
       expect(access.map((row: { token: string }) => row.token)).not.toContain(first.access_token);
       expect(access.map((row: { token: string }) => row.token)).not.toContain(second.access_token);
       // A fresh provider instance must resolve credentials from PostgreSQL.
-      handle = betterAuth(options).handler;
+      handle = createMcpOAuthRoutes(fixture.db, pool, origin, secret, resources);
       const refresh = (token: string, resource: string) => post("token", new URLSearchParams({
         grant_type: "refresh_token", refresh_token: token, client_id, resource,
       }));
       expect((await refresh(first.refresh_token, resources[1])).status).toBe(400);
-      expect((await refresh(first.refresh_token, resources[0])).status).toBe(200);
+      const firstRefresh = await refresh(first.refresh_token, resources[0]);
+      expect(firstRefresh.status).toBe(200);
+      const rotated = await firstRefresh.json();
+      expect(await verify(connections[0].id, rotated.access_token)).toBe(resources[0]);
       expect((await refresh(first.refresh_token, resources[0])).status).toBe(400);
+      await expect(verify(connections[0].id, rotated.access_token)).rejects.toMatchObject({ status: 401 });
       expect((await refresh(second.refresh_token, resources[1])).status).toBe(200);
     } finally {
       server?.stop(true);

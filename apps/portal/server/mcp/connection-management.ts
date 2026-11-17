@@ -42,7 +42,7 @@ export async function withPortalAuthority<T>(
   });
 }
 
-export async function assertPolicyTargets(tx: TransactionSQL, actor: Session, policy: ConnectionPolicy) {
+export async function assertPolicyTargets(tx: TransactionSQL, actor: Pick<Session, "user_id">, policy: ConnectionPolicy) {
   await tx`SELECT id FROM organizations WHERE id=${policy.organizationId} FOR UPDATE`;
   const [membership] = await tx`SELECT role FROM organization_memberships
     WHERE organization_id=${policy.organizationId} AND user_id=${actor.user_id} FOR UPDATE`;

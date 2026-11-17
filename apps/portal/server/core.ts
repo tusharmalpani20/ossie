@@ -48,7 +48,7 @@ export async function audit(tx: TransactionSQL, actorId: string, organizationId:
   await tx`INSERT INTO audit_events (actor_id,organization_id,target_id,operation,summary,project_id)
     VALUES (${actorId},${organizationId},${targetId},${operation},${JSON.stringify(summary)}::text::jsonb,${projectId})`;
 }
-export async function assertCurrentSession(tx: TransactionSQL, auth: Session) {
+export async function assertCurrentSession(tx: TransactionSQL, auth: Pick<Session, "id">) {
   // Call only after acquiring the actor session lock; a dependent lock wait can
   // outlast its expiry without releasing that row lock.
   const current = await tx`SELECT id FROM sessions WHERE id=${auth.id} AND expires_at>clock_timestamp()`;

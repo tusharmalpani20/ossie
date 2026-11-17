@@ -1,0 +1,189 @@
+import type { SQL } from "bun";
+import type { Pool } from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
+import { z } from "zod";
+import { ApiError, jsonBody } from "../core";
+import { readPortalSession } from "../portal-session";
+import { mcpConnectionResource } from "./access-credentials";
+import { redeemApprovedOAuthCode, refreshApprovedOAuthGrant } from "./oauth-authority";
+import { mcpOAuthOptions } from "./oauth-config";
+import { projectOAuthIdentity } from "./oauth-identities";
+import { confirmOAuthInteraction, openOAuthInteraction, readOAuthInteraction } from "./oauth-interactions";
+
+const prefix = "/mcp/oauth/oauth2/";
+const ownerConsent = /^\/api\/account\/agent-connections\/consent\/([0-9a-f-]{36})$/i;
+const resourcePath = /^\/mcp\/connections\/([0-7][0-9A-HJKMNP-TV-Z]{25})$/;
+const approvalInput = z.strictObject({ accept: z.boolean() });
+const invalid = () => new ApiError(400, "Check the OAuth request.");
+type Projected = NonNullable<Awaited<ReturnType<typeof projectOAuthIdentity>>>;
+
+function connectionFromResource(origin: string, resource: string | null) {
+  if (!resource) throw invalid();
+  let url: URL;
+  try { url = new URL(resource); } catch { throw invalid(); }
+  const match = resourcePath.exec(url.pathname);
+  if (!match || mcpConnectionResource(origin, match[1]) !== resource) throw invalid();
+  return match[1];
+}
+
+async function boundedBody(request: Request) {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const stream = request.body?.getReader();
+  if (!stream) throw invalid();
+  try {
+    for (;;) {
+      const { done, value } = await stream.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 16_384) {
+        await stream.cancel();
+        throw new ApiError(413, "The submitted data is too large.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    stream.releaseLock();
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+}
+
+function clientIdFromRequest(headers: Headers, body: URLSearchParams) {
+  if (body.getAll("client_id").length > 1) throw invalid();
+  const credential = headers.get("authorization");
+  if (!credential) return body.get("client_id");
+  const match = /^Basic ([A-Za-z0-9+/=]+)$/i.exec(credential);
+  if (!match || body.has("client_id")) throw invalid();
+  try {
+    const [id, rest] = Buffer.from(match[1], "base64").toString().split(":");
+    if (rest === undefined) throw invalid();
+    return decodeURIComponent(id.replaceAll("+", " "));
+  } catch { throw invalid(); }
+}
+
+function safeOAuthError(error: unknown) {
+  if (!(error instanceof ApiError) || error.status >= 500) throw error;
+  const code = error.status === 401 ? "invalid_client" : "invalid_request";
+  return Response.json({ error: code }, { status: error.status, headers: { "Cache-Control": "no-store" } });
+}
+
+export function createMcpOAuthRoutes(
+  db: SQL, providerDb: Pool, origin: string, secret: string, declaredResources: string[] = [],
+) {
+  const identity = new AsyncLocalStorage<Projected>();
+  const auth = betterAuth({
+    ...mcpOAuthOptions(providerDb, origin, secret, declaredResources),
+    hooks: {
+      before: createAuthMiddleware(async ctx => {
+        if (ctx.path !== "/oauth2/authorize" && ctx.path !== "/oauth2/consent") return;
+        const projected = identity.getStore();
+        if (!projected) return;
+        return { context: { context: { session: { user: projected.user, session: projected.session } } } };
+      }),
+    },
+  });
+
+  async function authorize(request: Request, url: URL) {
+    if (url.searchParams.getAll("resource").length !== 1 || url.search.length > 8192) throw invalid();
+    const connectionId = connectionFromResource(origin, url.searchParams.get("resource"));
+    const actor = await readPortalSession(db, request);
+    if (!actor) {
+      const signIn = new URL("/account/agent-connections/sign-in", origin);
+      signIn.searchParams.set("resume", url.pathname + url.search);
+      return Response.redirect(signIn, 303);
+    }
+    const projected = await projectOAuthIdentity(db, request, origin, connectionId);
+    if (!projected) throw invalid();
+    // Never use provider-wide remembered consent as approval for a connection.
+    url.searchParams.set("prompt", "consent");
+    if (url.searchParams.get("code_challenge_method") !== "S256" || !url.searchParams.get("code_challenge")) throw invalid();
+    const response = await identity.run(projected, () => auth.handler(new Request(url, { headers: request.headers })));
+    const location = response.headers.get("location");
+    if (!location || !response.status.toString().startsWith("3")) return response;
+    const next = new URL(location, origin);
+    if (next.origin !== origin || next.pathname !== "/account/agent-connections/consent") return response;
+    const interaction = await openOAuthInteraction(db, actor, origin, secret, connectionId, next.searchParams.toString());
+    const consent = new URL(next.pathname, origin);
+    consent.searchParams.set("interaction", interaction);
+    return Response.redirect(consent, 303);
+  }
+
+  async function portalConsent(request: Request, interactionId: string) {
+    if (!z.uuid().safeParse(interactionId).success) throw invalid();
+    const actor = await readPortalSession(db, request);
+    if (!actor) throw new ApiError(401, "Sign in to continue.");
+    const details = await readOAuthInteraction(db, actor, interactionId);
+    const headers = { "Cache-Control": "no-store" };
+    if (request.method === "GET") return Response.json(details, { headers });
+    if (request.method !== "POST") throw new ApiError(405, "This request method is unavailable.");
+    const parsed = approvalInput.safeParse(await jsonBody(request, origin));
+    if (!parsed.success) throw invalid();
+    const projected = await projectOAuthIdentity(db, request, origin, details.connection.id);
+    if (!projected) throw invalid();
+    const redirect = await confirmOAuthInteraction(db, actor, origin, interactionId, parsed.data.accept,
+      async (oauth_query, accept) => {
+        const approved = await identity.run(projected, () => auth.handler(new Request(
+          new URL(prefix + "consent", origin), {
+            method: "POST", headers: { origin, "content-type": "application/json" },
+            body: JSON.stringify({ oauth_query, accept }),
+          },
+        )));
+        if (!approved.ok) throw invalid();
+        const result = await approved.json() as { url?: unknown };
+        if (typeof result.url !== "string") throw invalid();
+        return result.url;
+      });
+    return Response.json({ redirect }, { headers });
+  }
+
+  return async (request: Request): Promise<Response | null> => {
+    const incoming = new URL(request.url);
+    const ownConsent = ownerConsent.exec(incoming.pathname);
+    if (!incoming.pathname.startsWith(prefix) && !ownConsent) return null;
+    if (ownConsent) return portalConsent(request, ownConsent[1]);
+    const url = new URL(incoming.pathname + incoming.search, origin);
+    const endpoint = url.pathname.slice(prefix.length);
+    try {
+      if (endpoint === "authorize" && request.method === "GET") return await authorize(request, url);
+      if (request.method !== "POST" || !["register", "token", "revoke"].includes(endpoint)) {
+        return Response.json({ error: "invalid_request" }, { status: 404 });
+      }
+      const text = await boundedBody(request);
+      const forwardedHeaders = new Headers();
+      for (const name of ["content-type", "authorization"] as const) {
+        const value = request.headers.get(name);
+        if (value) forwardedHeaders.set(name, value);
+      }
+      const prepared = new Request(url, { method: "POST", headers: forwardedHeaders, body: text });
+      if (endpoint !== "token") return auth.handler(prepared);
+      if (forwardedHeaders.get("content-type")?.split(";")[0] !== "application/x-www-form-urlencoded") throw invalid();
+      const form = new URLSearchParams(text);
+      for (const key of ["grant_type", "code", "refresh_token", "resource"]) {
+        if (form.getAll(key).length > 1) throw invalid();
+      }
+      const clientId = clientIdFromRequest(request.headers, form);
+      const resource = form.get("resource");
+      if (!clientId || !resource) throw invalid();
+      connectionFromResource(origin, resource);
+      const redeem = async () => {
+        const response = await auth.handler(prepared);
+        if (!response.ok) return { response };
+        const data = await response.clone().json() as { access_token?: unknown };
+        return { response, accessToken: typeof data.access_token === "string" ? data.access_token : undefined };
+      };
+      const code = form.get("code");
+      const refreshToken = form.get("refresh_token");
+      if (form.get("grant_type") === "authorization_code" && code) {
+        return await redeemApprovedOAuthCode(db, { code, resource, clientId }, redeem);
+      }
+      if (form.get("grant_type") === "refresh_token" && refreshToken) {
+        return await refreshApprovedOAuthGrant(db, { refreshToken, resource, clientId }, redeem);
+      }
+      throw invalid();
+    } catch (error) {
+      return safeOAuthError(error);
+    }
+  };
+}
