@@ -3,6 +3,7 @@ import { validateCaptureDestination, type CaptureDestination } from "@ossie/shar
 import { captureReviewCurrent } from "./capture-review-guards";
 import { Pause, Play, PanelRightOpen } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import {
   Dialog,
   DialogContent,
@@ -667,15 +668,14 @@ export function CaptureControls({
           )}
         </>
       )}
-      <Button
+      <IconButton
+        label="Open side panel"
         variant="neutral"
-        className="capture-open-panel"
         disabled={panelWindowId === null}
         onClick={openPanel}
       >
         <PanelRightOpen aria-hidden="true" />
-        Open side panel
-      </Button>
+      </IconButton>
       {dialog && startDialogCurrent && (
         <Dialog
           open

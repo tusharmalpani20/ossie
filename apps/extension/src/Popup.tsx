@@ -2,8 +2,9 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Unplug } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
 import {
@@ -276,13 +277,14 @@ export function Popup() {
           Ossie
         </div>
         {state?.instance && (
-          <Button
+          <IconButton
+            label="Change instance"
             variant="neutral"
             disabled={busy || unknown || captureBlocked}
             onClick={(event) => openSignout(event.currentTarget)}
           >
-            Change instance
-          </Button>
+            <Unplug aria-hidden="true" />
+          </IconButton>
         )}
       </header>
       <div className="extension-content">
@@ -341,7 +343,6 @@ export function Popup() {
               setConnect(false);
             }}
             onAction={act}
-            onChange={() => openSignout()}
           />
         ) : (
           <>
@@ -494,13 +495,14 @@ export function Popup() {
           {state?.instance ? "One connected instance" : "No instance connected"}
         </span>
         {state?.instance && (
-          <Button
+          <IconButton
+            label="Open portal"
             variant="neutral"
             disabled={busy || unknown}
             onClick={openPortal}
           >
-            Open portal <ArrowUpRight aria-hidden="true" />
-          </Button>
+            <ArrowUpRight aria-hidden="true" />
+          </IconButton>
         )}
       </footer>
       {picker && state?.user && !unknown && !captureBlocked && (

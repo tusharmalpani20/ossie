@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { LogIn } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
@@ -25,7 +27,6 @@ type Props = {
     action: "startSignIn" | "exchange" | "refresh" | "signout",
     args?: Record<string, unknown>,
   ) => Promise<void>;
-  onChange: () => void;
 };
 
 /** Verification is distinct from approval and activating an extension session. */
@@ -41,7 +42,6 @@ export function InstanceConnection({
   onBusy,
   onState,
   onAction,
-  onChange,
 }: Props) {
   const [url, setUrl] = useState("");
   const [validation, setValidation] = useState("");
@@ -86,15 +86,11 @@ export function InstanceConnection({
     return (
       <>
         <h1>Connect an Ossie instance</h1>
-        <p>
-          One instance at a time. Sign out before connecting a different
-          deployment.
-        </p>
-        <div className="extension-status">
-          {instance
-            ? `Not signed in · previously verified ${instance.origin}`
-            : "No instance connected"}
-        </div>
+        {instance && (
+          <div className="extension-status">
+            Not signed in · previously verified {instance.origin}
+          </div>
+        )}
         <form
           noValidate
           className="extension-card extension-connect"
@@ -166,15 +162,11 @@ export function InstanceConnection({
     );
   return (
     <>
-      <h1>Sign in to {instance.label}</h1>
-      <p>
-        This instance is verified. Sign in before choosing one of its
-        Organizations and Projects.
-      </p>
+      <h1 className="sr-only">Sign in to {instance.label}</h1>
       <div className="extension-context">
         <strong>{instance.label}</strong>
         <span>{instance.origin}</span>
-        <span>Compatible Ossie instance · not signed in</span>
+        <span>Not signed in</span>
       </div>
       {!state.pendingSignIn && !unknown && (
         <div className="extension-empty">
@@ -238,7 +230,7 @@ export function InstanceConnection({
           {error}
         </div>
       )}
-      <div className="extension-actions">
+      <div className="extension-actions extension-icon-actions">
         {(permissionDenied || state.signoutUnknown) && (
           <Button variant="neutral" disabled={busy} onClick={onRestoreAccess}>
             Restore instance access
@@ -249,14 +241,13 @@ export function InstanceConnection({
             Check connection status
           </Button>
         ) : (
-          <Button
+          <IconButton
+            label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
             disabled={busy || permissionDenied}
             onClick={() => void onAction("startSignIn")}
           >
-            {state.pendingSignIn
-              ? "Reopen portal approval"
-              : `Sign in to ${instance.label}`}
-          </Button>
+            <LogIn aria-hidden="true" />
+          </IconButton>
         )}
         {state.signoutUnknown && signoutChecked && (
           <Button
@@ -267,9 +258,6 @@ export function InstanceConnection({
             Retry sign-out of {instance.label}
           </Button>
         )}
-        <Button variant="neutral" disabled={busy || unknown} onClick={onChange}>
-          Use another URL
-        </Button>
       </div>
     </>
   );

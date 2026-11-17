@@ -129,6 +129,15 @@ body,
   padding-top: 10px;
   padding-bottom: 10px;
 }
+.extension-icon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.extension-icon-actions button {
+  height: 100%;
+  padding: 0;
+}
 .extension-status {
   padding: 12px;
   border: 1px solid var(--border);
