@@ -44,6 +44,8 @@
     "@ossie/brand": "workspace:*"
   },
   "devDependencies": {
+    "@better-auth/oauth-provider": "1.7.25",
+    "better-auth": "1.7.25",
     "@tailwindcss/vite": "^4.3.2",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
