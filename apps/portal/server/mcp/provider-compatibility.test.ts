@@ -108,7 +108,10 @@ describe("MCP OAuth provider compatibility", () => {
         if (!interaction) throw new Error("Expected an owner-bound consent interaction.");
         const consentApi = origin + "/api/account/agent-connections/consent/" + interaction;
         const details = await fetch(consentApi, { headers: { cookie: portal.cookie } });
-        expect(await details.json()).toMatchObject({ resource });
+        expect(await details.json()).toMatchObject({ resource,
+          client: { redirectHost: new URL(redirect).host, redirectScheme: "http" },
+          organization: { id: org, role: "admin" },
+        });
         const approve = () => fetch(consentApi, {
           method: "POST",
           headers: { origin, cookie: portal.cookie, "content-type": "application/json" },
@@ -216,6 +219,12 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await post("token", new URLSearchParams({
         grant_type: "refresh_token", refresh_token: renewed.refresh_token, client_id: slowClient, resource: resources[0],
       }))).status).toBe(400);
+      for (let index = 0; index < 60; index++) {
+        expect((await post("register", "malformed content type")).status).toBe(400);
+      }
+      const limited = await post("register", "malformed content type");
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
     } finally {
       server?.stop(true);
       await routes?.close();

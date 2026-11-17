@@ -60,9 +60,15 @@ export async function readOAuthInteraction(db: SQL, actor: Session, id: string) 
     await assertPolicyTargets(tx, actor, policy);
     const [client] = await tx`SELECT name FROM mcp_oauth_clients WHERE "clientId"=${interaction.client_id} AND disabled IS NOT TRUE`;
     if (!client) throw unavailable();
+    const [organization] = await tx`SELECT o.id::text,o.name,m.role FROM organizations o
+      JOIN organization_memberships m ON m.organization_id=o.id AND m.user_id=${actor.user_id} WHERE o.id=${policy.organizationId}`;
+    const redirect = new URLSearchParams(interaction.signed_query).get("redirect_uri");
+    if (!organization || !redirect) throw unavailable();
+    const recipient = new URL(redirect);
     return {
       id, resource: interaction.resource, policyVersion: interaction.policy_version,
-      client: { name: client.name as string | null },
+      client: { name: client.name as string | null, redirectHost: recipient.host || null, redirectScheme: recipient.protocol.slice(0, -1) },
+      organization: { id: organization.id as string, name: organization.name as string, role: organization.role as string },
       connection: { id: connection.id, name: connection.name, policy },
     };
   });

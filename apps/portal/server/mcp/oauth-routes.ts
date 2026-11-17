@@ -96,6 +96,10 @@ export function createMcpOAuthRoutes(
   fetchClientMetadataResource: ClientMetadataResourceFetch = fetchCimdMetadata,
 ) {
   const identity = new AsyncLocalStorage<Projected>();
+  const registrationInterval = 60_000;
+  let registrationWindow = 0;
+  let registrationAttempts = 0;
+  let registering = 0;
   const options = mcpOAuthOptions(providerDb, origin, secret);
   const auth = betterAuth({
     ...options,
@@ -119,6 +123,31 @@ export function createMcpOAuthRoutes(
       }),
     },
   });
+
+  async function register(request: Request, url: URL) {
+    const now = Date.now();
+    if (now >= registrationWindow) {
+      registrationWindow = now + registrationInterval;
+      registrationAttempts = 0;
+    }
+    if (registering >= 8 || registrationAttempts >= 60) {
+      return Response.json({ error: "temporarily_unavailable" }, {
+        status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(Math.max(1, Math.ceil((registrationWindow - now) / 1000))) },
+      });
+    }
+    registrationAttempts++;
+    registering++;
+    try {
+      const contentType = request.headers.get("content-type");
+      if (contentType?.split(";")[0] !== "application/json") throw invalid();
+      const headers = new Headers({ "Content-Type": contentType });
+      const authHeader = request.headers.get("authorization");
+      if (authHeader) headers.set("Authorization", authHeader);
+      return await auth.handler(new Request(url, { method: "POST", headers, body: await boundedBody(request) }));
+    } finally {
+      registering--;
+    }
+  }
 
   async function authorize(request: Request, url: URL) {
     if (url.searchParams.getAll("resource").length !== 1 || url.search.length > 8192) throw invalid();
@@ -187,6 +216,7 @@ export function createMcpOAuthRoutes(
       if (request.method !== "POST" || !["register", "token", "revoke"].includes(endpoint)) {
         return Response.json({ error: "invalid_request" }, { status: 404 });
       }
+      if (endpoint === "register") return await register(request, url);
       const text = await boundedBody(request);
       const forwardedHeaders = new Headers();
       for (const name of ["content-type", "authorization"] as const) {
@@ -194,7 +224,6 @@ export function createMcpOAuthRoutes(
         if (value) forwardedHeaders.set(name, value);
       }
       const prepared = new Request(url, { method: "POST", headers: forwardedHeaders, body: text });
-      if (endpoint === "register") return auth.handler(prepared);
       if (forwardedHeaders.get("content-type")?.split(";")[0] !== "application/x-www-form-urlencoded") throw invalid();
       const form = new URLSearchParams(text);
       const clientId = clientIdFromRequest(request.headers, form);
