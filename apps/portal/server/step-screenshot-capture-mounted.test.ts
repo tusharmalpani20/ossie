@@ -52,12 +52,17 @@ async function browser(...args:string[]) {
   if(code)throw Error(`Step screenshot160 ${args[0]}: ${err||out}`);return out;
 }
 async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
-async function click(name:string){
+async function activate(name:string){
   await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getClientRects().length)`);
-  await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');
+  // Resolve a fresh accessible control and use native keyboard activation;
+  // pointer coordinates can become stale while Popup sections finish rendering.
+  const snapshot=await browser('snapshot','-i');
+  const ref=snapshot.split('\n').find(line=>line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
+  if(!ref)throw Error(`Missing enabled ${name}: ${snapshot}`);
+  await browser('focus','@'+ref);await browser('press','Enter');
 }
 async function readyButton(name:string){
-  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()===${JSON.stringify(name)}&&!b.disabled&&b.getAttribute('aria-disabled')!=='true')`);
+  await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&b.checkVisibility())`);
 }
 async function until(check:()=>boolean|Promise<boolean>,label:string){
   const end=Date.now()+10000;while(!await check()){if(Date.now()>end)throw Error(`Timed out: ${label}`);await Bun.sleep(20);}
@@ -279,7 +284,7 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
   await browser('focus',`@${altRef}`);await browser('press','Control+a');await browser('press','Backspace');
   expect(await evaluate(`({id:document.activeElement.id,value:document.activeElement.value})`)).toEqual({id:'attachment-alt',value:''});
   expect(await pin(id)).toEqual(saved);
-  await click('Attach screenshot');await browser('wait','--text','Describe the chosen screenshot, or explicitly choose Decorative.');
+  await activate('Attach screenshot');await browser('wait','--text','Describe the chosen screenshot, or explicitly choose Decorative.');
   expect(await evaluate(`(()=>{const a=document.activeElement;return {tag:a.tagName,invalid:a.getAttribute('aria-invalid'),description:(a.getAttribute('aria-describedby')||'').split(/\\s+/).map(id=>document.getElementById(id)?.textContent||'').join(' '),overflow:document.documentElement.scrollWidth>innerWidth}})()`)).toMatchObject({tag:'TEXTAREA',invalid:'true',description:expect.stringContaining('Describe the chosen screenshot, or explicitly choose Decorative.'),overflow:false});
   await darkEvidence('dark-portal-invalid390');await browser('screenshot',join(evidence,'dark-portal-invalid390.png'));screenshotPaths.push(join(evidence,'dark-portal-invalid390.png'));
   expect(await pin(id)).toEqual(saved);
@@ -301,9 +306,16 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
   await darkEvidence('dark-portal-keyboard390');await browser('screenshot',join(evidence,'dark-portal-keyboard390.png'));screenshotPaths.push(join(evidence,'dark-portal-keyboard390.png'));
   expect(await pin(id)).toEqual(saved);
 }
-async function popup(){await browser('open',server.url.origin+'/popup.html');await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-controls')`);}
+async function popup(){
+  await browser('open',server.url.origin+'/popup.html');
+  await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-entry,.step-screenshot-controls')`);
+  // Empty popups require explicit entry activation; recovered records expose
+  // their controls directly, without taking another screenshot.
+  if(await evaluate(`!!document.querySelector('.step-screenshot-entry')`))await activate('Attach a screenshot');
+  await browser('wait','--fn',`!!document.querySelector('.step-screenshot-controls')`);
+}
 async function returnedReview(){
-  returned=''; await click('Review attachment in Ossie');
+  returned=''; await activate('Review attachment in Ossie');
   await until(()=>returned!=='','original controller Return callback');expect(returned).not.toBe('');
   await browser('open',returned);
   // The fixed return route must mount the actual editor and captured031 comparison.
@@ -317,12 +329,16 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
   const assertNative=()=>[nativeStep(s.stepId),block.get('title'),block.get('altText'),block.get('annotations'),getDocumentBody(observer!.doc,s.stepId)].forEach((value,i)=>expect(value).toBe(containers[i]));
   try{
     await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await browser('open',server.url.origin+'/__auth');await browser('open',`${server.url.origin}/projects/${project}?view=documents&contentId=${s.id}`);
-    await click('Edit Document');await browser('wait','--text','All changes saved');
+    await activate('Edit Document');await browser('wait','--text','All changes saved');
     // Narrow authoring exposes the outline through the real Contents dialog.
-    await click('Contents');
-    await click('Step 1: Stable existing Step160');
+    await activate('Contents');
+    await activate('Step 1: Stable existing Step160');
     await browser('wait','--fn',`!document.querySelector('[role=dialog]')&&!document.getAnimations().some(a=>(a.playState==='running'||a.pending)&&Number.isFinite(a.effect?.getComputedTiming().endTime))`);
-    await click('Screenshot for Step 1');await browser('snapshot','-i');
+    const menuSnapshot=await browser('snapshot','-i');
+    const menuRef=menuSnapshot.split('\n').find(line=>line.includes('button "Screenshot for Step 1"'))?.match(/ref=(\w+)/)?.[1];
+    expect(menuRef).toBeDefined();await browser('focus','@'+menuRef);await browser('press','Enter');
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(e=>e.textContent.trim()==='Capture'&&e.checkVisibility())`);
+    await browser('snapshot','-i');
     await browser('find','role','menuitem','click','--name','Capture','--exact');
     await browser('wait','--fn',`document.querySelectorAll('script[type="application/json"][data-ossie-step-screenshot-capture-hint]').length===1`);
     observed=await evaluate(`(()=>{const n=document.querySelector('script[type="application/json"][data-ossie-step-screenshot-capture-hint]');return {href:location.href,text:n.textContent}})()`);
@@ -330,18 +346,18 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     target={...target,url:observed!.href,title:'Actual original editor160'};
     if(!dark)await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
     expect(await pin(s.id)).toEqual(before);expect(pixelCalls).toBe(0);
-    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await click('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await activate('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
     const ready=await preparation.read();expect(ready?.attempted).toBe(false);const operationId=ready!.operationId;expect(hintReads).toBe(2);expect(pixelCalls).toBe(0);
     // Closing/reopening changes the controlled active native target; it does not auto-acquire.
     target={...target,url:server.url.origin+'/__target',title:'Controlled screenshot target160'};await browser('open',target.url);
-    await browser('set','viewport','320','568');await popup();await focus('Take screenshot','popup-prepared320');expect(pixelCalls).toBe(0);await click('Take screenshot');
+    await browser('set','viewport','320','568');await popup();await focus('Take screenshot','popup-prepared320');expect(pixelCalls).toBe(0);await activate('Take screenshot');
     await browser('wait','--text','Check screenshot');await focus('Check screenshot outcome','popup-pending320');
     const pending=await local.read();expect(pending?.operationId).toBe(operationId);expect(pending?.recovery.type).toBe('pending');
     if(pending?.recovery.type!=='pending')throw Error('Expected durable pending PNG');expect(pending.recovery.pngDataUrl).toBe(`data:image/png;base64,${capturedBytes.toString('base64')}`);
-    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Retry same screenshot').disabled`)).toBe(true);
+    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Retry same screenshot').disabled`)).toBe(true);
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect((await preparation.read())?.attempted).toBe(true);
     await browser('open',target.url);await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();if(!dark)await focus('Check screenshot outcome','popup-pending380');else await focus('Check screenshot outcome','dark-popup-reopened320');expect(pixelCalls).toBe(1);
-    await click('Check screenshot outcome');await readyButton('Review attachment in Ossie');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
+    await activate('Check screenshot outcome');await readyButton('Review attachment in Ossie');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
     const confirmed=await local.read();expect(confirmed?.operationId).toBe(operationId);expect(confirmed?.recovery.type).toBe('confirmed');expect(JSON.stringify(confirmed)).not.toContain('pngDataUrl');
     if(confirmed?.recovery.type!=='confirmed')throw Error('Expected checked receipt');const assetId=confirmed.recovery.operation.assetId;
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect(commands.some(row=>row.action==='captureStepScreenshotRetry')).toBe(false);
@@ -350,7 +366,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     const asset=saved.assets.find((row:any)=>row.id===assetId)!;expect(asset.width).toBe(240);expect(asset.height).toBe(180);expect(await readFile(join(storage,asset.original_key))).toEqual(capturedBytes);
     await browser('set','viewport','320','568');await focus('Review attachment in Ossie','popup-confirmed320');
     await returnedReview();expect(new URL(returned).searchParams.get('captureOperationId')).toBe(operationId);await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await focus('Cancel',dark?'dark-portal-cancel390':'portal-review1280');
-    await click('Cancel');await until(async()=>(await pin(s.id)).draft.revision===saved.draft.revision,'Cancel preserves draft');expect(await pin(s.id)).toEqual(saved);assertNative();
+    await activate('Cancel');await until(async()=>(await pin(s.id)).draft.revision===saved.draft.revision,'Cancel preserves draft');expect(await pin(s.id)).toEqual(saved);assertNative();
     await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await returnedReview();await browser('set','viewport','390','844');await focus('Cancel','portal-review390');
     if(dark)await invalidDarkComparison(s.id,saved);
     await browser('snapshot','-i');await browser('find','label','Resulting screenshot alt text (required)','fill','Reviewed teal screenshot160');
@@ -358,12 +374,12 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     // The selected value is already text in the trigger; wait for the option panel itself.
     await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=option]')).some(o=>o.textContent.trim()==='Informative screenshot'&&o.getBoundingClientRect().height>0&&o.getAttribute('aria-disabled')!=='true')`);
     await browser('snapshot','-i');await browser('find','role','option','click','--name','Informative screenshot','--exact');
-    await focus('Attach screenshot','portal-attach390');await click('Attach screenshot');await browser('wait','--text','Screenshot attachment confirmed');await click('Done · Return to Step editor');
+    await focus('Attach screenshot','portal-attach390');await activate('Attach screenshot');await browser('wait','--text','Screenshot attachment confirmed');await activate('Done · Return to Step editor');
     await until(()=>nativeStep(s.stepId).get('assetId')===assetId,'observer attached');assertNative();
     const expected=structuredClone(empty),step=expected.sections[0]!.blocks[0]!;if(step.type!=='step')throw Error('Expected Step');step.assetId=assetId;step.altText='Reviewed teal screenshot160';delete step.decorative;expect(canonical()).toEqual(expected);
     const attached=await pin(s.id);expect(attached.draft.revision).toBe(saved.draft.revision+1);expect(attached.attachments).toHaveLength(1);expect(attached.attachments[0]!.proposal_digest).toBe(digest(canonicalAttachmentProposal({contentId:s.id,generation:1,stepId:s.stepId,assetId:null,attachmentAssetId:assetId,baselineDigest:hint!.target.baselineDigest,altText:'Reviewed teal screenshot160',decorative:false,confirmation:true,captureOperationId:operationId}))); 
-    await focus('Undo','portal-undo390');await click('Undo');await until(()=>nativeStep(s.stepId).get('assetId')===null,'observer Undo');assertNative();expect(canonical()).toEqual(empty);
-    await focus('Redo','portal-redo390');await click('Redo');await until(()=>nativeStep(s.stepId).get('assetId')===assetId,'observer Redo');assertNative();expect(canonical()).toEqual(expected);
+    await focus('Undo','portal-undo390');await activate('Undo');await until(()=>nativeStep(s.stepId).get('assetId')===null,'observer Undo');assertNative();expect(canonical()).toEqual(empty);
+    await focus('Redo','portal-redo390');await activate('Redo');await until(()=>nativeStep(s.stepId).get('assetId')===assetId,'observer Redo');assertNative();expect(canonical()).toEqual(expected);
     const final=await pin(s.id);immutable(saved,final);expect(final.draft.revision).toBe(saved.draft.revision+3);expect(final.history.length).toBe(saved.history.length+3);
     expect(final.audit.slice(saved.audit.length).map((row:any)=>row.operation)).toEqual(['content.draft.screenshot-attached','content.draft.screenshot-attachment-undone','content.draft.screenshot-attachment-redone']);
     expect(final.inverses.map((row:any)=>row.action)).toEqual(['undo','redo']);expect(final.sessions).toHaveLength(0);expect(final.actions).toHaveLength(0);
