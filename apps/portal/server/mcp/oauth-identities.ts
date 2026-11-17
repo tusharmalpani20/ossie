@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { connectionPolicy } from "@ossie/mcp/contracts";
 import { readPortalSession } from "../portal-session";
 import { mcpConnectionResource } from "./access-credentials";
+import { readMcpAccountSecurityEpoch } from "./account-revocation";
 import { assertPolicyTargets, lockConnection, withPortalAuthority } from "./connection-management";
 
 function providerId(id: string, resource: string) {
@@ -60,6 +61,7 @@ export async function projectOAuthIdentity(
       FROM mcp_oauth_sessions s JOIN mcp_oauth_portal_bindings b ON b.provider_session_id=s.id
       WHERE s.id=${sessionId} AND b.portal_session_id=${actor.id} AND s."userId"=${userId}`;
     if (!user || !session) return null;
-    return { user, session, actor, resource, policyVersion: connection.policy_version };
+    const securityEpoch = await readMcpAccountSecurityEpoch(tx, actor.user_id);
+    return { user, session, actor, resource, policyVersion: connection.policy_version, securityEpoch };
   });
 }

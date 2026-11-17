@@ -42,13 +42,21 @@ describe("MCP OAuth provider compatibility", () => {
       const redirect = origin + "/return";
       const secret = random();
       const metadataClientId = "https://mcp-client.example.com/registration.json";
+      const slowClient = "https://mcp-client.example.com/slow-registration.json";
+      const metadataEntered = Promise.withResolvers<void>();
+      const metadataResume = Promise.withResolvers<void>();
       let metadataFetches = 0;
       const startRoutes = () => createMcpHttpRoutes(fixture.db, pool!, origin, secret, directoryToolBindings(fixture.db, secret),
-        input => {
-          expect(String(input)).toBe(metadataClientId);
+        async input => {
+          const client = String(input);
+          expect([metadataClientId, slowClient]).toContain(client);
+          if (client === slowClient) {
+            metadataEntered.resolve();
+            await metadataResume.promise;
+          }
           metadataFetches++;
           return Response.json({
-            client_id: metadataClientId, client_name: "Client metadata fixture", application_type: "native",
+            client_id: client, client_name: "Client metadata fixture", application_type: "native",
             redirect_uris: [redirect], token_endpoint_auth_method: "none",
             response_types: ["code"], grant_types: ["authorization_code", "refresh_token"],
           });
@@ -79,14 +87,17 @@ describe("MCP OAuth provider compatibility", () => {
       expect(registration.status).toBe(201);
       const { client_id } = await registration.json();
 
-      async function authorize(resource: string, client = client_id) {
-        const verifier = random();
+      function authorizationUrl(resource: string, client: string, verifier: string) {
         const params = new URLSearchParams({
           client_id: client, redirect_uri: redirect, response_type: "code", scope: "mcp offline_access",
           resource, prompt: "consent", code_challenge_method: "S256",
           code_challenge: hash(verifier).digest("base64url"),
         });
-        const url = origin + "/mcp/oauth/oauth2/authorize?" + params;
+        return origin + "/mcp/oauth/oauth2/authorize?" + params;
+      }
+      async function authorize(resource: string, client = client_id) {
+        const verifier = random();
+        const url = authorizationUrl(resource, client, verifier);
         const signedOut = await fetch(url, { redirect: "manual" });
         expect(new URL(signedOut.headers.get("location")!, origin).pathname).toBe("/account/agent-connections/sign-in");
         const start = await fetch(url, { redirect: "manual", headers: { cookie: portal.cookie } });
@@ -183,6 +194,22 @@ describe("MCP OAuth provider compatibility", () => {
       expect(await verify(connections[0].id, secretToken)).toBe(resources[0]);
       expect((await revoke(fromMetadata.access_token, metadataClientId, "access_token")).status).toBe(200);
       await expect(verify(connections[0].id, fromMetadata.access_token)).rejects.toMatchObject({ status: 401 });
+
+      // Password changes retain this portal cookie. Requests blocked in client
+      // discovery must still be retired before they can open fresh consent.
+      const pending = fetch(authorizationUrl(resources[0], slowClient, random()), { redirect: "manual", headers: { cookie: portal.cookie } });
+      try {
+        await Promise.race([metadataEntered.promise, pending.then(() => { throw new Error("Expected suspended metadata discovery."); })]);
+        const changed = await fixture.request("/api/account/password", portal, {
+          currentPassword: "test-password-123", newPassword: "new-test-password-123", confirmation: "new-test-password-123",
+        });
+        expect(changed.status).toBe(200);
+      } finally {
+        metadataResume.resolve();
+      }
+      expect((await pending).status).toBe(404);
+      const renewed = await authorize(resources[0], slowClient);
+      expect(await verify(connections[0].id, renewed.access_token)).toBe(resources[0]);
     } finally {
       server?.stop(true);
       await routes?.close();

@@ -141,7 +141,7 @@ export function createMcpOAuthRoutes(
     if (!location || !response.status.toString().startsWith("3")) return response;
     const next = new URL(location, origin);
     if (next.origin !== origin || next.pathname !== "/account/agent-connections/consent") return response;
-    const interaction = await openOAuthInteraction(db, actor, origin, secret, connectionId, next.searchParams.toString());
+    const interaction = await openOAuthInteraction(db, actor, origin, secret, connectionId, next.searchParams.toString(), projected);
     const consent = new URL(next.pathname, origin);
     consent.searchParams.set("interaction", interaction);
     return Response.redirect(consent, 303);

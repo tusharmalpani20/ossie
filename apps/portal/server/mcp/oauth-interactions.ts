@@ -3,7 +3,8 @@ import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { connectionPolicy } from "@ossie/mcp/contracts";
 import { ApiError, type Session } from "../core";
 import { mcpConnectionResource } from "./access-credentials";
-import { lockConnection, withPortalAuthority } from "./connection-management";
+import { readMcpAccountSecurityEpoch } from "./account-revocation";
+import { assertPolicyTargets, lockConnection, withPortalAuthority } from "./connection-management";
 import { oauthCredentialDigest } from "./oauth-config";
 import { storeApprovedOAuthCode } from "./oauth-authority";
 
@@ -19,7 +20,7 @@ type Interaction = {
 
 export async function openOAuthInteraction(
   db: SQL, actor: Session, origin: string, secret: string,
-  connectionId: string, signedQuery: string,
+  connectionId: string, signedQuery: string, expected: { securityEpoch: string; policyVersion: number },
 ) {
   if (Buffer.byteLength(signedQuery) > 8192 || !await verifyOAuthQueryParams(signedQuery, secret)) throw unavailable();
   const query = new URLSearchParams(signedQuery);
@@ -28,8 +29,10 @@ export async function openOAuthInteraction(
   if (!clientId || query.getAll("resource").length !== 1 || query.get("resource") !== resource) throw unavailable();
 
   return withPortalAuthority(db, actor, async tx => {
+    if (expected.securityEpoch !== await readMcpAccountSecurityEpoch(tx, actor.user_id)) throw unavailable();
     const connection = await lockConnection(tx, actor, connectionId);
-    if (connection.revoked_at) throw unavailable();
+    if (connection.revoked_at || connection.policy_version !== expected.policyVersion) throw unavailable();
+    await assertPolicyTargets(tx, actor, connectionPolicy.parse(connection.policy));
     const [interaction] = await tx`INSERT INTO mcp_oauth_interactions
       (owner_id,connection_id,portal_session_id,client_id,policy_version,resource,signed_query,query_digest)
       VALUES (${actor.user_id},${connectionId},${actor.id},${clientId},${connection.policy_version},
@@ -53,12 +56,14 @@ export async function readOAuthInteraction(db: SQL, actor: Session, id: string) 
     const interaction = await currentInteraction(tx, actor, id);
     const connection = await lockConnection(tx, actor, interaction.connection_id);
     if (connection.revoked_at || connection.policy_version !== interaction.policy_version) throw unavailable();
+    const policy = connectionPolicy.parse(connection.policy);
+    await assertPolicyTargets(tx, actor, policy);
     const [client] = await tx`SELECT name FROM mcp_oauth_clients WHERE "clientId"=${interaction.client_id} AND disabled IS NOT TRUE`;
     if (!client) throw unavailable();
     return {
       id, resource: interaction.resource, policyVersion: interaction.policy_version,
       client: { name: client.name as string | null },
-      connection: { id: connection.id, name: connection.name, policy: connectionPolicy.parse(connection.policy) },
+      connection: { id: connection.id, name: connection.name, policy },
     };
   });
 }
