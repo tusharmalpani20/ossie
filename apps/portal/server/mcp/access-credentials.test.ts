@@ -31,10 +31,10 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
     await fixture.db`INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES (${projectId},${organization},${member.userId},'member')`;
     const policy = JSON.stringify(defaultConnectionPolicy(organization));
 
-    async function issue(ownerId: string, kind: "oauth" | "pat") {
+    async function issue(ownerId: string, kind: "oauth" | "pat", origin = fixture.origin) {
       const [connection] = await fixture.db`INSERT INTO mcp_connections(owner_id,organization_id,name,agent_label,policy)
         VALUES (${ownerId},${organization},'Test','Test',${policy}::text::jsonb) RETURNING id::text`;
-      const resource = mcpConnectionResource(fixture.origin, connection.id);
+      const resource = mcpConnectionResource(origin, connection.id);
       const [grant] = await fixture.db`INSERT INTO mcp_authorizations
         (connection_id,owner_id,kind,resource,oauth_client_id,oauth_family_id,issued_policy,
          remaining_policy,issued_policy_version,expires_at)
@@ -45,7 +45,7 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
       const digest = createHash("sha256").update(token).digest("hex");
       await fixture.db`INSERT INTO mcp_access_credentials(authorization_id,connection_id,owner_id,kind,credential_digest,expires_at)
         VALUES (${grant.id},${connection.id},${ownerId},${kind},${digest},clock_timestamp()+interval '15 minutes')`;
-      return { origin: fixture.origin, connectionId: connection.id as string, authorization: `Bearer ${token}`, grantId: grant.id as string };
+      return { origin, connectionId: connection.id as string, authorization: `Bearer ${token}`, grantId: grant.id as string };
     }
     const pat = await issue(member.userId, "pat");
     const oauth = await issue(owner.userId, "oauth");
@@ -121,6 +121,24 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
       await expect(withMcpAuthority(fixture.db, pat, verify)).rejects.toMatchObject({ status: 401 });
     } finally {
       await transport.close();
+    }
+    const publicOrigin = "https://ossie.example";
+    const reverseProxy = await issue(owner.userId, "pat", publicOrigin);
+    const httpsTransport = createMcpResourceTransport(fixture.db, publicOrigin, directoryToolBindings(fixture.db, "cursor-secret"));
+    try {
+      const endpoint = mcpConnectionResource(publicOrigin, reverseProxy.connectionId);
+      const proxiedRequest = (host: string) => new Request(`http://${host}${new URL(endpoint).pathname}`, {
+        method: "POST",
+        headers: { Authorization: reverseProxy.authorization, Origin: publicOrigin, "X-Forwarded-Host": "different.example",
+          "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      const proxied = await httpsTransport.fetch(proxiedRequest("ossie.example"));
+      expect(proxied?.status).toBe(200);
+      expect(await proxied?.text()).toContain('"name":"list_projects"');
+      expect((await httpsTransport.fetch(proxiedRequest("different.example")))?.status).toBe(404);
+    } finally {
+      await httpsTransport.close();
     }
     expect(await withMcpAuthority(fixture.db, oauth, async () => "active")).toBe("active");
   } finally {

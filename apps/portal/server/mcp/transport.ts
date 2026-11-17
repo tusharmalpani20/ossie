@@ -61,7 +61,8 @@ function withRequestDeadline(request: Request, signal: AbortSignal) {
 }
 
 export function createMcpResourceTransport(db: SQL, forOrigin: string, bindings: readonly ToolBinding<McpResourceRequest>[]) {
-  const origin = new URL(forOrigin).origin;
+  const canonical = new URL(forOrigin);
+  const { origin } = canonical;
   const sdk = createAuthorizedMcpRouter(bindings);
   const admissions = new Map<string, number>();
   const shutdown = new AbortController();
@@ -72,7 +73,10 @@ export function createMcpResourceTransport(db: SQL, forOrigin: string, bindings:
       const url = new URL(request.url);
       if (!url.pathname.startsWith("/mcp/connections/")) return null;
       const connectionId = resourcePath.exec(url.pathname)?.[1];
-      if (!connectionId || url.search || url.origin !== origin) return new Response(null, { status: 404, headers: privateHeaders });
+      // The deployment proxy preserves Host on its HTTP hop. Only configured
+      // origins determine resource audiences and redirects.
+      const requestHost = new URL(`${canonical.protocol}//${url.host}`).host;
+      if (!connectionId || url.search || requestHost !== canonical.host) return new Response(null, { status: 404, headers: privateHeaders });
       const source = request.headers.get("origin");
       if (source !== null && source !== origin) return new Response(null, { status: 403, headers: privateHeaders });
       if (shutdown.signal.aborted || requests >= maxConcurrent) return new Response(null, { status: 503, headers: privateHeaders });
