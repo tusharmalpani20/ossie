@@ -94,6 +94,7 @@ const MAX_FRAME = 2 * 1024 * 1024 + 8192;
 const MAX_QUEUE = 4 * 1024 * 1024;
 const ROOM_LIMIT = 64;
 const CONNECTION_LIMIT = 128;
+const MCP_ROOM_PENDING_LIMIT = 8;
 const denied = () => ({ code: 4003, reason: "This Draft is unavailable. Check your access and reconnect." });
 type Scope = { auth: Session; contentId: string; generation: number; name: string; connectionId: string };
 type Gate = { scope: Scope; peer: Peer; client: ReturnType<Hocuspocus<Scope>["handleConnection"]> | null;
@@ -148,8 +149,9 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
     }
     return entry;
   }
-  function reserveRoom(name: string) {
+  function reserveRoom(name: string, maxPending = Infinity) {
     const entry = room(name), previous = entry.tail;
+    if (entry.pending >= maxPending) throw new ApiError(503, "Draft collaboration is busy. Retry later.");
     entry.pending++;
     let resolve!: () => void;
     entry.tail = new Promise<void>(done => { resolve = done; });
@@ -160,8 +162,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       if (!entry.pending && !hocuspocus.documents.has(name) && !hocuspocus.loadingDocuments.has(name)) rooms.delete(name);
     } };
   }
-  async function inRoom<T>(name: string, work: (entry: Room) => Promise<T>) {
-    const queue = reserveRoom(name);
+  async function inRoom<T>(name: string, work: (entry: Room) => Promise<T>, maxPending?: number) {
+    const queue = reserveRoom(name, maxPending);
     await queue.previous;
     try { await lease?.check(); if (!lease) throw new ApiError(503,"Draft collaboration is temporarily unavailable."); return await work(queue.entry); }
     finally { queue.release(); }
@@ -187,8 +189,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
   }
   /** Screenshot actions share lifecycle pinning; stores decide cold replay vs new mutation. */
   async function mutateScreenshotRoom<T extends { content: { revision: number }; update: Uint8Array | null }>(
-    auth: Session, contentId: string, generation: number, commit: (revision: number | null) => Promise<T>,
-    afterApply?: (document: Document, result: T) => void) {
+    auth: Session | null, contentId: string, generation: number, commit: (revision: number | null) => Promise<T>,
+    afterApply?: (document: Document, result: T) => void, maxPending?: number) {
     const name = `draft:${contentId}:${generation}`;
     return inRoom(name, async entry => {
       // Settle public lifecycle before SQL locks; pin through durable commit and
@@ -202,7 +204,8 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
         const result = await commit(revision), { update, ...outcome } = result;
         if (update && document) {
           entry.revision = result.content.revision;
-          Y.applyUpdate(document, update, { source: "local", context: { auth }, skipStoreHooks: true });
+          const context = auth ? { auth } : {};
+          Y.applyUpdate(document, update, { source: "local", context, skipStoreHooks: true });
           afterApply?.(document, result);
         }
         return outcome;
@@ -212,7 +215,7 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
           if (hocuspocus.shouldUnloadDocument(document)) await hocuspocus.unloadDocument(document);
         }
       }
-    });
+    }, maxPending);
   }
   /** Copies read saved SQL state after the source room tail, with no source mutation/fanout. */
   async function savedSourceRoom<T>(contentId: string, generation: number, work: (revision: number | null) => Promise<T>) {
@@ -447,6 +450,25 @@ export async function createCollaboration(db: SQL, origin?: string, storageOptio
       await lease.check();
       signal.throwIfAborted();
       if (closing) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+    },
+    /** MCP commands take the same room turn and must check the owner inside their own transaction. */
+    async mutateMcpSavedDraft<T extends { content: { revision: number }; update: Uint8Array | null }>(
+      contentId: string, generation: number, signal: AbortSignal,
+      commit: (revision: number | null, assertOwner: () => Promise<void>) => Promise<T>,
+    ) {
+      const assertOwner = async () => {
+        signal.throwIfAborted();
+        if (closing || !lease) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+        await lease.check();
+        signal.throwIfAborted();
+        if (closing) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+      };
+      if (closing) throw new ApiError(503, "Draft collaboration is temporarily unavailable.");
+      signal.throwIfAborted();
+      return mutateScreenshotRoom(null, contentId, generation, async revision => {
+        await assertOwner();
+        return commit(revision, assertOwner);
+      }, undefined, MCP_ROOM_PENDING_LIMIT);
     },
     async reviewDuplicate(auth: Session, contentId: string, signal?: AbortSignal) {
       const current = (await db`SELECT generation FROM contents WHERE id=${contentId}`)[0];
