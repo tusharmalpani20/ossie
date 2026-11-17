@@ -147,14 +147,19 @@ export function Popup() {
     alive.current = true;
     void refresh();
     const focus = () => void refresh(true);
+    const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+      if (area === "local" && changes["ossie.connection"] && current.current?.pendingSignIn) void refresh(true);
+    };
     const timer = window.setInterval(focus, 30_000);
     window.addEventListener("focus", focus);
+    chrome.storage?.onChanged?.addListener(changed);
     return () => {
       alive.current = false;
       reads.current++;
       epoch.current++;
       window.clearInterval(timer);
       window.removeEventListener("focus", focus);
+      chrome.storage?.onChanged?.removeListener(changed);
     };
   }, []);
   useEffect(() => {

@@ -50,6 +50,8 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - The signed-out extension popup fits its connection form instead of reserving the recording workspace height. A verified instance shows its name, address and sign-in status without a lock illustration. Sign in, Open side panel and Open portal share one compact icon row with hover/focus labels. The side panel retains its full-height workspace, and unresolved connection/recovery messages remain visible.
 
+- Extension approval uses the existing portal account, a compact instance/account summary, short consent copy and shared icon actions. Matching approved requests return to the extension automatically; one-time code copy/entry is available under a manual fallback disclosure. Keep the separate extension-session and capture-consent boundaries visible. Approval errors, expiry, revocation and uncertain outcomes retain their specific recovery actions.
+
 - Password fields reserve space inside the themed border for the 44px visibility button. Its hover background stays inside the field, with the shared hover/focus label and keyboard focus indicator retained.
 
 - Project filters use their panel width rather than the browser width. Keep Search, filters and their action icons together when they fit; otherwise put Search above readable filter rows with Search/Clear paired. The Organization overview retains table columns at desktop widths, like the Projects library. Shared pagination keeps the range, page controls and page-size selector on one row when its own panel has room, including below 1024px browser width; compact panels show the current numbered page before expanding to neighboring page buttons.

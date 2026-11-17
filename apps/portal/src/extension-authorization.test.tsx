@@ -33,17 +33,21 @@ test.each(invalidRequests)("invalid/incomplete request keeps recovery without ab
   expect(html).toContain("This extension request is incomplete or invalid.");
   expect(html).toContain("Return to the extension and open a new sign-in request.");
   expect(html).toContain("Back to Ossie");
-  expect(html).not.toContain("Approve access to this instance, then copy");
+  expect(html).not.toContain("Approve this request to connect the extension to your account.");
   expect(html).not.toContain("Do not share this code.");
   expect(html).not.toContain("Approve extension access");
   expect(html).not.toContain("extension-approval-code");
 });
-test("valid pre-approval retains forward-looking instructions without referring to an issued code", () => {
+test("valid pre-approval retains consent boundaries and named icon actions without an issued code", () => {
   const html = renderRequest(valid);
-  expect(html).toContain("Approve access to this instance, then copy");
+  expect(html).toContain("Approve this request to connect the extension to your account.");
   expect(html).toContain("Approve extension access");
-  expect(html).toContain("Only approve if you started this request");
-  expect(html).toContain("Signing out of the portal does not sign out the extension.");
+  expect(html).toContain("Only approve a request you started in Ossie.");
+  expect(html).toContain("Portal sign-out does not sign out the extension.");
+  expect(html).toContain("Capture requires a separate action.");
+  expect(html).toContain('aria-label="Sign out"');
+  expect(html).toContain('aria-label="Approve extension access"');
+  expect(html).toContain('aria-label="Back to Ossie"');
   expect(html).not.toContain("Do not share this code.");
   expect(html).not.toContain("expires after five minutes.");
 });
@@ -52,4 +56,22 @@ test("invalid request preserves account-refresh recovery without code instructio
   expect(html).toContain("Check account");
   expect(html).toContain("Temporary read failure.");
   expect(html).not.toContain("Do not share this code.");
+});
+
+test.each(invalidRequests)("automatic invalid request cannot expose a handoff payload or approval action", params => {
+  const html = renderRequest({ ...params, handoff: "automatic" });
+  expect(html).toContain("This extension request is incomplete or invalid.");
+  expect(html).not.toContain("data-ossie-extension-approval");
+  expect(html).not.toContain('aria-label="Approve extension access"');
+  expect(html).not.toContain("No code to copy.");
+});
+test("automatic pre-approval has no handoff code while legacy URLs retain their ordinary instructions", () => {
+  const automatic = renderRequest({ ...valid, handoff: "automatic" });
+  expect(automatic).toContain("Approve to connect. No code to copy.");
+  expect(automatic).not.toContain("data-ossie-extension-approval");
+  expect(automatic).not.toContain("extension-approval-code");
+  const legacy = renderRequest(valid);
+  expect(legacy).toContain("Approve this request to connect the extension to your account.");
+  expect(legacy).not.toContain("No code to copy.");
+  expect(legacy).not.toContain("data-ossie-extension-approval");
 });

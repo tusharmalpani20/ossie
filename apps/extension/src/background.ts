@@ -23,9 +23,12 @@ import { validateCaptureDestination, validateCaptureDestinationCollection, valid
   validateCaptureRedactionProposal, type CaptureRedactionProposal, validateCaptureTarget, validateCaptureParentPage, validateCaptureEntryPage, validateRecentContents, parseStepScreenshotCaptureReturn,
   type CaptureTarget, type CaptureDestination, type CaptureDestinationCollectionQuery } from "@ossie/shared";
 
+import { injectPortalApprovalWatcher, matchesApprovalTab, parsePortalCompletion, type ApprovalTabBinding } from "./portal-signin-bridge";
+
 type Handoff = { verifier: string; credential: string; challenge: string; credentialDigest: string; exchangeUnknown: boolean };
 type StoredConnection = { version: 1; instance: ConnectionState["instance"]; user: ConnectionState["user"]; credential: string | null; sessionExpiresAt: string | null; organization: Organization | null; project: Project | null; handoff: Handoff | null; signoutUnknown: boolean };
 const storageKey = "ossie.connection";
+const approvalTabKey = "ossie.portalSignInTab";
 const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
 const empty = (): StoredConnection => ({ version: 1, instance: null, user: null, credential: null, sessionExpiresAt: null, organization: null, project: null, handoff: null, signoutUnknown: false });
 class BrokerError extends Error {
@@ -76,6 +79,27 @@ async function saveAuthority(value: StoredConnection) {
 function safe(value: StoredConnection): ConnectionState {
   return { instance: value.instance, user: value.user, sessionExpiresAt: value.sessionExpiresAt, organization: value.organization, project: value.project, pendingSignIn: !!value.handoff, exchangeUnknown: !!value.handoff?.exchangeUnknown, signoutUnknown: value.signoutUnknown };
 }
+async function approvalTab(): Promise<ApprovalTabBinding | null> {
+  if (!chrome.storage.session) return null;
+  const raw = (await chrome.storage.session.get(approvalTabKey))[approvalTabKey] as ApprovalTabBinding | undefined;
+  return raw && Number.isSafeInteger(raw.tabId) && raw.tabId >= 0 && typeof raw.origin === "string" &&
+    typeof raw.instanceId === "string" && typeof raw.codeChallenge === "string" && typeof raw.credentialDigest === "string" ? raw : null;
+}
+async function clearApprovalTab() {
+  // A stale binding cannot activate without the matching current pending handoff.
+  if (chrome.storage.session) await chrome.storage.session.remove(approvalTabKey).catch(() => {});
+}
+function currentApproval(value: StoredConnection, binding: ApprovalTabBinding) {
+  return !value.credential && !value.user && !value.signoutUnknown && value.instance?.origin === binding.origin &&
+    value.instance.id === binding.instanceId && value.handoff?.challenge === binding.codeChallenge &&
+    value.handoff.credentialDigest === binding.credentialDigest;
+}
+async function watchApprovalTab(tabId: number, url: string) {
+  const binding = await approvalTab();
+  if (binding && matchesApprovalTab(binding, tabId, url) && currentApproval(await read(), binding)) {
+    await injectPortalApprovalWatcher(binding);
+  }
+}
 function randomCredential() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return base64(bytes);
@@ -120,7 +144,8 @@ async function refresh(value: StoredConnection) {
       try { value.project = (await api<{ project: Project }>(value.instance.origin, `/api/extension/projects/${encodeURIComponent(value.project.id)}`, candidate)).project; }
       catch (failure) { if (failure instanceof BrokerError && [403, 404].includes(failure.status)) { value.project = null; removedScope = true; } else throw failure; }
     }
-    if (removedScope) { void capture.interrupt("Project access changed. Capture paused; confirmed review data is unavailable.").catch(() => {}); await saveAuthority(value); } else await save(value); return safe(value);
+    if (removedScope) { void capture.interrupt("Project access changed. Capture paused; confirmed review data is unavailable.").catch(() => {}); await saveAuthority(value); } else await save(value);
+    await clearApprovalTab(); return safe(value);
   } catch (failure) {
     if (failure instanceof BrokerError && failure.status === 401) {
       if (value.credential || value.signoutUnknown) { void capture.interrupt("The extension session expired. Sign in as the original author to recover capture.").catch(() => {}); clearSession(value); value.handoff = null; }
@@ -596,12 +621,27 @@ async function handle(args: Record<string, unknown>) {
         value.handoff = { verifier, credential, challenge: base64(await hash(verifier)), credentialDigest: Array.from(await hash(credential), byte => byte.toString(16).padStart(2, "0")).join(""), exchangeUnknown: false };
         await save(value);
       }
-      const params = new URLSearchParams({ instanceId: value.instance.id, codeChallenge: value.handoff.challenge, credentialDigest: value.handoff.credentialDigest });
-      await chrome.tabs.create({ url: `${value.instance.origin}/extension/connect?${params}` }); return safe(value);
+      const automatic = !!chrome.storage.session;
+      const params = new URLSearchParams({ instanceId: value.instance.id, codeChallenge: value.handoff.challenge, credentialDigest: value.handoff.credentialDigest,
+        ...(automatic ? { handoff: "automatic" } : {}) });
+      if (automatic) {
+        await chrome.storage.session.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
+        await chrome.storage.session.remove(approvalTabKey);
+      }
+      const url = `${value.instance.origin}/extension/connect?${params}`;
+      const tab = await chrome.tabs.create({ url });
+      if (automatic && typeof tab.id === "number") {
+        const binding: ApprovalTabBinding = { tabId: tab.id, origin: value.instance.origin, instanceId: value.instance.id,
+          codeChallenge: value.handoff.challenge, credentialDigest: value.handoff.credentialDigest };
+        await chrome.storage.session.set({ [approvalTabKey]: binding });
+        // If the document is still loading, onUpdated attaches the same watcher.
+        await watchApprovalTab(tab.id, url).catch(() => {});
+      }
+      return safe(value);
     }
     case "cancelSignIn": {
       if (value.handoff?.exchangeUnknown) throw new BrokerError("Check the sign-in result before canceling.");
-      value.handoff = null; await save(value); return safe(value);
+      value.handoff = null; await save(value); await clearApprovalTab(); return safe(value);
     }
     case "exchange": {
       if (!value.instance || !value.handoff || value.credential || value.signoutUnknown) throw new BrokerError("Start sign-in for this instance first.");
@@ -610,7 +650,7 @@ async function handle(args: Record<string, unknown>) {
       value.handoff.exchangeUnknown = true; await save(value);
       try {
         const receipt = await api<SessionReceipt>(value.instance.origin, "/api/extension/session/exchange", null, { instanceId: value.instance.id, code, codeVerifier: value.handoff.verifier, credential: value.handoff.credential });
-        acceptSession(value, receipt, value.handoff.credential); await save(value); return safe(value);
+        acceptSession(value, receipt, value.handoff.credential); await save(value); await clearApprovalTab(); return safe(value);
       } catch (failure) {
         if (value.handoff && failure instanceof BrokerError && [400, 401, 403, 404, 410, 422].includes(failure.status)) { value.handoff.exchangeUnknown = false; await save(value); }
         throw failure;
@@ -643,11 +683,11 @@ async function handle(args: Record<string, unknown>) {
     case "signout": {
       if (!value.instance) return safe(value);
       if (value.handoff?.exchangeUnknown) throw new BrokerError("Check sign-in before signing out or changing instances.");
-      if (!value.credential) { clearSession(value); value.handoff = null; await save(value); return safe(value); }
+      if (!value.credential) { clearSession(value); value.handoff = null; await save(value); await clearApprovalTab(); return safe(value); }
       value.signoutUnknown = true; value.user = null; value.organization = null; value.project = null; await save(value);
       try { await api(value.instance.origin, "/api/extension/session/signout", value.credential, {}); }
       catch (failure) { if (!(failure instanceof BrokerError && failure.status === 401)) throw failure; }
-      clearSession(value); value.handoff = null; await saveAuthority(value); return safe(value);
+      clearSession(value); value.handoff = null; await saveAuthority(value); await clearApprovalTab(); return safe(value);
     }
     default: throw new BrokerError("This extension action is unavailable.");
   }
@@ -663,6 +703,27 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   if (args.action === "captureHeartbeat" || args.action === "captureEvent") {
     const job:Promise<unknown> = args.action === "captureHeartbeat" ? ready.then(() => capture.heartbeat(sender,args.nonce)) : ready.then(() => capture.event(message as import("./capture-types").CapturePageEvent,sender)).then(() => ({accepted:true}));
     reply(job,respond);return true;
+  }
+  if (action.value === "completePortalSignIn") {
+    // This one command is available only to the isolated watcher in the exact
+    // approval tab. Ordinary web pages retain no access to the UI dispatcher.
+    const code = Object.getOwnPropertyDescriptor(args, "code");
+    if (Reflect.ownKeys(args).length !== 2 || !code || !("value" in code) || typeof code.value !== "string") {
+      respond({ ok: false, error: "This approval does not match a pending sign-in." }); return false;
+    }
+    const command = { action: "completePortalSignIn", code: code.value };
+    const source = { id: sender.id, origin: sender.origin, url: sender.url, frameId: sender.frameId, tab: sender.tab ? { id: sender.tab.id } : undefined };
+    const job = serial.then(async () => {
+      await ready;
+      const binding = await approvalTab(), value = await read();
+      const approvedCode = binding && parsePortalCompletion(command, source, binding, chrome.runtime.id);
+      if (!binding || !approvedCode || !currentApproval(value, binding)) throw new BrokerError("This approval does not match a pending sign-in.");
+      // An uncertain exchange is checked, never automatically posted again.
+      if (value.handoff?.exchangeUnknown) await refresh(value);
+      else await handle({ action: "exchange", code: approvedCode });
+      return { accepted: true };
+    });
+    serial = job.catch(() => {}); reply(job, respond); return true;
   }
   const allowedUrls=[chrome.runtime.getURL("popup.html"),chrome.runtime.getURL("sidepanel.html")];
   if (!sender.url || !allowedUrls.includes(sender.url.split("?")[0]!.split("#")[0]!)) { respond({ok:false,error:"This action must come from the Ossie extension."});return false; }
@@ -708,8 +769,19 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   serial=job.catch(()=>{});reply(job,respond);return true;
 });
 chrome.tabs?.onActivated?.addListener(info=>capture.tabChanged(info.tabId,info.windowId));
-chrome.tabs?.onUpdated?.addListener((tabId,change)=>capture.tabUpdated(tabId,change));
-chrome.tabs?.onRemoved?.addListener(tabId=>capture.tabRemoved(tabId));
+chrome.tabs?.onUpdated?.addListener((tabId,change,tab)=>{
+  capture.tabUpdated(tabId,change);
+  const url = change.url ?? (change.status === "complete" ? tab?.url : undefined);
+  if (typeof url === "string") {
+    const job = serial.then(async () => { await ready; await watchApprovalTab(tabId, url); });
+    serial = job.catch(() => {});
+  }
+});
+chrome.tabs?.onRemoved?.addListener(tabId=>{
+  capture.tabRemoved(tabId);
+  const job = serial.then(async () => { await ready; if ((await approvalTab())?.tabId === tabId) await clearApprovalTab(); });
+  serial = job.catch(() => {});
+});
 chrome.commands?.onCommand?.addListener(command=>{
   if(command==='pause-capture')void ready.then(async()=>{const state=await capture.state();if(state?.status==='recording')return capture.pause();if(state&&state.status!=='saved')return capture.resume();}).catch(()=>{});
 });

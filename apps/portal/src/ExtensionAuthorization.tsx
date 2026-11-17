@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Copy, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { Button } from "@ossie/ui/components/button";
+import { ArrowLeft, Copy, Eye, EyeOff, LogOut, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
 import { api, ApiError, type Session } from "./api";
@@ -75,6 +75,7 @@ export function ExtensionAuthorization({
   onRefresh: () => Promise<void>;
 }) {
   const params = new URLSearchParams(route.split("?")[1]);
+  const automatic = params.get("handoff") === "automatic";
   const instanceId = params.get("instanceId") || "";
   const codeChallenge = params.get("codeChallenge") || "";
   const credentialDigest = params.get("credentialDigest") || "";
@@ -97,8 +98,10 @@ export function ExtensionAuthorization({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCode, setShowCode] = useState(true);
+  const [fallbackOpen, setFallbackOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const codeInput = useRef<HTMLInputElement>(null);
+  const handoffScript = useRef<HTMLScriptElement>(null);
   const active = (sequence: number) =>
     alive.current && sequence === generation.current;
   function clearCode() {
@@ -109,9 +112,15 @@ export function ExtensionAuthorization({
     generation.current++;
     // Clear synchronously before a page can enter the browser's back/forward cache.
     if (codeInput.current) codeInput.current.value = "";
+    if (handoffScript.current) handoffScript.current.textContent = "";
     setShowCode(false);
   }
   function forgetAttempt() {
+    // A consumed/revoked result must remove the handoff code immediately, while
+    // keeping the in-flight status request's generation valid for its finally.
+    if (attempt.current) { attempt.current.code = null; attempt.current.codeDigest = null; }
+    if (codeInput.current) codeInput.current.value = "";
+    if (handoffScript.current) handoffScript.current.textContent = "";
     attempt.current = null;
     try {
       sessionStorage.removeItem(storageKey);
@@ -258,7 +267,9 @@ export function ExtensionAuthorization({
     setPending(true);
     setError("");
     setShowCode(false);
-    // Removing memory immediately ensures an uncertain revoke cannot expose a code.
+    // Removing every rendered/memory copy immediately fences an uncertain revoke.
+    if (codeInput.current) codeInput.current.value = "";
+    if (handoffScript.current) handoffScript.current.textContent = "";
     expected.code = null;
     expected.codeDigest = null;
     try {
@@ -326,6 +337,15 @@ export function ExtensionAuthorization({
     !sessionError &&
     !!attempt.current?.code;
   const lostCode = !!attempt.current && !attempt.current.code;
+  const handoffReady = automatic && usable && validRequest && !!authorization &&
+    !!attempt.current?.codeDigest && validReceipt(authorization, attempt.current);
+  useEffect(() => {
+    if (!handoffReady || error || fallbackOpen) return;
+    // Manual fallback stays usable while open; a foreground check otherwise
+    // intentionally masks the code until this same approval is confirmed again.
+    const timer = window.setInterval(() => { void check(); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [handoffReady, error, fallbackOpen, authorization?.id, authorization?.expiresAt]);
   async function copyCode() {
     if (!usable || !attempt.current?.code) return;
     const sequence = generation.current;
@@ -348,177 +368,66 @@ export function ExtensionAuthorization({
       }
     }
   }
+  const fallbackCode = usable ? <>
+    {!automatic && <h2>One-time sign-in code</h2>}
+    <p>Expires at {new Date(authorization!.expiresAt).toLocaleTimeString()}. Copy before leaving; this code cannot be recovered after reload.</p>
+    <Field id="extension-approval-code" label="Sign-in code">
+      <Input ref={codeInput} id="extension-approval-code" readOnly value={attempt.current!.code!} type={showCode ? "text" : "password"} autoComplete="off" spellCheck={false} />
+    </Field>
+    <div className="extension-approval-actions">
+      <IconButton label="Copy code" onClick={() => void copyCode()}><Copy aria-hidden="true" /></IconButton>
+      <IconButton label={showCode ? "Hide code" : "Show code"} variant="neutral" onClick={() => setShowCode((value) => !value)}>
+        {showCode ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+      </IconButton>
+    </div>
+    <p className="extension-approval-help">Keep this code private. It works only for this extension request and expires after five minutes.</p>
+  </> : null;
   return (
     <div className="extension-authorization">
       <header className="workspace-header">
         <Brand />
-        <Button
-          variant="neutral"
-          disabled={pending || signingOut}
-          onClick={() => {
-            clearCode();
-            onSignOut();
-          }}
-        >
-          Sign out
-        </Button>
+        <IconButton label="Sign out" variant="neutral" disabled={pending || signingOut} onClick={() => { clearCode(); onSignOut(); }}><LogOut aria-hidden="true" /></IconButton>
       </header>
       <main className="extension-approval-card">
-        <div className="extension-approval-icon">
-          <ShieldCheck size={32} aria-hidden="true" />
-        </div>
-        <h1>Connect the Ossie extension</h1>
-        {validRequest && <p>
-          Approve access to this instance, then copy the one-time code into the
-          extension.
-        </p>}
+        <div className="extension-approval-heading"><span className="extension-approval-icon"><ShieldCheck aria-hidden="true" /></span><h1>{authorization?.status === "consumed" ? "Extension connected" : "Connect the Ossie extension"}</h1></div>
+        {validRequest && authorization?.status !== "consumed" && <p>{automatic ? "Approve to connect. No code to copy." : "Approve this request to connect the extension to your account."}</p>}
         <dl className="extension-approval-context">
-          <div>
-            <dt>Instance</dt>
-            <dd>{location.origin}</dd>
-          </div>
-          <div>
-            <dt>Account</dt>
-            <dd>
-              {user.name}
-              <span>{user.email}</span>
-            </dd>
-          </div>
+          <div><dt>Instance</dt><dd>{location.origin}</dd></div>
+          <div><dt>Account</dt><dd>{user.name}<span>{user.email}</span></dd></div>
         </dl>
-        <p>
-          The extension signs in independently as you. It can see your
-          authorized Organizations and Projects. Signing out of the portal does
-          not sign out the extension.
-        </p>
-        <p>
-          Only approve if you started this request from your Ossie extension.
-          Capture will require a separate action.
-        </p>
-        {!validRequest && (
-          <p className="ossie-alert" role="alert">
-            This extension request is incomplete or invalid. Return to the
-            extension and open a new sign-in request.
-          </p>
-        )}
-        {sessionError && (
-          <div className="ossie-alert" role="alert">
-            Your current account could not be refreshed. {sessionError}
-            <Button
-              variant="neutral"
-              disabled={pending}
-              onClick={() => void onRefresh()}
-            >
-              Check account
-            </Button>
-          </div>
-        )}
-        {error && (
-          <p className="ossie-alert" role="alert">
-            {error}
-          </p>
-        )}
+        {authorization?.status !== "consumed" && <>
+          <p>The extension gets its own sign-in and access to your authorized Organizations and Projects. Portal sign-out does not sign out the extension.</p>
+          <p className="extension-approval-consent">Only approve a request you started in Ossie. Capture requires a separate action.</p>
+        </>}
+        {!validRequest && <p className="ossie-alert" role="alert">This extension request is incomplete or invalid. Return to the extension and open a new sign-in request.</p>}
+        {sessionError && <div className="ossie-alert" role="alert">
+          Your current account could not be refreshed. {sessionError}
+          <IconButton label="Check account" variant="neutral" disabled={pending} onClick={() => void onRefresh()}><RefreshCw aria-hidden="true" /></IconButton>
+        </div>}
+        {error && <p className="ossie-alert" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {pending && <p role="status">Checking with this instance…</p>}
-        {usable && (
-          <section className="extension-approved-code">
-            <h2>Your one-time code</h2>
-            <p>
-              Expires at{" "}
-              {new Date(authorization!.expiresAt).toLocaleTimeString()}. Copy it
-              before leaving this page. It is shown only here and cannot be
-              recovered after reload.
-            </p>
-            <Field id="extension-approval-code" label="Sign-in code">
-              <Input
-                ref={codeInput}
-                id="extension-approval-code"
-                readOnly
-                value={attempt.current!.code!}
-                type={showCode ? "text" : "password"}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </Field>
-            <div className="extension-approval-actions">
-              <Button onClick={() => void copyCode()}>
-                <Copy size={18} aria-hidden="true" />
-                Copy code
-              </Button>
-              <Button
-                variant="neutral"
-                onClick={() => setShowCode((value) => !value)}
-              >
-                {showCode ? (
-                  <EyeOff size={18} aria-hidden="true" />
-                ) : (
-                  <Eye size={18} aria-hidden="true" />
-                )}
-                {showCode ? "Hide code" : "Show code"}
-              </Button>
-            </div>
-          </section>
-        )}
-        {!pending && authorization?.status === "consumed" && (
-          <p role="status">
-            The extension used this code. Continue in the extension to choose
-            your destination.
-          </p>
-        )}
-        {!pending &&
-          (authorization?.status === "expired" ||
-            (authorization?.status === "ready" && expired)) && (
-            <p role="status">
-              This code expired. Check its status, then approve a replacement.
-            </p>
-          )}
-        {!pending && authorization?.status === "revoked" && (
-          <p role="status">This code was revoked and can no longer sign in.</p>
-        )}
-        {lostCode && (
-          <p>
-            The previous code is no longer in memory. Revoke its approval before
-            generating another code.
-          </p>
-        )}
-        <div className="extension-approval-actions">
-          {!attempt.current && !unconfirmed && validRequest && (
-            <Button
-              disabled={pending || signingOut || !!sessionError}
-              onClick={() => void approve()}
-            >
-              Approve extension access
-            </Button>
-          )}
-          {attempt.current && (
-            <Button
-              disabled={pending || signingOut}
-              variant="neutral"
-              onClick={() => void check()}
-            >
-              Check approval status
-            </Button>
-          )}
-          {attempt.current && (
-            <Button
-              disabled={pending || signingOut}
-              variant="danger"
-              onClick={() => void revoke()}
-            >
-              Revoke this approval
-            </Button>
-          )}
-          <Button
-            variant="neutral"
-            disabled={pending}
-            onClick={() => navigate("/")}
-          >
-            Back to Ossie
-          </Button>
-        </div>
-        {usable && <p className="extension-approval-help">
-          Do not share this code. It works only for the extension request you
-          approved and expires after five minutes.
-        </p>}
+        {handoffReady && <script ref={handoffScript} type="application/json" data-ossie-extension-approval>{JSON.stringify({
+          code: attempt.current!.code, instanceId, codeChallenge, credentialDigest, expiresAt: authorization!.expiresAt,
+        })}</script>}
+        {usable && (!automatic || handoffReady) && <section className="extension-approved-code">
+          {automatic ? <>
+            <p className="extension-approval-success" role="status">Approved. Return to the extension.</p>
+            <details className="extension-code-fallback" open={fallbackOpen} onToggle={event => setFallbackOpen(event.currentTarget.open)}>
+              <summary>Use a sign-in code instead</summary>{fallbackCode}
+            </details>
+          </> : fallbackCode}
+        </section>}
+        {!pending && authorization?.status === "consumed" && <p role="status">Choose a destination in the extension.</p>}
+        {!pending && (authorization?.status === "expired" || (authorization?.status === "ready" && expired)) && <p role="status">This code expired. Check its status before approving a replacement.</p>}
+        {!pending && authorization?.status === "revoked" && <p role="status">This code was revoked and can no longer sign in.</p>}
+        {lostCode && <p>The code is no longer available. Revoke this approval before creating another.</p>}
+        <footer className="extension-approval-actions extension-approval-footer">
+          <IconButton label="Back to Ossie" variant="neutral" disabled={pending} onClick={() => navigate("/")}><ArrowLeft aria-hidden="true" /></IconButton>
+          {!attempt.current && !unconfirmed && validRequest && authorization?.status !== "consumed" && <IconButton label="Approve extension access" disabled={pending || signingOut || !!sessionError} onClick={() => void approve()}><ShieldCheck aria-hidden="true" /></IconButton>}
+          {attempt.current && <IconButton label="Check approval status" disabled={pending || signingOut} variant="neutral" onClick={() => void check()}><RefreshCw aria-hidden="true" /></IconButton>}
+          {attempt.current && <IconButton label="Revoke this approval" disabled={pending || signingOut} variant="danger" onClick={() => void revoke()}><Trash2 aria-hidden="true" /></IconButton>}
+        </footer>
       </main>
     </div>
   );

@@ -140,6 +140,15 @@ body,
   height: 100%;
   padding: 0;
 }
+.extension-code-fallback summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.extension-code-fallback .extension-card {
+  margin-top: 4px;
+}
 .extension-popup[data-connection="signed-out"] .extension-context {
   margin-top: 0;
 }

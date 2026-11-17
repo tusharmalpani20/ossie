@@ -171,6 +171,10 @@ export function InstanceConnection({
         <span>Not signed in</span>
       </div>
       {state.pendingSignIn && (
+        <>
+        <p>Approve the request in your browser to connect automatically.</p>
+        <details className="extension-code-fallback">
+          <summary>Use a sign-in code instead</summary>
         <form
           className="extension-card"
           onSubmit={(event) => {
@@ -178,15 +182,10 @@ export function InstanceConnection({
             void onAction("exchange", { code }).then(() => setCode(""));
           }}
         >
-          <h2>Complete sign-in</h2>
-          <p>
-            Approve access in the portal, then paste its five-minute one-time
-            code here. Portal sign-in and extension sign-in are separate.
-          </p>
+          <p>Paste the one-time code from the approval page.</p>
           <Field
             id="extension-code"
             label="One-time code"
-            help="The code belongs to this instance and this sign-in attempt."
           >
             <Input
               id="extension-code"
@@ -195,19 +194,21 @@ export function InstanceConnection({
               autoComplete="off"
               value={code}
               disabled={busy || unknown}
-              aria-describedby="extension-code-help"
               onChange={(event) => setCode(event.target.value)}
             />
           </Field>
           <div className="extension-actions">
-            <Button
+            <IconButton
+              label={busy ? "Signing in…" : "Complete sign-in"}
               type="submit"
               disabled={busy || unknown || permissionDenied || !code.trim()}
             >
-              {busy ? "Signing in…" : "Complete sign-in"}
-            </Button>
+              <LogIn aria-hidden="true" />
+            </IconButton>
           </div>
         </form>
+        </details>
+        </>
       )}
       {unknown && (
         <div className="extension-status" role="status">

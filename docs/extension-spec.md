@@ -91,6 +91,17 @@ Normalize an entered URL by trimming whitespace, removing a trailing slash, and 
 
 Verification uses a well-known endpoint that returns instance identity, protocol major version, and capture capability. It confirms compatibility and reachability without signing the user in or requesting browser tab access. Sign-in uses a one-time code bound to this instance and yields an extension-owned session; no portal cookie is copied to content scripts. The UI distinguishes **URL validation**, **verifying**, **verified and ready to sign in**, **incompatible**, **unreachable**, and **signed in**.
 
+The extension opens one exact approval tab and binds its tab ID, origin and
+request proofs in trusted session storage. After explicit approval through the
+portal's existing sign-in, an isolated main-frame watcher forwards only the
+confirmed, matching one-time code to the worker. The worker checks that tab and
+the current pending request before using the existing exchange endpoint. It
+never reads browser cookies or starts capture. Reopening sign-in, cancellation,
+closing the tab and browser restart retire the old tab binding. Unknown exchange
+results use the existing session check rather than automatic resubmission.
+Manual code entry remains available as a fallback, with unchanged expiry,
+revocation, account and proof checks. Older manual approval URLs still work.
+
 | Action | Visible result | Recovery |
 | --- | --- | --- |
 | Add first instance | Empty connection state with URL field and reason to connect | Correct URL; retry verification |
