@@ -5,6 +5,7 @@ import { contentAccess } from "./content-store";
 import { requiredDraftId, unavailableContent } from "./content-validation";
 import { DEMO_HISTORY_FILTERS, demoHistoryOperationInfo, type DemoHistoryContext, type DemoHistoryEvent, type DemoHistoryPreview, type Draft, type DraftKind } from "@ossie/shared";
 import { demoHistoryLabelSql, demoHistorySummarySql, demoHistoryTypeSql } from "./demo-history-sql";
+import { MCP_HISTORY_CREATION_SUMMARY } from "@ossie/shared";
 type HistoryRow = {
   id: string;
   auditEventId: string;
@@ -50,7 +51,7 @@ const summarySql = `CASE WHEN a.operation IN ('content.draft.annotations_saved',
  WHEN a.operation='content.draft.screenshot-attachment-undone' THEN ${literal(DOCUMENT_HISTORY_ATTACHMENT_UNDO_SUMMARY)}
  WHEN a.operation='content.draft.screenshot-attachment-redone' THEN ${literal(DOCUMENT_HISTORY_ATTACHMENT_REDO_SUMMARY)}
  WHEN a.operation='content.draft.edited' AND ${editsSql}<>'' THEN ${editsSql} || '.'
- WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Document.' ELSE 'Created a blank Document.' END
+ WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Steps.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Document.' WHEN a.summary->>'source'='mcp' THEN ${literal(MCP_HISTORY_CREATION_SUMMARY)} ELSE 'Created a blank Document.' END
  WHEN a.operation IN ('content.draft.block_moved','content.draft.section_moved') AND a.summary->'changes'->>'fromPosition' ~ '^[1-9][0-9]*$' AND a.summary->'changes'->>'toPosition' ~ '^[1-9][0-9]*$'
  THEN CASE WHEN a.operation='content.draft.block_moved' THEN 'Block' ELSE 'Section' END || ' moved from position ' || (a.summary->'changes'->>'fromPosition') || ' to ' || (a.summary->'changes'->>'toPosition') || '.'
  WHEN a.operation='content.draft.restored' AND a.summary->>'sourceCreatedAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$' THEN 'Restored the Draft saved at ' || (a.summary->>'sourceCreatedAt') || '.'
@@ -125,24 +126,9 @@ export async function documentHistoryRoutes(db: SQL, request: Request, auth: Ses
       response = value;
     }
     else if (historyId) {
-      const rows: HistoryRow[] = await tx.unsafe(`${selectSql},h.encoded_state AS "encodedState" ${fromSql} WHERE ${scopeSql} AND h.id=$4::ulid`, [...scope, historyId]);
-      const selected = rows[0];
-      if (!selected)
-        throw unavailableContent();
-      // Select chronology before validating linkage: never silently skip a
-      // corrupt predecessor and present an older snapshot as Before.
-      const preceding = await tx `SELECT id::text FROM content_history WHERE content_id=${id} AND (created_at,id)<(SELECT created_at,id FROM content_history WHERE id=${selected.id}) ORDER BY created_at DESC,id DESC LIMIT 1`;
-      let before: Draft | null = null;
-      if (preceding[0]) {
-        const previous: HistoryRow[] = await tx.unsafe(`${selectSql},h.encoded_state AS "encodedState" ${fromSql} WHERE ${scopeSql} AND h.id=$4::ulid`, [...scope, preceding[0].id]);
-        if (!previous[0])
-          throw unavailableContent();
-        before = snapshot(previous[0], content.kind);
-      }
-      const after = snapshot(selected, content.kind), selectedEvent = event(selected, content.kind);
-      if ("contentTitle" in selectedEvent) selectedEvent.contentTitle = after.title;
-      else selectedEvent.documentTitle = after.title;
-      response = { content, event: selectedEvent, before, after };
+      const comparison = await readContentHistoryComparison(tx,
+        { id, projectId: content.projectId, organizationId: current.organizationId as string }, historyId, content.kind);
+      response = { content, event: comparison.selected.event, before: comparison.preceding?.draft ?? null, after: comparison.selected.draft };
     }
     else if (suffix === "actors") {
       const { q, page, pageSize } = filters!;
@@ -183,4 +169,36 @@ export async function readContentHistoryPoint(tx: TransactionSQL, content: { id:
 export async function readDocumentHistoryPoint(tx: TransactionSQL, content: { id: string; projectId: string; organizationId: string }, historyId: string) {
   const source = await readContentHistoryPoint(tx, content, historyId, "document");
   return { ...source, event: source.event as DocumentHistoryEvent, draft: source.draft as DocumentDraft };
+}
+
+/** Caller holds current content/Project authority; only bounded event metadata is selected. */
+export async function readContentHistoryMetadataPage(tx: TransactionSQL,
+  content: { id: string; projectId: string; organizationId: string; kind: DraftKind },
+  input: { type: string; limit: number; beforeId?: string }) {
+  const filters = content.kind === "document" ? DOCUMENT_HISTORY_FILTERS : DEMO_HISTORY_FILTERS;
+  if (!filters.some(filter => filter.value === input.type) || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100)
+    throw new ApiError(422, "Choose a valid history kind and page size.");
+  if (input.beforeId) {
+    const [anchor] = await tx`SELECT id FROM content_history WHERE id=${input.beforeId}
+      AND content_id=${content.id} AND project_id=${content.projectId}`;
+    if (!anchor) throw new ApiError(422, "This history continuation is unavailable.");
+  }
+  const family = content.kind === "document" ? typeSql : demoHistoryTypeSql;
+  const rows: HistoryRow[] = await tx.unsafe(`${selectSql} ${fromSql} WHERE ${scopeSql}
+    AND ($4='all' OR ${family}=$4) AND ($5::ulid IS NULL OR (h.created_at,h.id)<
+      (SELECT created_at,id FROM content_history WHERE id=$5::ulid AND content_id=$1::ulid AND project_id=$2::ulid))
+    ORDER BY h.created_at DESC,h.id DESC LIMIT $6`,
+  [content.id, content.projectId, content.organizationId, input.type, input.beforeId ?? null, input.limit + 1]);
+  return rows.map(row => event(row, content.kind));
+}
+
+/** Validate exactly the immediate PostgreSQL predecessor, without skipping bad linkage/bytes. */
+export async function readContentHistoryComparison(tx: TransactionSQL,
+  content: { id: string; projectId: string; organizationId: string }, historyId: string, kind: DraftKind) {
+  const selected = await readContentHistoryPoint(tx, content, historyId, kind);
+  const [previous] = await tx`SELECT id::text FROM content_history WHERE content_id=${content.id}
+    AND (created_at,id)<(SELECT created_at,id FROM content_history WHERE id=${historyId})
+    ORDER BY created_at DESC,id DESC LIMIT 1`;
+  const preceding = previous ? await readContentHistoryPoint(tx, content, previous.id, kind) : null;
+  return { selected, preceding };
 }

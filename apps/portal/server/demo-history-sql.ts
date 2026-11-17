@@ -1,4 +1,4 @@
-import { DEMO_HISTORY_EDIT_FIELDS, DEMO_HISTORY_OPERATIONS, DEMO_HISTORY_RESTORE_SUMMARY } from "@ossie/shared";
+import { DEMO_HISTORY_EDIT_FIELDS, DEMO_HISTORY_OPERATIONS, DEMO_HISTORY_RESTORE_SUMMARY, MCP_HISTORY_CREATION_SUMMARY } from "@ossie/shared";
 
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const operationCase = (field: "type" | "label", fallback: string) => `CASE a.operation ${DEMO_HISTORY_OPERATIONS.map(item => `WHEN ${literal(item.operation)} THEN ${literal(item[field])}`).join(" ")} ELSE ${literal(fallback)} END`;
@@ -19,6 +19,6 @@ export const demoHistorySummarySql = `CASE
  WHEN a.operation='content.draft.restored' THEN CASE WHEN (${sourceRevision})>0 AND (${sourceRevision})<=9007199254740991
  THEN 'Working Draft restored from saved revision ' || (a.summary->>'sourceRevision') || '.' ELSE ${literal(DEMO_HISTORY_RESTORE_SUMMARY)} END
  WHEN a.operation='content.draft.edited' AND ${edits}<>'' THEN ${edits} || '.'
- WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Screens.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Demo.' ELSE 'Created a blank Demo.' END
+ WHEN a.operation='content.draft.created' THEN CASE WHEN a.summary->>'source'='capture' THEN 'Created from captured Screens.' WHEN a.summary->>'source'='duplicate' THEN 'Created by duplicating a saved Demo.' WHEN a.summary->>'source'='mcp' THEN ${literal(MCP_HISTORY_CREATION_SUMMARY)} ELSE 'Created a blank Demo.' END
  WHEN ${demoHistoryTypeSql}='other' THEN 'Saved a Demo change.'
  ELSE ${demoHistoryLabelSql} || '.' END`;

@@ -194,6 +194,7 @@ export const DOCUMENT_HISTORY_EDIT_FIELDS = [
   { key: "addedText", kind: "array", singular: "Text block added", plural: "Text blocks added" },
   { key: "removedText", kind: "array", singular: "Text block removed", plural: "Text blocks removed" },
 ] as const;
+export const MCP_HISTORY_CREATION_SUMMARY = "Created through an agent connection.";
 export const DOCUMENT_HISTORY_REDACTION_UNDO_SUMMARY = "Step source screenshot, marks, crop and description restored; its original pixels are available again. Stored files remain unchanged.";
 export const DOCUMENT_HISTORY_REDACTION_REDO_SUMMARY = "Saved redacted derivative restored to the Step; no new image was created. Original files and earlier saved states remain unchanged.";
 export const DOCUMENT_HISTORY_REDACTION_SUMMARY = "Selected pixels removed in a derivative; original screenshot remains stored.";
@@ -277,7 +278,7 @@ export function historyOperationInfo(operation: string, summary: unknown): {
   if (parts.length)
     return { ...readable, summary: `${parts.join("; ")}.` };
   if (info.type === "creation")
-    return { ...readable, summary: data.source === "capture" ? "Created from captured Steps." : data.source === "duplicate" ? "Created by duplicating a saved Document." : "Created a blank Document." };
+    return { ...readable, summary: data.source === "capture" ? "Created from captured Steps." : data.source === "duplicate" ? "Created by duplicating a saved Document." : data.source === "mcp" ? MCP_HISTORY_CREATION_SUMMARY : "Created a blank Document." };
   if (info.type === "block-order" || info.type === "section-order") {
     const from = changes.fromPosition, to = changes.toPosition;
     if (typeof from === "number" && Number.isSafeInteger(from) && from > 0 && typeof to === "number" && Number.isSafeInteger(to) && to > 0) {
