@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ApiError, audit, jsonBody, type Session } from "../core";
 import { readPortalSession } from "../portal-session";
 import { mcpConnectionResource } from "./access-credentials";
+import { readMcpAccountSecurityEpoch } from "./account-revocation";
 import { assertPolicyTargets, lockConnection, readReceipt, withPortalAuthority, type McpManagementAdmission } from "./connection-management";
 
 const id = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
@@ -112,9 +113,15 @@ export function createMcpPersonalTokens(db: SQL, origin: string, admission: McpM
     if (request.method === "GET") return emit(await withPortalAuthority(db, actor, tx => tokenList(tx, actor, connection.data)));
     if (request.method !== "POST") throw new ApiError(405, "This request method is unavailable.");
     return admission.run(actor.user_id, async () => {
+      const epoch = await withPortalAuthority(db, actor, tx => readMcpAccountSecurityEpoch(tx, actor.user_id));
       const parsed = command.safeParse(await jsonBody(request, origin));
       if (!parsed.success) throw new ApiError(422, "Check the personal token settings.");
-      const value = await withPortalAuthority(db, actor, tx => changeToken(tx, actor, origin, connection.data, parsed.data));
+      const value = await withPortalAuthority(db, actor, async tx => {
+        if (parsed.data.proposal.action !== "revoke" && epoch !== await readMcpAccountSecurityEpoch(tx, actor.user_id)) {
+          throw new ApiError(409, "Account security changed. Review the personal token settings and try again.");
+        }
+        return changeToken(tx, actor, origin, connection.data, parsed.data);
+      });
       return emit(value);
     });
   };
