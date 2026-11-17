@@ -6,7 +6,7 @@ import { requiredDraftId } from './content-validation';
 
 // Only current visible projection text is searchable. Never stringify whole JSON:
 // source URLs, link attributes, assets, retained hidden units and history are private metadata.
-const visibleText = `SELECT leaf #>> '{}' AS text FROM (
+export const scopedSearchVisibleText = `SELECT leaf #>> '{}' AS text FROM (
  SELECT jsonb_path_query(d.projection, '$.sections[*].title') AS leaf
  UNION ALL SELECT jsonb_path_query(d.projection, '$.sections[*].blocks[*].title') AS leaf
  UNION ALL SELECT jsonb_path_query(d.projection, '$.sections[*].blocks[*].body.**.text') AS leaf
@@ -39,7 +39,7 @@ export async function scopedSearchRoutes(db: SQL, request: Request, auth: Sessio
       SELECT p.id,p.id AS "projectId",p.name AS "projectName",'project'::text AS kind,p.name AS title,p.description AS summary,''::text AS body
       FROM authorized_projects p WHERE $3::text IS NULL
       UNION ALL SELECT c.id::text,c.project_id::text,p.name,c.kind,c.title,c.summary,
-        (SELECT coalesce(string_agg(text,' '),'') FROM (${visibleText}) visible)
+        (SELECT coalesce(string_agg(text,' '),'') FROM (${scopedSearchVisibleText}) visible)
       FROM contents c JOIN authorized_projects p ON p.id=c.project_id::text JOIN content_drafts d ON d.content_id=c.id AND d.project_id=c.project_id
       WHERE c.organization_id=$2::ulid AND c.deleted_at IS NULL
     ), matches AS MATERIALIZED (
