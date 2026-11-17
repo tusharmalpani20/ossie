@@ -4,9 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    "./policy": "./src/policy.ts"
+    "./policy": "./src/policy.ts",
+    "./contracts": "./src/contracts.ts",
+    "./server": "./src/server.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7",
+    "@modelcontextprotocol/server": "2.4.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0"
   }
 }
