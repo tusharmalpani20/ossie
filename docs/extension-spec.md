@@ -96,7 +96,7 @@ request proofs in trusted session storage. After explicit approval through the
 portal's existing sign-in, an isolated main-frame watcher forwards only the
 confirmed, matching one-time code to the worker. The worker checks that tab and
 the current pending request before using the existing exchange endpoint. It
-never reads browser cookies or starts capture. Reopening sign-in, cancellation,
+never reads browser cookies or starts capture. After confirmed activation, the worker returns to the initiating tab and closes only the still-matching extension-created approval page. If that tab is gone or the approval page was reused, the confirmation remains available. Return-tab metadata is trusted UI context, not authentication or capture authority. Reopening sign-in, cancellation,
 closing the tab and browser restart retire the old tab binding. Unknown exchange
 results use the existing session check rather than automatic resubmission.
 The watcher follows the exact approval document rather than expiring while the

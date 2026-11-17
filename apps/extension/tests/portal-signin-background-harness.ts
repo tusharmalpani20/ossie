@@ -21,7 +21,11 @@ let removed!: (tabId: number) => void;
 let updated!: (tabId: number, change: { url?: string; status?: string }, tab?: { id: number; url: string }) => void;
 let nextTab = 10, scripts = 0, activated = false, expectedCredential = '', expectedVerifier = '';
 let injectionFailures = scenario === 'retry-on-complete' ? 1 : 0;
-const tabs: { id: number; url: string }[] = [], requests: string[] = [];
+const tabs: { id: number; url: string; windowId?: number }[] = [], requests: string[] = [];
+const returnActions: string[] = [];
+const originalTab = { id: 7, windowId: 3, url: 'https://original.example/work' };
+let activeTab = originalTab;
+let exchangeFinished = false, returnAttempts = 0, approvalChecks = 0;
 const receipt = { session: { id: id(5), expiresAt: '2099-01-01T00:00:00.000Z' },
   user: { id: id(1), name: 'Fixture member', email: 'member@example.test' } };
 const sessionAdapter = {
@@ -34,8 +38,35 @@ const sessionAdapter = {
   storage: { local: { async setAccessLevel() {}, async get() { return structuredClone(local); },
     async set(value: Record<string, unknown>) { Object.assign(local, structuredClone(value)); } }, session: sessionAdapter },
   permissions: { async contains() { return true; } },
-  tabs: { async create({ url }: { url: string }) { const tab = { id: nextTab++, url }; tabs.push(tab); return tab; },
+  tabs: {
+    async query() { if (scenario === 'source-query-failed') throw Error('Synthetic source unavailable'); return [structuredClone(activeTab)]; },
+    async get(tabId: number) {
+      if (tabId === originalTab.id) {
+        if (scenario === 'source-closed') throw Error('Synthetic source closed');
+        return { ...originalTab, url: scenario === 'source-navigated' ? 'https://original.example/next' : originalTab.url };
+      }
+      const tab = tabs.find(tab => tab.id === tabId);
+      if (!tab) throw Error('Synthetic missing tab');
+      approvalChecks++;
+      return { ...tab, url: exchangeFinished && (scenario === 'approval-navigated' || scenario === 'approval-navigated-during-return' && approvalChecks > 1) ? origin + '/projects' : tab.url };
+    },
+    async update(tabId: number, value: { active?: boolean }) {
+      returnAttempts++; assert(exchangeFinished); assert.equal(tabId, originalTab.id); assert.deepEqual(value, { active: true });
+      if (scenario === 'source-focus-failed') throw Error('Synthetic focus failed');
+      returnActions.push('activate-original'); return structuredClone(originalTab);
+    },
+    async remove(tabId: number) {
+      assert(exchangeFinished); assert.equal(tabId, tabs[tabs.length - 1]!.id);
+      if (scenario === 'approval-close-failed') throw Error('Synthetic close failed');
+      returnActions.push('close-approval');
+    },
+    async create({ url }: { url: string }) { const tab = { id: nextTab++, windowId: 3, url }; tabs.push(tab); activeTab = tab; return tab; },
     onUpdated: { addListener(fn: typeof updated) { updated = fn; } }, onRemoved: { addListener(fn: typeof removed) { removed = fn; } } },
+  windows: { async update(windowId: number, value: { focused?: boolean }) {
+    assert(exchangeFinished); assert.equal(windowId, originalTab.windowId); assert.deepEqual(value, { focused: true });
+    if (scenario === 'window-focus-failed') throw Error('Synthetic window focus failed');
+    returnActions.push('focus-original-window'); return { id: windowId };
+  } },
   scripting: { async executeScript(request: { target: { tabId: number; frameIds: number[] }; world: string }) {
     assert.equal(request.world, 'ISOLATED');
     assert.deepEqual(request.target.frameIds, [0]);
@@ -58,7 +89,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, options?: RequestInit) => {
     assert(body.codeVerifier === expectedVerifier && body.credential === expectedCredential);
     assert.equal(new Headers(options?.headers).get('authorization'), null);
     if (['unapproved', 'revoked', 'expired'].includes(scenario)) return Response.json({ error: 'This code is unavailable.' }, { status: 410 });
-    activated = true;
+    activated = true; exchangeFinished = true;
     if (scenario === 'uncertain-recovery') throw Error('Synthetic lost activation response');
     return Response.json(receipt);
   }
@@ -95,6 +126,7 @@ try {
   assert(!url.href.includes(expectedCredential) && !url.href.includes(expectedVerifier));
   noActivation();
   stage = scenario;
+  if (scenario === 'return-target-is-approval') (session[bindingKey] as { returnTabId: number }).returnTabId = tabs[0]!.id;
   let source = sender(), extra: Record<string, unknown> = { code };
   if (scenario === 'wrong-tab') source = { ...source, tab: { id: 999 } };
   if (scenario === 'wrong-origin') source = { ...source, url: source.url.replace(origin, 'https://other.example'), origin: 'https://other.example' };
@@ -181,6 +213,14 @@ try {
     if (scenario === 'duplicate') assert.equal((await dispatch('completePortalSignIn', { code }, source)).ok, false);
     assert.deepEqual(requests, ['POST /api/extension/session/exchange']);
   }
+  if (['valid', 'duplicate', 'worker-restart', 'retry-on-complete', 'source-navigated', 'superseded-tab', 'uncertain-recovery'].includes(scenario)) {
+    assert.deepEqual(returnActions, ['activate-original', 'focus-original-window', 'close-approval']);
+  } else if (['source-closed', 'source-query-failed', 'approval-navigated', 'source-focus-failed'].includes(scenario)) assert.deepEqual(returnActions, []);
+  else if (scenario === 'approval-navigated-during-return') assert.deepEqual(returnActions, ['activate-original', 'focus-original-window']);
+  else if (scenario === 'return-target-is-approval') assert.deepEqual(returnActions, []);
+  else if (scenario === 'window-focus-failed') assert.deepEqual(returnActions, ['activate-original']);
+  else if (scenario === 'approval-close-failed') assert.deepEqual(returnActions, ['activate-original', 'focus-original-window']);
+  if (!activated) assert.equal(returnAttempts, 0);
   console.log(JSON.stringify({ passed: true, scenario }));
 } catch {
   // A failing subprocess must never include secret-bearing assert values/stack.

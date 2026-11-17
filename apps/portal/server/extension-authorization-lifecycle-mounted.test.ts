@@ -129,7 +129,7 @@ native('late clipboard completion cannot overwrite consumed, revoked or expired 
     } else {
       await evaluate(`window.approvalFixture.status(${JSON.stringify(outcome)});true`);
       await click('Check approval status');
-      await browser('wait', '--text', outcome === 'consumed' ? 'Choose a destination in the extension.' : 'This code was revoked');
+      await browser('wait', '--text', outcome === 'consumed' ? 'Continue in the extension. You can close this tab.' : 'This code was revoked');
     }
     await evaluate(`window.approvalFixture.clipboard(${outcome !== 'revoked'});true`);
     expect((await evaluate(state)).feedback).toBe(false);

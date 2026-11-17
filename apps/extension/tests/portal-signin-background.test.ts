@@ -6,6 +6,7 @@ const scenarios = [
   'valid', 'wrong-tab', 'wrong-origin', 'opaque-origin', 'wrong-runtime', 'wrong-frame', 'wrong-proof', 'arguments',
   'generic-page-actions', 'superseded-tab', 'cancelled', 'browser-restart', 'worker-restart',
   'retry-on-complete', 'unrelated-tab-updates',
+  'approval-navigated-during-return', 'return-target-is-approval', 'source-closed', 'source-query-failed', 'approval-navigated', 'source-navigated', 'source-focus-failed', 'window-focus-failed', 'approval-close-failed',
   'duplicate', 'uncertain-recovery', 'unapproved', 'revoked', 'expired', 'removed-tab', 'manual-fallback',
 ] as const;
 

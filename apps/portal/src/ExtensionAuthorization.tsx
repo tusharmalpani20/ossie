@@ -430,7 +430,7 @@ export function ExtensionAuthorization({
   }
   const fallbackCode = usable ? <>
     {!automatic && <h2>One-time sign-in code</h2>}
-    <p>Expires at {new Date(authorization!.expiresAt).toLocaleTimeString()}. Copy before leaving; this code cannot be recovered after reload.</p>
+    <p>Expires at {new Date(authorization!.expiresAt).toLocaleTimeString()}. Copy before leaving; reloading hides this code.</p>
     <Field id="extension-approval-code" label="Sign-in code">
       <Input ref={codeInput} id="extension-approval-code" readOnly value={attempt.current!.code!} type={showCode ? "text" : "password"} autoComplete="off" spellCheck={false} />
     </Field>
@@ -440,7 +440,7 @@ export function ExtensionAuthorization({
         {showCode ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
       </IconButton>
     </div>
-    <p className="extension-approval-help">Keep this code private. It works only for this extension request and expires after five minutes.</p>
+    <p className="extension-approval-help">Keep this code private. It expires after five minutes.</p>
   </> : null;
   return (
     <div className="extension-authorization">
@@ -450,14 +450,14 @@ export function ExtensionAuthorization({
       </header>
       <main className="extension-approval-card">
         <div className="extension-approval-heading"><span className="extension-approval-icon"><ShieldCheck aria-hidden="true" /></span><h1>{authorization?.status === "consumed" ? "Extension connected" : "Connect the Ossie extension"}</h1></div>
-        {validRequest && authorization?.status !== "consumed" && <p>{automatic ? "Approve to connect. No code to copy." : "Approve this request to connect the extension to your account."}</p>}
+        {validRequest && authorization?.status !== "consumed" && <p>{automatic ? "Connect using your current account." : "Approve this extension request."}</p>}
         <dl className="extension-approval-context">
-          <div><dt>Instance</dt><dd>{location.origin}</dd></div>
-          <div><dt>Account</dt><dd>{user.name}<span>{user.email}</span></dd></div>
+          <div><dt className="sr-only">Instance</dt><dd>{location.origin}</dd></div>
+          <div><dt className="sr-only">Account</dt><dd>{user.name}<span>{user.email}</span></dd></div>
         </dl>
         {authorization?.status !== "consumed" && <>
-          <p>The extension gets its own sign-in and access to your authorized Organizations and Projects. Portal sign-out does not sign out the extension.</p>
-          <p className="extension-approval-consent">Only approve a request you started in Ossie. Capture requires a separate action.</p>
+          <p>Access your Organizations and Projects. Signing out of the portal keeps the extension signed in.</p>
+          <p className="extension-approval-consent">Only approve your own request. Recording starts separately.</p>
         </>}
         {!validRequest && <p className="ossie-alert" role="alert">This extension request is incomplete or invalid. Return to the extension and open a new sign-in request.</p>}
         {sessionError && <div className="ossie-alert" role="alert">
@@ -473,13 +473,13 @@ export function ExtensionAuthorization({
         })}</script>}
         {(automatic ? automaticReady : usable) && <section className="extension-approved-code" aria-busy={checking}>
           {automatic ? <>
-            <p className="extension-approval-success" role="status">Approved. Return to the extension.</p>
+            <p className="extension-approval-success" role="status">Approved. Connecting the extension…</p>
             <details className="extension-code-fallback" open={fallbackOpen} onToggle={event => setFallbackOpen(event.currentTarget.open)}>
               <summary>Use a sign-in code instead</summary>{fallbackCode}
             </details>
           </> : fallbackCode}
         </section>}
-        {!pending && authorization?.status === "consumed" && <p role="status">Choose a destination in the extension.</p>}
+        {!pending && authorization?.status === "consumed" && <p role="status">Continue in the extension. You can close this tab.</p>}
         {!pending && (authorization?.status === "expired" || (authorization?.status === "ready" && expired)) && <p role="status">{automatic ? "This code expired." : "This code expired. Check its status before approving a replacement."}</p>}
         {!pending && authorization?.status === "revoked" && <p role="status">This code was revoked and can no longer sign in.</p>}
         {lostCode && <p>The code is no longer available. Revoke this approval before creating another.</p>}

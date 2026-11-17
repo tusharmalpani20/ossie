@@ -89,6 +89,22 @@ async function clearApprovalTab() {
   // A stale binding cannot activate without the matching current pending handoff.
   if (chrome.storage.session) await chrome.storage.session.remove(approvalTabKey).catch(() => {});
 }
+/** Navigation is best effort after activation; a failure must not undo sign-in. */
+async function finishApprovalTab(binding: ApprovalTabBinding | null) {
+  await clearApprovalTab();
+  if (!binding || !Number.isSafeInteger(binding.returnTabId) || binding.returnTabId! < 0 || binding.returnTabId === binding.tabId) return;
+  try {
+    // Only close the dedicated approval document, never a tab the user reused.
+    const approval = await chrome.tabs.get(binding.tabId);
+    if (!approval.url || !matchesApprovalTab(binding, binding.tabId, approval.url)) return;
+    const original = await chrome.tabs.get(binding.returnTabId!);
+    if (original.id !== binding.returnTabId || !Number.isSafeInteger(original.windowId)) return;
+    await chrome.tabs.update(original.id, { active: true });
+    await chrome.windows.update(original.windowId, { focused: true });
+    const checked = await chrome.tabs.get(binding.tabId);
+    if (checked.url && matchesApprovalTab(binding, binding.tabId, checked.url)) await chrome.tabs.remove(binding.tabId);
+  } catch { /* Keep the portal confirmation as a fallback if return/close is unavailable. */ }
+}
 function currentApproval(value: StoredConnection, binding: ApprovalTabBinding) {
   return !value.credential && !value.user && !value.signoutUnknown && value.instance?.origin === binding.origin &&
     value.instance.id === binding.instanceId && value.handoff?.challenge === binding.codeChallenge &&
@@ -132,6 +148,8 @@ async function refresh(value: StoredConnection) {
   const candidate = value.credential || value.handoff?.credential;
   if (!candidate) return safe(value);
   let removedScope = false;
+  const pendingApproval = await approvalTab();
+  const completedApproval = pendingApproval && currentApproval(value, pendingApproval) ? pendingApproval : null;
   try {
     const receipt = await api<SessionReceipt>(value.instance.origin, "/api/extension/session", candidate);
     if (value.signoutUnknown) { value.user = null; value.organization = null; value.project = null; await save(value); return safe(value); }
@@ -145,7 +163,7 @@ async function refresh(value: StoredConnection) {
       catch (failure) { if (failure instanceof BrokerError && [403, 404].includes(failure.status)) { value.project = null; removedScope = true; } else throw failure; }
     }
     if (removedScope) { void capture.interrupt("Project access changed. Capture paused; confirmed review data is unavailable.").catch(() => {}); await saveAuthority(value); } else await save(value);
-    await clearApprovalTab(); return safe(value);
+    await finishApprovalTab(completedApproval); return safe(value);
   } catch (failure) {
     if (failure instanceof BrokerError && failure.status === 401) {
       if (value.credential || value.signoutUnknown) { void capture.interrupt("The extension session expired. Sign in as the original author to recover capture.").catch(() => {}); clearSession(value); value.handoff = null; }
@@ -624,14 +642,24 @@ async function handle(args: Record<string, unknown>) {
       const automatic = !!chrome.storage.session;
       const params = new URLSearchParams({ instanceId: value.instance.id, codeChallenge: value.handoff.challenge, credentialDigest: value.handoff.credentialDigest,
         ...(automatic ? { handoff: "automatic" } : {}) });
+      const previousApproval = automatic ? await approvalTab() : null;
+      let returnTarget: { id?: number; windowId?: number } | undefined;
       if (automatic) {
+        try {
+          const active = (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+          returnTarget = previousApproval && currentApproval(value, previousApproval) && active?.id === previousApproval.tabId
+            ? { id: previousApproval.returnTabId, windowId: previousApproval.returnWindowId } : active;
+        } catch { /* Sign-in stays available without a return target. */ }
         await chrome.storage.session.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" });
         await chrome.storage.session.remove(approvalTabKey);
       }
       const url = `${value.instance.origin}/extension/connect?${params}`;
       const tab = await chrome.tabs.create({ url });
       if (automatic && typeof tab.id === "number") {
-        const binding: ApprovalTabBinding = { tabId: tab.id, origin: value.instance.origin, instanceId: value.instance.id,
+        const binding: ApprovalTabBinding = { tabId: tab.id,
+          ...(Number.isSafeInteger(returnTarget?.id) && returnTarget!.id! >= 0 && returnTarget!.id !== tab.id
+            ? { returnTabId: returnTarget!.id, ...(Number.isSafeInteger(returnTarget?.windowId) && returnTarget!.windowId! >= 0 ? { returnWindowId: returnTarget!.windowId } : {}) } : {}),
+          origin: value.instance.origin, instanceId: value.instance.id,
           codeChallenge: value.handoff.challenge, credentialDigest: value.handoff.credentialDigest };
         await chrome.storage.session.set({ [approvalTabKey]: binding });
         // If the document is still loading, onUpdated attaches the same watcher.
@@ -647,10 +675,12 @@ async function handle(args: Record<string, unknown>) {
       if (!value.instance || !value.handoff || value.credential || value.signoutUnknown) throw new BrokerError("Start sign-in for this instance first.");
       if (value.handoff.exchangeUnknown) throw new BrokerError("Check the original sign-in outcome before submitting again.");
       const code = String(args.code || "").trim(); if (!credentialPattern.test(code)) throw new BrokerError("Paste the complete one-time code from this instance.", 422, { code: "Paste the complete code." });
+      const pendingApproval = await approvalTab();
+      const completedApproval = pendingApproval && currentApproval(value, pendingApproval) ? pendingApproval : null;
       value.handoff.exchangeUnknown = true; await save(value);
       try {
         const receipt = await api<SessionReceipt>(value.instance.origin, "/api/extension/session/exchange", null, { instanceId: value.instance.id, code, codeVerifier: value.handoff.verifier, credential: value.handoff.credential });
-        acceptSession(value, receipt, value.handoff.credential); await save(value); await clearApprovalTab(); return safe(value);
+        acceptSession(value, receipt, value.handoff.credential); await save(value); await finishApprovalTab(completedApproval); return safe(value);
       } catch (failure) {
         if (value.handoff && failure instanceof BrokerError && [400, 401, 403, 404, 410, 422].includes(failure.status)) { value.handoff.exchangeUnknown = false; await save(value); }
         throw failure;

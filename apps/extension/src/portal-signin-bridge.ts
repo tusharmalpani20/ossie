@@ -1,5 +1,8 @@
 export type ApprovalTabBinding = {
   tabId: number;
+  /** UI return target only; never establishes sign-in or capture authority. */
+  returnTabId?: number;
+  returnWindowId?: number;
   origin: string;
   instanceId: string;
   codeChallenge: string;
