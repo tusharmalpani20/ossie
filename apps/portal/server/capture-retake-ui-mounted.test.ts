@@ -12,9 +12,9 @@ let root:string,evidence:string,server:ReturnType<typeof Bun.serve>;
 async function browser(...args:string[]){const p=Bun.spawn(['agent-browser','--session',session,...args],{stdout:'pipe',stderr:'pipe'});const[out,err,code]=await Promise.all([new Response(p.stdout).text(),new Response(p.stderr).text(),p.exited]);if(code)throw Error(err||out);return out;}
 async function evaluate(code:string){return JSON.parse(await browser('eval','-b',Buffer.from(code).toString('base64')));}
 async function click(name:string){await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');}
-async function wait(text:string){await browser('wait','--text',text);}
+async function wait(text:string){await browser('wait','--fn',`document.body.textContent.includes(${JSON.stringify(text)}) || [...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')===${JSON.stringify(text)})`);}
 async function reset(mode='ready'){await evaluate(`fixture.reset('${mode}')`);await wait('Retake Step');}
-async function readyChoice(){await browser('wait','--fn',"!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake'&&!b.disabled)");}
+async function readyChoice(){await browser('wait','--fn',"!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake'&&!b.disabled)");}
 beforeAll(async()=>{
  if(!enabled)return;
  root=await mkdtemp('/tmp/ossie-retake-mounted-122-');evidence=await mkdtemp('/tmp/ossie-retake-evidence-122-');
@@ -36,6 +36,7 @@ const f=window.fixture={mode:'ready',state:baseline(),log:[],choices:[],denied:0
 function confirm(){f.state.pending=false;f.state.status='reviewing';f.state.session.confirmedCount=2;f.state.retake.pending=null;f.state.retake.results=[{sourceActionId:id(6),candidateActionId:id(8),operationId:op,choice:null}];}
 window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  if(m.action==='captureState')return{ok:true,data:structuredClone(f.state)};
+ if(m.action==='capturePause'||m.action==='captureResume'){f.state.status=m.action==='capturePause'?'paused':'recording';f.state.session.state=m.action==='capturePause'?'paused':'active';return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureActions'){const rows=f.state.session.confirmedCount===2?[original,candidate]:[original];return{ok:true,data:{items:rows,total:rows.length,totalAll:rows.length,page:1,pageSize:25}};}
  if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
  if(m.action==='captureArmRetake'){f.arm=structuredClone(m);f.state.retake={review:m.review,pending:{sourceActionId:m.sourceActionId,operationId:op},results:[]};f.state.status='recording';return{ok:true,data:structuredClone(f.state)};}
@@ -45,8 +46,8 @@ window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  throw Error('Unexpected broker command '+m.action);
 }}};
 const root=createRoot(document.getElementById('root'));
-function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=useState(true);f.setState=setState;return <><header>Ossie · synthetic capture broker</header><p>Ossie local · Product team · Website redesign</p>{f.mode==='controlsPaused'?<CaptureControls connection={connection} connectionDisabled={false} onBlocked={()=>{}} onHasRecord={()=>{}} onRefreshConnection={()=>{}}/>:privateView?<CaptureReview capture={state} connection={connection} disabled={false} onFinish={p=>f.finish=p} onBack={()=>{}} onError={()=>{}} onState={s=>{f.state=s;setState(s)}}/>:<p>Check access to the original capture.</p>}</>}
-f.reset=(mode='ready')=>{flushSync(()=>root.render(null));f.mode=mode;f.state=baseline();f.log=[];f.choices=[];if(mode==='restart'||mode==='restartArmed')f.state.canRetake=false;if(mode==='restartArmed')f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};if(mode==='controlsPaused'){f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};confirm();f.state.status='paused';f.state.canRetake=false;}flushSync(()=>root.render(<App/>));};
+function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=useState(true);f.setState=setState;return <><header>Ossie · synthetic capture broker</header><p>Ossie local · Product team · Website redesign</p>{f.mode.startsWith('controls')?<CaptureControls connection={connection} connectionDisabled={false} onBlocked={()=>{}} onHasRecord={()=>{}} onRefreshConnection={()=>{}}/>:privateView?<CaptureReview capture={state} connection={connection} disabled={false} onFinish={p=>f.finish=p} onBack={()=>{}} onError={()=>{}} onState={s=>{f.state=s;setState(s)}}/>:<p>Check access to the original capture.</p>}</>}
+f.reset=(mode='ready')=>{flushSync(()=>root.render(null));f.mode=mode;f.state=baseline();if(mode.startsWith('controls-')){f.state.status=mode.slice(9);f.state.session.state=mode==='controls-recording'?'active':'paused';f.state.pending=mode==='controls-interrupted';}f.log=[];f.choices=[];if(mode==='restart'||mode==='restartArmed')f.state.canRetake=false;if(mode==='restartArmed')f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};if(mode==='controlsPaused'){f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};confirm();f.state.status='paused';f.state.canRetake=false;}flushSync(()=>root.render(<App/>));};
 f.pending=()=>{f.state.pending=true;f.state.status='interrupted';flushSync(()=>f.setState(structuredClone(f.state)));};
 f.confirm=()=>{confirm();flushSync(()=>f.setState(structuredClone(f.state)));};
 f.reset();`);
@@ -69,14 +70,18 @@ nativeTest('actual Review retains edited input and requires one explicit screens
   await browser('screenshot',`${evidence}/armed-${width}.png`);
   await evaluate('fixture.confirm()');await readyChoice();expect(await evaluate('fixture.choices.length')).toBe(0);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
+  for(let index=0;index<2;index++){
+   await browser('press','Tab');
+   expect(await evaluate("({tag:document.activeElement.tagName,label:document.activeElement.textContent,open:document.activeElement.parentElement.open})")).toEqual({tag:'SUMMARY',label:'Capture details',open:false});
+  }
   for(const name of ['Use retake','Keep original']){
    await browser('press','Tab');
-   const focus=await evaluate("(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),parents=[];for(let p=b.parentElement;p;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const q=p.getBoundingClientRect();parents.push({top:q.top,bottom:q.bottom});}}return{name:b.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,viewport:{width:innerWidth,height:innerHeight},parents}})()");
+   const focus=await evaluate("(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),parents=[];for(let p=b.parentElement;p;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const q=p.getBoundingClientRect();parents.push({top:q.top,bottom:q.bottom});}}return{name:b.getAttribute('aria-label')||b.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,viewport:{width:innerWidth,height:innerHeight},parents}})()");
    expect(focus.name).toBe(name);expect(focus.top).toBeGreaterThanOrEqual(0);expect(focus.bottom).toBeLessThanOrEqual(focus.viewport.height);expect(focus.height).toBeGreaterThanOrEqual(44);expect(focus.left).toBeGreaterThanOrEqual(0);expect(focus.right).toBeLessThanOrEqual(focus.viewport.width);
    for(const parent of focus.parents){expect(focus.top).toBeGreaterThanOrEqual(parent.top);expect(focus.bottom).toBeLessThanOrEqual(parent.bottom);}
    await Bun.write(`${evidence}/focus-${name.replaceAll(' ','-')}-${width}.json`,JSON.stringify(focus));
   }
-  expect(await evaluate("(()=>{const b=[...document.querySelectorAll('button')].filter(b=>['Use retake','Keep original'].includes(b.textContent));return b.every(x=>x.getBoundingClientRect().height>=44)})()")).toBe(true);
+  expect(await evaluate("(()=>{const b=[...document.querySelectorAll('button')].filter(b=>['Use retake','Keep original'].includes(b.getAttribute('aria-label')||b.textContent));return b.every(x=>x.getBoundingClientRect().height>=44)})()")).toBe(true);
   await browser('screenshot',`${evidence}/comparison-${width}.png`);await click('Use retake');await wait('Screenshot description');
   expect(await evaluate('fixture.choices[0].replacement.altText')).toBe('');expect(await evaluate('fixture.choices[0].replacement.includeSourceLink')).toBe(false);expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('');
   expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Edited Website redesign instruction');
@@ -95,13 +100,13 @@ nativeTest('new Document finish does not offer or include a Step source link',as
 },30000);
 nativeTest('exact Check confirms pending candidate without automatic selection; Keep original retains description',async()=>{
  await reset();await browser('find','label','Screenshot description','fill','Keep this original description');await arm();await evaluate('fixture.pending()');await wait('Check retake outcome');
- expect(await evaluate("fixture.log.filter(m=>m.action==='captureCheck').length")).toBe(0);expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Cancel retake')")).toBe(false);
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureCheck').length")).toBe(0);expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Cancel retake')")).toBe(false);
  await browser('screenshot',`${evidence}/pending-320.png`);await click('Check retake outcome');await readyChoice();expect(await evaluate('fixture.choices.length')).toBe(0);
  await click('Keep original');await wait('Screenshot description');expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('Keep this original description');expect(await evaluate('fixture.state.retake.review.actions[0].actionId')).toBe('01K6M000000000000000000006');
 },30000);
 nativeTest('restored session exposes no Start; mismatched candidate geometry cannot Use',async()=>{
- await reset('restart');await click('Retake Step');await wait('Retake needs the original tab');expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Start retake')")).toBe(false);await browser('screenshot',`${evidence}/restart-320.png`);await click('Back to review');
- await reset('mismatch');await arm();await evaluate('fixture.confirm()');await wait('Screenshot preview unavailable. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);await browser('screenshot',`${evidence}/geometry-failure-320.png`);
+ await reset('restart');await click('Retake Step');await wait('Retake needs the original tab');expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Start retake')")).toBe(false);await browser('screenshot',`${evidence}/restart-320.png`);await click('Back to review');
+ await reset('mismatch');await arm();await evaluate('fixture.confirm()');await wait('Screenshot preview unavailable. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);await browser('screenshot',`${evidence}/geometry-failure-320.png`);
 },30000);
 nativeTest('late credential denial removes actual Review private pixels and metadata',async()=>{
  await reset('held');await arm();await evaluate('fixture.confirm()');await readyChoice();await click('Use retake');await browser('wait','--fn','!!fixture.deny');await evaluate('fixture.deny()');await wait('Access to the original capture could not be confirmed.');
@@ -110,7 +115,7 @@ nativeTest('late credential denial removes actual Review private pixels and meta
 
 nativeTest('restored arm can Cancel without recording authority, and actual incompatible image bytes cannot Use',async()=>{
  await evaluate("fixture.reset('restartArmed')");await wait('Cancel retake');await click('Cancel retake');await wait('Screenshot description');expect(await evaluate('fixture.state.retake.pending')).toBeNull();expect(await evaluate("fixture.log.some(m=>m.action==='captureArmRetake'||m.action==='captureResume')")).toBe(false);
- await reset('imageMismatch');await arm();await evaluate('fixture.confirm()');await wait('This image does not match the confirmed viewport. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);
+ await reset('imageMismatch');await arm();await evaluate('fixture.confirm()');await wait('This image does not match the confirmed viewport. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);
 },30000);
 
 nativeTest('actual CaptureControls reopens an unresolved candidate after restored paused state',async()=>{
@@ -119,4 +124,36 @@ nativeTest('actual CaptureControls reopens an unresolved candidate after restore
 
 nativeTest('valid higher-resolution source metadata permits actual fit-inside thumbnail comparison',async()=>{
  await reset('dpr');await arm();await evaluate('fixture.confirm()');await readyChoice();expect(await evaluate("[...document.querySelectorAll('.capture-retake-comparison img')].map(x=>[x.naturalWidth,x.naturalHeight])")).toEqual([[100,80],[100,80]]);await click('Keep original');await wait('Screenshot description');expect(await evaluate('fixture.choices.length')).toBe(1);
+},30000);
+
+// Restored UI must not invite recording/review mutations while Finish is in flight.
+nativeTest('capture controls expose only actions relevant to the restored state',async()=>{
+ for(const [mode,present,absent] of [
+  ['controls-paused',['Resume capture','Finish & review','Discard capture'],['Pause capture']],
+  ['controls-finalizing',[],['Pause capture','Resume capture','Finish & review','Discard capture']],
+  ['controls-interrupted',['Check capture status','Discard capture'],['Pause capture','Resume capture','Finish & review']],
+  ['controls-reviewing',['Finish new Draft','Back to capture'],['Pause capture','Resume capture','Discard capture']],
+ ] as const){
+  await evaluate(`fixture.reset('${mode}')`);
+  await browser('wait','--fn',"fixture.log.some(m=>m.action==='captureState')");
+  if(mode==='controls-finalizing')await wait('Finishing your Draft');
+  for(const name of present)await wait(name);
+  const names=await evaluate("[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.textContent)");
+  for(const name of present)expect(names).toContain(name);
+  for(const name of absent)expect(names).not.toContain(name);
+ }
+},30000);
+
+// The old Pause/Resume trigger disappears after a successful state transition.
+nativeTest('foreground Pause and Resume leave keyboard focus on the updated capture heading',async()=>{
+ for(const width of [380,420]){
+  await browser('set','viewport',String(width),'760');
+  await evaluate("fixture.reset('controls-recording')");
+  await wait('Pause capture');await click('Pause capture');
+  await browser('wait','--fn',"document.activeElement?.tagName==='H1' && document.activeElement.textContent==='Capture paused'");
+  expect(await evaluate('document.activeElement.textContent')).toBe('Capture paused');
+  await click('Resume capture');
+  await browser('wait','--fn',"document.activeElement?.tagName==='H1' && document.activeElement.textContent==='Recording this tab'");
+  expect(await evaluate('document.activeElement.textContent')).toBe('Recording this tab');
+ }
 },30000);

@@ -60,7 +60,12 @@ async function activate(name:string){
   const snapshot=await browser('snapshot','-i');
   const ref=snapshot.split('\n').find(line=>line.includes(`button "${name}"`))?.match(/\bref=(\w+)/)?.[1];
   if(!ref)throw Error(`Missing enabled ${name}: ${snapshot}`);
-  await browser('focus','@'+ref);await browser('press','Enter');
+  await browser('focus','@'+ref);
+  // Focusing the popup can reconcile its saved target. Activate only the current
+  // enabled control after that read, rather than a pre-focus readiness snapshot.
+  await readyButton(name);
+  await Bun.write(join(evidence,'activation-'+name.replace(/[^a-z0-9]+/gi,'-')+'.json'),JSON.stringify(await evaluate(`(()=>{const b=document.activeElement;return {name:b?.getAttribute('aria-label')||b?.textContent?.trim(),tag:b?.tagName,disabled:b?.disabled,visible:b?.checkVisibility(),checking:document.body.textContent.includes('Checking the original screenshot…')}})()`)));
+  await browser('press','Enter');
 }
 async function readyButton(name:string){
   await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())===${JSON.stringify(name)}&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&b.checkVisibility())`);
@@ -310,10 +315,8 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
 async function popup(){
   await browser('open',server.url.origin+'/popup.html');
   await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-entry,.step-screenshot-controls')`);
-  // Empty popups require explicit entry activation; recovered records expose
-  // their controls directly, without taking another screenshot.
-  if(await evaluate(`!!document.querySelector('.step-screenshot-entry')`))await activate('Attach a screenshot');
-  await browser('wait','--fn',`!!document.querySelector('.step-screenshot-controls')`);
+  // The first visit exposes the attachment entry; recovered records open their
+  // controls directly. The scenario explicitly activates the entry when empty.
 }
 async function returnedReview(){
   returned=''; await activate('Review attachment in Ossie');
@@ -347,7 +350,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     target={...target,url:observed!.href,title:'Actual original editor160'};
     if(!dark)await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
     expect(await pin(s.id)).toEqual(before);expect(pixelCalls).toBe(0);
-    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await activate('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await activate('Attach a screenshot');await activate('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
     const ready=await preparation.read();expect(ready?.attempted).toBe(false);const operationId=ready!.operationId;expect(hintReads).toBe(2);expect(pixelCalls).toBe(0);
     // Closing/reopening changes the controlled active native target; it does not auto-acquire.
     target={...target,url:server.url.origin+'/__target',title:'Controlled screenshot target160'};await browser('open',target.url);

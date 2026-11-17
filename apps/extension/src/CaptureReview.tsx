@@ -1,7 +1,8 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Square as CaptureSquareIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
-import { ArrowUp, ArrowDown, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -340,11 +341,7 @@ export function CaptureReview({
         Review captured{" "}
         {capture.scope.kind === "document" ? "Steps" : "Screens"}
       </h2>
-      <p>
-        Confirm the order, instructions and screenshot descriptions before{" "}
-        {existing ? "adding to the original private Draft" : "creating a new private Draft"}.
-        Original images are already in the Project Media Library.
-      </p>
+      {!annotationEdit && !redactionOpen && <p>Check each screenshot and instruction before saving.</p>}
       {existing && <CaptureFinishDestination key={destinationEpoch} connection={connection} capture={capture} disabled={reviewLocked || proposal !== null} onChecked={acceptDestination}
         onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
@@ -352,64 +349,17 @@ export function CaptureReview({
       ) : error ? (
         <div className="extension-status" data-state="error" role="alert">
           {error}
-          <Button
-            variant="neutral"
+          <IconButton variant="neutral"
             disabled={reviewLocked}
-            onClick={() => setRetry((value) => value + 1)}
-          >
-            Reload review
-          </Button>
+            onClick={() => setRetry((value) => value + 1)} label="Reload review"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
         </div>
       ) : (
         <>
-          {!existing && <><Field
-            id="capture-review-title"
-            label={`New ${capture.scope.kind === "document" ? "Document" : "Demo"} title`}
-            error={fields.title}
-          >
-            <Input
-              id="capture-review-title"
-              value={title}
-              disabled={reviewLocked}
-              maxLength={255}
-              aria-invalid={!!fields.title}
-              aria-describedby={fieldDescription(
-                "capture-review-title",
-                undefined,
-                fields.title,
-              )}
-              onChange={(event) => {
-                if (reviewLocked) return;
-                setTitle(event.target.value);
-                setFields((current) => ({ ...current, title: "" }));
-              }}
-            />
-          </Field>
-          <Field
-            id="capture-review-summary"
-            label="Summary (optional)"
-            error={fields.summary}
-          >
-            <Textarea
-              id="capture-review-summary"
-              value={summary}
-              disabled={reviewLocked}
-              maxLength={2000}
-              aria-invalid={!!fields.summary}
-              aria-describedby={fieldDescription(
-                "capture-review-summary",
-                undefined,
-                fields.summary,
-              )}
-              onChange={(event) => { if (!reviewLocked) setSummary(event.target.value); }}
-            />
-          </Field>
-          </>}
-          <div className="capture-review-outline">
-            <h3>
+          <details className="capture-review-outline">
+            <summary>
               {items.length} selected of{" "}
               {capture.session?.confirmedCount ?? items.length} confirmed
-            </h3>
+            </summary>
             <VirtualList
               items={items}
               getKey={(row) => row.actionId}
@@ -433,7 +383,7 @@ export function CaptureReview({
                 </Button>
               )}
             />
-          </div>
+          </details>
           {active && (
             <div className="capture-reviewed-action">
               <h3>
@@ -506,74 +456,52 @@ export function CaptureReview({
                   <p>
                     {previewError || "This screenshot preview is unavailable."}
                   </p>
-                  <Button
-                    variant="neutral"
+                  <IconButton variant="neutral"
                     disabled={reviewLocked}
-                    onClick={() => setPreviewRetry((value) => value + 1)}
-                  >
-                    Retry preview
-                  </Button>
+                    onClick={() => setPreviewRetry((value) => value + 1)} label="Retry preview"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
               )}
               {!redactionOpen && !annotationEdit && <div className="capture-reorder">
-                <Button variant="neutral" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
-                  onClick={() => { if (!reviewLocked && !redactionDisabled) { setProposal(null); setRetakeOpen(true); } }}>Retake {capture.scope.kind === "document" ? "Step" : "Screen"}</Button>
-                <Button ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked || !!active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
+                <IconButton variant="neutral" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
+                  onClick={() => { if (!reviewLocked && !redactionDisabled) { setProposal(null); setRetakeOpen(true); } }} label={`Retake ${capture.scope.kind === "document" ? "Step" : "Screen"}`}><CaptureCameraIcon aria-hidden="true" /></IconButton>
+                <IconButton ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked || !!active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (redactionDisabled || reviewLocked || active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
                     setRedactionEdit({ actionId: active.actionId, context: finishContext });
-                  }}>True Redaction</Button>
-                {confirmedRedaction && !active.redactionOperationId && <Button variant="neutral" disabled={redactionDisabled || reviewLocked}
-                  onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }}>
-                  Review redacted copy
-                </Button>}
-                {active.redactionOperationId && <Button variant="neutral" disabled={reviewLocked} onClick={() => {
+                  }} label="True Redaction"><CaptureSquareIcon aria-hidden="true" /></IconButton>
+                {confirmedRedaction && !active.redactionOperationId && <IconButton variant="neutral" disabled={redactionDisabled || reviewLocked}
+                  onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }} label="Review redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>}
+                {active.redactionOperationId && <IconButton variant="neutral" disabled={reviewLocked} onClick={() => {
                   if (reviewLocked) return;
                   invalidateImageChoice();
                   setItems(rows => rows.map(row => { if (row.actionId !== active.actionId) return row; const next = { ...row }; delete next.redactionOperationId; return next; }));
-                }}>Use original screenshot</Button>}
-              </div>}
-              {!redactionOpen && <p>{active.redactionOperationId ? "Redacted copy selected. Choose the original before creating another copy." : "Original screenshot selected. Creating a copy does not select it for Finish."}</p>}
-              {capture.scope.kind === "document" && !annotationEdit && !redactionOpen && <>
-                <Button ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
+                }} label="Use original screenshot"><CaptureImageIcon aria-hidden="true" /></IconButton>}
+                {capture.scope.kind === "document" && <IconButton ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
                     setAnnotationEdit({ actionId: active.actionId, context: finishContext });
-                  }}>Annotate screenshot</Button>
-                <p>{active.annotations?.length ?? 0} marks applied to this review.
-                  {currentPreview && !currentPreview.source && " Annotation editing requires original image dimensions from the instance."}</p>
-              </>}
-              <div className="capture-event-metadata">
+                  }} label="Annotate screenshot"><CapturePencilIcon aria-hidden="true" /></IconButton>}
+              </div>}
+              {!redactionOpen && !annotationEdit && active.redactionOperationId && <p>Redacted copy selected. Choose the original before creating another copy.</p>}
+              {!annotationEdit && !redactionOpen && !!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
+              {!annotationEdit && !redactionOpen && <><details className="capture-event-metadata"><summary>Capture details</summary>
                 <p>Captured action {active.source.sequence} · Confirmed saved</p>
                 <p>Captured: <time dateTime={active.source.capturedAt}>
                   {active.source.capturedAt.replace("T", " ").replace("Z", " UTC")}
                 </time></p>
                 <p>Viewport: {active.source.viewport.width} × {active.source.viewport.height} px</p>
                 <p>Click: {(active.source.click.x * 100).toFixed(1)}% across, {(active.source.click.y * 100).toFixed(1)}% down</p>
-              </div>
+              </details>
               <div className="capture-reorder">
-                <Button
-                  variant="neutral"
+                <IconButton variant="neutral"
                   disabled={reviewLocked || index === 0}
-                  aria-label="Move selected action earlier"
-                  onClick={() => move(-1)}
-                >
-                  <ArrowUp aria-hidden="true" />
-                  Earlier
-                </Button>
-                <Button
-                  variant="neutral"
+
+                  onClick={() => move(-1)} label="Move selected action earlier"><CaptureArrowUpIcon aria-hidden="true" /></IconButton>
+                <IconButton variant="neutral"
                   disabled={reviewLocked || index === items.length - 1}
-                  aria-label="Move selected action later"
-                  onClick={() => move(1)}
-                >
-                  <ArrowDown aria-hidden="true" />
-                  Later
-                </Button>
-                <Button variant="neutral" disabled={reviewLocked} onClick={remove}>
-                  <X aria-hidden="true" />
-                  Exclude
-                </Button>
+
+                  onClick={() => move(1)} label="Move selected action later"><CaptureArrowDownIcon aria-hidden="true" /></IconButton>
+                <IconButton variant="neutral" disabled={reviewLocked} onClick={remove} label="Exclude"><CaptureMinusCircleIcon aria-hidden="true" /></IconButton>
               </div>
               <Field
                 id="capture-review-instruction"
@@ -617,9 +545,52 @@ export function CaptureReview({
               <p className="capture-source">
                 Captured page: {active.source.pageTitle}
                 {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
-              </p>
+              </p></>}
             </div>
           )}
+          {!existing && !annotationEdit && !redactionOpen && <><Field
+            id="capture-review-title"
+            label={`New ${capture.scope.kind === "document" ? "Document" : "Demo"} title`}
+            error={fields.title}
+          >
+            <Input
+              id="capture-review-title"
+              value={title}
+              disabled={reviewLocked}
+              maxLength={255}
+              aria-invalid={!!fields.title}
+              aria-describedby={fieldDescription(
+                "capture-review-title",
+                undefined,
+                fields.title,
+              )}
+              onChange={(event) => {
+                if (reviewLocked) return;
+                setTitle(event.target.value);
+                setFields((current) => ({ ...current, title: "" }));
+              }}
+            />
+          </Field>
+          <Field
+            id="capture-review-summary"
+            label="Summary (optional)"
+            error={fields.summary}
+          >
+            <Textarea
+              id="capture-review-summary"
+              value={summary}
+              disabled={reviewLocked}
+              maxLength={2000}
+              aria-invalid={!!fields.summary}
+              aria-describedby={fieldDescription(
+                "capture-review-summary",
+                undefined,
+                fields.summary,
+              )}
+              onChange={(event) => { if (!reviewLocked) setSummary(event.target.value); }}
+            />
+          </Field>
+          </>}
           {removed.length > 0 && (
             <div className="extension-status">
               <p>
@@ -627,17 +598,13 @@ export function CaptureReview({
                 excluded from this Draft. Their confirmed Media Assets remain in
                 the Library.
               </p>
-              <Button
-                variant="neutral"
+              <IconButton variant="neutral"
                 disabled={reviewLocked}
                 onClick={() => {
                   if (reviewLocked) return;
                   setItems((rows) => [...rows, ...removed]);
                   setRemoved([]);
-                }}
-              >
-                Include excluded actions at end
-              </Button>
+                }} label="Include excluded actions at end"><CaptureCheckIcon aria-hidden="true" /></IconButton>
             </div>
           )}
           {fields.actions && (
@@ -650,22 +617,16 @@ export function CaptureReview({
               {fields.actions}
             </p>
           )}
-          <p>
-            True Redaction creates a separate image; the original stays stored. Retake is not available here. Existing publications stay unchanged.
-          </p>
+          {!annotationEdit && !redactionOpen && <p>
+            Redaction creates a separate copy. The original stays stored.
+          </p>}
         </>
       )}
-      {!annotationEdit && <div className="capture-review-footer">
-        <Button variant="neutral" disabled={reviewLocked} onClick={onBack}>
-          Back to capture
-        </Button>
-        <Button
-          ref={finishButton}
+      {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
+        <IconButton variant="neutral" disabled={reviewLocked} onClick={onBack} label="Back to capture"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+        <IconButton ref={finishButton}
           disabled={reviewLocked || loading || !!error || !items.length || (existing && !reviewedDestination)}
-          onClick={finish}
-        >
-          {existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}
-        </Button>
+          onClick={finish} label={existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
       </div>}
       {proposal && proposalContext === finishContext && (!("destination" in proposal) || (reviewedDestination && JSON.stringify(reviewedDestination.destination) === JSON.stringify(proposal.destination))) && (
         <Dialog
@@ -685,11 +646,9 @@ export function CaptureReview({
           >
             <DialogTitle>{"destination" in proposal ? "Add to this original Draft?" : "Create this new Draft?"}</DialogTitle>
             <DialogDescription>
-              Confirm that you have reviewed the order, instructions and
-              screenshot descriptions for all {proposal.actions.length} selected
-              actions. {"destination" in proposal ? "This adds them to the original private" : "This creates a private"}{" "}
+              Save {proposal.actions.length} reviewed actions? {"destination" in proposal ? "This adds them to the original private" : "This creates a private"}{" "}
               {capture.scope.kind === "document" ? "Document" : "Demo"} Draft.
-              No publication or public Link is created.
+              Nothing is published.
             </DialogDescription>
             <p>
               <strong>{"destination" in proposal ? reviewedDestination?.review.content.title : proposal.title}</strong>
@@ -700,20 +659,15 @@ export function CaptureReview({
               <span>{reviewedDestination.review.gap.next ? `Before “${reviewedDestination.review.gap.next.title ?? reviewedDestination.review.gap.next.type}”` : "At the end"}</span>
               <p>Existing title, summary and publications stay unchanged.</p>
             </div>}
-            {capture.scope.kind === "document" && <p>
+            {capture.scope.kind === "document" && proposal.actions.some(action => action.annotations?.length) && <p>
               {proposal.actions.reduce((count, action) => count + (action.annotations?.length ?? 0), 0)} reviewed screenshot marks included.
               Original Project images stay unchanged.
             </p>}
             <DialogFooter>
-              <Button
-                variant="neutral"
+              <IconButton variant="neutral"
                 disabled={reviewLocked}
-                onClick={() => setProposal(null)}
-              >
-                Back to review
-              </Button>
-              <Button
-                disabled={reviewLocked}
+                onClick={() => setProposal(null)} label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+              <IconButton disabled={reviewLocked}
                 onClick={() => {
                   if (disabled || currentContext.current !== finishContext || proposalContext !== finishContext) return;
                   if ("destination" in proposal) {
@@ -724,10 +678,7 @@ export function CaptureReview({
                   const reviewed = proposal;
                   setProposal(null);
                   onFinish(reviewed);
-                }}
-              >
-                {"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Create reviewed Draft"}
-              </Button>
+                }} label={"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Create reviewed Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

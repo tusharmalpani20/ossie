@@ -1,6 +1,7 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { RefreshCw as CaptureRefreshCwIcon } from "lucide-react";
 import {useEffect,useRef,useState} from 'react';
-import {Check,RefreshCw} from 'lucide-react';
-import {Button} from '@ossie/ui/components/button';
+import {Check} from 'lucide-react';
 import type {CaptureGapNeighbor,CaptureFinishDestinationReview} from '@ossie/shared';
 import type {CaptureSnapshot} from './capture-ui-types';
 import type {ConnectionState} from './extension-types';
@@ -60,8 +61,6 @@ export function CaptureFinishDestination({connection,capture,disabled,onAccessLo
   </>:loading?<p role="status">Checking the original destination…</p>:<p role={view.error?'alert':'status'}>
    {view.error||'Check capture recovery at the original instance before reviewing its destination.'}
   </p>}
-  <Button variant="neutral" disabled={disabled||loading||view.status==='unavailable'} onClick={check}>
-   <RefreshCw aria-hidden="true"/>{review?'Check destination again':view.status==='error'?'Retry destination check':'Check destination again'}
-  </Button>
+  <IconButton variant="neutral" disabled={disabled||loading||view.status==='unavailable'} onClick={check} label={review?'Check destination again':view.status==='error'?'Retry destination check':'Check destination again'}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
  </section>;
 }

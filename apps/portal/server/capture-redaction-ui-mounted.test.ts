@@ -17,6 +17,7 @@ async function browser(...args: string[]) {
   if (code) throw Error(err || out); return out;
 }
 async function evaluate(code: string) { return JSON.parse(await browser('eval', '-b', Buffer.from(code).toString('base64'))); }
+async function wait(name: string) { await browser('wait', '--fn', `document.body.textContent.includes(${JSON.stringify(name)}) || [...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')===${JSON.stringify(name)})`); }
 async function click(name: string) { await browser('get', 'text', 'body'); await browser('find', 'role', 'button', 'click', '--name', name, '--exact'); }
 beforeAll(async () => {
   if (!enabled) return;
@@ -59,7 +60,7 @@ f.reset();`);
   } });
   console.info(`Synthetic CaptureRedaction fixture: ${server.url.href}`);
   await browser('open', server.url.href);
-  await browser('wait', '--text', 'True Redaction');
+  await wait('True Redaction');
 }, 60000);
 afterAll(async () => {
   if (!enabled) return;
@@ -68,7 +69,7 @@ afterAll(async () => {
 });
 async function review(mode = 'ready') {
   await evaluate(`fixture.reset('${mode}')`);
-  await browser('wait', '--fn', "![...document.querySelectorAll('button')].find(b=>b.textContent==='Add area').disabled");
+  await browser('wait', '--fn', "![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Add area').disabled");
   await click('Add area'); await click('Review redaction');
 }
 nativeTest('creating a copy never selects it; loaded geometry permits explicit selection at both widths', async () => {
@@ -77,7 +78,7 @@ nativeTest('creating a copy never selects it; loaded geometry permits explicit s
     expect(await evaluate('fixture.log')).toEqual([]);
     expect(await evaluate("document.activeElement?.textContent")).toBe('Create a redacted copy?');
     await click('Create redacted copy');
-    await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy'&&!b.disabled)");
+    await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy'&&!b.disabled)");
     expect(await evaluate('fixture.selected.length')).toBe(0);
     expect(await evaluate("document.activeElement?.textContent")).toBe('Redacted copy created');
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
@@ -88,7 +89,7 @@ nativeTest('creating a copy never selects it; loaded geometry permits explicit s
 }, 30000);
 nativeTest('real fit-inside thumbnail rounding permits explicit selection', async () => {
   await review('thumbnail'); await click('Create redacted copy');
-  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy'&&!b.disabled)");
+  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy'&&!b.disabled)");
   expect(await evaluate("document.querySelector('.capture-redaction-preview').naturalWidth")).toBe(480);
   await click('Use redacted copy');
   expect(await evaluate('fixture.selected[0].width')).toBe(1001);
@@ -96,7 +97,7 @@ nativeTest('real fit-inside thumbnail rounding permits explicit selection', asyn
 }, 30000);
 nativeTest('restart exact Check permits verified derivative selection without original preview', async () => {
   await evaluate("fixture.reset('restart')"); await click('Check exact attempt');
-  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy'&&!b.disabled)");
+  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy'&&!b.disabled)");
   expect(await evaluate('fixture.selected.length')).toBe(0);
   await click('Use redacted copy');
   expect(await evaluate('fixture.selected.length')).toBe(1);
@@ -104,52 +105,52 @@ nativeTest('restart exact Check permits verified derivative selection without or
 }, 30000);
 nativeTest('unknown creation freezes the area and uses exact Check without a second Create', async () => {
   await review('unknown'); await click('Create redacted copy');
-  await browser('wait', '--text', 'Check exact attempt');
+  await wait('Check exact attempt');
   expect(await evaluate("document.querySelector('.crop-stage button').disabled")).toBe(true);
-  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Whole-capture Discard'&&!b.disabled)")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Whole-capture Discard'&&!b.disabled)")).toBe(true);
   await click('Check exact attempt');
-  await browser('wait', '--text', 'Use redacted copy');
+  await wait('Use redacted copy');
   expect(await evaluate('fixture.log')).toEqual(['captureCreateRedaction', 'captureState', 'captureCheckRedaction', 'capturePreview']);
   expect(await evaluate('fixture.selected.length')).toBe(0);
 }, 30000);
 nativeTest('an older same-area receipt cannot resolve a newer lost-response attempt', async () => {
   await review('unknown'); await evaluate('(async()=>{await fixture.seedOld();return null})()');
-  await click('Create redacted copy'); await browser('wait', '--text', 'Check exact attempt');
+  await click('Create redacted copy'); await wait('Check exact attempt');
   expect(await evaluate('document.body.textContent')).not.toContain('Redacted copy created');
   expect(await evaluate('fixture.log')).toEqual(['captureCreateRedaction', 'captureState']);
   await click('Check exact attempt');
-  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy'&&!b.disabled)");
+  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy'&&!b.disabled)");
   await click('Use redacted copy');
   expect(await evaluate('fixture.selected[0].operationId')).toBe('abcdef01-2345-0000-0000-123456789abc');
 }, 30000);
 nativeTest('a rejected new Create cannot reinterpret a prior same-area receipt as success', async () => {
   await review('reject'); await evaluate('(async()=>{await fixture.seedOld();return null})()');
-  await click('Create redacted copy'); await browser('wait', '--text', 'Review retry');
+  await click('Create redacted copy'); await wait('Review retry');
   expect(await evaluate('document.body.textContent')).not.toContain('Redacted copy created');
   expect(await evaluate('fixture.log')).toEqual(['captureCreateRedaction', 'captureState']);
   expect(await evaluate('fixture.selected.length')).toBe(0);
 }, 30000);
 nativeTest('confirmed absence retains the area and requires another explicit review before retry', async () => {
   await review('unknown'); await click('Create redacted copy');
-  await browser('wait', '--text', 'Check exact attempt');
+  await wait('Check exact attempt');
   await evaluate("fixture.mode='absent'"); await click('Check exact attempt');
-  await browser('wait', '--text', 'Review retry');
+  await wait('Review retry');
   expect(await evaluate("!!document.querySelector('.crop-selection')")).toBe(true);
-  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Create redacted copy')")).toBe(false);
+  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Create redacted copy')")).toBe(false);
   expect(await evaluate("fixture.log.filter(s=>s==='captureCreateRedaction').length")).toBe(1);
   await click('Review retry');
   expect(await evaluate("fixture.log.filter(s=>s==='captureCreateRedaction').length")).toBe(1);
   await evaluate("fixture.mode='ready'"); await click('Create redacted copy');
-  await browser('wait', '--text', 'Use redacted copy');
+  await wait('Use redacted copy');
   expect(await evaluate("fixture.log.filter(s=>s==='captureCreateRedaction').length")).toBe(2);
 }, 30000);
 nativeTest('an incompatible derivative cannot be selected', async () => {
   await review('mismatch'); await click('Create redacted copy');
-  await browser('wait', '--text', 'The redacted preview could not be confirmed.');
-  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy').disabled")).toBe(true);
+  await wait('The redacted preview could not be confirmed.');
+  expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy').disabled")).toBe(true);
   expect(await evaluate('fixture.selected.length')).toBe(0);
   await evaluate("fixture.mode='ready'"); await click('Retry copy preview');
-  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>b.textContent==='Use redacted copy'&&!b.disabled)");
+  await browser('wait', '--fn', "!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use redacted copy'&&!b.disabled)");
   expect(await evaluate("fixture.log.filter(s=>s==='captureCreateRedaction').length")).toBe(1);
 }, 30000);
 nativeTest('retained Create callback and late bytes cannot affect a replacement capture', async () => {
@@ -157,7 +158,7 @@ nativeTest('retained Create callback and late bytes cannot affect a replacement 
   expect(await evaluate('fixture.log')).toEqual([]);
   await review('held'); await click('Create redacted copy'); await browser('wait', '--fn', '!!fixture.release');
   await evaluate('(async()=>{fixture.replace();await fixture.release();return null})()');
-  await browser('wait', '--text', 'True Redaction');
+  await wait('True Redaction');
   expect(await evaluate('fixture.log')).toEqual(['captureCreateRedaction']);
   expect(await evaluate('fixture.selected.length')).toBe(0);
   expect(await evaluate('document.body.textContent')).not.toContain('Redacted copy created');
@@ -165,20 +166,20 @@ nativeTest('retained Create callback and late bytes cannot affect a replacement 
 
 for (const mode of ['command401', 'command403', 'preview403']) nativeTest(`definite ${mode} hides private pixels and signals access loss`, async () => {
   await review(mode); await click('Create redacted copy');
-  await browser('wait', '--text', 'Capture access lost');
+  await wait('Capture access lost');
   await browser('wait', '--fn', 'fixture.denied.length===1');
   expect(await evaluate("document.querySelectorAll('.capture-redaction img').length")).toBe(0);
   expect(await evaluate("document.querySelectorAll('.capture-redaction button').length")).toBe(0);
   expect(await evaluate('fixture.denied.length')).toBe(1);
   expect(await evaluate('fixture.selected.length')).toBe(0);
   expect(await evaluate("fixture.log.includes('captureState')")).toBe(true);
-  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent==='Whole-capture Discard'&&!b.disabled)")).toBe(true);
+  expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Whole-capture Discard'&&!b.disabled)")).toBe(true);
 }, 30000);
 for (const kind of ['command', 'preview']) nativeTest(`retired ${kind} denial cannot hide replacement pixels or signal its access loss`, async () => {
   await review(kind==='command'?'held':'previewHeld'); await click('Create redacted copy');
   await browser('wait', '--fn', kind==='command'?'!!fixture.release':'!!fixture.denyPreview');
   await evaluate(kind==='command'?'(async()=>{fixture.replace();await fixture.release(403);return null})()':'fixture.replace();fixture.denyPreview()');
-  await browser('wait', '--text', 'True Redaction');
+  await wait('True Redaction');
   expect(await evaluate('fixture.denied.length')).toBe(0);
   expect(await evaluate("document.querySelectorAll('.capture-redaction img').length")).toBe(1);
   expect(await evaluate('document.body.textContent')).not.toContain('Capture access lost');
@@ -190,7 +191,7 @@ nativeTest('denial masks immediately while metadata recovery is held and suppres
   expect(await evaluate("document.querySelectorAll('.capture-redaction img').length")).toBe(0);
   expect(await evaluate('fixture.denied.length')).toBe(0);
   await evaluate('fixture.replace();fixture.resolveRecovery()');
-  await browser('wait', '--text', 'True Redaction');
+  await wait('True Redaction');
   expect(await evaluate('fixture.denied.length')).toBe(0);
   expect(await evaluate("document.querySelectorAll('.capture-redaction img').length")).toBe(1);
 }, 30000);

@@ -9,7 +9,10 @@
 .capture-retake-comparison > div { min-width:0; }
 .capture-retake-comparison h3 { font-size:.85rem; font-weight:700; padding:8px; border:2px solid var(--border); background:var(--secondary-background); }
 .capture-retake-meta { font-size:.7rem; padding-top:6px; }
-.capture-retake-actions { display:grid; gap:10px; padding:12px 0; margin-top:8px; position:sticky; bottom:0; background:var(--background); z-index:3; border-top:2px solid var(--border); }
-.capture-retake-actions button { min-height:44px; width:100%; }
+.capture-retake-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; padding:12px 0; margin-top:8px; background:var(--background); border-top:2px solid var(--border); }
+.capture-retake-actions button { min-height:44px; padding:0; }
 
-.capture-retake :is(button,[tabindex]) { scroll-margin-block:80px 140px; }
+
+.capture-retake-meta { margin:0; }
+
+.capture-retake-details summary { cursor:pointer; font-size:.8rem; font-weight:600; padding-block:8px; }

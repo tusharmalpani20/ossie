@@ -1,3 +1,5 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft as CaptureArrowLeftIcon, RefreshCw as CaptureRefreshCwIcon, Plus as CapturePlusIcon, Pencil as CapturePencilIcon, Square as CaptureSquareIcon, Image as CaptureImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import {
   canonicalCaptureRedactionProposal, validateCaptureRedactionOperation,
@@ -5,7 +7,6 @@ import {
   type CaptureRedactionProposal, type DocumentCrop,
 } from '@ossie/shared';
 import { CropStage } from '@ossie/ui/components/crop-stage';
-import { Button } from '@ossie/ui/components/button';
 import { annotationImageMatchesSource } from '@ossie/ui/lib/annotation-geometry';
 import { connectionStatus } from './extension-types';
 import { request } from './runtime-client';
@@ -260,25 +261,25 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
     {error && <p className="field-error" role="alert">{error}</p>}
     {working && <p role="status">{pending || uncertain ? 'Confirming this exact attempt…' : 'Creating the redacted copy…'}</p>}
     {!denied && <div className="capture-redaction-actions">
-      {pending || uncertain ? <Button disabled={disabled || working || !!pending && !pendingMatches} onClick={() => void run('check')}>Check exact attempt</Button>
+      {pending || uncertain ? <IconButton disabled={disabled || working || !!pending && !pendingMatches} onClick={() => void run('check')} label="Check exact attempt"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
         : receipt ? <>
-          <Button variant="neutral" disabled={locked} onClick={cancel}>Keep original</Button>
-          <Button disabled={locked || !preview || loaded !== receipt.operationId} onClick={() => {
+          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Keep original"><CaptureImageIcon aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || !preview || loaded !== receipt.operationId} onClick={() => {
             if (control() && !locked && preview && loaded === receipt.operationId) onSelect(structuredClone(receipt));
-          }}>Use redacted copy</Button>
-          {error && loaded !== receipt.operationId && <Button variant="neutral" disabled={locked} onClick={() => {
+          }} label="Use redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>
+          {error && loaded !== receipt.operationId && <IconButton variant="neutral" disabled={locked} onClick={() => {
             if (control() && !locked) setPreviewRetry(value => value + 1);
-          }}>Retry copy preview</Button>}
+          }} label="Retry copy preview"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
         </> : confirmed ? <>
-          <Button variant="neutral" disabled={locked} onClick={() => { if (control() && !locked) setConfirmation(null); }}>Edit area</Button>
-          <Button disabled={locked || !sourceReady} onClick={() => void run('create')}>Create redacted copy</Button>
-          <Button variant="neutral" disabled={locked} onClick={cancel}>Cancel</Button>
+          <IconButton variant="neutral" disabled={locked} onClick={() => { if (control() && !locked) setConfirmation(null); }} label="Edit area"><CapturePencilIcon aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || !sourceReady} onClick={() => void run('create')} label="Create redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>
+          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
         </> : <>
-          <Button variant="neutral" disabled={locked || !sourceReady} onClick={() => {
+          <IconButton variant="neutral" disabled={locked || !sourceReady} onClick={() => {
             if (control() && !locked && sourceReady) { setRegionState({ binding, value: { x: .2, y: .2, width: .3, height: .2 } }); setAbsentState(null); fail(''); }
-          }}>Add area</Button>
-          <Button disabled={locked || !sourceReady || !region} onClick={review}>{absent ? 'Review retry' : 'Review redaction'}</Button>
-          <Button variant="neutral" disabled={locked} onClick={cancel}>Cancel</Button>
+          }} label="Add area"><CapturePlusIcon aria-hidden="true" /></IconButton>
+          <IconButton disabled={locked || !sourceReady || !region} onClick={review} label={absent ? 'Review retry' : 'Review redaction'}><CaptureSquareIcon aria-hidden="true" /></IconButton>
+          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
         </>}
     </div>}
   </section>;

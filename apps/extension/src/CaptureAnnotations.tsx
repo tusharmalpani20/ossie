@@ -1,3 +1,5 @@
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Plus as CapturePlusIcon, Trash2 as CaptureTrash2Icon, Undo2 as CaptureUndo2Icon, Redo2 as CaptureRedo2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { createId, validateDocumentAnnotations, type DocumentAnnotation } from '@ossie/shared';
 import { AnnotationStage } from '@ossie/ui/components/annotation-stage';
@@ -46,18 +48,18 @@ export function CaptureAnnotations({ src, source, previewDimensions, altText, an
   }
   return <section className="capture-annotations" aria-label="Annotate captured screenshot">
     <h3 ref={heading} tabIndex={-1}>Annotate screenshot</h3>
-    <p>Apply marks to this reviewed Step. The original Project image stays unchanged. Review edits stay here until Finish; reloading review discards them.</p>
+    <p>Marks apply when you Finish. Reloading review discards these edits.</p>
     {!loaded && !failed && <p role="status">Loading screenshot for annotation…</p>}
     {failed && <p role="alert">This screenshot geometry could not be confirmed. Cancel and retry the preview.</p>}
-    <AnnotationStage src={src} altText={altText} source={source} previewDimensions={previewDimensions}
+    <AnnotationStage compactControls src={src} altText={altText} source={source} previewDimensions={previewDimensions}
       tool={tool} onTool={setTool} annotations={marks} selected={selected} onSelect={setSelected}
       disabled={locked} onLoaded={() => setLoaded(true)} onFailed={() => { setFailed(true); setLoaded(false); }}
       onBegin={() => history.begin()} onChange={change}
       onCommit={() => { history.commit(); repaint(); }} onCancel={() => { history.cancel(); repaint(); }} />
     <div className="capture-reorder">
-      <Button variant="neutral" disabled={locked || marks.length >= 200} onClick={add}>Add {annotationKind(tool)}</Button>
-      <Button variant="neutral" disabled={locked || !history.undoCount} onClick={() => { history.undo(); repaint(); }}>Undo mark</Button>
-      <Button variant="neutral" disabled={locked || !history.redoCount} onClick={() => { history.redo(); repaint(); }}>Redo mark</Button>
+      <IconButton variant="neutral" disabled={locked || marks.length >= 200} onClick={add} label={`Add ${annotationKind(tool)}`}><CapturePlusIcon aria-hidden="true" /></IconButton>
+      <IconButton variant="neutral" disabled={locked || !history.undoCount} onClick={() => { history.undo(); repaint(); }} label="Undo mark"><CaptureUndo2Icon aria-hidden="true" /></IconButton>
+      <IconButton variant="neutral" disabled={locked || !history.redoCount} onClick={() => { history.redo(); repaint(); }} label="Redo mark"><CaptureRedo2Icon aria-hidden="true" /></IconButton>
     </div>
     {mark ? <Field id="capture-annotation-label" label={`${annotationKind(mark.type)} accessible label`} error={error}>
       <Input ref={labelInput} id="capture-annotation-label" value={mark.label} maxLength={1000} disabled={locked}
@@ -70,12 +72,12 @@ export function CaptureAnnotations({ src, source, previewDimensions, altText, an
         {annotationKind(value.type)} {position + 1}: {value.label || 'Add a label'}
       </Button>
     </li>)}</ol>
-    {mark && <Button variant="neutral" disabled={locked} onClick={() => { history.begin(); history.change(marks.filter(value => value.id !== mark.id)); history.commit(); repaint(); setSelected(null); }}>Remove selected mark</Button>}
+    {mark && <IconButton variant="neutral" disabled={locked} onClick={() => { history.begin(); history.change(marks.filter(value => value.id !== mark.id)); history.commit(); repaint(); setSelected(null); }} label="Remove selected mark"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
     {error && !mark && <p role="alert">{error}</p>}
-    <p>Blur changes appearance only. Original screenshot pixels remain stored; Blur is not redaction.</p>
+    <p>Blur is visual only; original pixels remain stored.</p>
     <div className="capture-reorder">
-      <Button variant="neutral" disabled={disabled} onClick={onCancel}>Cancel marks</Button>
-      <Button disabled={locked} onClick={apply}>Apply marks to review</Button>
+      <IconButton variant="neutral" disabled={disabled} onClick={onCancel} label="Cancel marks"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+      <IconButton disabled={locked} onClick={apply} label="Apply marks to review"><CaptureCheckIcon aria-hidden="true" /></IconButton>
     </div>
   </section>;
 }

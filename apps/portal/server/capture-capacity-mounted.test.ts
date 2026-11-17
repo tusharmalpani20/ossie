@@ -349,12 +349,12 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
       expect(bootstrap).toMatchObject({width:'380px',minWidth:'380px',height:'600px',viewport:[100,100]});
     }
     await browser('set', 'viewport', '380', '600'); await browser('open', server.url.origin + (fullShell ? '/popup.html' : '/__capture'));
-    await browser('wait', '--text', 'Check capture status');
-    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Finish & review').disabled`)).toBe(true);
-    expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Resume capture').disabled`)).toBe(true);
+    await browser('wait', '--fn', `!!document.querySelector('button[aria-label="Check capture status"]')`);
+    expect(await evaluate(`!!document.querySelector('button[aria-label="Finish & review"]')`)).toBe(false);
+    expect(await evaluate(`!!document.querySelector('button[aria-label="Resume capture"]')`)).toBe(false);
     await keyboard('Check capture status');
     await browser('wait', '--text', 'Ossie could not complete this request. Try again.');
-    await browser('wait', '--fn', `!Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='Check capture status')?.disabled`);
+    await browser('wait', '--fn', `!Array.from(document.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')==='Check capture status')?.disabled`);
     expect(transport.map(row => [row.method, row.status])).toEqual([['GET', 200], ['POST', 503]]);
     expect(transport[0]?.data.action).toBeNull(); expect(transport[1]?.data).toEqual({ error: 'Ossie could not complete this request. Try again.' });
     expect(transport.every(row => row.operation === pending.operationId)).toBe(true);
@@ -377,10 +377,11 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
       if (surface !== currentSurface) {
         await browser('set', 'viewport', String(width), String(height));
         await browser('open', `${server.url.origin}/${surface}.html`);
-        await browser('wait', '--text', 'Check capture status');
-        await browser('wait', '--text', 'Protected Document154');
-        expect(recentReads.length).toBeGreaterThan(0);
-        expect(recentReads.every(row => row.status === 200 && row.projectId === project)).toBe(true);
+        await browser('wait', '--fn', `!!document.querySelector('button[aria-label="Check capture status"]')`);
+        // An interrupted capture keeps recovery primary; ready-state recent work
+        // must not fetch or expose unrelated content while that workflow is open.
+        expect(await evaluate(`!!document.querySelector('.extension-recents')`)).toBe(false);
+        expect(recentReads).toEqual([]);
         currentSurface = surface;
       }
       await focusControl('Check capture status', `before-resize-${width}-${height}`);
@@ -388,7 +389,7 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
       await browser('wait', '--fn', 'document.documentElement.scrollWidth<=innerWidth');
       // Resize must preserve the current focused control's clearance without
       // re-entering it. Native Tab is checked separately after that proof.
-      await browser('wait', '--fn', `(()=>{const b=document.activeElement;if(b?.textContent.trim()!=='Check capture status')return false;const r=b.getBoundingClientRect(),t=document.querySelector('.capture-toolbar').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=Math.min(innerHeight,t.top-2)&&r.left>=0&&r.right<=innerWidth&&(b===hit||b.contains(hit))})()`);
+      await browser('wait', '--fn', `(()=>{const b=document.activeElement;if(b?.getAttribute('aria-label')!=='Check capture status')return false;const r=b.getBoundingClientRect(),t=document.querySelector('.capture-toolbar').getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=Math.min(innerHeight,t.top-2)&&r.left>=0&&r.right<=innerWidth&&(b===hit||b.contains(hit))})()`);
       await focusControl('Check capture status', `retained-resize-${width}-${height}`, false);
       await browser('press', 'Shift+Tab'); await browser('press', 'Tab');
       await focusControl('Check capture status', `interrupted-${width}-${height}`, false);
@@ -396,13 +397,13 @@ native('real capture Check preserves pending pixels under ENOSPC and recovers th
     }
     await unlink(filler); expect((await statfs(storage)).bavail).toBeGreaterThan(0);
     await keyboard('Check capture status');
-    await browser('wait', '--text', 'No local action pending.');
+    await browser('wait', '--fn', `document.querySelector('.capture-counts')?.textContent.includes('1 confirmed action')&&!document.querySelector('.capture-counts')?.textContent.includes('awaiting confirmation')`);
     expect(transport.map(row => [row.method, row.status])).toEqual([['GET', 200], ['POST', 503], ['GET', 200], ['POST', 201]]);
     expect(transport.every(row => row.operation === pending.operationId)).toBe(true);
     expect((await local.read())?.pendingAction).toBeNull();
     expect(await controller.state()).toMatchObject({ status: 'paused', pending: false, session: { state: 'paused', confirmedCount: 1 } });
     expect(await evaluate("document.querySelector('.capture-counts').textContent")).toContain('1 confirmed action');
-    expect(await evaluate("document.querySelector('.capture-counts').textContent")).toContain('No local action pending.');
+    expect(await evaluate("document.querySelector('.capture-counts').textContent")).not.toContain('awaiting confirmation');
     const after = await pin(s.id);
     for (const key of ['content','draft','history','contentAudit','operations','publications','links'] as const) expect(after[key]).toEqual(before[key]);
     expect(after.project.revision).toBe(before.project.revision + 2);

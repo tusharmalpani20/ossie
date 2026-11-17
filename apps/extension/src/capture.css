@@ -57,10 +57,11 @@
   font-size: 14px;
 }
 .capture-toolbar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  position: sticky;
+  position: static;
   bottom: 0;
   padding: 12px 0;
   background: var(--background);
@@ -75,7 +76,7 @@
   padding: 10px;
 }
 .capture-toolbar[data-review="true"] {
-  /* Review owns the sticky primary actions. Capture has already been paused. */
+  /* Capture has already been paused while review is open. */
   position: static;
 }
 .capture-shortcut {
@@ -83,14 +84,9 @@
   margin: 0 !important;
 }
 .capture-review {
-  --capture-action-clearance: 84px;
   display: grid;
   gap: 16px;
   min-width: 0;
-}
-/* Keep focused/scrolled review controls above the sticky action footer. */
-.capture-review :is(input, textarea, button, [tabindex]) {
-  scroll-margin-block-end: var(--capture-action-clearance);
 }
 .capture-review p {
   margin: 0;
@@ -199,20 +195,16 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.capture-reorder button {
-  flex: 1;
-  min-height: 44px;
-}
+.capture-reorder { justify-content:flex-end; }
+.capture-reorder > span { flex:0 0 auto; }
 .capture-source {
   overflow-wrap: anywhere;
   color: var(--muted-ink);
 }
 .capture-review-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  justify-content: flex-end;
   gap: 10px;
-  position: sticky;
-  bottom: 0;
   padding: 12px 0;
   background: var(--background);
   z-index: 3;
@@ -242,9 +234,6 @@ html.extension-sidepanel #root {
   overflow-wrap: anywhere;
 }
 @media (max-width: 340px) {
-  .capture-review {
-    --capture-action-clearance: 144px;
-  }
   .capture-scope,
   .capture-counts {
     padding: 10px;
@@ -252,9 +241,7 @@ html.extension-sidepanel #root {
   .capture-toolbar {
     gap: 8px;
   }
-  .capture-review-footer {
-    grid-template-columns: minmax(0, 1fr);
-  }
+
   .capture-reorder button {
     flex-basis: 80px;
   }
@@ -309,3 +296,32 @@ html.extension-sidepanel #root {
 
 .capture-finish-destination h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .capture-finish-destination h4 { font-size: 20px; font-weight: 800; line-height: 1.2; }
+
+.capture-controls > .extension-status { display:grid; justify-items:end; gap:8px; }
+.capture-controls > .extension-status :is(p,strong) { justify-self:stretch; }
+.capture-counts { display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px; }
+.capture-counts span:empty { display:none; }
+.capture-scope { padding:10px; gap:2px; }
+.capture-scope strong { font-size:14px; }
+.capture-scope span,.capture-scope small { font-size:12px; }
+.capture-start .extension-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; }
+.capture-destination-dialog [data-slot="dialog-footer"], .extension-dialog [data-slot="dialog-footer"] { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
+.capture-destination-dialog-body { overflow-x:hidden; padding:4px; margin:-4px; }
+.capture-destination-mode [data-slot="radio-group"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.capture-destination-mode label { min-width:0; font-size:13px; }
+.capture-destination-mode label:last-child { grid-column:1/-1; }
+.capture-review { gap:12px; }
+.capture-review-outline { min-width:0; }
+.capture-review-outline summary,.capture-event-metadata summary,.capture-shortcut-details summary { cursor:pointer; font-weight:600; padding-block:8px; }
+.capture-review-outline [role="list"] { padding:4px; }
+.capture-reviewed-action h3 { margin:0; font-size:16px; font-weight:700; }
+.capture-event-metadata { border-block:1px solid var(--border); }
+.capture-event-metadata p { margin-bottom:5px; }
+.capture-review-footer { gap:10px; padding:10px 0; }
+.capture-review-footer button,.capture-toolbar button { padding:0; min-height:44px; height:100%; }
+.capture-annotations { padding:10px; gap:10px; }
+.capture-annotations > h3 { font-size:16px; }
+.capture-annotations > .capture-reorder:last-child { padding-block:8px; }
+.capture-shortcut-details { font-size:12px; color:var(--muted-ink); }
+
+.capture-reviewed-action > [data-slot="tooltip-trigger"] { justify-self:end; }

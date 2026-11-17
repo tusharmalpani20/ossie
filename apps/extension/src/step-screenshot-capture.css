@@ -7,3 +7,8 @@
 .step-screenshot-actions { display: grid; gap: 8px; min-width: 0; }
 .step-screenshot-actions button { width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 12px; white-space: normal; overflow-wrap: anywhere; }
 .step-screenshot-help { font-size: 12px; color: var(--muted-foreground); }
+
+.step-screenshot-entry { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-block:10px; border-top:1px solid var(--border); font-size:13px; }
+.step-screenshot-controls h2 { font-size:18px; }
+.step-screenshot-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; }
+.step-screenshot-actions button { padding:0; min-height:44px; height:100%; }
