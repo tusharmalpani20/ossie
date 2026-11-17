@@ -11,13 +11,21 @@ import { extensionDigest } from './extension-protocol';
 import { DocumentExportLimitError, type DocumentExportLimits } from './document-export-limits';
 import type { DocumentExportInput } from './document-export-input';
 
-type ExportScope = { id: string; projectId: string; organizationId: string; generation: number; revision: number;
+export type DocumentExportScope = { id: string; projectId: string; organizationId: string; generation: number; revision: number;
   draftGeneration: number; draftRevision: number; schemaVersion: number; state: Uint8Array; savedAt: Date; theme: DocumentExportTheme; fontPair: DocumentExportInput['fontPair'] };
+export type DocumentExportActor = { assertCurrent(tx: TransactionSQL): Promise<void> };
 const unavailable = () => new ApiError(404, 'This Document is unavailable.');
 export function assertExportNotAborted(signal: AbortSignal) {
   if (signal.aborted) throw new ApiError(408, 'Export preparation was cancelled.');
 }
-async function authority(tx: TransactionSQL, auth: Session, id: string): Promise<ExportScope> {
+export async function readDocumentExportAppearance(tx: TransactionSQL, organizationId: string) {
+  const organization = (await tx`SELECT publication_theme,publication_font_pair FROM organizations WHERE id=${organizationId}`)[0];
+  if (!organization || !documentExportThemes.includes(organization.publication_theme)
+    || !appearanceFontPairIds.includes(organization.publication_font_pair)) throw unavailable();
+  return { theme: organization.publication_theme as DocumentExportTheme,
+    fontPair: organization.publication_font_pair as DocumentExportInput['fontPair'] };
+}
+async function authority(tx: TransactionSQL, auth: Session, id: string): Promise<DocumentExportScope> {
   if ((await tx`SELECT kind FROM sessions WHERE id=${auth.id}`)[0]?.kind !== 'portal') throw new ApiError(401, 'Sign in to continue.');
   const found = (await tx`SELECT project_id::text FROM contents WHERE id=${id}`)[0];
   if (!found) throw unavailable();
@@ -28,16 +36,13 @@ async function authority(tx: TransactionSQL, auth: Session, id: string): Promise
     WHERE c.id=${id} AND c.project_id=${project.id} AND c.kind='document' AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0];
   if (!row || row.organizationId !== project.organizationId || row.schemaVersion !== 1
     || row.generation !== row.draftGeneration || row.revision !== row.draftRevision) throw unavailable();
-  const organization = (await tx`SELECT publication_theme,publication_font_pair FROM organizations WHERE id=${row.organizationId}`)[0];
-  if (!organization || !documentExportThemes.includes(organization.publication_theme)
-    || !appearanceFontPairIds.includes(organization.publication_font_pair)) throw unavailable();
-  return { ...row, theme: organization.publication_theme, fontPair: organization.publication_font_pair } as ExportScope;
+  return { ...row, ...await readDocumentExportAppearance(tx, row.organizationId) } as DocumentExportScope;
 }
-function savedDraft(scope: ExportScope): DocumentDraft {
+function savedDraft(scope: DocumentExportScope): DocumentDraft {
   try { const draft = decodeDraft(new Uint8Array(scope.state)); if (draft.kind !== 'document') throw Error(); return draft; }
   catch { throw unavailable(); }
 }
-function draftSource(scope: ExportScope, draft: DocumentDraft) {
+function draftSource(scope: DocumentExportScope, draft: DocumentDraft) {
   return { kind: 'draft' as const, generation: scope.generation, revision: scope.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
 }
 export async function reviewDocumentExport(db: SQL, auth: Session, id: string, signal: AbortSignal) {
@@ -52,7 +57,7 @@ export async function reviewDocumentExport(db: SQL, auth: Session, id: string, s
       publication, publicationTheme: scope.theme, publicationFontPair: scope.fontPair, canExportDraft: true as const };
   });
 }
-async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: ExportScope, auth: Session, draft: DocumentDraft,
+async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: DocumentExportScope, actor: DocumentExportActor, draft: DocumentDraft,
   proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal): Promise<DocumentExportInput['assets']> {
   const ids = documentPublicationReadiness(draft).assetIds;
   if (ids.length > limits.maxAssets) throw new DocumentExportLimitError();
@@ -87,7 +92,7 @@ async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: Ex
       if (error instanceof ApiError && error.status === 401) throw error;
       throw new ApiError(422, 'A referenced image is unavailable. Review the selected Document source and its media.');
     }
-    await assertCurrentSession(tx, auth);
+    await actor.assertCurrent(tx);
   }
   return assets;
 }
@@ -96,9 +101,18 @@ async function sourceAssets(tx: TransactionSQL, storage: MediaStorage, scope: Ex
 export async function prepareDocumentExport<T>(db: SQL, storage: MediaStorage, auth: Session, id: string,
   proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal,
   render: (input: DocumentExportInput) => Promise<T>): Promise<T> {
-  return authenticatedMutation(db, auth, async tx => {
+  return authenticatedMutation(db, auth, tx => prepareDocumentExportForActor(tx, storage,
+    { assertCurrent: current => assertCurrentSession(current, auth) }, id, proposal, limits, signal, render,
+    current => authority(current, auth, id)));
+}
+
+/** Shared source/media preparation; each caller owns its real credential and tenant locks. */
+export async function prepareDocumentExportForActor<T>(tx: TransactionSQL, storage: MediaStorage, actor: DocumentExportActor,
+  id: string, proposal: DocumentExportProposal, limits: DocumentExportLimits, signal: AbortSignal,
+  render: (input: DocumentExportInput) => Promise<T>, authorize: (tx: TransactionSQL) => Promise<DocumentExportScope>): Promise<T> {
     assertExportNotAborted(signal);
-    const scope = await authority(tx, auth, id);
+    const scope = await authorize(tx);
+    if (scope.id !== id) throw unavailable();
     if (scope.theme !== proposal.publicationTheme || scope.fontPair !== proposal.publicationFontPair)
       throw new ApiError(409, 'The publication appearance changed. Review the export again.');
     let draft: DocumentDraft, sourceLabel: string;
@@ -111,14 +125,14 @@ export async function prepareDocumentExport<T>(db: SQL, storage: MediaStorage, a
         throw new ApiError(409, 'The saved Draft changed. Review the export again.');
       sourceLabel = `Unpublished saved Draft from ${scope.savedAt.toISOString()}`;
     }
-    const assets = await sourceAssets(tx, storage, scope, auth, draft, proposal, limits, signal);
-    await assertCurrentSession(tx, auth); assertExportNotAborted(signal);
+    const assets = await sourceAssets(tx, storage, scope, actor, draft, proposal, limits, signal);
+    await actor.assertCurrent(tx); assertExportNotAborted(signal);
     const result = await render({ draft, source: proposal.source, sourceLabel, theme: scope.theme, fontPair: scope.fontPair, options: proposal.options, assets });
     assertExportNotAborted(signal);
-    await projectAccess(tx, auth, scope.projectId);
+    const finalScope = await authorize(tx);
+    if (finalScope.id !== scope.id || finalScope.projectId !== scope.projectId || finalScope.organizationId !== scope.organizationId) throw unavailable();
     if (!(await tx`SELECT id FROM contents WHERE id=${id} AND project_id=${scope.projectId} AND organization_id=${scope.organizationId}
       AND kind='document' AND deleted_at IS NULL`)[0]) throw unavailable();
-    await assertCurrentSession(tx, auth); assertExportNotAborted(signal);
+    await actor.assertCurrent(tx); assertExportNotAborted(signal);
     return result;
-  });
 }

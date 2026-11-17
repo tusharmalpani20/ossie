@@ -35,3 +35,12 @@ export class DocumentExportLimitError extends Error {
     super("This Document exceeds the configured export size limit.");
   }
 }
+
+let activePreparations = 0;
+/** Portal and delegated exports share the same native-rendering capacity. */
+export function acquireDocumentExportPreparation(limits: DocumentExportLimits): (() => void) | null {
+  if (activePreparations >= limits.maxConcurrent) return null;
+  activePreparations++;
+  let active = true;
+  return () => { if (active) { active = false; activePreparations--; } };
+}

@@ -8,25 +8,25 @@ import { reviewDocumentExport, prepareDocumentExport, assertExportNotAborted } f
 import { buildDocumentHtmlArchive } from './document-html-export';
 import { buildDocumentMarkdownArchive } from './document-markdown-export';
 import { buildDocumentPdf, DocumentPdfUnavailableError, DocumentPdfTimeoutError, DocumentPdfRenderError } from './document-pdf-export';
-import { documentExportLimits, DocumentExportLimitError } from './document-export-limits';
+import { acquireDocumentExportPreparation, documentExportLimits, DocumentExportLimitError } from './document-export-limits';
 import { extensionDigest } from './extension-protocol';
 import type { MediaStorage } from './media-storage';
 
-let preparations = 0, reviews = 0;
+let reviews = 0;
 const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
 export async function documentExportRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
   const url = new URL(request.url);
   const route = /^\/api\/contents\/([^/]+)\/exports\/([^/]+)$/.exec(url.pathname);
   if (!route) return null;
-  let admitted = false, review = route[2] === 'review';
+  let admitted = false, releasePreparation: (() => void) | null = null, review = route[2] === 'review';
   try {
     if (!auth) throw new ApiError(401, 'Sign in to continue.');
     const id = requiredDraftId(route[1]!);
     if (url.search) throw new ApiError(422, 'Use the exact Document export endpoint.');
     if (request.method !== (review ? 'GET' : 'POST')) throw new ApiError(405, 'Use GET to review an export or POST to prepare it.');
     const limits = documentExportLimits();
-    if (review ? reviews >= 128 : preparations >= limits.maxConcurrent) throw new ApiError(503, 'Export preparation is busy. Try again.');
-    if (review) reviews++; else preparations++;
+    if (review ? reviews >= 128 : !(releasePreparation = acquireDocumentExportPreparation(limits))) throw new ApiError(503, 'Export preparation is busy. Try again.');
+    if (review) reviews++;
     admitted = true;
     assertExportNotAborted(request.signal);
     if (review) return Response.json(await reviewDocumentExport(db, auth, id, request.signal), { headers });
@@ -63,5 +63,5 @@ export async function documentExportRoutes(db: SQL, storage: MediaStorage, reque
       : known || pdfFailure ? error.message : error instanceof DocumentExportLimitError ? error.message : 'This export could not be prepared. Try again.';
     return Response.json({ error: message,
       ...(known && error.fields ? { fields: error.fields } : {}) }, { status: known || pdfFailure ? error.status : error instanceof DocumentExportLimitError ? 413 : 503, headers });
-  } finally { if (admitted) { if (review) reviews--; else preparations--; } }
+  } finally { if (admitted && review) reviews--; releasePreparation?.(); }
 }
