@@ -1,5 +1,24 @@
 # Plans
 
+[Plan216](216-ossie-mcp-release.md) is the planned complete Ossie MCP release:
+18 tools, an internal workspace package, the account-menu
+[Agent Connections page](216-agent-connections-spec.md), multiple named
+connections, tool selection, existing-role limits, OAuth and optional personal
+tokens, headless collaborative authoring, immutable publication
+and Links, exact-source private preview links, private exports/images, exact
+recovery and multi-client acceptance.
+It contains small dependent implementation steps, explicit exclusions and
+accepted policy records, plus the [updated-plan audit](216-ossie-mcp-plan-audit.md).
+Accepted defaults are All current/future accessible Projects in one Organization,
+all current tools selected, current backend roles and no extra action-confirmation
+screens; users can narrow the connection. All product policy choices are accepted.
+Manual-token lifetimes/limits and 30-day detailed action recovery are accepted.
+Exports expire after 24 hours; minimal used-request identifiers remain until account
+deletion; linked credential replacement is atomic and preserves permitted recovery.
+Portal Sign out everywhere is included. Implementation awaits the user’s start instruction.
+Work stays in the existing main worktree. No MCP
+implementation or release acceptance is claimed.
+
 [Plan183](183-demo-crop-editor-playback.md) verifies saved-Crop stage rendering
 and private playback: source geometry, accepted rectangle clipping, Guide repair,
 complete safe prose and native hidden-link exclusion/restoration. Actual-App
