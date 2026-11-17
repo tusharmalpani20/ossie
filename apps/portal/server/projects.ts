@@ -15,7 +15,7 @@ export const projectSelect = `SELECT p.id::text,p.organization_id::text AS "orga
  JOIN organization_memberships om ON om.organization_id=p.organization_id AND om.user_id=$1::ulid
  LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=$1::ulid
  WHERE (om.role='admin' OR pm.user_id IS NOT NULL)`;
-export async function readProject(db: Db, auth: Session, id: string, includeDeleted = false) {
+export async function readProject(db: Db, auth: Pick<Session, "user_id">, id: string, includeDeleted = false) {
   const rows = await db.unsafe(`${projectSelect} AND p.id=$2::ulid${includeDeleted ? "" : " AND p.deleted_at IS NULL"}`, [auth.user_id, id]);
   if (!rows[0]) throw unavailable();
   return rows[0];
@@ -28,25 +28,47 @@ export async function organizationAccess(tx: TransactionSQL, auth: Session, id: 
   if (!rows[0]) throw new ApiError(403, "This Organization is unavailable.");
   return rows[0].role as string;
 }
+type ProjectAuthority = {
+  userId: string;
+  assertCurrent(tx: TransactionSQL): Promise<void>;
+};
+
 export async function projectAccess(tx: TransactionSQL, auth: Session, id: string, manage = false, includeDeleted = false) {
+  return projectAccessForActor(tx, {
+    userId: auth.user_id,
+    assertCurrent: current => assertCurrentSession(current, auth),
+  }, id, { manage, includeDeleted });
+}
+
+/** The caller locks its own credential before entering the existing tenant lock order. */
+export async function projectAccessForActor(
+  tx: TransactionSQL,
+  actor: ProjectAuthority,
+  id: string,
+  { manage = false, includeDeleted = false, organizationId }: {
+    manage?: boolean;
+    includeDeleted?: boolean;
+    organizationId?: string;
+  } = {},
+) {
   // All Project mutations and recovery reads lock Organization before memberships and Project.
   // This prevents two actors locking each other's membership during concurrent transfers.
   const projects = await tx`SELECT organization_id::text FROM projects WHERE id=${id}`;
-  if (!projects[0]) throw unavailable();
+  if (!projects[0] || (organizationId && projects[0].organization_id !== organizationId)) throw unavailable();
   await tx`SELECT id FROM organizations WHERE id=${projects[0].organization_id} FOR UPDATE`;
-  await assertCurrentSession(tx, auth);
-  const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${projects[0].organization_id} AND user_id=${auth.user_id} FOR UPDATE`;
+  await actor.assertCurrent(tx);
+  const memberships = await tx`SELECT role FROM organization_memberships WHERE organization_id=${projects[0].organization_id} AND user_id=${actor.userId} FOR UPDATE`;
   if (!memberships[0]) throw unavailable();
   const rows = await tx`SELECT owner_id::text,deleted_at FROM projects WHERE id=${id} FOR UPDATE`;
   if (!rows[0] || (!includeDeleted && rows[0].deleted_at)) throw unavailable();
-  const direct = await tx`SELECT role FROM project_memberships WHERE project_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
-  await assertCurrentSession(tx, auth);
+  const direct = await tx`SELECT role FROM project_memberships WHERE project_id=${id} AND user_id=${actor.userId} FOR UPDATE`;
+  await actor.assertCurrent(tx);
   if (memberships[0].role !== "admin" && !direct[0]) throw unavailable();
-  if (manage && memberships[0].role !== "admin" && rows[0].owner_id !== auth.user_id) {
+  if (manage && memberships[0].role !== "admin" && rows[0].owner_id !== actor.userId) {
     if (rows[0].deleted_at) throw unavailable();
     throw new ApiError(403, "You do not have permission to change this Project.");
   }
-  return await readProject(tx, auth, id, includeDeleted);
+  return await readProject(tx, { user_id: actor.userId }, id, includeDeleted);
 }
 const projectAuthority = (tx: TransactionSQL, auth: Session, id: string) => projectAccess(tx, auth, id, true);
 function identity(body: Record<string, unknown>, creating: boolean) {

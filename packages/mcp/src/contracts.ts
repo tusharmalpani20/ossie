@@ -1,13 +1,25 @@
 import { z } from "zod";
-import type { ToolId } from "./policy";
+import { capabilities, toolIds, type ToolId } from "./policy";
 
 const id = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
+const knownTool = z.enum(toolIds);
+const unique = (items: readonly string[]) => items.length === new Set(items).size;
+export const connectionPolicy = z.strictObject({
+  organizationId: id,
+  projects: z.discriminatedUnion("mode", [
+    z.strictObject({ mode: z.literal("all") }),
+    z.strictObject({ mode: z.literal("selected"), projectIds: z.array(id).max(1000).refine(unique) }),
+  ]),
+  tools: z.array(knownTool).max(toolIds.length).refine(unique),
+  capabilities: z.array(z.enum(capabilities)).max(capabilities.length).refine(unique),
+});
+
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const revision = z.number().int().min(0).max(2_147_483_647);
 const generation = revision.min(1);
 const uuid = z.uuid();
 const kind = z.enum(["document", "demo"]);
-const text = (max: number) => z.string().max(max).refine(value => value.isWellFormed() && !value.includes("\0"));
+const text = (max: number) => z.string().max(max).refine(value => !/[\u0000\uD800-\uDFFF]/u.test(value));
 const requiredText = (max: number) => text(max).refine(value => value.trim().length > 0);
 const label = requiredText(1000);
 const alt = text(1000);
