@@ -1,0 +1,185 @@
+import type { TransactionSQL } from "bun";
+import * as Y from "yjs";
+import { toolInputs, type ToolInput } from "@ossie/mcp/contracts";
+import type { ConnectionPolicy } from "@ossie/mcp/policy";
+import {
+  buildBlankDraft, createDemoCardScreen, createDemoChapter, createDemoGuide, createDemoScreen, createId,
+  decodeDraft, demoPublicationReadiness, DRAFT_MAX_ACTIONS, DraftValidationError, editDraftLabel,
+  type DocumentCrop, type DraftBootstrap,
+} from "@ossie/shared";
+import { createContentForActor } from "../content-store";
+import { ApiError } from "../core";
+import { verifiedLibraryScreenshot } from "../document-screenshot";
+import { extensionDigest } from "../extension-protocol";
+import type { MediaStorage } from "../media-storage";
+import { mcpProjectAccess, type LockedMcpAuthority } from "./authority";
+import { lockMcpContent } from "./content-source";
+import { readMcpImageReuse } from "./media-claim";
+import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
+
+export type McpDemoCreateInput = Extract<ToolInput<"create_draft">, { kind: "demo" }>;
+type InitialScreen = NonNullable<McpDemoCreateInput["initial_content"]>["chapters"][number]["screens"][number];
+type ImageInput = Extract<InitialScreen, { type: "screenshot" }>["image"];
+type ReusedImage = { assetId: string; altText: string; width: number; height: number; crop?: DocumentCrop };
+const invalid = () => new ApiError(422, "This Demo proposal is invalid or exceeds a native Draft limit.");
+
+function validateInitialUnits(input: McpDemoCreateInput) {
+  const aliases = new Set<string>();
+  let screens = 0, overlays = 0;
+  for (const chapter of input.initial_content?.chapters ?? []) {
+    if (chapter.title.length > 255) throw invalid();
+    screens += chapter.screens.length;
+    const units = [chapter, ...chapter.screens, ...chapter.screens.flatMap(screen => screen.type === "screenshot" ? screen.guides : [])];
+    overlays += chapter.screens.reduce((count, screen) => count + (screen.type === "screenshot" ? screen.guides.length : 1), 0);
+    for (const unit of units) {
+      if (unit.alias === undefined) continue;
+      if (aliases.has(unit.alias)) throw new ApiError(422, "Demo aliases must be unique within the proposal.");
+      aliases.add(unit.alias);
+    }
+  }
+  if (screens > DRAFT_MAX_ACTIONS || overlays > DRAFT_MAX_ACTIONS) throw invalid();
+}
+
+async function resolveImages(
+  tx: TransactionSQL, authority: LockedMcpAuthority, input: McpDemoCreateInput, storage?: MediaStorage,
+) {
+  const locators = new Map<string, ImageInput>();
+  for (const chapter of input.initial_content?.chapters ?? []) {
+    for (const screen of chapter.screens) {
+      if (screen.type === "screenshot") locators.set(mcpProposalDigest(screen.image), screen.image);
+    }
+  }
+  const images = new Map<string, ReusedImage>();
+  if (locators.size && !storage) throw new ApiError(503, "Original media verification is temporarily unavailable.");
+  for (const [key, image] of [...locators].sort(([left], [right]) => left.localeCompare(right))) {
+    // The target Project is already locked. Never enter a foreign tenant's lock order.
+    const [scope] = await tx`SELECT id FROM contents WHERE id=${image.source.content_id}
+      AND project_id=${input.project_id} AND organization_id=${authority.configured.organizationId}`;
+    if (!scope) throw new ApiError(404, "This content image is unavailable.");
+    const claim = await readMcpImageReuse(tx, authority, image.source, image.node_id);
+    if (claim.kind === "document" && claim.node.annotations.length) {
+      // Demo screenshots have no Document annotation container. Dropping marks
+      // could also remove a visible Blur; cross-kind flattening needs its own renderer.
+      throw new ApiError(422, "This Document image has annotations that cannot be preserved in a Demo. Choose an image without annotations.");
+    }
+    const asset = await verifiedLibraryScreenshot(tx, storage!, input.project_id, claim.assetId);
+    if (claim.kind === "demo" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) {
+      throw new ApiError(409, "This image no longer matches its saved dimensions.");
+    }
+    images.set(key, { assetId: claim.assetId, altText: claim.node.altText, width: asset.width, height: asset.height,
+      ...(claim.node.crop ? { crop: structuredClone(claim.node.crop) } : {}) });
+  }
+  return images;
+}
+
+function buildDemo(input: McpDemoCreateInput, images: ReadonlyMap<string, ReusedImage>) {
+  const bootstrap = buildBlankDraft("demo", input.title, input.summary ?? "");
+  if (bootstrap.canonical.kind !== "demo") throw invalid();
+  const chapters: { id: string; alias?: string; screens: {
+    id: string; type: InitialScreen["type"]; alias?: string; overlays: { id: string; type: "guide" | "cta"; alias?: string }[];
+  }[] }[] = [];
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, bootstrap.state);
+    const origin = {};
+    let previousChapterId: string | null = null;
+    let screenCount = 0;
+    for (const [index, chapter] of (input.initial_content?.chapters ?? []).entries()) {
+      const id = index === 0 ? bootstrap.canonical.chapters[0].id : createId();
+      if (index === 0) editDraftLabel(doc, { type: "chapter", id, field: "title" }, chapter.title.trim(), origin);
+      else createDemoChapter(doc, id, { title: chapter.title }, { previousChapterId, nextChapterId: null }, origin);
+      const children: (typeof chapters)[number]["screens"] = [];
+      let previousScreenId: string | null = null;
+      for (const screen of chapter.screens) {
+        const screenId = createId(), placement = { chapterId: id, previousScreenId, nextScreenId: null };
+        const overlays: (typeof children)[number]["overlays"] = [];
+        if (screen.type === "screenshot") {
+          const image = images.get(mcpProposalDigest(screen.image));
+          if (!image) throw invalid();
+          createDemoScreen(doc, screenId, { assetId: image.assetId, title: screen.title,
+            altText: screen.alt_text ?? image.altText }, image.width, image.height, placement, origin);
+          if (image.crop) {
+            ((doc.getMap("draft").get("screens") as Y.Map<Y.Map<unknown>>).get(screenId)!).set("crop", structuredClone(image.crop));
+          }
+          let previousGuideId: string | null = null;
+          for (const guide of screen.guides) {
+            const guideId = createId();
+            createDemoGuide(doc, guideId, { title: guide.title, accessibleText: guide.title,
+              point: { x: guide.x, y: guide.y }, destination: { type: guide.action } },
+            { screenId, previousGuideId, nextGuideId: null }, origin);
+            editDraftLabel(doc, { type: "guide", id: guideId, field: "body" }, guide.instructions, origin);
+            overlays.push({ id: guideId, type: "guide", ...(guide.alias === undefined ? {} : { alias: guide.alias }) });
+            previousGuideId = guideId;
+          }
+        } else {
+          const actionId = createId(), actionTitle = screen.action === "next" ? "Next" : "Finish";
+          createDemoCardScreen(doc, screenId, actionId, { cardKind: screen.type, title: screen.title,
+            body: { type: "doc", content: [{ type: "markdown", text: screen.body }] },
+            action: { title: actionTitle, accessibleText: actionTitle, style: "primary", destination: { type: screen.action } },
+          }, placement, origin);
+          overlays.push({ id: actionId, type: "cta" });
+        }
+        children.push({ id: screenId, type: screen.type, ...(screen.alias === undefined ? {} : { alias: screen.alias }), overlays });
+        previousScreenId = screenId;
+        screenCount++;
+      }
+      chapters.push({ id, ...(chapter.alias === undefined ? {} : { alias: chapter.alias }), screens: children });
+      previousChapterId = id;
+    }
+    const state = Y.encodeStateAsUpdate(doc);
+    const canonical = decodeDraft(state);
+    if (canonical.kind !== "demo") throw invalid();
+    if (screenCount && !demoPublicationReadiness(canonical).ready) {
+      throw new ApiError(422, "The populated Demo needs a valid start, reachable Finish and Guides inside the saved image view.");
+    }
+    if (!chapters.length) chapters.push({ id: bootstrap.canonical.chapters[0].id, screens: [] });
+    return { bootstrap: { state, canonical } satisfies DraftBootstrap, chapters };
+  } finally { doc.destroy(); }
+}
+
+export async function authorizeMcpDemoCreationResult(
+  tx: TransactionSQL, authority: LockedMcpAuthority, result: Record<string, unknown>, policy: ConnectionPolicy,
+) {
+  if (typeof result.content_id !== "string" || typeof result.project_id !== "string") {
+    throw new ApiError(503, "This saved creation outcome is unavailable.");
+  }
+  const restricted = { ...authority, configured: policy, issued: policy, remaining: policy };
+  const content = await lockMcpContent(tx, restricted, "create_draft", result.content_id, ["draft:write"]);
+  if (content.kind !== "demo" || content.projectId !== result.project_id) throw new ApiError(404, "This creation outcome is unavailable.");
+  await authority.assertCurrent(tx);
+  return result;
+}
+
+/** Native transaction command; the caller owns transport admission and protected output delivery. */
+export async function mcpCreateDemo(
+  tx: TransactionSQL, authority: LockedMcpAuthority, value: McpDemoCreateInput,
+  options: { origin: string; storage?: MediaStorage },
+) {
+  const parsed = toolInputs.create_draft.safeParse(value);
+  if (!parsed.success || parsed.data.kind !== "demo") throw invalid();
+  const input = parsed.data;
+  validateInitialUnits(input);
+  const project = await mcpProjectAccess(tx, authority, "create_draft", input.project_id, ["draft:write"]);
+  const identity = { operationId: input.operation_id, tool: "create_draft" as const,
+    proposalDigest: mcpProposalDigest({ tool: "create_draft", arguments: input }), target: { project_id: input.project_id } };
+  return commitMcpOperation(tx, authority, identity, async () => {
+    const images = await resolveImages(tx, authority, input, options.storage);
+    let built: ReturnType<typeof buildDemo>;
+    try { built = buildDemo(input, images); }
+    catch (error) { if (error instanceof DraftValidationError) throw invalid(); throw error; }
+    const created = await createContentForActor(tx, authority, project, built.bootstrap,
+      { type: "mcp", connectionId: authority.connectionId, operationId: input.operation_id },
+      [...images.values()].map(image => image.assetId));
+    const contentId = String(created.content.id);
+    const editor = new URL(`/projects/${input.project_id}`, options.origin);
+    editor.search = new URLSearchParams({ view: "demos", contentId, contentEdit: "1" }).toString();
+    return { state: "committed", resolvedContext: { source: "mcp", project_id: input.project_id }, result: {
+      operation_id: input.operation_id, proposal_digest: identity.proposalDigest,
+      content_id: contentId, project_id: input.project_id, kind: "demo", chapters: built.chapters,
+      source: { kind: "draft", content_id: contentId, generation: 1, revision: 1,
+        draft_digest: extensionDigest(JSON.stringify(created.draft)) },
+      editor_url: editor.href, history_id: created.historyId, audit_event_id: created.auditEventId,
+      created_at: (created.content.createdAt as Date).toISOString(),
+    } };
+  }, (result, policy) => authorizeMcpDemoCreationResult(tx, authority, result, policy));
+}
