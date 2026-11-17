@@ -69,18 +69,13 @@ import { projectMediaRoutes } from "./project-media";
 import { mediaStorageConfig, type MediaStorageOptions } from "./media-storage";
 import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
-import { readPortalSession } from "./portal-session";
+import { portalSessionCookie as cookie, readPortalSession } from "./portal-session";
 import { accountProfileRoutes } from './account-profile';
 import { accountPasswordRoutes, lockAccountPassword } from './account-password';
 
-const cookieName = "ossie_session";
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const randomCredential = () => randomBytes(32).toString("base64url");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-function cookie(request: Request, credential: string, clear = false, publicOrigin?: string) {
-  const secure = new URL(publicOrigin || request.url).protocol === "https:";
-  return `${cookieName}=${credential}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clear ? 0 : 2592000}${secure ? "; Secure" : ""}`;
-}
 export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null, emailConfiguration: EmailConfiguration = loadEmailConfiguration({})) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const emailConfig = { ...emailConfiguration, publicOrigin: configuredOrigin || emailConfiguration.publicOrigin };

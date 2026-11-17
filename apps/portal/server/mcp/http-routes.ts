@@ -6,6 +6,7 @@ import { createMcpConnectionManagement, createMcpManagementAdmission } from "./c
 import { mcpDiscovery } from "./discovery";
 import { createMcpOAuthRoutes } from "./oauth-routes";
 import { createMcpPersonalTokens } from "./personal-tokens";
+import { createMcpSignOutEverywhere, signOutEverywherePath } from "./sign-out-everywhere";
 import { createMcpResourceTransport, type McpResourceRequest } from "./transport";
 
 const accountRoot = "/api/account/agent-connections";
@@ -21,12 +22,13 @@ export function createMcpHttpRoutes(
   const oauth = createMcpOAuthRoutes(db, providerDb, origin, secret, fetchClientMetadataResource);
   const manage = createMcpConnectionManagement(db, origin, admission);
   const personalTokens = createMcpPersonalTokens(db, origin, admission);
+  const signOutEverywhere = createMcpSignOutEverywhere(db, origin, admission);
   const transport = createMcpResourceTransport(db, origin, bindings);
 
   return {
     async fetch(request: Request): Promise<Response | null> {
       const { pathname } = new URL(request.url);
-      const reserved = pathname === accountRoot || pathname.startsWith(accountRoot + "/") ||
+      const reserved = pathname === signOutEverywherePath || pathname === accountRoot || pathname.startsWith(accountRoot + "/") ||
         pathname === "/mcp" || pathname.startsWith("/mcp/") ||
         pathname.startsWith("/.well-known/oauth-protected-resource/mcp/") ||
         pathname === "/.well-known/oauth-authorization-server/mcp/oauth";
@@ -36,6 +38,7 @@ export function createMcpHttpRoutes(
           await transport.fetch(request) ??
           await oauth(request) ??
           await personalTokens(request) ??
+          await signOutEverywhere(request) ??
           await manage(request) ??
           new Response(null, { status: 404, headers: noStore });
       } catch (error) {

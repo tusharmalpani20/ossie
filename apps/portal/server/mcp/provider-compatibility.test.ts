@@ -210,6 +210,12 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await pending).status).toBe(404);
       const renewed = await authorize(resources[0], slowClient);
       expect(await verify(connections[0].id, renewed.access_token)).toBe(resources[0]);
+      const globalLogout = await portalPost(origin + "/api/account/sign-out-everywhere", { operationId: crypto.randomUUID() });
+      expect(globalLogout.status).toBe(200);
+      await expect(verify(connections[0].id, renewed.access_token)).rejects.toMatchObject({ status: 401 });
+      expect((await post("token", new URLSearchParams({
+        grant_type: "refresh_token", refresh_token: renewed.refresh_token, client_id: slowClient, resource: resources[0],
+      }))).status).toBe(400);
     } finally {
       server?.stop(true);
       await routes?.close();
