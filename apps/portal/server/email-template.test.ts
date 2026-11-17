@@ -12,6 +12,8 @@ test('invitation and reset HTML embed the approved octopus using Resend inline-a
     expect(image).toMatchObject({ filename: 'ossie-octopus.png', content_id: 'ossie-octopus', content_type: 'image/png' });
     expect(Buffer.from(image.content, 'base64')).toEqual(original);
     expect(message.text).toContain('https://ossie.example/preview');
+    expect(message.html.split('https://ossie.example/preview')).toHaveLength(2);
+    expect(message.html).toContain('href="https://ossie.example/preview"');
     expect(message.text).not.toContain('cid:');
     expect(message.html).toContain(organization ? 'Design &amp; Research' : 'Reset your Ossie password');
   }

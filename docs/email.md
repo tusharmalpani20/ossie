@@ -38,7 +38,10 @@ Both HTML templates show the existing purple Ossie octopus beside the wordmark.
 The PNG is embedded as a CID attachment, with no external image request or
 public asset URL. Email clients may hide images or show the inline image as an
 attachment; the wordmark, instructions, action button and plain-text version
-remain usable. New queued messages freeze the image with the encrypted payload
+remain usable. The HTML version shows the action button without a repeated raw
+URL; the plain-text version retains the URL for copy/paste. Button destinations
+come from the installation’s `PUBLIC_BASE_URL`, not a fixed hosted domain.
+New queued messages freeze the image with the encrypted payload
 so retries retain identical provider content. Previously queued messages retain
 their original design.
 
