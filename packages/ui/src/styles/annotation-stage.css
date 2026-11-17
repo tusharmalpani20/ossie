@@ -121,3 +121,14 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: -3px;
 }
+
+/* Capture's narrow editor prioritizes the image and uses the same named tools. */
+.annotation-stage-area[data-compact="true"] { gap:10px; }
+.annotation-stage-area[data-compact="true"] .annotation-stage-tools { order:1; gap:6px; justify-content:flex-end; }
+.annotation-stage-area[data-compact="true"] .annotation-stage-scroll { order:0; }
+.annotation-stage-area[data-compact="true"] .annotation-stage-help { order:2; font-size:12px; }
+.annotation-stage-zoom { font-size:12px; }
+
+.annotation-stage-area[data-compact="true"] .annotation-stage-tools { gap:8px; }
+.annotation-drawing-tools,.annotation-zoom-tools { display:flex; align-items:center; gap:6px; }
+.annotation-zoom-tools { margin-inline-start:auto; }

@@ -34,3 +34,15 @@
     display: flex;
   }
 }
+
+/* Picker-sized navigation retains its range, arrows and page size on one row. */
+.collection-pagination[data-compact] .collection-pagination-layout {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+.collection-pagination[data-compact] .collection-pagination-directions {
+  grid-column: 2;
+  justify-self: end;
+}
+.collection-pagination[data-compact] .collection-pagination-pages { display:none; }
+.collection-pagination[data-compact] .collection-pagination-size { gap:0; }

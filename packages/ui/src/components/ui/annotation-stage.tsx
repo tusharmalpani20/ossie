@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { DocumentAnnotation } from "@ossie/shared";
 import { createId } from "@ossie/shared";
 import { Button } from "./button";
+import { IconButton } from "./icon-button";
+import { Highlighter, ArrowUpRight, Square, Blend, ZoomIn, ZoomOut, Scan } from "lucide-react";
 import {
   adjustRectangle,
   adjustArrow,
@@ -43,6 +45,7 @@ export function AnnotationStage({
   previewDimensions,
   onLoaded,
   onFailed,
+  compactControls = false,
 }: {
   tool: DocumentAnnotation["type"];
   onTool: (tool: DocumentAnnotation["type"]) => void;
@@ -61,6 +64,7 @@ export function AnnotationStage({
   previewDimensions?: AnnotationImageDimensions;
   onLoaded: () => void;
   onFailed: () => void;
+  compactControls?: boolean;
 }) {
   const [zoom, setZoom] = useState(1),
     [drawing, setDrawing] = useState(true);
@@ -211,7 +215,21 @@ export function AnnotationStage({
   }
   const selectedMark = annotations.find((mark) => mark.id === selected);
   return (
-    <div className="annotation-stage-area">
+    <div className="annotation-stage-area" data-compact={compactControls}>
+      {compactControls ? <>
+      <div className="annotation-stage-tools"><div className="annotation-drawing-tools">
+        {(["highlight", "arrow", "box", "blur"] as const).map(kind => {
+          const Glyph = { highlight: Highlighter, arrow: ArrowUpRight, box: Square, blur: Blend }[kind];
+          return <IconButton key={kind} label={annotationKind(kind)} variant={drawing && tool === kind ? "default" : "neutral"}
+            aria-pressed={drawing && tool === kind} disabled={disabled} onClick={() => { onTool(kind); setDrawing(true); }}><Glyph aria-hidden="true" /></IconButton>;
+        })}
+      </div><div className="annotation-zoom-tools">
+        <IconButton label="Zoom out" variant="neutral" disabled={disabled} onClick={() => setZoom(value => Math.max(.5, value - .25))}><ZoomOut aria-hidden="true" /></IconButton>
+        <span className="annotation-stage-zoom">{Math.round(zoom * 100)}%</span>
+        <IconButton label="Zoom in" variant="neutral" disabled={disabled} onClick={() => setZoom(value => Math.min(3, value + .25))}><ZoomIn aria-hidden="true" /></IconButton>
+        <IconButton label="Fit image" variant="neutral" disabled={disabled} onClick={() => setZoom(1)}><Scan aria-hidden="true" /></IconButton>
+      </div></div>
+      </> : <>
       <div className="annotation-stage-tools">
         {(["highlight", "arrow", "box", "blur"] as const).map((kind) => (
           <Button
@@ -250,6 +268,7 @@ export function AnnotationStage({
           Fit image
         </Button>
       </div>
+      </>}
       <div className="annotation-stage-scroll">
         <div
           ref={stage}
@@ -395,11 +414,19 @@ export function AnnotationStage({
           )}
         </div>
       </div>
+      {compactControls ? <details className="annotation-stage-help"><summary>Drawing shortcuts</summary>
       <p className="annotation-stage-help">
         Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow
         keys move one image pixel; Shift moves ten. Alt and arrows resize a
         rectangle or adjust an Arrow’s end point.
       </p>
+      </details> : <>
+      <p className="annotation-stage-help">
+        Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow
+        keys move one image pixel; Shift moves ten. Alt and arrows resize a
+        rectangle or adjust an Arrow’s end point.
+      </p>
+      </>}
     </div>
   );
 }
