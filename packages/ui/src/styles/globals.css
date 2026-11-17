@@ -99,9 +99,18 @@ h1 span { color: var(--hero-accent); }
   [data-slot="dialog-overlay"] { width:100vw; }
   [data-slot="dialog-content"] { top:auto; bottom:0; left:0; translate:none; width:100vw; max-width:100vw; max-height:95dvh; border-radius:var(--radius) var(--radius) 0 0; }
 }
-.password-control { position:relative; }
-.password-control input { padding-right:52px; }
-.password-control > .password-reveal { position:absolute; right:3px; top:0; }
+.password-control { position:relative; min-width:0; }
+/* Keep the complete 44px action inside the field's themed border. */
+.password-control input {
+  min-height:calc(44px + 2 * var(--border-width));
+  padding-inline-end:calc(44px + 2 * var(--border-width) + 8px);
+}
+.password-control > .password-reveal {
+  position:absolute;
+  inset-inline-end:var(--border-width);
+  top:50%;
+  transform:translateY(-50%);
+}
 .password-control > .password-reveal button { padding:0; border-color:transparent; }
 
 /* Focused result handoffs share the same semantic ring as controls. */
