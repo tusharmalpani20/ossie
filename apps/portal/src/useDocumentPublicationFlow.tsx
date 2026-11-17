@@ -119,13 +119,16 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
       if (!owner) return trigger.current;
       if (!alive.current || callbacks.current.contentId !== owner.contentId || callbacks.current.projectId !== owner.projectId || callbacks.current.generation !== owner.generation) return null;
       const {issue} = owner, blockId = "blockId" in issue.location ? issue.location.blockId : null;
+      const block = blockId ? Array.from(document.querySelectorAll<HTMLElement>("[data-document-block-id]"))
+        .find(node => node.dataset.documentBlockId === blockId) : null;
       // A non-substantive Draft may be truly empty or contain only supporting
       // blocks. Focus writing when empty, otherwise the first exact-gap action.
       const target = issue.code === "content-required" ? document.querySelector<HTMLElement>(".document-first-text [data-first-document-text]") ?? document.querySelector<HTMLElement>(".document-editor-canvas-gap button")
         : issue.location.field === "cover" ? document.querySelector<HTMLElement>("[data-cover-control]")
         : issue.code === "title-required" ? document.getElementById("draft-label-draft--title")
-        : blockId ? Array.from(document.querySelectorAll<HTMLButtonElement>(".draft-screenshot-panel button")).find(button =>
-          button.textContent?.trim() === (issue.code === "crop-unpreviewable" ? "Annotate image" : "Replace screenshot")) : null;
+        // Screenshot repair starts from the selected Step's current menu owner,
+        // which remains available when the protected original cannot load.
+        : block?.querySelector<HTMLButtonElement>("button[data-document-screenshot-trigger]:not(:disabled)") ?? null;
       const destination = target ?? document.getElementById("draft-selected-heading");
       // Let the closing Dialog own its handoff instead of racing its delayed
       // focus restoration with animation frames. Its focus does not scroll.

@@ -379,6 +379,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     setInspectorOpen(true);
   }
   function inspectorInitialFocus() {
+    if (!inspectorOpen || inspectorSuspended) return null;
     const repair = repairFocus.current; repairFocus.current = null;
     if (repair?.scope === inspectorScope && !inspectorSuspended) {
       const target = demoPublicationRepairTarget(repair.issue);
@@ -824,6 +825,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale} onEdit={edit} />
           </div>}
           {guide && <div className="demo-guide-settings-position">
+          <Button id="demo-guide-point-repair" variant="neutral" disabled={guideSettingsDisabled || loadedScreen !== screen?.id} onClick={guideRepair.begin}>Choose new Guide position</Button>
           {guideRepair.error && <p role="alert" className="form-error">{guideRepair.error}</p>}
           {guide && <DemoGuideAppearanceFields appearance={guideAppearance} disabled={capture.isOpen || cover.pending || moving||collaboration.stale||guidePosition.dirty||destinationDirty||(!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)} connected={collaboration.connected&&collaboration.synced} />}
           </div>}

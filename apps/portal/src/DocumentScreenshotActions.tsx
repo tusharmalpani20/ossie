@@ -11,7 +11,7 @@ export function DocumentScreenshotActions({ name, hasImage, disabled, captureDis
   onDescribe?(): void; onOpen(): void; onAction(action: DocumentScreenshotAction): void; triggerRef?: Ref<HTMLButtonElement>;
 }) {
   return <Menu onOpenChange={open => { if (open) onOpen(); }}>
-    <MenuTrigger disabled={disabled} render={<IconButton ref={triggerRef} variant="neutral" label={`Screenshot for ${name}`} />}>
+    <MenuTrigger disabled={disabled} render={<IconButton ref={triggerRef} data-document-screenshot-trigger variant="neutral" label={`Screenshot for ${name}`} />}>
       <DocumentBlockActionIcon kind="image" />
     </MenuTrigger>
     <MenuContent align="end" aria-label={`Screenshot for ${name}`}>

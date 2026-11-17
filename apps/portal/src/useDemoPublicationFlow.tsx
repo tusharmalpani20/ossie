@@ -36,6 +36,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   const shareTrigger = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState({ identity, message: '' });
   const trigger = useRef<HTMLButtonElement>(null);
+  const repairReturn = useRef<{ identity: string; generation: number; issue: DemoPublicationReviewIssue } | null>(null);
   const alive = useRef(false), sequence = useRef(0), activeRead = useRef<AbortController | null>(null);
   const publication = useDemoPublication({ ...inputs, online, canRead: true });
   const belongs = (owner: string) => alive.current && owner ===
@@ -58,6 +59,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   }
   async function review() {
     if (!belongs(identity)) return;
+    repairReturn.current = null;
     callbacks.current.boundary(); setError({ identity, message: '' }); setOpened(identity);
     await publication.review();
   }
@@ -69,7 +71,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   }
   function fix(issue: DemoPublicationReviewIssue) {
     if (!belongs(identity) || publication.blocked) return;
-    const generation = inputs.generation;
+    repairReturn.current = { identity, generation: inputs.generation, issue };
     setOpened(null);
     const location = issue.location;
     const overlayId = 'overlayId' in location ? location.overlayId : null;
@@ -78,13 +80,22 @@ export function useDemoPublicationFlow(inputs: Inputs) {
     callbacks.current.onSelect(overlayId ?? screenId ?? chapterId ?? 'draft');
     if (location.field === 'crop') callbacks.current.onNotice(
       'This Screen retains its crop. Its bounds cannot be displayed safely; review the crop before Publish.');
-    if (callbacks.current.onRepairFocus?.(issue)) return;
-    // Selection mounts the exact inspector before focus leaves the review sheet.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!belongs(identity) || callbacks.current.generation !== generation) return;
-      const target = demoPublicationRepairTarget(issue);
-      (target ?? document.getElementById('demo-selected-heading'))?.focus();
-    }));
+    callbacks.current.onRepairFocus?.(issue);
+  }
+  function returnReviewFocus() {
+    const repair = repairReturn.current;
+    if (!repair) return trigger.current;
+    if (!belongs(repair.identity) || callbacks.current.generation !== repair.generation) return null;
+    // The closing review owns this handoff. Focusing in an effect races its
+    // delayed restoration to Publish, especially for inline card controls.
+    const sheet = document.querySelector<HTMLElement>('.document-editor-inspector-sheet[role="dialog"][data-open]');
+    let target = demoPublicationRepairTarget(repair.issue) ?? document.getElementById('demo-selected-heading');
+    if (sheet && !sheet.contains(target)) {
+      const active = document.activeElement;
+      target = sheet.contains(active) ? active as HTMLElement : sheet.querySelector<HTMLElement>('h2');
+    }
+    target?.scrollIntoView({ block: 'center' });
+    return target;
   }
   async function readCopy(id: string) {
     if (!belongs(identity) || reading === identity || !online || publication.blocked) return;
@@ -148,7 +159,7 @@ export function useDemoPublicationFlow(inputs: Inputs) {
   const dialog = <><DemoPublicationDialog open={open} view={publication.view} preparing={publication.preparing || isReading}
     online={online} readError={currentError} onClose={() => setOpened(null)} onReview={() => void review()}
     onPublish={() => void publication.publish()} onCheck={() => void publication.check()} onFix={fix}
-    onPreview={preview} onRead={id => void readCopy(id)} onShare={share} finalFocus={() => trigger.current} />
+    onPreview={preview} onRead={id => void readCopy(id)} onShare={share} finalFocus={returnReviewFocus} />
     <DemoShareDialog key={identity} open={sharing?.identity === identity} contentId={inputs.contentId} projectId={inputs.projectId}
       publication={sharing?.identity === identity ? sharing.publication : undefined}
       onClose={() => setSharing(null)} onBusyChange={setShareBusy} finalFocus={() => shareTrigger.current}
