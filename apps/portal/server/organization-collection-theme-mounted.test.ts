@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
@@ -260,7 +261,7 @@ function control(path: string, mode: 'hold' | 'fail') {
 beforeAll(async () => {
   if (!enabled) return;
   const target = new URL(Bun.env.DATABASE_URL ?? 'http://missing');
-  if (target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild' || target.search || target.hash) throw Error('Use only the authorized local acceptance database.');
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname) || target.search || target.hash) throw Error('Use only the authorized local acceptance database.');
   storage = await mkdtemp('/tmp/ossie-collection168-storage-'); evidence = await mkdtemp('/tmp/ossie-collection168-evidence-');
   fixture = createHttpFixture({ storageRoot: storage }, { schemaPrefix: 'ossie_collection168' }); await fixture.setup();
   owner = await fixture.signup('collection168-author'); org = await fixture.organization(owner.client, 'collection168-organization');

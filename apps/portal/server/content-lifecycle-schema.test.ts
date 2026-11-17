@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { SQL } from 'bun';
 import { createHash } from 'node:crypto';
@@ -35,7 +36,7 @@ beforeAll(async () => {
   const configured = new URL(Bun.env.DATABASE_URL);
   // Keep the fixture on the explicitly authorized local database target.
   if (!['postgres:', 'postgresql:'].includes(configured.protocol) || configured.hostname !== '127.0.0.1'
-    || (configured.port || '5432') !== '5432' || configured.pathname !== '/ossie_rebuild')
+    || !isDedicatedTestDatabasePort(configured.port) || !isDedicatedTestDatabasePath(configured.pathname))
     throw Error('This retained schema fixture requires the reviewed local database target.');
   admin = new SQL(Bun.env.DATABASE_URL);
   await admin.unsafe(`CREATE SCHEMA ${schema}`);

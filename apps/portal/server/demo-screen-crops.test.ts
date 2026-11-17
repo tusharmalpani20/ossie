@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import * as Y from "yjs";
 import sharp from "sharp";
@@ -20,7 +21,7 @@ beforeAll(async () => {
     const url = new URL(Bun.env.DATABASE_URL ?? "");
     if (url.protocol !== "postgres:" && url.protocol !== "postgresql:")
         throw Error("Local PostgreSQL required");
-    if (url.hostname !== "127.0.0.1" || url.port !== "5432" || url.pathname !== "/ossie_rebuild")
+    if (url.hostname !== "127.0.0.1" || !isDedicatedTestDatabasePort(url.port) || !isDedicatedTestDatabasePath(url.pathname))
         throw Error("Exact local test database required");
     await fixture.setup();
     storageRoot = await mkdtemp(join(tmpdir(), "ossie-crop-server-070-"));

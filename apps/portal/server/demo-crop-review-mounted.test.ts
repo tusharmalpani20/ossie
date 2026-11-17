@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { drawNativeCrop, readNativeCrop } from './crop-stage-native';
 import {afterAll,beforeAll,expect,test} from 'bun:test';
 import {createHash} from 'node:crypto';
@@ -42,7 +43,7 @@ async function pin(){return {
  visits:await fixture.db`SELECT * FROM demo_link_visits WHERE content_id=${contentId} ORDER BY id`,events:await fixture.db`SELECT * FROM demo_link_events WHERE content_id=${contentId} ORDER BY id`
 };}
 beforeAll(async()=>{
- if(!enabled)return;const database=new URL(Bun.env.DATABASE_URL??'');if(database.hostname!=='127.0.0.1'||database.port!=='5432'||database.pathname!=='/ossie_rebuild'||database.search||database.hash)throw Error('Use only authorized local acceptance database');
+ if(!enabled)return;const database=new URL(Bun.env.DATABASE_URL??'');if(database.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(database.port)||!isDedicatedTestDatabasePath(database.pathname)||database.search||database.hash)throw Error('Use only authorized local acceptance database');
  root=await mkdtemp('/tmp/ossie-demo-crop181-storage-');evidence=await mkdtemp('/tmp/ossie-demo-crop181-evidence-');profile=await mkdtemp('/tmp/ossie-demo-crop181-profile-');
  fixture=createHttpFixture({storageRoot:root},{schemaPrefix:'ossie_demo_crop181'});await fixture.setup();owner=await fixture.signup('crop181-author');org=await fixture.organization(owner.client,'crop181-organization');
  project=(await fixture.request(`/api/organizations/${org}/projects`,owner.client,{name:'Crop181 Project',slug:'crop181-project'})).data.project.id;

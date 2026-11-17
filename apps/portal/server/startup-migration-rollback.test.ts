@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { expect, test } from 'bun:test';
 import { SQL } from 'bun';
 import { lstat, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -8,7 +9,7 @@ import { createHttpFixture } from './http-test-fixture';
 // local database. No application schema or source migration is modified.
 test('failed upgrade rolls back every pending migration and refuses to listen; repaired retry preserves saved content', async () => {
  const target=new URL(Bun.env.DATABASE_URL ?? '');
- if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search||target.hash)throw Error('Use the approved local fixture target.');
+ if(target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search||target.hash)throw Error('Use the approved local fixture target.');
  const migrations=(await readdir(new URL('./migrations/',import.meta.url))).filter(n=>/^\d+.*\.sql$/.test(n)).sort();
  expect(migrations).toContain('071-capture-redactions.sql');expect(migrations).toContain('072-demo-screen-crops.sql');
  const earlier=migrations.filter(name=>Number.parseInt(name,10)<=70);expect(migrations.length).toBeGreaterThan(earlier.length);

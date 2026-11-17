@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
 import { mkdtemp, rm, rename, readFile } from 'node:fs/promises';
@@ -95,7 +96,7 @@ beforeAll(async () => {
     if (Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1')
         return;
     const target = new URL(Bun.env.DATABASE_URL ?? '');
-    if (target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild' || target.search)
+    if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname) || target.search)
         throw Error('Use approved local fixture DB.');
     root = await mkdtemp('/tmp/ossie-demo-media134-storage-');
     evidence = await mkdtemp('/tmp/ossie-demo-media134-evidence-');

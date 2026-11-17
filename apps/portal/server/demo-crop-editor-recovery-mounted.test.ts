@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
@@ -55,7 +56,7 @@ beforeEach(async()=>{
   if(!enabled)return;
   storage=evidence=profile='';started=false;identities=[];fixture=undefined as never;service=undefined as never;server=undefined as never;cropRequests.length=0;publicationRequests.length=0;mediaRequests.length=0;contentRequests.length=0;traffic=0;gate='pass';heldOriginal=null;originalReadHold=null;
   const target=new URL(Bun.env.DATABASE_URL??'');
-  if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search||target.hash)throw Error('Use only the authorized local acceptance database.');
+  if(target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search||target.hash)throw Error('Use only the authorized local acceptance database.');
   storage=await mkdtemp('/tmp/ossie-demo-crop183-recovery-storage-');evidence=await mkdtemp('/tmp/ossie-demo-crop183-recovery-evidence-');
   fixture=createHttpFixture({storageRoot:storage},{schemaPrefix:'ossie_demo_crop183'});await fixture.setup();
   owner=await fixture.signup('crop183-recovery-author');org=await fixture.organization(owner.client,'crop183-recovery-organization');

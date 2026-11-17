@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -14,7 +15,7 @@ let root: string, fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
 beforeAll(async () => {
  const url = new URL(Bun.env.DATABASE_URL ?? '');
- if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild' || url.search) throw Error('Use the approved isolated local database fixture.');
+ if (url.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(url.port) || !isDedicatedTestDatabasePath(url.pathname) || url.search) throw Error('Use the approved isolated local database fixture.');
  root = await mkdtemp('/tmp/ossie-retake-http-122-');
  fixture = createHttpFixture({storageRoot:root}, {schemaPrefix:'ossie_retake_122'});
  await fixture.setup(); service = await createCollaboration(fixture.db,fixture.origin,{storageRoot:root});

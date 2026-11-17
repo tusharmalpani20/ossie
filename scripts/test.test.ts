@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { selectTests, testFiles, testLane, validateTestFlags } from './test';
+import { selectTests, testFiles, testLane, validateTestFlags, testDatabaseEnvironment } from './test';
 
 test('every discovered test belongs to exactly one lane, including tooling and operator fixtures', async () => {
   const files = await testFiles();
@@ -31,4 +31,12 @@ test('file filtering narrows the selected lane instead of also running its unfil
   expect(() => validateTestFlags(['--bail', 'api.test.ts'])).toThrow('file filters before');
   expect(() => validateTestFlags(['--parallel', '2', '--bail', '1'])).not.toThrow();
   expect(() => validateTestFlags(['--test-name-pattern', 'keyboard', '--reporter=junit', '--reporter-outfile', '/tmp/results.xml'])).not.toThrow();
+});
+
+
+test('database lanes replace only the child target and reject application or remote databases',()=>{
+ const source={DATABASE_URL:'postgres://dev@127.0.0.1:5432/ossie_rebuild',OSSIE_TEST_DATABASE_URL:'postgres://tester@127.0.0.1:55439/ossie_e2e_run',OTHER:'retained'};
+ expect(testDatabaseEnvironment(source)).toEqual({...source,DATABASE_URL:source.OSSIE_TEST_DATABASE_URL});
+ expect(source.DATABASE_URL).toBe('postgres://dev@127.0.0.1:5432/ossie_rebuild');
+ for(const target of [undefined,'','postgres://local@127.0.0.1:5432/ossie_rebuild','postgres://local@remote.test:5432/ossie_e2e_run','postgres://local@127.0.0.1:5432/ossie_e2e_run?options=unsafe','postgres://local@127.0.0.1:5432/ossie_e2e_run#fragment','https://127.0.0.1/ossie_e2e_run'])expect(()=>testDatabaseEnvironment({...source,OSSIE_TEST_DATABASE_URL:target})).toThrow();
 });

@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, rename, rm } from 'node:fs/promises';
@@ -22,7 +23,7 @@ beforeAll(async () => {
   if (!enabled) return;
   const target = new URL(Bun.env.DATABASE_URL ?? '');
   if (!['postgres:', 'postgresql:'].includes(target.protocol) || target.hostname !== '127.0.0.1'
-    || target.port !== '5432' || target.pathname !== '/ossie_rebuild' || target.search)
+    || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname) || target.search)
     throw Error('Use the authorized exact local test database.');
   storage.storageRoot = await mkdtemp('/tmp/ossie-export-sources-media-119-');
   evidence = await mkdtemp('/tmp/ossie-export-sources-evidence-119-');

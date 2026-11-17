@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -214,7 +215,7 @@ async function durable(id: string, kind: 'document' | 'demo', title: string, ope
 beforeAll(async () => {
   if (!enabled) return;
   const url = new URL(Bun.env.DATABASE_URL ?? 'http://missing');
-  if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild') throw new Error('Use only the approved local acceptance database.');
+  if (url.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(url.port) || !isDedicatedTestDatabasePath(url.pathname)) throw new Error('Use only the approved local acceptance database.');
   root = await mkdtemp('/tmp/ossie-app-shell-115-');
   fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_app_shell' });
   await fixture.setup();

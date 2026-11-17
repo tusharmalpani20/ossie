@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -15,7 +16,7 @@ let root: string, fixture: ReturnType<typeof createHttpFixture>;
 let service: Awaited<ReturnType<typeof createCollaboration>>, server: ReturnType<typeof Bun.serve>;
 beforeAll(async () => {
   const target = new URL(Bun.env.DATABASE_URL ?? '');
-  if (target.hostname !== '127.0.0.1' || (target.port || '5432') !== '5432' || target.pathname !== '/ossie_rebuild')
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname))
     throw Error('Require the authorized local test database.');
   root = await mkdtemp('/tmp/ossie-content-public-lifecycle-087-');
   fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_content_public_lifecycle' });

@@ -70,16 +70,27 @@ export function validateTestFlags(flags: string[]) {
   }
 }
 
-async function databasePreflight() {
-  if (!Bun.env.DATABASE_URL) throw Error('Set DATABASE_URL in .env.local or the environment for database/browser tests.');
-  const db = new SQL({ url: Bun.env.DATABASE_URL, max: 1, connectionTimeout: 3 });
+/** Child tests must never inherit the running application's database target. */
+export function testDatabaseEnvironment(source: Record<string,string|undefined>): Record<string,string|undefined> {
+  let target: URL;
+  try { target=new URL(source.OSSIE_TEST_DATABASE_URL ?? ''); }
+  catch { throw Error('Set OSSIE_TEST_DATABASE_URL to a dedicated local ossie_e2e_ database.'); }
+  if (!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'
+    || !/^\/ossie_e2e_[a-z0-9_]{1,53}$/.test(target.pathname)||target.search||target.hash
+    || !Number.isInteger(Number(target.port||5432))||Number(target.port||5432)<1||Number(target.port||5432)>65535)
+    throw Error('OSSIE_TEST_DATABASE_URL must name a dedicated loopback ossie_e2e_ database without query fields.');
+  return {...source,DATABASE_URL:target.toString(),OSSIE_TEST_DATABASE_URL:target.toString()};
+}
+
+async function databasePreflight(env:Record<string,string|undefined>) {
+  const db = new SQL({ url: env.DATABASE_URL!, max: 1, connectionTimeout: 3 });
   try {
     // Collaboration ownership is database-wide even when fixtures use schemas.
     // Refuse the conflicting run; never stop somebody else's dev process.
     const [row] = await db`SELECT EXISTS(SELECT 1 FROM pg_locks
       WHERE database=(SELECT oid FROM pg_database WHERE datname=current_database())
         AND locktype='advisory' AND classid=0 AND objid=752063402 AND objsubid=1 AND granted) AS held`;
-    if (row.held) throw Error('The database collaboration lock is held. Stop the dev server before running database/browser tests.');
+    if (row.held) throw Error('The database collaboration lock is held. Another test process owns this test database; use a different dedicated test database.');
   } finally { await db.close(); }
 }
 
@@ -100,11 +111,10 @@ async function main() {
   // Independent installation/outage/backup fixtures validate their own targets.
   // Only the two capacity scenarios share the ordinary application database.
   const sharedCapacity = ['media-capacity-mounted.test.ts', 'capture-capacity-mounted.test.ts'];
-  if (files.some(file => file.startsWith('apps/portal/server/')
-    && (testLane(file) !== 'system' || sharedCapacity.some(name => file.endsWith(`/${name}`))))) {
-    await databasePreflight();
-  }
-  const env = { ...Bun.env };
+  const needsDatabase = files.some(file => file.startsWith('apps/portal/server/')
+    && (testLane(file) !== 'system' || sharedCapacity.some(name => file.endsWith(`/${name}`))));
+  const env = needsDatabase ? testDatabaseEnvironment(Bun.env) : {...Bun.env};
+  if(needsDatabase) await databasePreflight(env);
   // Ambient opt-ins must not silently make a routine integration run launch UI.
   env.OSSIE_BROWSER_ACCEPTANCE = ['browser', 'all', 'system'].includes(requested) ? '1' : '0';
   if (['integration', 'all'].includes(requested)) {

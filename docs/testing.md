@@ -39,27 +39,38 @@ not removed merely because a matching initial-render test exists.
 
 ## Database and browser ownership
 
-Keep the dev server stopped for database/browser checks. Fixtures create their
-own schemas and media directories, but collaboration has a **database-wide**
-owner lock. Running `bun run dev` or parallel server test files against the same
-database can invalidate otherwise isolated fixtures. The runner checks for an
-existing collaboration lock before launching a server lane and refuses the
-conflicting run. It never stops or starts a dev server.
-Independently provisioned system scenarios use their own target checks; only
-the two capacity scenarios share this preflight. The named commands load local
-configuration through Bun, and environment-supplied configuration also works
-without that file. For direct `bun test` runs, pass `--env-file=.env.local`
-explicitly; test-mode environment loading differs from script-mode loading.
+Database/browser lanes require `OSSIE_TEST_DATABASE_URL` pointing to a separate
+local database named `ossie_e2e_*`. The runner substitutes this target only in its
+test child process; the application's `DATABASE_URL` and running dev server stay
+unchanged. The configured test URL must use PostgreSQL at `127.0.0.1`, without
+query fields or a fragment. A nondefault port is supported when explicitly
+configured, so a temporary PostgreSQL cluster can run beside development.
 
-Server/browser lanes run serially by default. Do not add `--parallel` until their
-deployment ownership is isolated. Several legacy acceptance fixtures validate
-the exact loopback `ossie_rebuild` database, so a differently named database is
-not yet a drop-in replacement. Use the configured local test role and preserve
-application data; never reset a database or bypass a fixture's target checks.
+Provision an empty dedicated database with the installed `ulid` extension and a
+role allowed to create fixture schemas. Keep its credentials in an ignored env
+file or the environment, never Git. For example, with the target configured in
+an ignored `.env.test.local`:
+
+```sh
+bun --env-file=.env.local --env-file=.env.test.local run test:all
+```
+
+Fixtures create their own synthetic schemas and media directories. Collaboration
+still has a database-wide owner lock, so server/browser files run serially. The
+runner refuses an already-owned test database; use another dedicated database
+rather than stopping development. Legacy fixture target guards now require the
+same `ossie_e2e_*` naming boundary and the explicit configured test port. Direct
+`bun test` calls must receive the isolated URL as `DATABASE_URL` as well as
+`OSSIE_TEST_DATABASE_URL`; prefer the lane runner to handle that substitution.
+
+Independent installation, outage, backup, HTTPS and capacity scenarios retain
+their additional opt-ins and operator-provisioned target or namespace checks.
+Routine `test:all` does not provision those destructive scenarios automatically;
+skipped scenarios remain unverified.
 
 Browser tests use named test-owned sessions and disposable synthetic data.
-Build the Portal before testing a built full-App fixture. Rebuild only while
-the development server and browser fixture servers are stopped.
+Build the Portal before testing a built full-App fixture. Rebuild before starting browser fixture servers; the separate Vite development
+server can remain running.
 
 ## Timing and review
 

@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import {expect} from 'bun:test';
 import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -109,7 +110,7 @@ export function ctaSaveFixture(){
   deadline=Date.parse(expires);
   if(!Number.isFinite(deadline)||deadline<=startedAt||deadline-startedAt>CTA_SAVE_MAX_MS)throw Error('CTA107 deadline must be future and within ten minutes');
   let database:URL;try{database=new URL(process.env.DATABASE_URL??'');}catch{throw Error('Require reviewed local CTA107 database');}
-  if(!['postgres:','postgresql:'].includes(database.protocol)||database.hostname!=='127.0.0.1'||database.port!=='5432'||database.pathname!=='/ossie_rebuild')throw Error('Require reviewed local CTA107 database');
+  if(!['postgres:','postgresql:'].includes(database.protocol)||database.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(database.port)||!isDedicatedTestDatabasePath(database.pathname))throw Error('Require reviewed local CTA107 database');
   artifactsRoot=configuredScope??await mkdtemp('/tmp/ossie-cta-save-107-suite-');generatedRoot=!configuredScope;storageRoot=join(artifactsRoot,'media');await mkdir(storageRoot,{mode:0o700});mediaCreated=true;
   await writeFile(join(artifactsRoot,'fixture-identity.json'),JSON.stringify({pid:process.pid,schema:http.schema,schemaPrefix:'ossie_cta_save_107',selectedMigrationFiles:CTA_SAVE_MIGRATIONS,storageRoot,startedAt:new Date(startedAt).toISOString(),deadline:expires},null,2),{flag:'wx',mode:0o600});
   process.once('SIGTERM',stop);process.once('SIGINT',stop);

@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -41,7 +42,7 @@ beforeEach(async()=>{
   if(!enabled)return;
   storage=evidence=profile='';started=false;identities=[];traffic.length=0;connections.length=0;fixture=undefined as never;service=undefined as never;server=undefined as never;
   const target=new URL(Bun.env.DATABASE_URL??'');
-  if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search||target.hash)throw Error('Use only the authorized local acceptance database.');
+  if(target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search||target.hash)throw Error('Use only the authorized local acceptance database.');
   storage=await mkdtemp('/tmp/ossie-content-lifecycle184-storage-');evidence=await mkdtemp('/tmp/ossie-content-lifecycle184-evidence-');
   fixture=createHttpFixture({storageRoot:storage},{schemaPrefix:'ossie_content_lifecycle184'});await fixture.setup();
   owner=await fixture.signup('lifecycle184-owner');org=await fixture.organization(owner.client,'lifecycle184-organization');

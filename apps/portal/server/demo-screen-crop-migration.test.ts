@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { expect, test } from 'bun:test';
 import { SQL } from 'bun';
 
@@ -15,7 +16,7 @@ test('Crop migration fences literal snapshots, actor UUIDs, inverses and complet
   const connection = Bun.env.DATABASE_URL;
   if (!connection) throw new Error('Run with --env-file=.env.local.');
   const target = new URL(connection);
-  if (target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild') {
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname)) {
     throw new Error('Crop migration fixture requires the approved local database.');
   }
   const db = new SQL(connection);

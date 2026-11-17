@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 /// <reference path="../../extension/node_modules/@types/chrome/index.d.ts" />
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
@@ -62,7 +63,7 @@ async function open(path: string) {
 beforeAll(async () => {
   if (!enabled) return;
   const target = new URL(Bun.env.DATABASE_URL ?? '');
-  if (target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild' || target.search)
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname) || target.search)
     throw Error('Use only the authorized local acceptance database.');
   await verifyMount();
   evidence = await mkdtemp('/tmp/ossie-capture-capacity154-evidence-');

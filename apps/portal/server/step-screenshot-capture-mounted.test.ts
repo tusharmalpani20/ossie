@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 /// <reference path="../../extension/node_modules/@types/chrome/index.d.ts" />
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
@@ -96,7 +97,7 @@ async function authorize(){
 beforeAll(async()=>{
   if(!enabled)return;
   const url=new URL(Bun.env.DATABASE_URL??'');
-  if(url.hostname!=='127.0.0.1'||url.port!=='5432'||url.pathname!=='/ossie_rebuild'||url.search)throw Error('Use only the authorized local fixture database.');
+  if(url.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(url.port)||!isDedicatedTestDatabasePath(url.pathname)||url.search)throw Error('Use only the authorized local fixture database.');
   storage=await mkdtemp('/tmp/ossie-step-screenshot160-storage-');evidence=await mkdtemp('/tmp/ossie-step-screenshot160-evidence-');
   fixture=createHttpFixture({storageRoot:storage},{schemaPrefix:'ossie_step_screenshot160_mounted'});await fixture.setup();
   owner=await fixture.signup('screenshot160-author');org=await fixture.organization(owner.client,'screenshot160');

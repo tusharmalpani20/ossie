@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { createId, type CaptureDestination } from '@ossie/shared';
@@ -8,7 +9,7 @@ import { startCaptureInTransaction } from './capture-start';
 const http = createHttpFixture(undefined, { schemaPrefix: 'ossie_capture_start_088' });
 beforeAll(async () => {
   const target = new URL(Bun.env.DATABASE_URL ?? '');
-  if (target.hostname !== '127.0.0.1' || (target.port || '5432') !== '5432' || target.pathname !== '/ossie_rebuild')
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname))
     throw Error('Require the authorized local test database.');
   await http.setup();
   console.info('Started owned capture Start schema:', http.schema);

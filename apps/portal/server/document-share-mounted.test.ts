@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { beforeAll, afterAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, rename, rm } from 'node:fs/promises';
@@ -96,7 +97,7 @@ beforeAll(async()=>{
   if(!enabled)return;
   // Dedicated E2E databases and the legacy rebuild DB both use this suite's UUID schema.
   const target=new URL(Bun.env.DATABASE_URL??'http://missing');
-  if(!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'||target.port!=='5432'||!(target.pathname==='/ossie_rebuild'||/^\/ossie_e2e_[a-z0-9_]+$/.test(target.pathname))||target.search)throw Error('Use an approved loopback test database.');
+  if(!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search)throw Error('Use an approved loopback test database.');
   storage.storageRoot=await mkdtemp('/tmp/ossie-share-media-121-');
   evidence=await mkdtemp('/tmp/ossie-share-evidence-121-');downloads=await mkdtemp('/tmp/ossie-share-downloads-121-');await fixture.setup();
   owner = await fixture.signup('export-current-owner');

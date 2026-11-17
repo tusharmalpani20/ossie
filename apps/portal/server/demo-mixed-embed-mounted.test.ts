@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -103,7 +104,7 @@ async function pins(id: string) {
 beforeAll(async () => {
     if (!enabled) return;
     let target: URL; try { target = new URL(Bun.env.DATABASE_URL ?? ''); } catch { throw Error('Require approved local test database.'); }
-    if (!['postgres:', 'postgresql:'].includes(target.protocol) || target.hostname !== '127.0.0.1' || target.port !== '5432' || target.pathname !== '/ossie_rebuild'||target.search||target.hash)
+    if (!['postgres:', 'postgresql:'].includes(target.protocol) || target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname)||target.search||target.hash)
         throw Error('Mixed Embed acceptance requires exact approved local database.');
     root = await mkdtemp('/tmp/ossie-mixed-embed-114-');
     evidence = await mkdtemp('/tmp/ossie-mixed-embed-evidence-114-');

@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import * as Y from 'yjs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -19,7 +20,7 @@ type TestConnection = { provider: HocuspocusProvider; readonly closeCode: number
 const connections: TestConnection[] = [];
 beforeAll(async () => {
   const target = new URL(Bun.env.DATABASE_URL ?? '');
-  if (target.hostname !== '127.0.0.1' || (target.port || '5432') !== '5432' || target.pathname !== '/ossie_rebuild')
+  if (target.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(target.port) || !isDedicatedTestDatabasePath(target.pathname))
     throw Error('Require the authorized local test database.');
   storageRoot = await mkdtemp('/tmp/ossie-lifecycle-media-087-');
   http = createHttpFixture({ storageRoot }, { schemaPrefix: 'ossie_lifecycle_http_087' });

@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { documentContentsBlockLabel } from '../src/document-contents-summary';
 import { expandedHeaderRecovery } from './persistent-editor-header-native';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -81,7 +82,7 @@ beforeAll(async () => {
     if (!browserAcceptance)
         return;
     const target=new URL(Bun.env.DATABASE_URL ?? '');
-    if(target.hostname!=='127.0.0.1'||target.port!=='5432'||target.pathname!=='/ossie_rebuild'||target.search)throw Error('Use the approved local fixture database.');
+    if(target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search)throw Error('Use the approved local fixture database.');
     evidence=await mkdtemp('/tmp/ossie-block-duplicate-evidence-125-');
     root = await mkdtemp('/tmp/ossie-block-duplicate-mounted-124-');
     fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_duplicate_mount_124' });

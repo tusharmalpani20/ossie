@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -23,7 +24,7 @@ type Connection = { doc: Y.Doc; ready: () => Promise<void>; close: () => Promise
 const connections: Connection[] = [];
 beforeAll(async () => {
   const url = new URL(Bun.env.DATABASE_URL ?? '');
-  if (url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild' || url.search || url.hash)
+  if (url.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(url.port) || !isDedicatedTestDatabasePath(url.pathname) || url.search || url.hash)
     throw Error('Use only the authorized local fixture database.');
   storageRoot = await mkdtemp('/tmp/ossie-step-capture160-http-');
   await fixture.setup();

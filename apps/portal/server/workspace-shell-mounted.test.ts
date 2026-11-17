@@ -1,3 +1,4 @@
+import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { beforeAll, afterAll, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -91,7 +92,7 @@ async function unchangedAppearance() {
 beforeAll(async () => {
   if (!enabled) return;
   const url = new URL(Bun.env.DATABASE_URL ?? 'http://missing');
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.search || url.hostname !== '127.0.0.1' || url.port !== '5432' || url.pathname !== '/ossie_rebuild') throw Error('Use only the approved local acceptance database.');
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.search || url.hostname !== '127.0.0.1' || !isDedicatedTestDatabasePort(url.port) || !isDedicatedTestDatabasePath(url.pathname)) throw Error('Use only the approved local acceptance database.');
   root = await mkdtemp('/tmp/ossie-workspace-shell-118-'); evidence = await mkdtemp('/tmp/ossie-workspace-shell-evidence-118-');
   fixture = createHttpFixture({ storageRoot: root }, { schemaPrefix: 'ossie_workspace_shell' }); await fixture.setup();
   owner = await fixture.signup('workspace-shell-owner'); const first = await fixture.request('/api/organizations', owner.client, { name: alphaName, slug: 'shell-alpha' }); expect(first.status).toBe(201); alpha = first.data.activeOrganizationId;
