@@ -32,6 +32,16 @@ changing environment settings. Do not start a second standalone worker.
 it blank does not prevent sending. Current status confirms queue processing or
 provider acceptance, not inbox delivery.
 
+## Email branding
+
+Both HTML templates show the existing purple Ossie octopus beside the wordmark.
+The PNG is embedded as a CID attachment, with no external image request or
+public asset URL. Email clients may hide images or show the inline image as an
+attachment; the wordmark, instructions, action button and plain-text version
+remain usable. New queued messages freeze the image with the encrypted payload
+so retries retain identical provider content. Previously queued messages retain
+their original design.
+
 ## Invitations
 
 Organization Admins can enter an optional recipient email while choosing the
@@ -94,3 +104,9 @@ Doop server was unavailable, so this verifies the existing application layout,
 not a fresh comparison against the canvas. No real Resend email was sent and
 provider credentials/inbox delivery remain unverified. Disposable schemas and the
 browser fixture were removed.
+
+The 2026-11-17 branding update adds the existing purple app-icon PNG as an inline
+CID image to new invitation and reset payloads. The standalone renderer test
+checks both templates and the exact original PNG bytes without a database or
+provider request. Database integration reruns were refused by the test runner
+because the development server held its collaboration lock; it was left running.

@@ -13,6 +13,8 @@ async function forgot(email: string) { return fixture.request('/api/auth/forgot-
 async function takeToken() {
   let token = '';
   await runEmailWorkerOnce(fixture.db, config, async message => {
+    expect(message.html).toContain('src="cid:ossie-octopus"');
+    expect(message.attachments?.[0]).toMatchObject({ filename: 'ossie-octopus.png', content_id: 'ossie-octopus', content_type: 'image/png' });
     token = new URL(message.text.match(/http[^\s]+/)![0]).hash.slice('#token='.length);
     return 'provider-test-id';
   });

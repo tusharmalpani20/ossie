@@ -1,4 +1,5 @@
 import type { SQL, TransactionSQL } from 'bun';
+import { renderAccountEmail, type EmailPayload as Payload } from './email-template';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { ApiError } from './core';
 
@@ -13,19 +14,7 @@ export function emailConfigured(config?: EmailConfiguration): config is Required
   return !!(config?.apiKey && config.from && config.publicOrigin && config.tokenKey);
 }
 
-type Payload = { from: string; to: string; subject: string; html: string; text: string };
 export type EmailSender = (payload: Payload, idempotencyKey: string, apiKey: string) => Promise<string>;
-const escape = (text: string) => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-function payload(config: Required<EmailConfiguration>, recipient: string, actionUrl: string, invitation?: string): Payload {
-  const title = invitation ? `You’re invited to ${invitation}` : 'Reset your Ossie password';
-  const description = invitation ? `Join ${invitation} on Ossie. Sign up or sign in with this email address, then accept your invitation.`
-    : 'We received a request to reset your Ossie password. Choose a new password using the link below.';
-  const expiry = invitation ? 'This invitation expires after seven days and can be used once.' : 'This link expires after one hour and can be used once. If you did not request this, ignore this email.';
-  const action = invitation ? 'View invitation' : 'Reset password';
-  return { from: config.from, to: recipient, subject: title,
-    text: `${title}\n\n${description}\n\n${actionUrl}\n\n${expiry}`,
-    html: `<html><body style="margin:0;background:#f8f5ff;font-family:Arial,sans-serif;color:#241538"><main style="max-width:560px;margin:32px auto;padding:32px;background:white;border:2px solid #241538;border-radius:16px"><p style="font-size:28px;font-weight:bold;color:#6b35c7">Ossie</p><h1 style="font-size:24px">${escape(title)}</h1><p>${escape(description)}</p><p style="margin:28px 0"><a href="${escape(actionUrl)}" style="display:inline-block;padding:14px 20px;background:#6b35c7;color:white;border-radius:8px;text-decoration:none;font-weight:bold">${action}</a></p><p>${escape(expiry)}</p><p style="font-size:12px;word-break:break-all">${escape(actionUrl)}</p></main></body></html>` };
-}
 function encrypt(value: Payload, key: string, id: string) {
   const nonce = randomBytes(12), cipher = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), nonce);
   cipher.setAAD(Buffer.from(id));
@@ -41,7 +30,7 @@ async function queue(tx: TransactionSQL, config: EmailConfiguration | undefined,
   if (!emailConfigured(config)) throw new ApiError(503, 'Email delivery is not configured for this Ossie instance.');
   const [{ id }] = await tx`SELECT gen_ulid()::text AS id`;
   const action = input.invitationId ? `/invitations/${input.credential}` : `/reset-password#token=${input.credential}`;
-  const encrypted = encrypt(payload(config, input.recipient, `${config.publicOrigin}${action}`, input.organizationName), config.tokenKey, id);
+  const encrypted = encrypt(renderAccountEmail(config, input.recipient, `${config.publicOrigin}${action}`, input.organizationName), config.tokenKey, id);
   await tx`INSERT INTO email_messages(id,purpose,invitation_id,reset_token_id,recipient,encrypted_payload)
     VALUES (${id},${input.invitationId ? 'invitation' : 'password_reset'},${input.invitationId ?? null},${input.resetTokenId ?? null},${input.recipient},${encrypted})`;
 }

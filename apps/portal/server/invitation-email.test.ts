@@ -36,6 +36,10 @@ test("emailed invitations queue atomically, bind the recipient, and preserve ope
 
   let actionUrl = "";
   await runEmailWorkerOnce(fixture.db, config, async payload => {
+    expect(payload.html).toContain('src="cid:ossie-octopus"');
+    const image = payload.attachments?.[0];
+    expect(image).toMatchObject({ filename: "ossie-octopus.png", content_id: "ossie-octopus", content_type: "image/png" });
+    expect(Buffer.from(image!.content, "base64")).toEqual(Buffer.from(await Bun.file(new URL("../../../packages/brand/assets/png/ossie-app-icon-lilac-128.png", import.meta.url)).arrayBuffer()));
     actionUrl = payload.text.match(/https:\/\/ossie\.example\/invitations\/[^\s]+/)![0];
     return "fake-provider-id";
   });
