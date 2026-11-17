@@ -1,5 +1,5 @@
 import type { SQL, TransactionSQL } from "bun";
-import { createAuthorizedMcpRouter, type ToolBinding } from "@ossie/mcp/server";
+import { createAuthorizedMcpRouter, type RegisterMcpResources, type ToolBinding } from "@ossie/mcp/server";
 import { toolPolicies, type ToolId } from "@ossie/mcp/policy";
 import { ApiError } from "../core";
 import { withMcpAuthority } from "./access-credentials";
@@ -60,10 +60,13 @@ function withRequestDeadline(request: Request, signal: AbortSignal) {
   return { request: new Request(request, init), cancel };
 }
 
-export function createMcpResourceTransport(db: SQL, forOrigin: string, bindings: readonly ToolBinding<McpResourceRequest>[]) {
+export function createMcpResourceTransport(
+  db: SQL, forOrigin: string, bindings: readonly ToolBinding<McpResourceRequest>[],
+  registerResources?: RegisterMcpResources<McpResourceRequest>,
+) {
   const canonical = new URL(forOrigin);
   const { origin } = canonical;
-  const sdk = createAuthorizedMcpRouter(bindings);
+  const sdk = createAuthorizedMcpRouter(bindings, registerResources);
   const admissions = new Map<string, number>();
   const shutdown = new AbortController();
   let requests = 0;

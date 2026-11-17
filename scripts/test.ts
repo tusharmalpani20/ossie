@@ -24,6 +24,7 @@ const browserFiles = new Set([
   'document-pdf-export.test.ts',
   'document-export-routes.test.ts',
   'document-export-current-sources.test.ts',
+  'export-run.test.ts',
 ]);
 
 export function testLane(file: string): Exclude<Lane, 'all'> {

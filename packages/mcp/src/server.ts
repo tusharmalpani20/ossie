@@ -2,6 +2,8 @@ import { createMcpHandler, McpServer, type AuthInfo, type CallToolResult, type T
 import { toolInputs, type ToolInput } from "./contracts";
 import { toolPolicies, type ToolId } from "./policy";
 
+export { ResourceTemplate } from "@modelcontextprotocol/server";
+
 export type ToolCallContext = { signal: AbortSignal };
 export type ToolImplementation<Principal, Id extends ToolId> = {
   run(principal: Principal, input: ToolInput<Id>, context: ToolCallContext): Promise<CallToolResult>;
@@ -13,6 +15,7 @@ export type ToolBinding<Principal> = {
   readonly id: ToolId;
   register(server: McpServer, principal: Principal): void;
 };
+export type RegisterMcpResources<Principal> = (server: McpServer, principal: Principal, visibleTools: ReadonlySet<ToolId>) => void;
 
 /** Bind one validated contract to an owning service and its exact target guard. */
 export function bindTool<Principal, Id extends ToolId>(
@@ -61,7 +64,9 @@ type AdmittedRequest<Principal> = { principal: Principal; visibleTools: Readonly
  * The application verifies credentials and the connection resource before
  * calling this router. No credential is inferred from MCP metadata.
  */
-export function createAuthorizedMcpRouter<Principal>(bindings: readonly ToolBinding<Principal>[]) {
+export function createAuthorizedMcpRouter<Principal>(
+  bindings: readonly ToolBinding<Principal>[], registerResources?: RegisterMcpResources<Principal>,
+) {
   if (new Set(bindings.map(binding => binding.id)).size !== bindings.length) {
     throw new Error("Duplicate MCP tool binding.");
   }
@@ -73,6 +78,7 @@ export function createAuthorizedMcpRouter<Principal>(bindings: readonly ToolBind
     for (const binding of bindings) {
       if (admitted.visibleTools.has(binding.id)) binding.register(server, admitted.principal);
     }
+    registerResources?.(server, admitted.principal, admitted.visibleTools);
     return server;
   }, { legacy: "stateless", maxRequestBodySize: 1024 * 1024 });
 
