@@ -15,7 +15,8 @@ screens; users can narrow the connection. All product policy choices are accepte
 Manual-token lifetimes/limits and 30-day detailed action recovery are accepted.
 Exports expire after 24 hours; minimal used-request identifiers remain until account
 deletion; linked credential replacement is atomic and preserves permitted recovery.
-Portal Sign out everywhere is included. Implementation awaits the user’s start instruction.
+Portal Sign out everywhere is included. Implementation is tracked in the
+[Plan216 completion ledger](216-ossie-mcp-completion.md).
 Work stays in the existing main worktree. No MCP
 implementation or release acceptance is claimed.
 

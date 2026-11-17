@@ -17,3 +17,11 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 - Start with an empty new database. Do not migrate old Ossie content.
 - Publish creates an immutable Publication. A separate public Link, with an editable Project-unique readable slug, points to one Publication. Active Links use the Organization's current publication theme. Expiry and revocation stop access; Draft saves never update a Publication or Link target.
 - Editing locks, AI features, and video export are later work. Optional Resend delivery supports Organization invitations and forgot-password recovery. My profile shows account identity and current Organization membership; signed-in users can update their own display name and change their password after verifying the current password. Email changes and broader account management remain deferred. Live collaboration and minimal per-Link analytics are initial targets.
+
+## Planned MCP integration
+
+[Plan216](../plans/216-ossie-mcp-release.md) defines scoped external agent access
+to existing Ossie content and actions through a self-hosted MCP endpoint.
+The user's live Organization and Project permissions remain the ceiling.
+The integration introduces no in-app AI authoring, model hosting, or generated
+analysis. The implementation ledger records which parts have actually been verified.

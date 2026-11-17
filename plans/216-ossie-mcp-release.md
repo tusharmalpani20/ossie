@@ -1,7 +1,7 @@
 # Complete Ossie MCP release — implementation plan
 
 Status: planned; no MCP implementation or acceptance is claimed.
-Implementation is on hold until the user explicitly instructs us to start.
+Implementation authorized on 2026-11-18. See the [implementation ledger](216-ossie-mcp-completion.md) for verified checkpoints.
 Created: 2026-11-17.
 Updated: 2026-11-18, following explicit approval of Agent Connections,
 multiple named connections, tool selection, existing-role limits and optional
@@ -164,8 +164,7 @@ Accepted 2026-11-18: no product policy choices remain pending for this release.
   current permissions. Unrelated credentials inherit nothing; a fully revoked
   connection requires a new connection and revoked credentials never reactivate.
 
-The user explicitly requested plan updates only. Do not start implementation,
-scaffolding, dependency installation or provider experiments yet.
+The user subsequently authorized implementation on 2026-11-18.
 
 ### 3.2 Implementation work still pending
 
@@ -174,7 +173,7 @@ metadata, credential-storage and concurrent-refresh contracts (D02/D03/D05);
 then build the backend, all 18 tools, Agent Connections UI and acceptance tests.
 These engineering tasks are assigned in section 7's 41-step checklist, including
 the user-requested portal Sign out everywhere action. They do
-not reopen agreed product choices. These tasks await the user’s start instruction.
+not reopen agreed product choices. Progress and remaining work are recorded in the implementation ledger.
 
 ### 3.3 Decision records and accepted constraints
 
@@ -187,7 +186,7 @@ all current tools enabled initially, live backend role enforcement and no extra
 Ossie action confirmations. The final three policy recommendations were explicitly
 approved on 2026-11-18. Record rationale,
 date and affected tests before implementing each dependent behavior.
-Implementation and prerequisite experiments await the user’s explicit start instruction.
+Implementation is authorized in the existing main worktree.
 
 | ID | Current decision and remaining details | Implementation boundary |
 | --- | --- | --- |
@@ -220,7 +219,7 @@ the configuration to All does not restore dynamic scope to old credentials.
 
 All D01–D08 product decisions are accepted. Numeric storage/queue limits, provider
 selection and wire/schema contracts remain tested engineering work within the
-approved policies, not new user policy approvals. Implementation is not started.
+approved policies, not new user policy approvals.
 
 ## 4. Architecture and existing seams
 
