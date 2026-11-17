@@ -333,7 +333,7 @@ export function ProjectsLibrary({
                   <div className="project-row-labels" aria-hidden="true">
                     <span>Project</span>
                     <span>Role</span>
-                    {embedded ? <><span>Documents / Demos</span><span>Actively shared guides</span><span>Last content update</span></> : <>
+                    {embedded ? <><span>Documents / Demos</span><span title="Actively shared guides">Shared guides</span><span title="Last content update">Content updated</span></> : <>
                     <span>Members</span>
                     <span>{status === "deleted" ? "Recovery deadline" : "Updated"}</span></>}
                   </div>

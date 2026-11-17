@@ -197,13 +197,10 @@
 }
 .project-overview-mobile-label { display: none; }
 .project-overview-content-counts { overflow-wrap: anywhere; }
-@media(max-width:1000px) {
+@media(max-width:640px) {
   .organization-overview .project-overview-roster .project-row-labels { display:none; }
   .organization-overview .project-overview-roster .project-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:12px; }
   .organization-overview .project-overview-roster .project-row > div { grid-column:1/-1; }
   .organization-overview .project-overview-roster .project-role-badge { grid-column:1/-1; }
   .project-overview-mobile-label { display:block; color:var(--muted-ink); font-size:12px; margin-bottom:3px; }
 }
-
-.organization-overview-columns>.projects-library { background:color-mix(in srgb,var(--secondary-background) 22%,var(--surface)); }
-.organization-overview .project-overview-content-counts { padding:6px 8px;border-radius:var(--radius);background:var(--demo-card);color:var(--foreground); }

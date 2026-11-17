@@ -1,0 +1,36 @@
+.collection-pagination {
+  container: collection-pagination / inline-size;
+}
+.collection-pagination-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.collection-pagination-size {
+  white-space: nowrap;
+}
+.collection-pagination-pages {
+  display: none;
+}
+/* A dialog and a full collection can share a viewport but have different room. */
+@container collection-pagination (min-width: 30rem) {
+  .collection-pagination-layout {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .collection-pagination-directions {
+    grid-column: 2;
+  }
+  .collection-pagination-pages {
+    display: flex;
+  }
+  .collection-pagination-page:not([data-current="true"]) {
+    display: none;
+  }
+}
+/* Leave room for both summaries before showing the neighboring page numbers. */
+@container collection-pagination (min-width: 60rem) {
+  .collection-pagination-page:not([data-current="true"]) {
+    display: flex;
+  }
+}

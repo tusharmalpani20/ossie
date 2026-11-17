@@ -4,6 +4,9 @@
   gap: 24px;
   min-width: 0;
 }
+.projects-library {
+  container: project-library / inline-size;
+}
 .workspace-compact .projects-library-full {
   min-height: calc(100dvh - 64px - 60px);
   grid-template-rows: auto 1fr;
@@ -248,20 +251,33 @@
   }
 }
 
-/* Compact desktop columns keep this toolbar together at normal workspace widths. */
+/* Use the panel width and reserve room for Clear when a filter is applied. */
 .project-search-controls.collection-toolbar {
   display: grid;
-  grid-template-columns: minmax(200px, 1.5fr) minmax(156px, 1fr) minmax(140px, 1fr) minmax(180px, 1fr) auto;
-}
-.project-search-controls.collection-toolbar.project-search-controls-embedded {
-  grid-template-columns: minmax(200px, 1.5fr) repeat(2, minmax(160px, 1fr)) auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .project-search-controls.collection-toolbar > :is(.project-search, .collection-select) { min-width: 0; }
+.project-search-controls > .project-search { grid-column: 1 / -1; }
 .project-search-controls > .collection-search-actions { justify-self: start; }
-@media (max-width: 1149px) {
-  .project-search-controls.collection-toolbar,
-  .project-search-controls.collection-toolbar.project-search-controls-embedded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .project-search-controls > .project-search { grid-column: 1 / -1; }
+@container project-library (min-width: 34rem) {
+  .project-search-controls.collection-toolbar.project-search-controls-embedded { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+}
+@container project-library (min-width: 44rem) {
+  .project-search-controls.collection-toolbar {
+    grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) minmax(192px, 1fr) auto;
+  }
+}
+@container project-library (min-width: 43rem) {
+  .project-search-controls.collection-toolbar.project-search-controls-embedded {
+    grid-template-columns: minmax(200px, 1.5fr) minmax(160px, 1fr) minmax(192px, 1fr) auto;
+  }
+  .project-search-controls-embedded > .project-search { grid-column: auto; }
+}
+@container project-library (min-width: 57rem) {
+  .project-search-controls.collection-toolbar {
+    grid-template-columns: minmax(200px, 1.5fr) minmax(160px, 1fr) minmax(160px, 1fr) minmax(192px, 1fr) auto;
+  }
+  .project-search-controls > .project-search { grid-column: auto; }
 }
 @media (max-width: 420px) {
   .project-search-controls.collection-toolbar,

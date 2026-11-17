@@ -5,6 +5,7 @@
 @import "@fontsource-variable/literata/wght.css";
 @import "./themes.css";
 @import "./collection-toolbar.css";
+@import "./collection-pagination.css";
 @import "./empty-state-scenes.css";
 @import "tailwindcss";
 
