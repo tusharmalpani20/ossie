@@ -49,7 +49,7 @@ export function mcpReadablePage(
     markdownOffset?: number; markdownContinues?: boolean; edit_guard?: ReturnType<typeof mcpEditGuard>;
   };
   const page: ViewNode[] = [];
-  const header = { id, ...metadata, source: snapshot.source, version: snapshot.fence, savedAt: snapshot.savedAt };
+  const header = { id, ...metadata, projectId: snapshot.content.projectId, source: snapshot.source, version: snapshot.fence, savedAt: snapshot.savedAt };
   let bytes = Buffer.byteLength(JSON.stringify({ ...header, nodes: [], nextCursor: "0".repeat(60) }));
   // Media locators added below can repeat the exact source fence per image.
   const mayReuse = policy.capabilities.includes("media:reuse");

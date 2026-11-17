@@ -13,6 +13,7 @@ const systemFiles = new Set([
   'database-outage-live.test.ts',
   'fresh-source-installation-live.test.ts',
   'https-proxy-live.test.ts',
+  'mcp-http-live.test.ts',
   'media-capacity-mounted.test.ts',
   'relocated-source-installation-live.test.ts',
   'startup-postgres-live.test.ts',

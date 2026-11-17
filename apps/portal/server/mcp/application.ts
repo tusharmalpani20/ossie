@@ -1,0 +1,62 @@
+import type { SQL } from "bun";
+import type { Pool } from "pg";
+import { toolIds } from "@ossie/mcp/policy";
+import type { createCollaboration } from "../collaboration";
+import type { MediaStorage } from "../media-storage";
+import { contentImageBinding } from "./content-image";
+import { createDraftReceiptGuard, draftCreationBinding } from "./creation-tool";
+import { authorizeMcpDemoEditResult } from "./demo-edit";
+import { directoryToolBindings } from "./directory-tools";
+import { distributionToolBindings } from "./distribution-tools";
+import { authorizeMcpDocumentEditResult } from "./document-edit";
+import { draftEditBindings } from "./edit-tools";
+import type { McpExportStorage } from "./export-run";
+import { exportReceiptGuard, privateExportBinding } from "./export-tools";
+import { historyReadBinding } from "./history-read";
+import { createMcpHttpRoutes } from "./http-routes";
+import { linkReceiptGuards, linkWriteBindings } from "./link-write";
+import { operationStatusBinding } from "./operation-status";
+import { publicationValidationBinding } from "./publication-review";
+import { publicationReceiptGuard, publicationWriteBinding } from "./publication-write";
+import { sourceToolBindings, type PrivateCitation } from "./source-tools";
+
+export type McpApplicationOptions = {
+  origin: string;
+  secret: string;
+  media: MediaStorage;
+  exportStorage: McpExportStorage;
+  collaboration: Awaited<ReturnType<typeof createCollaboration>>;
+  citation: PrivateCitation;
+};
+
+/** The portal installs this complete catalogue together once its exact-source reader is available. */
+export function createMcpApplication(db: SQL, providerDb: Pool, options: McpApplicationOptions) {
+  const { origin, secret, media, exportStorage, collaboration, citation } = options;
+  if (Buffer.byteLength(secret) < 32) throw new Error("The MCP OAuth secret must contain at least 32 bytes.");
+  const bindings = [
+    ...directoryToolBindings(db, secret),
+    ...sourceToolBindings(db, secret, citation),
+    ...distributionToolBindings(db, secret),
+    draftCreationBinding(db, { origin, storage: media }),
+    ...draftEditBindings(db, collaboration),
+    publicationValidationBinding(db, media),
+    publicationWriteBinding(db, collaboration, media),
+    ...linkWriteBindings(db),
+    operationStatusBinding(db, {
+      create_draft: createDraftReceiptGuard,
+      update_document_block: authorizeMcpDocumentEditResult,
+      update_demo_screen: authorizeMcpDemoEditResult,
+      publish_content: publicationReceiptGuard,
+      ...linkReceiptGuards,
+      export_document: exportReceiptGuard(exportStorage),
+    }),
+    privateExportBinding(db, media, exportStorage),
+    historyReadBinding(db, secret),
+    contentImageBinding(db, media),
+  ];
+  const mounted = new Set(bindings.map(binding => binding.id));
+  if (bindings.length !== toolIds.length || toolIds.some(tool => !mounted.has(tool))) {
+    throw new Error("The MCP release requires the complete tool catalogue.");
+  }
+  return createMcpHttpRoutes(db, providerDb, origin, secret, bindings, undefined, exportStorage);
+}
