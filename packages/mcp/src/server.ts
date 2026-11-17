@@ -9,7 +9,7 @@ export type ToolImplementation<Principal, Id extends ToolId> = {
   annotations?: Omit<ToolAnnotations, "title" | "readOnlyHint">;
 };
 
-type ToolBinding<Principal> = {
+export type ToolBinding<Principal> = {
   readonly id: ToolId;
   register(server: McpServer, principal: Principal): void;
 };

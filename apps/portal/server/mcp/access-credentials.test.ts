@@ -1,12 +1,15 @@
 import { expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
+import { bindTool } from "@ossie/mcp/server";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { createHttpFixture } from "../http-test-fixture";
 import { mcpConnectionResource, withMcpAuthority } from "./access-credentials";
 import { mcpProjectAccess } from "./authority";
 import { migrateMcp } from "./migrate";
 import { mcpConnectionInfo, mcpListProjects } from "./project-directory";
+import { directoryToolBindings } from "./directory-tools";
+import { createMcpResourceTransport, type McpResourceRequest } from "./transport";
 
 test("locked MCP credentials use exact resource, fresh Project roles and separate credential kinds", async () => {
   const env = testDatabaseEnvironment(Bun.env);
@@ -77,8 +80,48 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
     expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
       mcpProjectAccess(tx, principal, "publish_content", projectId, []))).toMatchObject({ role: "admin" });
 
-    await fixture.db`UPDATE mcp_authorizations SET revoked_at=clock_timestamp() WHERE id=${pat.grantId}`;
-    await expect(withMcpAuthority(fixture.db, pat, verify)).rejects.toMatchObject({ status: 401 });
+    const transport = createMcpResourceTransport(fixture.db, fixture.origin, [
+      ...directoryToolBindings(fixture.db, "cursor-secret"),
+      // A deliberately large result exercises the SDK transport's actual delivery gate.
+      bindTool<McpResourceRequest, "fetch">("fetch", {
+        authorize: async () => true,
+        run: async () => ({ content: [{ type: "text", text: "a".repeat(160 * 1024) }] }),
+      }),
+    ]);
+    try {
+      const request = (authorization: string, connectionId: string, method: string, params?: object, origin?: string) =>
+        transport.fetch(new Request(mcpConnectionResource(fixture.origin, connectionId), {
+          method: "POST",
+          headers: {
+            authorization, "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            ...(origin ? { Origin: origin } : {}),
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        }));
+      const listed = await request(pat.authorization, pat.connectionId, "tools/list", {});
+      expect(listed?.status).toBe(200);
+      expect(await listed?.text()).toContain('"name":"list_projects"');
+      const other = await request(pat.authorization, oauth.connectionId, "tools/list", {});
+      expect(other?.status).toBe(401);
+      expect(other?.headers.get("www-authenticate")).toContain(oauth.connectionId);
+      const invalidOrigin = await request(pat.authorization, pat.connectionId, "tools/list", {}, "https://untrusted.example");
+      expect(invalidOrigin?.status).toBe(403);
+      const projects = await request(pat.authorization, pat.connectionId, "tools/call", { name: "list_projects", arguments: {} });
+      expect(await projects?.text()).toContain("Guide project");
+
+      const delayed = await request(pat.authorization, pat.connectionId, "tools/call", { name: "fetch", arguments: { id: "fixture-source" } });
+      const reader = delayed?.body?.getReader();
+      const wholeResponseBound = 64 * 1024;
+      const first = await reader?.read();
+      expect(first?.value?.byteLength).toBeGreaterThan(0);
+      expect(first?.value?.byteLength).toBeLessThanOrEqual(wholeResponseBound);
+      await fixture.db`UPDATE mcp_authorizations SET revoked_at=clock_timestamp() WHERE id=${pat.grantId}`;
+      await expect(reader?.read()).rejects.toThrow("This MCP response is unavailable.");
+      await expect(withMcpAuthority(fixture.db, pat, verify)).rejects.toMatchObject({ status: 401 });
+    } finally {
+      await transport.close();
+    }
     expect(await withMcpAuthority(fixture.db, oauth, async () => "active")).toBe("active");
   } finally {
     await fixture.teardown();
