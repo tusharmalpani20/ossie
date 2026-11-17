@@ -130,7 +130,7 @@ async function storedDemoPublications(tx: TransactionSQL, scope: Scope) {
   for (const row of rows) publications.push((await readStoredDemoPublication(tx, scope, row.id)).publication);
   return publications;
 }
-async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DemoDraft) {
+export async function reviewStoredDemoMedia(tx: TransactionSQL, storage: MediaStorage, scope: { id: string; projectId: string }, draft: DemoDraft) {
   const issues: DemoPublicationReviewIssue[] = [];
   const cache = new Map<string, Awaited<ReturnType<typeof verifiedLibraryScreenshot>> | null>();
   // The cover shares verification with reused content images, while naming its
@@ -180,7 +180,7 @@ export async function reviewDemoPublication(db: SQL, storage: MediaStorage, auth
     const scope = await authority(tx, auth, id, false), draft = savedDemo(scope);
     const source = { generation: scope.generation, revision: scope.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
     const readiness = demoPublicationReadiness(draft);
-    const issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
+    const issues = [...readiness.issues, ...await reviewStoredDemoMedia(tx, storage, scope, draft)];
     const publications = await storedDemoPublications(tx, scope), latestPublication = publications[0] ?? null;
     await finalAuthority(tx, auth, signal);
     return { content: { id, projectId: scope.projectId, kind: 'demo', title: draft.title, generation: scope.generation, revision: scope.revision },
@@ -224,7 +224,7 @@ export async function createDemoPublication(db: SQL, storage: MediaStorage, auth
     const draft = savedDemo(scope), canonical = JSON.stringify(draft);
     if (scope.generation !== proposal.generation || scope.revision !== proposal.revision || extensionDigest(canonical) !== proposal.draftDigest)
       throw new ApiError(409, 'This saved Demo changed. Review it again before publishing.');
-    const readiness = demoPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
+    const readiness = demoPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewStoredDemoMedia(tx, storage, scope, draft)];
     if (issues.length) throw new ApiError(422, 'Fix the Publication review issues before publishing.', undefined, { issues });
     const history = (await tx`SELECT id::text,encoded_state FROM content_history WHERE content_id=${id} AND project_id=${scope.projectId}
       AND generation=${scope.generation} AND revision=${scope.revision}`)[0];

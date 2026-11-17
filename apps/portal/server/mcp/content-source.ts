@@ -16,6 +16,8 @@ const sourceCapability: Record<SourceRef["kind"], Capability> = {
   history: "history:read",
 };
 
+type DraftLocator = Extract<SourceRef, { kind: "draft" }>;
+
 export async function lockMcpContent(
   tx: TransactionSQL, authority: LockedMcpAuthority, tool: ToolId, id: string, required: readonly Capability[],
 ) {
@@ -33,6 +35,26 @@ export async function lockMcpContent(
   }[];
   if (!row) throw unavailable();
   return row;
+}
+
+/** Read canonical Yjs state after the caller has locked and authorized the Content. */
+export async function readLockedMcpDraft(tx: TransactionSQL, content: Awaited<ReturnType<typeof lockMcpContent>>, expected?: DraftLocator) {
+  const [stored] = await tx`SELECT generation,revision,schema_version FROM content_drafts
+    WHERE content_id=${content.id} AND project_id=${content.projectId} FOR UPDATE`;
+  if (stored?.schema_version !== 1 || stored.generation !== content.generation || stored.revision !== content.revision) {
+    throw new ApiError(503, "This content source could not be checked.");
+  }
+  const draft = await readDraft(tx, content.id);
+  if (draft.kind !== content.kind) throw new ApiError(503, "This content source could not be checked.");
+  const fence = { generation: content.generation, revision: content.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
+  const source: DraftLocator = {
+    kind: "draft", content_id: content.id, generation: fence.generation, revision: fence.revision, draft_digest: fence.draftDigest,
+  };
+  if (expected && (expected.content_id !== content.id || expected.generation !== fence.generation ||
+    expected.revision !== fence.revision || expected.draft_digest !== fence.draftDigest)) {
+    throw new ApiError(409, "The requested saved Draft is stale.", undefined, { currentSource: source });
+  }
+  return { source, content, draft, fence, savedAt: content.updatedAt.toISOString() };
 }
 
 /** Read an exact source while holding its current tenant and content authority. */
@@ -54,22 +76,7 @@ export async function readMcpContentSource(
         fence: { generation: event.generation, revision: event.revision, draftDigest: extensionDigest(JSON.stringify(draft)) },
       };
     }
-    case "draft": {
-      const [stored] = await tx`SELECT generation,revision,schema_version FROM content_drafts
-        WHERE content_id=${content.id} AND project_id=${content.projectId} FOR UPDATE`;
-      if (stored?.schema_version !== 1 || stored.generation !== content.generation || stored.revision !== content.revision) {
-        throw new ApiError(503, "This content source could not be checked.");
-      }
-      const draft = await readDraft(tx, content.id);
-      if (draft.kind !== content.kind) throw new ApiError(503, "This content source could not be checked.");
-      const fence = { generation: content.generation, revision: content.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
-      if (source.generation !== fence.generation || source.revision !== fence.revision || source.draft_digest !== fence.draftDigest) {
-        throw new ApiError(409, "The requested saved Draft is stale.", undefined, {
-          currentSource: { kind: "draft", content_id: content.id, generation: fence.generation, revision: fence.revision, draft_digest: fence.draftDigest },
-        });
-      }
-      return { source, content, draft, fence, savedAt: content.updatedAt.toISOString() };
-    }
+    case "draft": return readLockedMcpDraft(tx, content, source);
   }
 }
 

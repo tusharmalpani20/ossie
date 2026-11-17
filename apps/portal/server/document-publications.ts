@@ -130,7 +130,7 @@ async function recoveredPublication(tx: TransactionSQL, scope: Scope, saved: Ope
     extensionDigest(canonicalDocumentPublicationProposal({ contentId: scope.id, ...publication.source }))) throw corruptPublication();
   return publication;
 }
-async function reviewMedia(tx: TransactionSQL, storage: MediaStorage, scope: Scope, draft: DocumentDraft) {
+export async function reviewStoredDocumentMedia(tx: TransactionSQL, storage: MediaStorage, scope: { id: string; projectId: string }, draft: DocumentDraft) {
   const issues: DocumentPublicationReviewIssue[] = [];
   const cache = new Map<string, Awaited<ReturnType<typeof verifiedLibraryScreenshot>> | null>();
   // The cover shares verification with reused content images, while naming its
@@ -182,7 +182,7 @@ export async function reviewDocumentPublication(db: SQL, storage: MediaStorage, 
     const scope = await authority(tx, auth, id, false), draft = savedDocument(scope);
     const source = { generation: scope.generation, revision: scope.revision, draftDigest: extensionDigest(JSON.stringify(draft)) };
     const readiness = documentPublicationReadiness(draft);
-    const issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
+    const issues = [...readiness.issues, ...await reviewStoredDocumentMedia(tx, storage, scope, draft)];
     const publications = await storedDocumentPublications(tx, scope), latestPublication = publications[0] ?? null;
     await assertCurrentSession(tx, auth);
     return { content: { id, projectId: scope.projectId, kind: 'document', title: draft.title, generation: scope.generation, revision: scope.revision },
@@ -222,7 +222,7 @@ export async function createDocumentPublication(db: SQL, storage: MediaStorage, 
     const draft = savedDocument(scope), canonical = JSON.stringify(draft);
     if (scope.generation !== proposal.generation || scope.revision !== proposal.revision || extensionDigest(canonical) !== proposal.draftDigest)
       throw new ApiError(409, 'This saved Document changed. Review it again before publishing.');
-    const readiness = documentPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewMedia(tx, storage, scope, draft)];
+    const readiness = documentPublicationReadiness(draft), issues = [...readiness.issues, ...await reviewStoredDocumentMedia(tx, storage, scope, draft)];
     if (issues.length) throw new ApiError(422, 'Fix the Publication review issues before publishing.', undefined, { issues });
     const history = (await tx`SELECT id::text,encoded_state FROM content_history WHERE content_id=${id} AND project_id=${scope.projectId}
       AND generation=${scope.generation} AND revision=${scope.revision}`)[0];

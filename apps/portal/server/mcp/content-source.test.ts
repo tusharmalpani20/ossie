@@ -18,8 +18,10 @@ import { readMcpImageReuse } from "./media-claim";
 import { migrateMcp } from "./migrate";
 import { createMcpPersonalTokens } from "./personal-tokens";
 import { mcpListProjects } from "./project-directory";
+import { mcpValidatePublication, publicationValidationBinding } from "./publication-review";
 import { mcpReadableContent } from "./readable-content";
 import { mcpReadablePage, readMcpFetchedPage } from "./readable-page";
+import { createMcpResourceTransport } from "./transport";
 
 test("MCP reads exact canonical Draft, Publication and History data within the selected Project", async () => {
   const environment = testDatabaseEnvironment(Bun.env);
@@ -171,6 +173,38 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     await fixture.db`DELETE FROM media_references WHERE reference_kind='draft' AND reference_id=${screenshotSource.content_id}`;
     await expect(reuse(stepId)).rejects.toMatchObject({ status: 404 });
     expect((await readImageNode()).nodes[0]).not.toHaveProperty("media_reuse");
+    const validate = (id: string, expected?: { generation: number; revision: number; draft_digest: string }) =>
+      withMcpAuthority(fixture.db, credential, (tx, principal) =>
+        mcpValidatePublication(tx, principal, { content_id: id, expected }, { storageRoot: tmpdir(), maxFileBytes: 1 }));
+    expect(await validate(screenshotSource.content_id)).toMatchObject({
+      ready: false, source: screenshotSource,
+      issues: [{ code: "media-unavailable", location: { field: "image", blockId: stepId } }],
+    });
+    await expect(validate(contentId, { generation: 1, revision: 1, draft_digest: source.draft_digest }))
+      .rejects.toMatchObject({ status: 409, data: { currentSource: { revision: 2 } } });
+    const blankDemo = await fixture.db.begin(tx => createContent(tx, auth, { id: selected, organizationId: organization },
+      buildBlankDraft("demo", "No start", ""), "blank"));
+    expect(await validate(String(blankDemo.content.id))).toMatchObject({
+      ready: false, contentKind: "demo", issues: [{ code: "missing-start" }],
+    });
+    expect(await fixture.db`SELECT id FROM document_publications`).toHaveLength(1);
+    expect(await fixture.db`SELECT id FROM demo_publications`).toHaveLength(0);
+    const transport = createMcpResourceTransport(fixture.db, fixture.origin, [
+      publicationValidationBinding(fixture.db, { storageRoot: tmpdir(), maxFileBytes: 1 }),
+    ]);
+    try {
+      const endpoint = `${fixture.origin}/mcp/connections/${connectionId}`;
+      const response = await transport.fetch(new Request(endpoint, {
+        method: "POST", headers: { Authorization: credential.authorization, "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+          params: { name: "validate_publication", arguments: { content_id: String(blankDemo.content.id) } } }),
+      }));
+      expect(response?.status).toBe(200);
+      expect(await response?.text()).toContain("missing-start");
+    } finally {
+      await transport.close();
+    }
   } finally {
     await fixture.teardown();
   }
