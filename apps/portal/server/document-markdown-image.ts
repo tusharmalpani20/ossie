@@ -6,6 +6,7 @@ import type { DocumentExportInput } from "./document-export-input";
 import type { documentExportAnnotationColors } from "./document-export-theme";
 
 type Colors = Awaited<ReturnType<typeof documentExportAnnotationColors>>;
+type ScreenshotPresentation = Pick<DocumentStep, "crop" | "annotations">;
 export type MarkdownImageBudget = {
   decodedBytes: number;
   frames: number;
@@ -35,7 +36,7 @@ async function imageBytes(pipeline: Sharp, maxBytes: number, budget: MarkdownIma
 }
 
 /** SVG is generated from numeric geometry and vetted theme tokens, never author markup. */
-function overlay(step: DocumentStep, width: number, height: number, colors: Colors, originalPng?: Buffer) {
+function overlay(step: ScreenshotPresentation, width: number, height: number, colors: Colors, originalPng?: Buffer) {
   const blur = step.annotations.some(mark => mark.type === "blur");
   const defs = blur ? [
     '<defs>',
@@ -58,7 +59,7 @@ function overlay(step: DocumentStep, width: number, height: number, colors: Colo
 
 export async function renderMarkdownScreenshot(
   asset: DocumentExportInput["assets"][number],
-  step: DocumentStep,
+  step: ScreenshotPresentation,
   colors: Colors,
   maxOutputBytes: number,
   budget: MarkdownImageBudget,

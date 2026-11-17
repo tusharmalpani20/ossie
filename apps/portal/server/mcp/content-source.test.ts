@@ -1,18 +1,23 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
 import { buildBlankDraft, buildCaptureDraft, createDocumentHeader, createDocumentText, createId, decodeDraft, getDocumentBody } from "@ossie/shared";
 import * as Y from "yjs";
+import sharp from "sharp";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { commitCollaborationUpdate } from "../collaboration-store";
 import { createContent } from "../content-store";
 import { createDocumentPublication } from "../document-publications";
 import { extensionDigest } from "../extension-protocol";
 import { createHttpFixture } from "../http-test-fixture";
-import { newStorageKey } from "../media-storage";
+import { newStorageKey, writeMediaFile } from "../media-storage";
 import { readPortalSession } from "../portal-session";
 import { withMcpAuthority } from "./access-credentials";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
+import { contentImageBinding } from "./content-image";
 import { mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator } from "./content-source";
 import { readMcpImageReuse } from "./media-claim";
 import { migrateMcp } from "./migrate";
@@ -26,6 +31,7 @@ import { createMcpResourceTransport } from "./transport";
 test("MCP reads exact canonical Draft, Publication and History data within the selected Project", async () => {
   const environment = testDatabaseEnvironment(Bun.env);
   if (Bun.env.DATABASE_URL !== environment.DATABASE_URL) throw new Error("Use the isolated integration test lane.");
+  const storage = { storageRoot: await mkdtemp(join(tmpdir(), "ossie-mcp-preview-")), maxFileBytes: 1024 ** 2 };
   const fixture = createHttpFixture(undefined, { schemaPrefix: "ossie_mcp_content_source" });
   try {
     await fixture.setup();
@@ -145,21 +151,49 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     await expect(read(source)).rejects.toMatchObject({ status: 409, data: { currentSource: { revision: 2 } } });
     expect((await read(publicationSource)).draft.summary).toBe("Saved summary");
 
-    const asset = (await fixture.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,
-      byte_size,sha256,original_key,thumbnail_key)
-      VALUES (${selected},${owner.userId},'fixture.png','Fixture asset','image/png',8,8,100,
-        ${extensionDigest("fixture asset")},${newStorageKey()},${newStorageKey()}) RETURNING id::text`)[0].id as string;
+    const color = (background: string) => sharp({ create: { width: 32, height: 16, channels: 4, background } }).png().toBuffer();
+    async function storeFixtureImage(bytes: Buffer, format: "png" | "gif" = "png", sourceId?: string) {
+      const key = newStorageKey();
+      await writeMediaFile(storage, key, bytes);
+      const [stored] = await fixture.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,
+        byte_size,sha256,original_key,thumbnail_key,source_type,source_asset_id)
+        VALUES (${selected},${owner.userId},${"fixture." + format},'Fixture asset',${"image/" + format},32,16,${bytes.length},
+          ${createHash("sha256").update(bytes).digest("hex")},${key},${newStorageKey()},${sourceId ? "derivative" : "upload"},${sourceId ?? null})
+        RETURNING id::text`;
+      return stored.id as string;
+    }
+    const original = await storeFixtureImage(await color("#dd1122"));
+    const asset = await storeFixtureImage(await color("#22aa44"), "png", original);
+    const picture = { assetId: asset, width: 32, height: 16, instruction: "Open Settings", altText: "The Settings menu",
+      sourceUrl: null, click: { x: 0.5, y: 0.5 } };
     const screenshot = buildCaptureDraft("document", "Screenshot source", "", [{
-      assetId: asset, width: 8, height: 8, instruction: "Open Settings", altText: "The Settings menu",
-      sourceUrl: null, click: { x: 0.5, y: 0.5 },
+      ...picture, annotations: [{ id: createId(), type: "box", x: 0.42, y: 0.42, width: 0.16, height: 0.16, label: "Selected control" }],
     }]);
+    function crop(bootstrap: typeof screenshot) {
+      const state = bootstrap.canonical;
+      const node = state.kind === "document" ? state.sections[0].blocks[0].id : state.chapters[0].screens[0].id;
+      const doc = new Y.Doc();
+      try {
+        Y.applyUpdate(doc, bootstrap.state);
+        const units = doc.getMap("draft").get(state.kind === "document" ? "blocks" : "screens") as Y.Map<Y.Map<unknown>>;
+        units.get(node)!.set("crop", { x: 0.25, y: 0.25, width: 0.5, height: 0.5 });
+        bootstrap.state = Y.encodeStateAsUpdate(doc);
+        bootstrap.canonical = decodeDraft(bootstrap.state);
+      } finally {
+        doc.destroy();
+      }
+      return node;
+    }
+    const stepId = crop(screenshot);
     const captured = await fixture.db.begin(tx => createContent(tx, auth, { id: selected, organizationId: organization }, screenshot, "capture", [asset]));
     if (captured.draft.kind !== "document") throw new Error("Expected a Document fixture.");
     const screenshotSource = {
       kind: "draft" as const, content_id: String(captured.content.id), generation: 1, revision: 1,
       draft_digest: extensionDigest(JSON.stringify(captured.draft)),
     };
-    const stepId = captured.draft.sections[0].blocks[0].id;
+    const savedImage = await createDocumentPublication(fixture.db, storage, auth, screenshotSource.content_id,
+      crypto.randomUUID(), { generation: 1, revision: 1, draftDigest: screenshotSource.draft_digest });
+    const imagePublication = { kind: "publication", content_id: screenshotSource.content_id, publication_id: savedImage.operation.publication.id };
     const reuse = (nodeId: string) => withMcpAuthority(fixture.db, credential,
       (tx, principal) => readMcpImageReuse(tx, principal, screenshotSource, nodeId));
     const readImageNode = () => withMcpAuthority(fixture.db, credential,
@@ -170,6 +204,54 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     expect(view.nodes[0]).toMatchObject({ media_reuse: { source: screenshotSource, node_id: stepId } });
     expect(JSON.stringify(view)).not.toContain(asset);
     await expect(reuse(asset)).rejects.toMatchObject({ status: 404 });
+    const demoImage = buildCaptureDraft("demo", "Demo crop", "", [picture]);
+    const screenId = crop(demoImage);
+    const capturedDemo = await fixture.db.begin(tx => createContent(tx, auth, { id: selected, organizationId: organization }, demoImage, "capture", [asset]));
+    const demoSource = { ...screenshotSource, content_id: String(capturedDemo.content.id),
+      draft_digest: extensionDigest(JSON.stringify(capturedDemo.draft)) };
+    const frames = Buffer.alloc(32 * 16 * 2 * 4, 255);
+    frames.fill(80, 0, 32 * 16 * 4);
+    const animation = await sharp(frames, { raw: { width: 32, height: 32, channels: 4, pageHeight: 16 } })
+      .gif({ delay: [100, 100], loop: 0 }).toBuffer();
+    expect((await sharp(animation, { animated: true }).metadata()).pages).toBe(2);
+    const animatedAsset = await storeFixtureImage(animation, "gif");
+    const animatedDraft = buildCaptureDraft("document", "Animated screenshot", "", [{ ...picture, assetId: animatedAsset }]);
+    const animatedNode = crop(animatedDraft);
+    const capturedAnimation = await fixture.db.begin(tx => createContent(tx, auth,
+      { id: selected, organizationId: organization }, animatedDraft, "capture", [animatedAsset]));
+    const animatedSource = { ...screenshotSource, content_id: String(capturedAnimation.content.id),
+      draft_digest: extensionDigest(JSON.stringify(capturedAnimation.draft)) };
+    const imageTransport = createMcpResourceTransport(fixture.db, fixture.origin, [contentImageBinding(fixture.db, storage)]);
+    try {
+      async function preview(source: object, node_id: string) {
+        const endpoint = `${fixture.origin}/mcp/connections/${connectionId}`;
+        const response = await imageTransport.fetch(new Request(endpoint, {
+          method: "POST", headers: { Authorization: credential.authorization, "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+            params: { name: "get_content_image", arguments: { source, node_id } } }),
+        }));
+        const text = await response!.text();
+        return JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text).result;
+      }
+      const output = await preview(screenshotSource, stepId);
+      expect(output.structuredContent).toMatchObject({ width: 16, height: 8, media_reuse: { node_id: stepId } });
+      const pixels = await sharp(Buffer.from(output.content[1].data, "base64")).raw().toBuffer();
+      expect([...pixels.slice(0, 3)]).toEqual([34, 170, 68]);
+      expect(pixels.some((value, index) => value !== [34, 170, 68, 255][index % 4])).toBe(true);
+      expect(JSON.stringify(output)).not.toContain(asset);
+      const history = await preview({ kind: "history", content_id: screenshotSource.content_id, history_id: captured.historyId }, stepId);
+      expect(history.structuredContent).toMatchObject({ width: 16, height: 8, source: { kind: "history" } });
+      const publishedImage = await preview(imagePublication, stepId);
+      expect(publishedImage.structuredContent).toMatchObject({ width: 16, height: 8, source: imagePublication });
+      expect(publishedImage.content[1].data).toBe(output.content[1].data);
+      expect((await preview(demoSource, screenId)).structuredContent).toMatchObject({ width: 16, height: 8 });
+      expect((await preview(screenshotSource, asset)).isError).toBe(true);
+      expect((await preview(screenshotSource, original)).isError).toBe(true);
+      expect((await preview(animatedSource, animatedNode)).isError).toBe(true);
+    } finally {
+      await imageTransport.close();
+    }
     await fixture.db`DELETE FROM media_references WHERE reference_kind='draft' AND reference_id=${screenshotSource.content_id}`;
     await expect(reuse(stepId)).rejects.toMatchObject({ status: 404 });
     expect((await readImageNode()).nodes[0]).not.toHaveProperty("media_reuse");
@@ -187,7 +269,7 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     expect(await validate(String(blankDemo.content.id))).toMatchObject({
       ready: false, contentKind: "demo", issues: [{ code: "missing-start" }],
     });
-    expect(await fixture.db`SELECT id FROM document_publications`).toHaveLength(1);
+    expect(await fixture.db`SELECT id FROM document_publications`).toHaveLength(2);
     expect(await fixture.db`SELECT id FROM demo_publications`).toHaveLength(0);
     const transport = createMcpResourceTransport(fixture.db, fixture.origin, [
       publicationValidationBinding(fixture.db, { storageRoot: tmpdir(), maxFileBytes: 1 }),
@@ -207,5 +289,6 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     }
   } finally {
     await fixture.teardown();
+    await rm(storage.storageRoot, { recursive: true, force: true });
   }
 }, 30_000);
