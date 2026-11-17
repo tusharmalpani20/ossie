@@ -1,3 +1,4 @@
+import { revokeMcpAccountCredentials } from "./mcp/account-revocation";
 import { revokePasswordRecovery } from "./password-recovery";
 import type { SQL, TransactionSQL } from "bun";
 import { ApiError, assertCurrentSession, audit, jsonBody, value, type Session } from "./core";
@@ -40,7 +41,11 @@ export async function accountPasswordRoutes(db: SQL, request: Request, auth: Ses
     await tx`DELETE FROM sessions WHERE user_id=${auth.user_id} AND id<>${auth.id}`;
     const grants = await tx`UPDATE extension_authorizations SET revoked_at=clock_timestamp()
       WHERE actor_id=${auth.user_id} AND consumed_at IS NULL AND revoked_at IS NULL RETURNING id`;
-    await audit(tx, auth.user_id, null, auth.user_id, "user.password.changed", { otherSessionsRevoked: sessions.length - 1, extensionApprovalsRevoked: grants.length });
+    const mcpAuthorizationsRevoked = await revokeMcpAccountCredentials(tx, auth.user_id);
+    await audit(tx, auth.user_id, null, auth.user_id, "user.password.changed", {
+      otherSessionsRevoked: sessions.length - 1, extensionApprovalsRevoked: grants.length,
+      ...(mcpAuthorizationsRevoked ? { mcpAuthorizationsRevoked } : {}),
+    });
     // Hashing and lock waits can outlast the session's expiry. Roll back all
     // password, revocation and audit changes if the actor is no longer current.
     await assertCurrentSession(tx, auth);

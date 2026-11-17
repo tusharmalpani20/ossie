@@ -1,3 +1,4 @@
+import { revokeMcpAccountCredentials } from "./mcp/account-revocation";
 import type { SQL, TransactionSQL } from 'bun';
 import { createHash, randomBytes } from 'node:crypto';
 import { lockAccountPassword } from './account-password';
@@ -75,7 +76,11 @@ export async function passwordRecoveryRoutes(db: SQL, request: Request, config: 
     await tx`DELETE FROM sessions WHERE user_id=${userId}`;
     const grants = await tx`UPDATE extension_authorizations SET revoked_at=clock_timestamp() WHERE actor_id=${userId} AND consumed_at IS NULL AND revoked_at IS NULL RETURNING id`;
     await revokePasswordRecovery(tx, userId);
-    await audit(tx, userId, null, consumed[0].id, 'user.password.reset', { sessionsRevoked: sessions.length, extensionApprovalsRevoked: grants.length });
+    const mcpAuthorizationsRevoked = await revokeMcpAccountCredentials(tx, userId);
+    await audit(tx, userId, null, consumed[0].id, 'user.password.reset', {
+      sessionsRevoked: sessions.length, extensionApprovalsRevoked: grants.length,
+      ...(mcpAuthorizationsRevoked ? { mcpAuthorizationsRevoked } : {}),
+    });
   });
   return respond({ ok: true });
 }

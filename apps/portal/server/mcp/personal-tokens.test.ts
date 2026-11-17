@@ -64,6 +64,12 @@ test("PATs reveal once, enforce the active limit, and cut over atomically on rep
     const listed = await (await tokens(request(tokenPath)))!.json();
     expect(listed.tokens.filter((row: { revokedAt: string | null }) => row.revokedAt === null)).toHaveLength(5);
     expect(JSON.stringify(listed)).not.toContain(replacement.secret);
+    const password = await fixture.request("/api/account/password", owner.client, {
+      currentPassword: "test-password-123", newPassword: "new-test-password-123", confirmation: "new-test-password-123",
+    });
+    expect(password.status).toBe(200);
+    await expect(verify(replacement.secret)).rejects.toMatchObject({ status: 401 });
+    expect((await (await manage(request(collection)))!.json()).connections[0]).toMatchObject({ id: connectionId, revoked: false });
   } finally {
     await fixture.teardown();
   }
