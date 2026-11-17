@@ -95,7 +95,7 @@ async function pin() {
 }
 beforeAll(async()=>{
   if(!enabled)return;
-  // Dedicated E2E databases and the legacy rebuild DB both use this suite's UUID schema.
+  // This suite owns a UUID schema inside a separate disposable E2E database.
   const target=new URL(Bun.env.DATABASE_URL??'http://missing');
   if(!['postgres:','postgresql:'].includes(target.protocol)||target.hostname!=='127.0.0.1'||!isDedicatedTestDatabasePort(target.port)||!isDedicatedTestDatabasePath(target.pathname)||target.search)throw Error('Use an approved loopback test database.');
   storage.storageRoot=await mkdtemp('/tmp/ossie-share-media-121-');
