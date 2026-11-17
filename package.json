@@ -19,7 +19,7 @@
     "test:browser": "bun scripts/test.ts browser",
     "test:system": "bun scripts/test.ts system",
     "test:all": "bun scripts/test.ts all",
-    "typecheck": "bun --cwd=apps/portal run typecheck && bun --cwd=apps/extension run typecheck && bun --cwd=packages/shared run typecheck && bun --cwd=packages/ui run typecheck && bun --cwd=apps/landing run typecheck",
+    "typecheck": "bun --cwd=apps/portal run typecheck && bun --cwd=apps/extension run typecheck && bun --cwd=packages/shared run typecheck && bun --cwd=packages/ui run typecheck && bun --cwd=packages/mcp run typecheck && bun --cwd=apps/landing run typecheck",
     "start": "bun apps/portal/server/index.ts"
   },
   "devDependencies": {

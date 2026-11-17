@@ -1,0 +1,97 @@
+export const capabilities = [
+  "connection:read", "content:read", "draft:read", "history:read", "images:read",
+  "analytics:read", "links:read", "draft:write", "publication:write", "links:write",
+  "exports:read", "media:reuse",
+] as const;
+export type Capability = typeof capabilities[number];
+
+type ToolPolicy = {
+  title: string;
+  description: string;
+  access: "read" | "change" | "share";
+  require: readonly Capability[];
+  anySource?: readonly Capability[];
+  managesProject?: true;
+};
+
+export const toolPolicies = {
+  get_connection_info: { title: "Connection info", description: "Read this connection’s identity and enabled capabilities.", access: "read", require: ["connection:read"] },
+  list_projects: { title: "List projects", description: "List projects accessible through this connection.", access: "read", require: ["connection:read"] },
+  search: { title: "Search content", description: "Search authorized saved Drafts and Publications.", access: "read", require: [], anySource: ["content:read", "draft:read"] },
+  fetch: { title: "Fetch content", description: "Read an exact saved Draft, Publication, or History source.", access: "read", require: [], anySource: ["content:read", "draft:read", "history:read"] },
+  list_publications: { title: "List publications", description: "List immutable Publications for authorized content.", access: "read", require: ["content:read"] },
+  list_links: { title: "List links", description: "List authorized Shared Links and their status.", access: "read", require: ["links:read"] },
+  get_analytics: { title: "Read analytics", description: "Read existing project, content, or Link reports.", access: "read", require: ["analytics:read"] },
+  create_draft: { title: "Create draft", description: "Create a saved Document or Demo Draft.", access: "change", require: ["draft:write"] },
+  update_document_block: { title: "Edit document block", description: "Update supported prose and accessibility fields in a saved Draft block.", access: "change", require: ["draft:write"] },
+  update_demo_screen: { title: "Edit demo screen", description: "Update supported prose and accessibility fields on a saved Demo Screen or overlay.", access: "change", require: ["draft:write"] },
+  validate_publication: { title: "Validate publication", description: "Check whether a saved Draft is ready to publish.", access: "read", require: ["draft:read"] },
+  publish_content: { title: "Publish content", description: "Create an immutable Publication from an exact saved Draft.", access: "change", require: ["publication:write", "draft:read"], managesProject: true },
+  create_link: { title: "Create public link", description: "Create a public Shared Link to an existing Publication.", access: "share", require: ["links:write"], managesProject: true },
+  revoke_link: { title: "Revoke public link", description: "Stop public access through an existing Shared Link.", access: "share", require: ["links:write"], managesProject: true },
+  get_operation_status: { title: "Check operation status", description: "Check the outcome of an exact action this connection initiated.", access: "read", require: [] },
+  export_document: { title: "Export document", description: "Generate a private download from an exact saved Document source. Exports can include original image bytes.", access: "change", require: ["exports:read"], anySource: ["content:read", "draft:read"] },
+  get_history: { title: "Read history", description: "Read authorized History metadata or a selected snapshot.", access: "read", require: ["history:read"] },
+  get_content_image: { title: "Read content image", description: "Render a bounded image preview from an authorized saved source.", access: "read", require: ["images:read"], anySource: ["content:read", "draft:read", "history:read"] },
+} as const satisfies Record<string, ToolPolicy>;
+
+export type ToolId = keyof typeof toolPolicies;
+export const toolIds = Object.freeze(Object.keys(toolPolicies) as ToolId[]);
+
+export type ProjectSelection =
+  | { mode: "all" }
+  | { mode: "selected"; projectIds: readonly string[] };
+
+export type ConnectionPolicy = {
+  organizationId: string;
+  projects: ProjectSelection;
+  tools: readonly ToolId[];
+  capabilities: readonly Capability[];
+};
+
+export function defaultConnectionPolicy(organizationId: string): ConnectionPolicy {
+  return { organizationId, projects: { mode: "all" }, tools: [...toolIds], capabilities: [...capabilities] };
+}
+
+function intersectProjects(left: ProjectSelection, right: ProjectSelection): ProjectSelection {
+  if (left.mode === "all" && right.mode === "all") return { mode: "all" };
+  if (left.mode === "all") return intersectProjects(right, left);
+  const accepted = right.mode === "selected" ? new Set(right.projectIds) : null;
+  return { mode: "selected", projectIds: [...new Set(left.projectIds)].filter(id => !accepted || accepted.has(id)) };
+}
+
+/** Apply each restriction to the credential's remaining approval before recording it. */
+export function narrowConnectionPolicy(remaining: ConnectionPolicy, configured: ConnectionPolicy): ConnectionPolicy {
+  if (remaining.organizationId !== configured.organizationId) {
+    throw new Error("A connection cannot change its Organization.");
+  }
+  return {
+    organizationId: remaining.organizationId,
+    projects: intersectProjects(remaining.projects, configured.projects),
+    tools: toolIds.filter(id => remaining.tools.includes(id) && configured.tools.includes(id)),
+    capabilities: capabilities.filter(id => remaining.capabilities.includes(id) && configured.capabilities.includes(id)),
+  };
+}
+
+export type CurrentProjectAuthority = {
+  organizationId: string;
+  projectId: string;
+  canManage: boolean;
+};
+
+/** The caller supplies fresh Project authority. A missing Project membership never grants access. */
+export function permitsProjectTool(
+  policy: ConnectionPolicy,
+  tool: ToolId,
+  project: CurrentProjectAuthority | null,
+  requiredSource: readonly Capability[] = [],
+): boolean {
+  if (!project || project.organizationId !== policy.organizationId) return false;
+  if (policy.projects.mode === "selected" && !policy.projects.projectIds.includes(project.projectId)) return false;
+  if (!Object.hasOwn(toolPolicies, tool) || !policy.tools.includes(tool)) return false;
+  const rule: ToolPolicy = toolPolicies[tool];
+  return (!rule.managesProject || project.canManage) &&
+    rule.require.every(scope => policy.capabilities.includes(scope)) &&
+    (!rule.anySource || rule.anySource.some(scope => policy.capabilities.includes(scope))) &&
+    requiredSource.every(scope => policy.capabilities.includes(scope));
+}

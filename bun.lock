@@ -109,6 +109,10 @@
         "typescript": "^5.9.2",
       },
     },
+    "packages/mcp": {
+      "name": "@ossie/mcp",
+      "version": "0.0.0",
+    },
     "packages/shared": {
       "name": "@ossie/shared",
       "version": "0.1.0",
@@ -339,6 +343,8 @@
     "@ossie/extension": ["@ossie/extension@workspace:apps/extension"],
 
     "@ossie/landing": ["@ossie/landing@workspace:apps/landing"],
+
+    "@ossie/mcp": ["@ossie/mcp@workspace:packages/mcp"],
 
     "@ossie/portal": ["@ossie/portal@workspace:apps/portal"],
 
