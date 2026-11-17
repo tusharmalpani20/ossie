@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), fontLicenseNotices(), dataLicenseNotices()],
   server: {
     proxy: {
+      // Extension verification must discover the same origin as the portal.
+      "/.well-known/ossie": "http://127.0.0.1:4000",
       "/api": {
         target: "http://127.0.0.1:4000",
         // The live Draft uses an authenticated WebSocket on /api/collaboration.
