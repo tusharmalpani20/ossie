@@ -49,10 +49,19 @@ export function bindTool<Principal, Id extends ToolId>(
         }
         // The catalogue indexes both the parser and handler with the same Id.
         const validated = parsed.data as ToolInput<Id>;
-        if (!await implementation.authorize(principal, validated)) {
-          return { isError: true, content: [{ type: "text", text: "This request is unavailable." }] };
+        try {
+          if (!await implementation.authorize(principal, validated)) {
+            return { isError: true, content: [{ type: "text", text: "This request is unavailable." }] };
+          }
+          return await implementation.run(principal, validated, { signal: context.mcpReq.signal });
+        } catch {
+          // Domain and database exceptions can contain sensitive inputs.
+          // Public errors belong in the binding's explicitly shaped results.
+          const message = policy.access === "change"
+            ? "The outcome could not be confirmed. Check the operation status before retrying."
+            : "This request is temporarily unavailable.";
+          return { isError: true, content: [{ type: "text", text: message }] };
         }
-        return implementation.run(principal, validated, { signal: context.mcpReq.signal });
       });
     },
   };

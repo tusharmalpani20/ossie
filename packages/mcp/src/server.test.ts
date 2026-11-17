@@ -9,7 +9,10 @@ test("the SDK discovers tools per request and denies stale direct calls before s
   let calls = 0;
   const router = createAuthorizedMcpRouter([
     bindTool<Principal, "fetch">("fetch", {
-      authorize: async principal => principal.canRead,
+      authorize: async principal => {
+        if (principal.name === "broken") throw new Error("private database fixture details");
+        return principal.canRead;
+      },
       run: async (principal, input) => {
         calls++;
         return { content: [{ type: "text", text: JSON.stringify({ name: principal.name, input }) }] };
@@ -31,7 +34,7 @@ test("the SDK discovers tools per request and denies stale direct calls before s
       });
     },
   });
-  const clients = ["first", "denied", "hidden"].map(name => ({
+  const clients = ["first", "denied", "hidden", "broken"].map(name => ({
     client: new Client({ name, version: "0.0.0" }),
     transport: new StreamableHTTPClientTransport(new URL("/mcp", server.url), {
       requestInit: { headers: { "x-fixture-owner": name } },
@@ -39,10 +42,13 @@ test("the SDK discovers tools per request and denies stale direct calls before s
   }));
   try {
     await Promise.all(clients.map(({ client, transport }) => client.connect(transport)));
-    const [first, denied, hidden] = clients.map(entry => entry.client);
+    const [first, denied, hidden, broken] = clients.map(entry => entry.client);
     expect((await first.listTools()).tools[0]?.inputSchema.type).toBe("object");
     expect((await hidden.listTools()).tools).toEqual([]);
     expect((await denied.callTool({ name: "fetch", arguments: { id: "source" } })).isError).toBe(true);
+    const failure = await broken.callTool({ name: "fetch", arguments: { id: "source" } });
+    expect(failure.isError).toBe(true);
+    expect(JSON.stringify(failure)).not.toContain("private database fixture details");
     const result = await first.callTool({ name: "fetch", arguments: { id: "source" } });
     expect(result.content).toEqual([{ type: "text", text: '{"name":"first","input":{"id":"source"}}' }]);
     expect(calls).toBe(1);
