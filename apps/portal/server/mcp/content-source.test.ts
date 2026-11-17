@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { tmpdir } from "node:os";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
-import { buildBlankDraft, createDocumentHeader, createId, decodeDraft } from "@ossie/shared";
+import { buildBlankDraft, buildCaptureDraft, createDocumentHeader, createDocumentText, createId, decodeDraft, getDocumentBody } from "@ossie/shared";
 import * as Y from "yjs";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { commitCollaborationUpdate } from "../collaboration-store";
@@ -9,14 +9,17 @@ import { createContent } from "../content-store";
 import { createDocumentPublication } from "../document-publications";
 import { extensionDigest } from "../extension-protocol";
 import { createHttpFixture } from "../http-test-fixture";
+import { newStorageKey } from "../media-storage";
 import { readPortalSession } from "../portal-session";
 import { withMcpAuthority } from "./access-credentials";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
-import { readMcpContentSource } from "./content-source";
+import { mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator } from "./content-source";
+import { readMcpImageReuse } from "./media-claim";
 import { migrateMcp } from "./migrate";
 import { createMcpPersonalTokens } from "./personal-tokens";
 import { mcpListProjects } from "./project-directory";
 import { mcpReadableContent } from "./readable-content";
+import { mcpReadablePage, readMcpFetchedPage } from "./readable-page";
 
 test("MCP reads exact canonical Draft, Publication and History data within the selected Project", async () => {
   const environment = testDatabaseEnvironment(Bun.env);
@@ -40,6 +43,8 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     if (!auth) throw new Error("Could not read the fixture session.");
     const seed = buildBlankDraft("document", "Saved title", "Saved summary");
     const node = createId();
+    const textNode = createId();
+    const markdown = "x" + "😀".repeat(11_000);
     const doc = new Y.Doc();
     try {
       Y.applyUpdate(doc, seed.state);
@@ -47,6 +52,12 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
       createDocumentHeader(doc, node, "Read this section", {
         sectionId: seed.canonical.sections[0].id, previousBlockId: null, nextBlockId: null,
       }, {});
+      createDocumentText(doc, textNode, {
+        sectionId: seed.canonical.sections[0].id, previousBlockId: node, nextBlockId: null,
+      }, {});
+      const sourceText = new Y.XmlText();
+      sourceText.insert(0, markdown);
+      (getDocumentBody(doc, textNode).get(0) as Y.XmlElement).insert(0, [sourceText]);
       seed.state = Y.encodeStateAsUpdate(doc);
       seed.canonical = decodeDraft(seed.state);
     } finally {
@@ -80,8 +91,35 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     const source = { kind: "draft" as const, content_id: contentId, generation: 1, revision: 1,
       draft_digest: extensionDigest(JSON.stringify(saved.draft)) };
     const draft = await read(source);
+    expect(sourceFromMcpLocator(mcpSourceLocator(source))).toEqual(source);
+    expect(() => sourceFromMcpLocator(mcpSourceLocator(source) + "!")).toThrow("locator is invalid");
     expect(mcpReadableContent(draft.draft)).toMatchObject({
-      title: "Saved title", nodes: [{ kind: "section" }, { id: node, kind: "header", title: "Read this section" }],
+      title: "Saved title", nodes: [
+        { kind: "section" }, { id: node, kind: "header", title: "Read this section" }, { id: textNode, kind: "text" },
+      ],
+    });
+    await withMcpAuthority(fixture.db, credential, async (_tx, principal) => {
+      const first = mcpReadablePage(draft, principal, { nodeId: textNode }, "page-key");
+      expect(first.nextCursor).toBeTruthy();
+      expect(first.nodes[0]?.edit_guard).toMatchObject({
+        target_id: textNode, target_kind: "text", patch_fields: ["body"],
+        generation: source.generation, revision: source.revision, draft_digest: source.draft_digest,
+      });
+      expect(() => mcpReadablePage(draft, principal, { nodeId: node, cursor: first.nextCursor! }, "page-key")).toThrow("continuation");
+      const chunks: string[] = [];
+      let page = first;
+      for (;;) {
+        expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThanOrEqual(32 * 1024);
+        for (const part of page.nodes) {
+          expect(part.id).toBe(textNode);
+          if (part.markdown === undefined) throw new Error("The text page omitted its Markdown.");
+          expect(Buffer.from(part.markdown).toString("utf8")).toBe(part.markdown);
+          chunks.push(part.markdown);
+        }
+        if (!page.nextCursor) break;
+        page = mcpReadablePage(draft, principal, { nodeId: textNode, cursor: page.nextCursor }, "page-key");
+      }
+      expect(chunks.join("")).toBe(markdown);
     });
     expect((await read({ kind: "history", content_id: contentId, history_id: saved.historyId })).draft).toEqual(saved.draft);
     const published = await createDocumentPublication(fixture.db, { storageRoot: tmpdir(), maxFileBytes: 1 }, auth,
@@ -104,6 +142,35 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     }
     await expect(read(source)).rejects.toMatchObject({ status: 409, data: { currentSource: { revision: 2 } } });
     expect((await read(publicationSource)).draft.summary).toBe("Saved summary");
+
+    const asset = (await fixture.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,
+      byte_size,sha256,original_key,thumbnail_key)
+      VALUES (${selected},${owner.userId},'fixture.png','Fixture asset','image/png',8,8,100,
+        ${extensionDigest("fixture asset")},${newStorageKey()},${newStorageKey()}) RETURNING id::text`)[0].id as string;
+    const screenshot = buildCaptureDraft("document", "Screenshot source", "", [{
+      assetId: asset, width: 8, height: 8, instruction: "Open Settings", altText: "The Settings menu",
+      sourceUrl: null, click: { x: 0.5, y: 0.5 },
+    }]);
+    const captured = await fixture.db.begin(tx => createContent(tx, auth, { id: selected, organizationId: organization }, screenshot, "capture", [asset]));
+    if (captured.draft.kind !== "document") throw new Error("Expected a Document fixture.");
+    const screenshotSource = {
+      kind: "draft" as const, content_id: String(captured.content.id), generation: 1, revision: 1,
+      draft_digest: extensionDigest(JSON.stringify(captured.draft)),
+    };
+    const stepId = captured.draft.sections[0].blocks[0].id;
+    const reuse = (nodeId: string) => withMcpAuthority(fixture.db, credential,
+      (tx, principal) => readMcpImageReuse(tx, principal, screenshotSource, nodeId));
+    const readImageNode = () => withMcpAuthority(fixture.db, credential,
+      (tx, principal) => readMcpFetchedPage(tx, principal, { source: screenshotSource, node_id: stepId }, "page-key"));
+    expect(await reuse(stepId)).toMatchObject({ kind: "document", projectId: selected, assetId: asset,
+      node: { id: stepId, altText: "The Settings menu" } });
+    const view = await readImageNode();
+    expect(view.nodes[0]).toMatchObject({ media_reuse: { source: screenshotSource, node_id: stepId } });
+    expect(JSON.stringify(view)).not.toContain(asset);
+    await expect(reuse(asset)).rejects.toMatchObject({ status: 404 });
+    await fixture.db`DELETE FROM media_references WHERE reference_kind='draft' AND reference_id=${screenshotSource.content_id}`;
+    await expect(reuse(stepId)).rejects.toMatchObject({ status: 404 });
+    expect((await readImageNode()).nodes[0]).not.toHaveProperty("media_reuse");
   } finally {
     await fixture.teardown();
   }

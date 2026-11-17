@@ -1,5 +1,5 @@
 import type { TransactionSQL } from "bun";
-import type { SourceRef } from "@ossie/mcp/contracts";
+import { sourceRef, type SourceRef } from "@ossie/mcp/contracts";
 import type { Capability, ToolId } from "@ossie/mcp/policy";
 import type { DraftKind } from "@ossie/shared";
 import { readDraft } from "../content-store";
@@ -37,9 +37,9 @@ export async function lockMcpContent(
 
 /** Read an exact source while holding its current tenant and content authority. */
 export async function readMcpContentSource(
-  tx: TransactionSQL, authority: LockedMcpAuthority, tool: ToolId, source: SourceRef,
+  tx: TransactionSQL, authority: LockedMcpAuthority, tool: ToolId, source: SourceRef, additional: readonly Capability[] = [],
 ) {
-  const content = await lockMcpContent(tx, authority, tool, source.content_id, [sourceCapability[source.kind]]);
+  const content = await lockMcpContent(tx, authority, tool, source.content_id, [sourceCapability[source.kind], ...additional]);
   switch (source.kind) {
     case "publication": {
       const { publication, draft } = content.kind === "document"
@@ -70,5 +70,23 @@ export async function readMcpContentSource(
       }
       return { source, content, draft, fence, savedAt: content.updatedAt.toISOString() };
     }
+  }
+}
+
+export type McpContentSnapshot = Awaited<ReturnType<typeof readMcpContentSource>>;
+
+export function mcpSourceLocator(source: SourceRef) {
+  return "ossie-source-1." + Buffer.from(JSON.stringify(sourceRef.parse(source))).toString("base64url");
+}
+
+export function sourceFromMcpLocator(locator: string) {
+  const encoded = /^ossie-source-1\.([A-Za-z0-9_-]{1,512})$/.exec(locator)?.[1];
+  try {
+    if (!encoded) throw new Error();
+    const bytes = Buffer.from(encoded, "base64url");
+    if (bytes.toString("base64url") !== encoded) throw new Error();
+    return sourceRef.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+  } catch {
+    throw new ApiError(422, "This content source locator is invalid.");
   }
 }
