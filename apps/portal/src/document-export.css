@@ -36,8 +36,9 @@
 
 .document-share-dialog .document-export-format-card { width: 100%; min-height: 100px; height: auto; flex-direction: column; gap: 10px; padding: 14px 8px; }
 
-/* The download tooltip wrapper owns a square action, including on mobile. */
-.document-share-compact .document-export-actions > span button {
+/* Download stays square before and after preparation; the ready action is nested beside its status. */
+.document-share-compact .document-export-actions > span button,
+.document-share-compact .document-export-action-summary > span button {
   min-width: 44px;
   width: 44px;
   height: 44px;

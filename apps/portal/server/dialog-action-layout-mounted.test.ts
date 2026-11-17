@@ -17,7 +17,7 @@ let root: string, server: ReturnType<typeof Bun.serve>, started = false, hold = 
 async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
-  if (r.exit) throw Error(r.stderr || r.stdout); return r.stdout;
+  if (r.exit) throw Error(`Dialog actions ${args[0] === "eval" ? "eval" : args.join(" ")}: ${r.stderr || r.stdout}`); return r.stdout;
 }
 async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
 async function click(name: string) { await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact"); }
