@@ -28,6 +28,21 @@ async function evaluate(code: string) { return JSON.parse(await browser("eval", 
 async function click(name: string) { await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact"); }
 async function fresh(mode: string) { await browser("open", `${server.url.href}?tab=invitations&mode=${mode}`); await browser("wait", "--text", "Synthetic invitation verification"); }
 async function text() { return evaluate("document.body.textContent"); }
+async function dismissResolvedStatus() {
+  const state = "(()=>{const dialog=document.querySelector('.invitation-dialog'),active=document.activeElement;return{dialog:dialog?.id??null,heading:dialog?.querySelector('h2')?.textContent??null,inside:!!dialog?.contains(active),focus:{tag:active.tagName,name:active.getAttribute('aria-label')||active.textContent},tooltip:!!document.querySelector('[data-slot=tooltip-content][data-open]')}})()";
+  const before = await evaluate(state);
+  expect(before).toMatchObject({ heading: "Invitation status", inside: true });
+  await browser("press", "Escape");
+  // A focused icon's Tooltip is the topmost dismissible layer. Its Escape
+  // must preserve the settled Dialog and focus before the next Escape closes it.
+  if (before.tooltip) {
+    await browser("wait", "--fn", "!document.querySelector('[data-slot=tooltip-content][data-open]')");
+    expect(await evaluate(state)).toMatchObject({ dialog: before.dialog, heading: "Invitation status", inside: true, focus: before.focus, tooltip: false });
+    await browser("press", "Escape");
+  }
+  await browser("wait", "--fn", "!document.querySelector('.invitation-dialog')&&document.activeElement.id==='trigger'");
+  expect(await evaluate("document.activeElement.id")).toBe("trigger");
+}
 beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp("/tmp/ossie-invitation-copy-"); await symlink(resolve("apps/portal/node_modules"), `${root}/node_modules`);
@@ -130,9 +145,20 @@ native("status Check keeps meaningful focus contained while held and after Ready
     expect(await text()).toContain(`Current status: ${status}`);expect(await evaluate("resolved.id")).toBe(reference);
     for(const delay of [0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Invitation status",inside:true,open:true,window:true,visible:true,within:true});}
     const controls: string[]=await evaluate("(()=>{const a=[...document.querySelectorAll('.invitation-dialog button')].filter(e=>!e.disabled&&e.getClientRects().length);a.forEach((e,i)=>e.dataset.statusKey=String(i));return a.map(e=>e.dataset.statusKey)})()");
-    for(const key of ["Tab","Shift+Tab"]){await browser("focus",'.invitation-dialog h2');const seen=new Set();const trace=[];for(let n=0;n<controls.length+2;n++){await browser("press",key);await browser("wait","80");const state={...await evaluate(focus),key:await evaluate("document.activeElement.dataset.statusKey")};trace.push(state);if(state.key)seen.add(state.key);}expect(trace.filter(s=>!s.inside&&!s.guard)).toEqual([]);expect(controls.every(key=>seen.has(key))).toBe(true);}
+    for(const key of ["Tab","Shift+Tab"]){
+      await browser("focus",'.invitation-dialog h2');const seen=new Set();const trace=[];
+      for(let n=0;n<controls.length+2;n++){
+        await browser("press",key);
+        // Focus guards redirect on the next animation frame. Wait for that
+        // native transition, but let focus on any real outside control fail.
+        await browser("wait","--fn","document.activeElement.tagName!=='BODY'&&!document.activeElement.hasAttribute('data-base-ui-focus-guard')","--timeout","1000");
+        const state=await evaluate(`({...${focus},key:document.activeElement.dataset.statusKey})`);
+        trace.push(state);if(state.key)seen.add(state.key);
+      }
+      expect(trace.filter(s=>!s.inside&&!s.guard)).toEqual([]);expect(controls.every(key=>seen.has(key))).toBe(true);
+    }
     expect(requests.slice(beforeCheck)).toEqual([`GET /api/organizations/org/invitations/${reference}`]);
-    await browser("press","Escape");await browser("wait","--fn","document.activeElement.id==='trigger'");
+    await dismissResolvedStatus();
   }
 },90_000);
 
@@ -151,6 +177,6 @@ native("native revoke retains focus through lost acknowledgement and read-only r
     for(const delay of[0,300,700,2000]){if(delay)await browser("wait",String(delay));expect(await evaluate(focus)).toMatchObject({tag:"H2",text:"Invitation status",inside:true,window:true,visible:true,within:true});}
     expect(await text()).toContain("Current status: revoked");expect(await evaluate("resolved.id")).toBe(reference);expect(revokesCommitted).toBe(1);expect(requests.slice(requestStart)).toEqual([`POST /api/organizations/org/invitations/${reference}/revoke`,`GET /api/organizations/org/invitations/${reference}`]);
     await browser("press","Tab");const chosen=await evaluate("document.activeElement.getAttribute('data-slot')||(document.activeElement.ariaLabel||document.activeElement.textContent)");await browser("wait","300");expect(await evaluate("document.activeElement.getAttribute('data-slot')||(document.activeElement.ariaLabel||document.activeElement.textContent)")).toBe(chosen);
-    await browser("press","Escape");await browser("wait","--fn","document.activeElement.id==='trigger'");commitRevoke=false;
+    await dismissResolvedStatus();commitRevoke=false;
   }
 },90_000);
