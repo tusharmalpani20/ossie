@@ -3,13 +3,16 @@ import type { Pool } from "pg";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
+import { cimd } from "@better-auth/cimd";
+import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import { z } from "zod";
 import { ApiError, jsonBody } from "../core";
 import { readPortalSession } from "../portal-session";
 import { mcpConnectionResource } from "./access-credentials";
+import { fetchCimdMetadata } from "./cimd-transport";
 import { redeemApprovedOAuthCode, refreshApprovedOAuthGrant } from "./oauth-authority";
 import { mcpOAuthOptions } from "./oauth-config";
-import { projectOAuthIdentity } from "./oauth-identities";
+import { linkOAuthClientResource, projectOAuthIdentity } from "./oauth-identities";
 import { confirmOAuthInteraction, openOAuthInteraction, readOAuthInteraction } from "./oauth-interactions";
 
 const prefix = "/mcp/oauth/oauth2/";
@@ -29,22 +32,29 @@ function connectionFromResource(origin: string, resource: string | null) {
 }
 
 async function boundedBody(request: Request) {
+  if (Number(request.headers.get("content-length")) > 16_384) throw new ApiError(413, "The submitted data is too large.");
   const chunks: Uint8Array[] = [];
   let size = 0;
   const stream = request.body?.getReader();
   if (!stream) throw invalid();
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+  const cancel = () => { void stream.cancel().catch(() => {}); };
+  signal.addEventListener("abort", cancel, { once: true });
   try {
     for (;;) {
+      signal.throwIfAborted();
       const { done, value } = await stream.read();
+      signal.throwIfAborted();
       if (done) break;
       size += value.byteLength;
       if (size > 16_384) {
-        await stream.cancel();
+        cancel();
         throw new ApiError(413, "The submitted data is too large.");
       }
       chunks.push(value);
     }
   } finally {
+    signal.removeEventListener("abort", cancel);
     stream.releaseLock();
   }
   return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
@@ -71,10 +81,23 @@ function safeOAuthError(error: unknown) {
 
 export function createMcpOAuthRoutes(
   db: SQL, providerDb: Pool, origin: string, secret: string,
+  fetchClientMetadataResource: ClientMetadataResourceFetch = fetchCimdMetadata,
 ) {
   const identity = new AsyncLocalStorage<Projected>();
+  const options = mcpOAuthOptions(providerDb, origin, secret);
   const auth = betterAuth({
-    ...mcpOAuthOptions(providerDb, origin, secret),
+    ...options,
+    plugins: [...options.plugins ?? [], cimd({
+      fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28",
+      metadataFetchPolicy: {
+        minimumFetchInterval: 1, maximumConcurrentFetches: 16, maximumConcurrentFetchesPerOrigin: 4,
+        maximumFetchesPerMinute: 120, maximumFetchesPerOriginPerMinute: 30,
+      },
+      async onClientCreated({ client }) {
+        const projected = identity.getStore();
+        if (projected) await linkOAuthClientResource(db, client.clientId, projected.resource);
+      },
+    })],
     hooks: {
       before: createAuthMiddleware(async ctx => {
         if (ctx.path !== "/oauth2/authorize" && ctx.path !== "/oauth2/consent") return;

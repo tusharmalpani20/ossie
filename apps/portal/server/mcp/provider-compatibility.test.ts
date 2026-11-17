@@ -41,7 +41,19 @@ describe("MCP OAuth provider compatibility", () => {
       const origin = server.url.origin;
       const redirect = origin + "/return";
       const secret = random();
-      routes = createMcpHttpRoutes(fixture.db, pool, origin, secret, directoryToolBindings(fixture.db, secret));
+      const metadataClientId = "https://mcp-client.example.com/registration.json";
+      let metadataFetches = 0;
+      const startRoutes = () => createMcpHttpRoutes(fixture.db, pool!, origin, secret, directoryToolBindings(fixture.db, secret),
+        input => {
+          expect(String(input)).toBe(metadataClientId);
+          metadataFetches++;
+          return Response.json({
+            client_id: metadataClientId, client_name: "Client metadata fixture", application_type: "native",
+            redirect_uris: [redirect], token_endpoint_auth_method: "none",
+            response_types: ["code"], grant_types: ["authorization_code", "refresh_token"],
+          });
+        });
+      routes = startRoutes();
       const org = await fixture.organization(portal, "mcp-provider-probe");
       const management = origin + "/api/account/agent-connections";
       const portalPost = (url: string, body: object) => fetch(url, { method: "POST",
@@ -67,10 +79,10 @@ describe("MCP OAuth provider compatibility", () => {
       expect(registration.status).toBe(201);
       const { client_id } = await registration.json();
 
-      async function authorize(resource: string) {
+      async function authorize(resource: string, client = client_id) {
         const verifier = random();
         const params = new URLSearchParams({
-          client_id, redirect_uri: redirect, response_type: "code", scope: "mcp offline_access",
+          client_id: client, redirect_uri: redirect, response_type: "code", scope: "mcp offline_access",
           resource, prompt: "consent", code_challenge_method: "S256",
           code_challenge: hash(verifier).digest("base64url"),
         });
@@ -97,14 +109,14 @@ describe("MCP OAuth provider compatibility", () => {
         const code = new URL((await approval.json()).redirect).searchParams.get("code");
         if (!code) throw new Error("Expected a provider-issued authorization code.");
         const exchanged = await post("token", new URLSearchParams({
-          grant_type: "authorization_code", client_id, redirect_uri: redirect, code,
+          grant_type: "authorization_code", client_id: client, redirect_uri: redirect, code,
           code_verifier: verifier, resource,
         }));
         expect(exchanged.status).toBe(200);
         return exchanged.json() as Promise<{ access_token: string; refresh_token: string }>;
       }
 
-      const [first, second] = await Promise.all(resources.map(authorize));
+      const [first, second] = await Promise.all(resources.map(resource => authorize(resource)));
       expect(first.access_token).not.toBe(second.access_token);
       const verify = (connectionId: string, token: string) => withMcpAuthority(fixture.db, {
         origin, connectionId, authorization: `Bearer ${token}`,
@@ -137,9 +149,15 @@ describe("MCP OAuth provider compatibility", () => {
         expect(await own.text()).toContain(`"method":"${method}"`);
         expect((await inspect(resources[1], credential)).status).toBe(401);
       }
+      const metadata = await fetch(origin + "/.well-known/oauth-authorization-server/mcp/oauth");
+      expect(await metadata.json()).toMatchObject({ client_id_metadata_document_supported: true });
+      const fromMetadata = await authorize(resources[0], metadataClientId);
+      expect(metadataFetches).toBeGreaterThan(0);
+      expect(await verify(connections[0].id, fromMetadata.access_token)).toBe(resources[0]);
+      await expect(verify(connections[1].id, fromMetadata.access_token)).rejects.toMatchObject({ status: 401 });
       // A fresh provider instance must resolve credentials from PostgreSQL.
       await routes.close();
-      routes = createMcpHttpRoutes(fixture.db, pool, origin, secret, directoryToolBindings(fixture.db, secret));
+      routes = startRoutes();
       const refresh = (token: string, resource: string) => post("token", new URLSearchParams({
         grant_type: "refresh_token", refresh_token: token, client_id, resource,
       }));

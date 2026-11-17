@@ -15,9 +15,10 @@ const noStore = { "Cache-Control": "no-store" };
 export function createMcpHttpRoutes(
   db: SQL, providerDb: Pool, origin: string, secret: string,
   bindings: readonly ToolBinding<McpResourceRequest>[],
+  fetchClientMetadataResource?: Parameters<typeof createMcpOAuthRoutes>[4],
 ) {
   const admission = createMcpManagementAdmission();
-  const oauth = createMcpOAuthRoutes(db, providerDb, origin, secret);
+  const oauth = createMcpOAuthRoutes(db, providerDb, origin, secret, fetchClientMetadataResource);
   const manage = createMcpConnectionManagement(db, origin, admission);
   const personalTokens = createMcpPersonalTokens(db, origin, admission);
   const transport = createMcpResourceTransport(db, origin, bindings);

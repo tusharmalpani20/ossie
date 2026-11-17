@@ -1,4 +1,4 @@
-import type { SQL } from "bun";
+import type { SQL, TransactionSQL } from "bun";
 import { createHash, randomBytes } from "node:crypto";
 import { connectionPolicy } from "@ossie/mcp/contracts";
 import { readPortalSession } from "../portal-session";
@@ -7,6 +7,13 @@ import { assertPolicyTargets, lockConnection, withPortalAuthority } from "./conn
 
 function providerId(id: string, resource: string) {
   return createHash("sha256").update(`${id}\0${resource}`).digest("hex");
+}
+
+export async function linkOAuthClientResource(db: SQL | TransactionSQL, client: string, resource: string) {
+  await db`INSERT INTO mcp_oauth_client_resources(id,"clientId","resourceId","createdAt")
+    SELECT ${crypto.randomUUID()},c."clientId",${resource},clock_timestamp()
+    FROM mcp_oauth_clients c WHERE c."clientId"=${client}
+    ON CONFLICT("clientId","resourceId") DO NOTHING`;
 }
 
 /**
@@ -34,10 +41,7 @@ export async function projectOAuthIdentity(
     if (requestedClient) {
       // Provider linkage allows this client to request owner consent for the
       // exact resource. The approved Ossie grant is still required to redeem.
-      await tx`INSERT INTO mcp_oauth_client_resources(id,"clientId","resourceId","createdAt")
-        SELECT ${crypto.randomUUID()},c."clientId",${resource},clock_timestamp()
-        FROM mcp_oauth_clients c WHERE c."clientId"=${requestedClient}
-        ON CONFLICT("clientId","resourceId") DO NOTHING`;
+      await linkOAuthClientResource(tx, requestedClient, resource);
     }
     await tx`INSERT INTO mcp_oauth_users(id,name,email,"emailVerified")
       VALUES (${userId},'Ossie account',${userId + "@example.invalid"},false) ON CONFLICT(id) DO NOTHING`;
