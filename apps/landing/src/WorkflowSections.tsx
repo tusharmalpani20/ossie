@@ -1,3 +1,5 @@
+import { portalHost } from './portal-destination';
+
 function CheckIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>;
 }
@@ -9,7 +11,7 @@ export function WorkflowSections() {
       <div className="steps">
         <article className="step"><div className="step-label">01 / CAPTURE</div><h3>Do the thing.</h3><p>Walk through the workflow in your browser. Capture the steps as you go.</p><div className="mini-capture" aria-hidden="true"><i className="record-dot" /><span>Recording</span><span>3 steps</span><b className="capture-stop">Finish</b></div></article>
         <article className="step"><div className="step-label">02 / CREATE</div><h3>Make it make sense.</h3><p>Edit the instructions, organize the steps, and choose a Document or a Demo.</p><div className="mini-pages" aria-hidden="true"><span className="mini-page">Document</span><span className="mini-page">Interactive Demo</span></div></article>
-        <article className="step"><div className="step-label">03 / SHARE</div><h3>Pass it on.</h3><p>Publish a version and share a link. Put the guide right where people need it.</p><div className="mini-share" aria-hidden="true"><span>app.ossie.io / guide</span><b>Copy link</b></div></article>
+        <article className="step"><div className="step-label">03 / SHARE</div><h3>Pass it on.</h3><p>Publish a version and share a link. Put the guide right where people need it.</p><div className="mini-share" aria-hidden="true"><span>{portalHost} / guide</span><b>Copy link</b></div></article>
       </div>
     </section>
     <section className="output-band" id="outputs" aria-labelledby="outputs-title"><div className="wrap">

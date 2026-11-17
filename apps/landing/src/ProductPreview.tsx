@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { portalHost } from './portal-destination';
 import { Button } from '@ossie/ui/components/button';
 import appIcon from '@ossie/brand/generated/ossie-pop/icons/ossie-app-icon-light.svg';
 import welcome from '@ossie/brand/generated/ossie-pop/animated/ossie-welcome-animated.svg';
@@ -10,7 +11,7 @@ export function ProductPreview() {
   return <div className="hero-visual">
     <span className="scene-note">A few clicks. A clear guide.</span>
     <div className="browser" aria-hidden="true">
-      <div className="browser-bar"><i /><i /><i /><span>app.ossie.io</span></div>
+      <div className="browser-bar"><i /><i /><i /><span>{portalHost}</span></div>
       <div className="browser-inner">
         <aside className="mini-sidebar">
           <div className="mini-brand"><img src={appIcon} alt="" width={40} height={40} />Ossie</div>

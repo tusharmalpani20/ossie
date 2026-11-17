@@ -28,8 +28,9 @@ and ordinary signup/sign-in do not require an email provider.
 The portal opens at `http://localhost:5173`. Its `/api` HTTP requests and live Draft WebSocket connections proxy to the Bun server on port 4000. If an editor remains on “Connecting…” after changing the proxy configuration, restart `bun run dev` and reload the editor. The extension's development page runs on port 5174. Build the extension with `bun --cwd apps/extension run build` and load `apps/extension/dist` as an unpacked browser extension. See the [extension runtime guide](apps/extension/README.md); the development page does not verify extension permissions or the background broker.
 
 Run the landing page separately with `bun run dev:landing` at `http://localhost:5175`.
-It needs no database or API server. Set `VITE_APP_URL` to the portal's base URL
-when developing locally; the default is `https://app.ossie.io`. Build it with
+It needs no database or API server. Portal links use `PUBLIC_BASE_URL` from the
+root environment; `VITE_APP_URL` is an optional landing-only override. Development
+falls back to `http://localhost:5173`; builds require an explicit destination. Build it with
 `bun --cwd=apps/landing run build`; `apps/landing/dist` is an independent static
 hosting artifact. See the [landing app guide](apps/landing/README.md).
 

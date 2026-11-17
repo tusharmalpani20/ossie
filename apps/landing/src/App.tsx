@@ -3,8 +3,7 @@ import logo from '@ossie/brand/generated/ossie-pop/logos/ossie-logo-horizontal.s
 import celebrate from '@ossie/brand/generated/ossie-pop/states/ossie-celebrate.svg';
 import { ProductPreview } from './ProductPreview';
 import { WorkflowSections } from './WorkflowSections';
-
-const appUrl = (import.meta.env.VITE_APP_URL || 'https://app.ossie.io').replace(/\/$/, '');
+import { portalUrl } from './portal-destination';
 
 export function ArrowIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
@@ -18,7 +17,7 @@ export function App() {
         <a href="#" aria-label="Ossie home"><img className="brand" src={logo} alt="Ossie" width="134" height="51" /></a>
         <div className="nav-links"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a></div>
         <div className="nav-actions">
-          <a className="signin" href={appUrl}>Sign in</a>
+          <a className="signin" href={portalUrl}>Sign in</a>
           <StartLink />
         </div>
       </nav>
@@ -54,12 +53,12 @@ export function App() {
     </main>
     <footer className="footer wrap">
       <a href="#" aria-label="Ossie home"><img className="brand" src={logo} alt="Ossie" width="108" height="42" /></a>
-      <nav className="footer-links" aria-label="Footer navigation"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a><a href={appUrl}>Sign in</a></nav>
+      <nav className="footer-links" aria-label="Footer navigation"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a><a href={portalUrl}>Sign in</a></nav>
       <span className="footer-note">© {new Date().getFullYear()} Ossie · Capture. Create. Share.</span>
     </footer>
   </>;
 }
 
 function StartLink({ label = 'Get started' }: { label?: string }) {
-  return <Button nativeButton={false} render={<a href={appUrl} />} role="link" className="btn btn-primary">{label} <ArrowIcon /></Button>;
+  return <Button nativeButton={false} render={<a href={portalUrl} />} role="link" className="btn btn-primary">{label} <ArrowIcon /></Button>;
 }

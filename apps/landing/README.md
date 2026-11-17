@@ -17,15 +17,27 @@ bun run dev:landing
 The default address is `http://localhost:5175`. The ordinary `bun run dev`
 continues to run the portal, server and extension without the landing page.
 
-Set `VITE_APP_URL` to change the portal destination at build/dev-server startup:
+The portal destination is resolved once at build/dev-server startup from the
+repository root environment files (`.env`, `.env.local`, and Vite's mode-specific
+files) or the process environment. `PUBLIC_BASE_URL` is the shared deployment
+setting. An optional `VITE_APP_URL` explicitly overrides it for the landing page:
 
 ```sh
 VITE_APP_URL=http://localhost:5173 bun run dev:landing
 ```
 
-It defaults to `https://app.ossie.io`. The existing portal account entry defaults
-to account creation and exposes Sign in as an in-page mode switch; it does not
-currently expose separate sign-in/sign-up URL routes.
+Development falls back to `http://localhost:5173` only when neither setting is
+provided. A production build requires an explicit portal origin and fails if it
+is missing or invalid. Use an HTTPS origin, or loopback HTTP for local builds;
+paths, credentials, query parameters and fragments are rejected. A trailing root
+slash is removed. Changes require restarting the development server or rebuilding
+the static site.
+
+Navigation links, the no-JavaScript link and illustrative portal host labels all
+use that same resolved destination. Only the public destination is selected for
+the client bundle; server credentials such as the Resend key are not exposed.
+The existing portal account entry defaults to account creation and exposes Sign
+in as an in-page mode switch.
 
 ## Build and hosting
 
