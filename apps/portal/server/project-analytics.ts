@@ -1,4 +1,4 @@
-import type { SQL } from 'bun';
+import type { SQL, TransactionSQL } from 'bun';
 import { validateProjectAnalytics, validateDemoAnalyticsSummary, type ProjectAnalyticsQuery, type DemoAnalyticsQuery } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
@@ -37,7 +37,18 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
       if (!row) throw new ApiError(404, 'This Demo is unavailable.');
       content = { id: scope.id, projectId, kind: 'demo', title: row.title as string };
     }
-    const selectedId = content?.id ?? null;
+    const result = await readStoredProjectAnalytics(tx, projectId, query, content?.id);
+    const receipt = content ? validateDemoAnalyticsSummary({ ...result, content }) : result;
+    if (!receipt) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');
+    await assertCurrentSession(tx, auth); assertAnalyticsRequest(signal);
+    return receipt;
+  });
+}
+
+/** The caller holds current authority over the Project and any selected Content. */
+export async function readStoredProjectAnalytics(tx: TransactionSQL, projectId: string,
+  query: ProjectAnalyticsQuery, contentId?: string) {
+    const selectedId = contentId ?? null;
     // Project writers use the same authority lock, keeping status/title scope
     // coherent while the database-clock snapshot and complete totals are read.
     const asOf = (await tx`SELECT clock_timestamp() AS at`)[0].at as Date;
@@ -117,9 +128,7 @@ async function readAnalytics(db: SQL, auth: Session, scope: AnalyticsScope,
     });
     const aggregate = { ...query, projectId, asOf: asOf.toISOString(), pageSize: query.pageSize ?? 25,
       ...result.totals, completionRate: result.totals.started ? result.totals.completed / result.totals.started : null, dailyViews, links };
-    const receipt = content ? validateDemoAnalyticsSummary({ ...aggregate, content }) : validateProjectAnalytics(aggregate);
+    const receipt = validateProjectAnalytics(aggregate);
     if (!receipt) throw new ApiError(503, 'Project analytics could not be loaded. Try again.');
-    await assertCurrentSession(tx, auth); assertAnalyticsRequest(signal);
     return receipt;
-  });
 }

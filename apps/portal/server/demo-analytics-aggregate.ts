@@ -1,4 +1,4 @@
-import type { SQL } from 'bun';
+import type { SQL, TransactionSQL } from 'bun';
 import { validateDemoLinkAnalytics, type DemoLinkAnalyticsDateRange } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
@@ -20,7 +20,16 @@ export async function readDemoLinkAnalytics(db: SQL, auth: Session, id: string, 
     const content = (await tx`SELECT id::text,project_id::text AS "projectId" FROM contents WHERE id=${id} AND project_id=${project.id}
       AND kind='demo' AND deleted_at IS NULL FOR UPDATE`)[0];
     if (!content) throw unavailable();
-    const scope = { id, projectId: content.projectId as string };
+    const result = await readStoredDemoLinkAnalytics(tx, { id, projectId: content.projectId as string }, linkId, range);
+    await assertCurrentSession(tx, auth); assertAnalyticsRequest(signal);
+    return result;
+  });
+}
+
+/** The caller holds current authority over the Project and Content. */
+export async function readStoredDemoLinkAnalytics(tx: TransactionSQL, scope: { id: string; projectId: string }, linkId: string,
+  range: DemoLinkAnalyticsDateRange) {
+    const { id } = scope;
     // Historical analytics remain readable after Link expiry/revocation; private
     // Project/session authority still applies, unlike the public active-Link gate.
     const link = await storedDemoLink(tx, scope, linkId);
@@ -55,7 +64,5 @@ export async function readDemoLinkAnalytics(db: SQL, auth: Session, id: string, 
     const result = validateDemoLinkAnalytics({ link, publication: copy.publication, ...range, views: counts.views, started: counts.started, completed: counts.completed,
       completionRate: counts.started ? counts.completed / counts.started : null, previousViews, dailyViews, screens });
     if (!result) throw new ApiError(503, 'Analytics could not be loaded. Try again.');
-    await assertCurrentSession(tx, auth); assertAnalyticsRequest(signal);
     return result;
-  });
 }

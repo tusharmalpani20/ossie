@@ -155,7 +155,8 @@ export const toolInputs = {
     status: z.enum(["active", "expired", "revoked"]).optional(),
   }),
   get_analytics: z.strictObject({
-    ...paging, from: date.optional(), to: date.optional(),
+    cursor: paging.cursor, limit: z.union([z.literal(25), z.literal(50), z.literal(100)]).optional(),
+    from: date.optional(), to: date.optional(),
     target: z.discriminatedUnion("kind", [
       z.strictObject({ kind: z.literal("project"), project_id: id }),
       z.strictObject({ kind: z.literal("content"), content_id: id }),
