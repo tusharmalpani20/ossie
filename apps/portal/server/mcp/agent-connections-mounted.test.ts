@@ -1,0 +1,211 @@
+import { expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, type Page } from "playwright-core";
+import { appearancePresetIds } from "@ossie/shared";
+import { createMountedMcpFixture } from "./mounted-test-fixture";
+
+const connectionsPath = "/account/agent-connections";
+const apiPath = "/api/account/agent-connections";
+const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name, exact: true });
+
+async function verifyWidth(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.evaluate(async () => {
+    const animations = document.getAnimations().filter(item => item.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.allSettled(animations.map(animation => animation.finished));
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const surface = page.getByRole("dialog");
+  if (!await surface.count()) return;
+  const bounds = await surface.boundingBox();
+  const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  expect(bounds && bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= viewport.width + 1 &&
+    bounds.y + bounds.height <= viewport.height + 1).toBe(true);
+}
+
+test("live Agent Connections retains workspace styling and permissions at six saved themes and narrow widths", async () => {
+  const fixture = await createMountedMcpFixture();
+  const evidence = await mkdtemp(join(tmpdir(), "ossie-agent-connections-evidence-"));
+  const profile = await mkdtemp(join(tmpdir(), "ossie-agent-connections-profile-"));
+  console.info("Agent Connections visual evidence:", evidence);
+  let browser: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
+  try {
+    const { native, origin } = fixture;
+    const owner = await native.signup("mcp-theme-owner");
+    const organization = await native.organization(owner.client, "mcp-theme-org");
+    const projectOwner = await native.signup("mcp-theme-project-owner");
+    await native.db`INSERT INTO organization_memberships(organization_id,user_id,role)
+      VALUES (${organization},${projectOwner.userId},'admin')`;
+    const { status } = await native.request(`/api/organizations/${organization}/projects`, projectOwner.client,
+      { name: "Onboarding Project", slug: "onboarding" });
+    expect(status).toBe(201);
+    await fixture.start();
+
+    browser = await chromium.launchPersistentContext(profile, {
+      executablePath: Bun.env.PDF_CHROMIUM_EXECUTABLE || "/usr/bin/chromium", chromiumSandbox: true,
+      viewport: { width: 1280, height: 800 },
+    });
+    const page = browser.pages()[0] ?? await browser.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(origin + connectionsPath);
+    await page.getByLabel("Email address").fill("mcp-theme-owner@example.test");
+    await page.getByLabel("Password", { exact: true }).fill("test-password-123");
+    await button(page, "Sign in").click();
+    await heading(page, "No agent connections yet").waitFor();
+
+    await button(page, "Choose Organization: no selection").click();
+    await page.getByRole("menuitem", { name: /mcp-theme-org/ }).click();
+    await button(page, "Choose Organization: mcp-theme-org").waitFor();
+    const menu = button(page, "Open account menu for mcp-theme-owner");
+    await menu.focus();
+    await page.keyboard.press("Enter");
+    const entry = page.getByRole("menuitem", { name: "Agent Connections" });
+    await entry.focus();
+    await page.keyboard.press("Enter");
+    await heading(page, "No agent connections yet").waitFor();
+
+    await page.setViewportSize({ width: 320, height: 844 });
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "empty-320.png"), fullPage: true });
+    const create = button(page, "Create connection");
+    await create.focus();
+    await page.keyboard.press("Enter");
+    let form = dialog(page, "Create connection");
+    await form.getByRole("button", { name: "Review access", exact: true }).click();
+    await form.getByText("Enter a name.", { exact: true }).waitFor();
+    expect(await form.getByLabel("Connection name").evaluate(element => element === document.activeElement)).toBe(true);
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "invalid-320.png") });
+    await form.getByLabel("Connection name").fill("Customer onboarding assistant");
+    await form.getByRole("button", { name: "Review access", exact: true }).click();
+    expect(await form.getByRole("radio", { name: /All projects/ }).getAttribute("aria-checked")).toBe("true");
+    await form.getByRole("radio", { name: /Selected projects/ }).click();
+    await form.getByRole("checkbox", { name: /Onboarding Project/ }).check();
+    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
+    await form.getByRole("checkbox", { name: /Create public link/i }).uncheck();
+    await form.getByText("Choose tools (17 of 18)", { exact: true }).waitFor();
+
+    // The mutation commits while the browser loses the reply. Check uses the
+    // original operation identifier and reveals the intentional single result.
+    let creations = 0;
+    const loseCreate = async (route: import("playwright-core").Route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      const result = await route.fetch();
+      expect(result.ok()).toBe(true);
+      creations++;
+      await route.abort("failed");
+    };
+    await page.route("**" + apiPath, loseCreate);
+    await form.getByRole("button", { name: "Create connection", exact: true }).click();
+    await form.getByRole("button", { name: "Check status", exact: true }).click();
+    await page.unroute("**" + apiPath, loseCreate);
+    await heading(page, "Customer onboarding assistant").waitFor();
+    expect(creations).toBe(1);
+    const detail = new URL(page.url()).pathname + new URL(page.url()).search;
+    const endpoint = await page.getByLabel("Connection URL").inputValue();
+    expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
+    const colors = new Set<string>();
+    const detailApi = "**" + apiPath + "/" + new URL(endpoint).pathname.split("/").at(-1);
+    const resume = Promise.withResolvers<void>();
+    await page.route(detailApi, async route => {
+      await resume.promise;
+      await route.fulfill({ status: 503, json: { error: "Agent Connections are temporarily unavailable." } });
+    }, { times: 1 });
+    try {
+      await page.goto(origin + detail);
+      await page.getByText("Loading connection…", { exact: true }).waitFor();
+      await page.screenshot({ path: join(evidence, "loading-320.png"), fullPage: true });
+    } finally { resume.resolve(); }
+    await page.getByRole("alert").getByText("Agent Connections are temporarily unavailable.", { exact: true }).waitFor();
+    await page.screenshot({ path: join(evidence, "service-error-320.png"), fullPage: true });
+    await button(page, "Retry").click();
+    await heading(page, "Customer onboarding assistant").waitFor();
+
+    for (const theme of appearancePresetIds) {
+      await native.db`UPDATE organizations SET internal_theme=${theme},internal_font_pair=${theme} WHERE id=${organization}`;
+      await page.goto(origin + detail);
+      await heading(page, "Customer onboarding assistant").waitFor();
+      expect(await page.locator("html").getAttribute("data-ossie-theme")).toBe(theme);
+      colors.add(await page.getByRole("region", { name: "Connection", exact: true }).evaluate(element => getComputedStyle(element).borderColor));
+      for (const width of [1280, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await verifyWidth(page);
+        await page.screenshot({ path: join(evidence, `${theme}-details-${width}.png`), fullPage: true });
+        await button(page, "Edit permissions").click();
+        form = dialog(page, "Edit permissions");
+        await form.getByRole("radio", { name: /Selected projects/ }).waitFor();
+        expect(await form.getByRole("radio", { name: /Selected projects/ }).getAttribute("aria-checked")).toBe("true");
+        await verifyWidth(page);
+        if (width === 320) await page.screenshot({ path: join(evidence, `${theme}-permissions-${width}.png`) });
+        await page.keyboard.press("Escape");
+        await form.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Edit permissions");
+        expect(await button(page, "Edit permissions").evaluate(element => element === document.activeElement)).toBe(true);
+      }
+    }
+    expect(colors.size).toBeGreaterThan(1);
+
+    await page.getByText("Advanced · Personal access tokens", { exact: true }).click();
+    await button(page, "Create personal token").click();
+    form = dialog(page, "Create personal token");
+    await form.getByLabel("Token name").fill("Browser token");
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "token-form-320.png") });
+    await form.getByRole("button", { name: "Create token", exact: true }).click();
+    const reveal = dialog(page, "Copy your personal token");
+    const secret = await reveal.getByLabel("Personal access token").inputValue();
+    expect(/^[A-Za-z0-9_-]{43}$/.test(secret)).toBe(true);
+    expect((await fetch(endpoint, { method: "POST", headers: {
+      Authorization: "Bearer " + secret, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })).status).toBe(200);
+    await reveal.getByRole("button", { name: "Done", exact: true }).click();
+    expect(await page.getByLabel("Personal access token").count()).toBe(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("chrome://settings/appearance");
+    await page.getByRole("combobox", { name: "Page zoom", exact: true }).selectOption("2");
+    const debug = await browser.newCDPSession(page);
+    for (const theme of appearancePresetIds) {
+      await native.db`UPDATE organizations SET internal_theme=${theme},internal_font_pair=${theme} WHERE id=${organization}`;
+      await page.goto(origin + detail);
+      await heading(page, "Customer onboarding assistant").waitFor();
+      expect(await page.locator("html").getAttribute("data-ossie-theme")).toBe(theme);
+      expect(await page.evaluate(() => [innerWidth, devicePixelRatio])).toEqual([640, 2]);
+      await button(page, "Edit permissions").click();
+      await dialog(page, "Edit permissions").waitFor();
+      await verifyWidth(page);
+      const save = await button(page, "Save permissions").boundingBox();
+      expect(save && save.y + save.height <= 401 && save.x + save.width <= 641).toBe(true);
+      const frame = await debug.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      await Bun.write(join(evidence, `${theme}-permissions-zoom200.png`), Buffer.from(frame.data, "base64"));
+    }
+    await debug.detach();
+    await page.goto("chrome://settings/appearance");
+    await page.getByRole("combobox", { name: "Page zoom", exact: true }).selectOption("1");
+    await page.setViewportSize({ width: 320, height: 844 });
+
+    // Current organization loss keeps ownership and the ability to revoke.
+    const removal = await native.request(`/api/organizations/${organization}/members/${owner.userId}/remove`, projectOwner.client, {});
+    expect(removal.status).toBe(200);
+    await page.goto(origin + detail);
+    await page.getByText(/Organization access is unavailable/).waitFor();
+    expect(await page.getByLabel("Connection URL").count()).toBe(0);
+    expect(await button(page, "Edit permissions").count()).toBe(0);
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "permission-320.png"), fullPage: true });
+    await button(page, "Revoke connection").click();
+    await dialog(page, "Revoke connection?").getByRole("button", { name: "Revoke", exact: true }).click();
+    await page.getByText(/This connection is revoked/).waitFor();
+    expect((await fetch(endpoint, { headers: { Authorization: "Bearer " + secret } })).status).toBe(401);
+  } finally {
+    try { await browser?.close(); }
+    finally {
+      try { await fixture.close(); }
+      finally { await rm(profile, { recursive: true, force: true }); }
+    }
+  }
+}, 120_000);
