@@ -74,7 +74,15 @@ test("browser OAuth uses existing login and exact consent, and lost global sign-
     await page.getByText("Mounted MCP client", { exact: true }).waitFor();
     expect(await page.getByText("Selected Project", { exact: true }).isVisible()).toBe(true);
     expect(await page.getByText("Browser Assistant", { exact: false }).isVisible()).toBe(true);
-    expect(await page.getByText(/This assistant can create public Links/).isVisible()).toBe(true);
+    expect(await page.getByText(/the assistant can create Links that anyone can use/).isVisible()).toBe(true);
+    const actions = page.getByRole("main").locator("footer");
+    expect(await actions.getByRole("button").count()).toBe(2);
+    for (const name of ["Deny", "Approve"]) {
+      const action = actions.getByRole("button", { name, exact: true });
+      expect((await action.textContent())?.trim()).toBe("");
+      await action.hover();
+      await page.locator('[data-slot="tooltip-content"][data-open]').filter({ hasText: name }).waitFor();
+    }
     expect((await page.request.get(page.url())).headers()["x-frame-options"]).toBe("DENY");
     const firstConsent = page.url();
 
@@ -89,10 +97,11 @@ test("browser OAuth uses existing login and exact consent, and lost global sign-
         expect(await page.getByRole("main").locator("..").getAttribute("data-ossie-theme")).toBe(theme);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         surfaces.add(await page.getByRole("main").evaluate(element => getComputedStyle(element).backgroundColor));
-        await page.getByText("Review approved tools and data", { exact: true }).focus();
+        await page.getByText("Review tools and data access", { exact: true }).focus();
         await page.keyboard.press("Enter");
-        expect(await page.getByText("Create public link", { exact: true }).isVisible()).toBe(true);
-        if (width === 320) await page.screenshot({ path: join(evidence, `${theme}-consent-320.png`), fullPage: true });
+        expect(await page.getByRole("list", { name: "Tools", exact: true }).getByText("Create public link", { exact: true }).isVisible()).toBe(true);
+        expect(await page.getByRole("list", { name: "Data access", exact: true }).getByText("Published content", { exact: true }).isVisible()).toBe(true);
+        await page.screenshot({ path: join(evidence, `${theme}-consent-${width}.png`), fullPage: true });
         await page.keyboard.press("Enter");
       }
     }

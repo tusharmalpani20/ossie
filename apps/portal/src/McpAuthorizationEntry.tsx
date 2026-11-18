@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, LogOut, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Check, Image, Link2, LogOut, RefreshCw, ShieldCheck, Unlink, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
@@ -13,6 +13,7 @@ import {
   type McpConsentDetails,
 } from "./mcp-authorization";
 import "./extension-authorization.css";
+import "./agent-connections.css";
 
 type Props = {
   route: string;
@@ -43,7 +44,7 @@ function AuthorizationCard({ title, children, signOut, signingOut = false, busy 
     <main className="extension-approval-card" aria-busy={busy}>
       <div className="extension-approval-heading">
         <span className="extension-approval-icon"><ShieldCheck aria-hidden="true" /></span>
-        <h1 ref={heading} tabIndex={-1}>{title}</h1>
+        <h1 className="mcp-approval-title" ref={heading} tabIndex={-1}>{title}</h1>
       </div>
       {children}
     </main>
@@ -81,16 +82,28 @@ function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: 
         : details.projects.length ? details.projects.map(project => project.name).join(", ") : "No Projects selected"}</dd></div>
       <div><dt>Your Organization role</dt><dd>{details.organization.role === "admin" ? "Organization Admin" : "Organization Member"}</dd></div>
     </dl>
-    <p>Your current Project permissions still apply. The assistant receives the content and other data returned by the tools you authorize.</p>
-    {allows("create_link") && <p className="ossie-alert">This assistant can create public Links where your role allows it. Anyone with such a Link can open the shared Publication.</p>}
-    {allows("revoke_link") && <p>It can also revoke access through existing public Links where your role allows it.</p>}
-    {allows("export_document") && <p>Private exports can include original image files when requested.</p>}
-    <details className="extension-code-fallback">
-      <summary>Review approved tools and data</summary>
-      <h2>Tools</h2>
-      {policy.tools.length ? <ul>{policy.tools.map(id => <li key={id}>{toolPolicies[id].title}{!allows(id) && " · Needs additional data permission"}</li>)}</ul> : <p>No tools selected.</p>}
-      <h2>Data and changes</h2>
-      {policy.capabilities.length ? <ul>{policy.capabilities.map(id => <li key={id}>{capabilityLabels[id]}</li>)}</ul> : <p>No data permissions selected.</p>}
+    <p>The assistant can receive data from the tools you approve. Your Project permissions still apply.</p>
+    {(allows("create_link") || allows("revoke_link") || allows("export_document")) && <ul className="agent-access-notes">
+      {allows("create_link") && <li><Link2 aria-hidden="true" /><span><strong>Public Links.</strong> Where your role allows it, the assistant can create Links that anyone can use to open the Publication.</span></li>}
+      {allows("revoke_link") && <li><Unlink aria-hidden="true" /><span>The assistant can revoke public Links where your role allows it.</span></li>}
+      {allows("export_document") && <li><Image aria-hidden="true" /><span>Private exports can include original images.</span></li>}
+    </ul>}
+    <details className="agent-policy-group mcp-consent-details">
+      <summary>Review tools and data access</summary>
+      <div className="mcp-consent-review">
+        <section>
+          <h2>Tools</h2>
+          {policy.tools.length ? <ul className="agent-access-tags" aria-label="Tools">
+            {policy.tools.map(id => <li key={id}>{toolPolicies[id].title}{!allows(id) && " · Needs additional data access"}</li>)}
+          </ul> : <p>No tools selected.</p>}
+        </section>
+        <section>
+          <h2>Data access</h2>
+          {policy.capabilities.length ? <ul className="agent-access-tags agent-data-tags" aria-label="Data access">
+            {policy.capabilities.map(id => <li key={id}>{capabilityLabels[id]}</li>)}
+          </ul> : <p>No data access selected.</p>}
+        </section>
+      </div>
     </details>
   </>;
 }
@@ -113,6 +126,8 @@ function ConsentPrompt({ interaction, user, organizations, onSignOut, signingOut
   const [terminal, setTerminal] = useState(false);
   const errorTarget = useRef<HTMLParagraphElement>(null);
   const busy = checking || submitting;
+  const canDecide = !!details && !unknown;
+  const canRetry = !busy && !terminal && (unknown || !details);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -188,18 +203,18 @@ function ConsentPrompt({ interaction, user, organizations, onSignOut, signingOut
     {busy && <p role="status">{submitting ? "Sending your response…" : "Checking your connection request…"}</p>}
     {details && <ApprovalDetails details={details} user={user} />}
     {error && <p className="ossie-alert" role="alert" tabIndex={-1} ref={errorTarget}>{error}</p>}
-    <footer className="extension-approval-actions extension-approval-footer">
-      <IconButton label="Back to Ossie" variant="neutral" disabled={busy || signingOut} onClick={() => navigate("/")}>
+    {(canDecide || canRetry || terminal) && <footer className="extension-approval-actions extension-approval-footer">
+      {terminal && <IconButton label="Back to Ossie" variant="neutral" disabled={signingOut} onClick={() => navigate("/")}>
         <ArrowLeft aria-hidden="true" />
-      </IconButton>
-      {!busy && !terminal && (unknown || !details) && <Button variant="neutral" disabled={signingOut} onClick={() => setReload(count => count + 1)}>
-        <RefreshCw aria-hidden="true" /> Check request
-      </Button>}
-      {details && !unknown && <>
-        <Button variant="neutral" disabled={busy || signingOut} onClick={() => void decide(false)}><X aria-hidden="true" /> Deny</Button>
-        <Button disabled={busy || signingOut} onClick={() => void decide(true)}><Check aria-hidden="true" /> Approve</Button>
+      </IconButton>}
+      {canRetry && <IconButton label="Check request" variant="neutral" disabled={signingOut} onClick={() => setReload(count => count + 1)}>
+        <RefreshCw aria-hidden="true" />
+      </IconButton>}
+      {canDecide && <>
+        <IconButton label="Deny" variant="neutral" disabled={busy || signingOut} onClick={() => void decide(false)}><X aria-hidden="true" /></IconButton>
+        <IconButton label="Approve" disabled={busy || signingOut} onClick={() => void decide(true)}><Check aria-hidden="true" /></IconButton>
       </>}
-    </footer>
+    </footer>}
   </AuthorizationCard>;
 }
 

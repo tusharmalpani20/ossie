@@ -28,3 +28,9 @@
 .extension-approval-card .extension-approval-success { font-weight:600; margin-top:0; }
 .extension-code-fallback > summary { cursor:pointer; font-size:13px; font-weight:600; }
 .extension-code-fallback[open] > summary { margin-bottom:12px; }
+
+.mcp-approval-title:focus { outline:none; }
+.mcp-consent-details { margin-top:14px; }
+.mcp-consent-review { display:grid; gap:14px; margin-top:12px; }
+.extension-approval-card .mcp-consent-review h2 { font-size:1rem; font-weight:600; margin:0 0 8px; }
+.mcp-consent-review p { margin:0; }
