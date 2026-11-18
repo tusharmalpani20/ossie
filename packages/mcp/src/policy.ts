@@ -1,7 +1,7 @@
 export const capabilities = [
   "connection:read", "content:read", "draft:read", "history:read", "images:read",
   "analytics:read", "links:read", "draft:write", "publication:write", "links:write",
-  "exports:read", "media:reuse",
+  "exports:read", "media:reuse", "projects:write",
 ] as const;
 export type Capability = typeof capabilities[number];
 export const capabilityLabels: Record<Capability, string> = {
@@ -17,6 +17,7 @@ export const capabilityLabels: Record<Capability, string> = {
   "links:write": "Shared Link changes",
   "exports:read": "Private exports",
   "media:reuse": "Reuse source images",
+  "projects:write": "Project creation",
 };
 
 type ToolPolicy = {
@@ -26,11 +27,13 @@ type ToolPolicy = {
   require: readonly Capability[];
   anySource?: readonly Capability[];
   managesProject?: true;
+  organizationScope?: true;
 };
 
 export const toolPolicies = {
   get_connection_info: { title: "Connection info", description: "Read this connection’s identity and enabled capabilities.", access: "read", require: ["connection:read"] },
   list_projects: { title: "List projects", description: "List projects accessible through this connection.", access: "read", require: ["connection:read"] },
+  create_project: { title: "Create project", description: "Create a Project in the connection’s Organization. Requires All projects.", access: "change", require: ["projects:write"], organizationScope: true },
   search: { title: "Search content", description: "Search authorized saved Drafts and Publications.", access: "read", require: [], anySource: ["content:read", "draft:read"] },
   fetch: { title: "Fetch content", description: "Read an exact saved Draft, Publication, or History source.", access: "read", require: [], anySource: ["content:read", "draft:read", "history:read"] },
   list_publications: { title: "List publications", description: "List immutable Publications for authorized content.", access: "read", require: ["content:read"] },
@@ -64,7 +67,13 @@ export type ConnectionPolicy = {
 };
 
 export function defaultConnectionPolicy(organizationId: string): ConnectionPolicy {
-  return { organizationId, projects: { mode: "all" }, tools: [...toolIds], capabilities: [...capabilities] };
+  return { organizationId, projects: { mode: "all" }, tools: toolIds.filter(id => id !== "create_project"),
+    capabilities: capabilities.filter(scope => scope !== "projects:write") };
+}
+
+export function permitsProjectCreation(policy: ConnectionPolicy): boolean {
+  return policy.projects.mode === "all" && policy.tools.includes("create_project") &&
+    policy.capabilities.includes("projects:write");
 }
 
 function sameSelections(left: readonly string[], right: readonly string[]): boolean {
@@ -118,7 +127,7 @@ export function permitsProjectTool(
   if (policy.projects.mode === "selected" && !policy.projects.projectIds.includes(project.projectId)) return false;
   if (!Object.hasOwn(toolPolicies, tool) || !policy.tools.includes(tool)) return false;
   const rule: ToolPolicy = toolPolicies[tool];
-  return (!rule.managesProject || project.canManage) &&
+  return !rule.organizationScope && (!rule.managesProject || project.canManage) &&
     rule.require.every(scope => policy.capabilities.includes(scope)) &&
     (!rule.anySource || rule.anySource.some(scope => policy.capabilities.includes(scope))) &&
     requiredSource.every(scope => policy.capabilities.includes(scope));

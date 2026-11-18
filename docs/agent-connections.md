@@ -50,6 +50,17 @@ lists stale tools after an access change, refresh its tool list.
 Ossie enforces the current approval and permissions even when a client caches
 an older tool list.
 
+### Creating Projects from an agent
+
+To let an agent create Projects in the connection’s Organization, use
+**Edit permissions**. Select **All projects**, enable **Create project** under
+**Choose tools**, and enable **Project creation** under **Data access**. Save to
+apply the change to active sign-ins and tokens.
+
+Project creation is off by default. It uses the same Organization membership
+rules as portal Project creation. The connection can use its existing tools
+with the new Project once it has access to it.
+
 ### Personal access tokens
 
 In your connection, open **Agent sign-ins → Personal access tokens** and create

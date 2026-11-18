@@ -113,9 +113,9 @@ test("live Agent Connections retains workspace styling and permissions at six sa
       expect(await form.getByRole("button", { name: "Load more Projects", exact: true }).isEnabled()).toBe(true);
     } finally { releasePage.resolve(); }
     await form.getByRole("checkbox", { name: /Onboarding Project/ }).check();
-    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
+    await form.getByText("Choose tools (18 of 19)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).uncheck();
-    await form.getByText("Choose tools (17 of 18)", { exact: true }).waitFor();
+    await form.getByText("Choose tools (17 of 19)", { exact: true }).waitFor();
 
     // The mutation commits while the browser loses the reply. Check uses the
     // original operation identifier and reveals the intentional single result.
@@ -340,12 +340,12 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const projectCheckbox = form.locator("label").filter({ has: page.getByText("Z Project 1", { exact: true }) })
       .getByRole("checkbox");
     await projectCheckbox.check();
-    await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
+    await form.getByText("Choose tools (17 of 19)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).check();
-    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
-    await form.getByText("Data access (12 of 12)", { exact: true }).click();
+    await form.getByText("Choose tools (18 of 19)", { exact: true }).click();
+    await form.getByText("Data access (12 of 13)", { exact: true }).click();
     await form.getByRole("checkbox", { name: "Analytics", exact: true }).uncheck();
-    await form.getByText("Data access (11 of 12)", { exact: true }).click();
+    await form.getByText("Data access (11 of 13)", { exact: true }).click();
     await verifyAccess(false);
     const savePermissions = form.getByRole("button", { name: "Save permissions", exact: true });
     const permissionNote = "Saving updates all active MCP logins and tokens.";
@@ -370,9 +370,9 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await button(page, "Edit permissions").click();
     form = dialog(page, "Edit permissions");
     await projectCheckbox.uncheck();
-    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
+    await form.getByText("Choose tools (18 of 19)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).uncheck();
-    await form.getByText("Data access (11 of 12)", { exact: true }).click();
+    await form.getByText("Data access (11 of 13)", { exact: true }).click();
     await form.getByRole("checkbox", { name: "Analytics", exact: true }).check();
     await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
     await page.getByText("1 selected Project · 17 tools", { exact: true }).waitFor();

@@ -5,7 +5,7 @@ import { narrowConnectionPolicy, type ConnectionPolicy, type ToolId } from "@oss
 import { ApiError } from "../core";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 
-type WriteTool = Extract<ToolId, "create_draft" | "update_document_block" | "update_demo_screen" |
+type WriteTool = Extract<ToolId, "create_project" | "create_draft" | "update_document_block" | "update_demo_screen" |
   "publish_content" | "create_link" | "revoke_link" | "export_document">;
 export type OperationIdentity = {
   operationId: string;

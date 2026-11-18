@@ -4,7 +4,7 @@ import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import { bindTool } from "@ossie/mcp/server";
 import { ApiError } from "../core";
 import { withMcpAuthority } from "./access-credentials";
-import { effectiveMcpPolicy, mcpProjectAccess, type LockedMcpAuthority } from "./authority";
+import { effectiveMcpPolicy, mcpProjectAccess, mcpProjectCreationAccess, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent } from "./content-source";
 import { mcpProposalDigest, readMcpOperation, type OperationIdentity } from "./operation-ledger";
 import type { McpResourceRequest } from "./transport";
@@ -21,7 +21,8 @@ export function operationStatusIdentity(input: StatusInput): OperationIdentity {
     return { tool, target, operationId: input.operation_id, proposalDigest: input.proposal_digest };
   }
   const proposal = input.proposal;
-  const target: OperationIdentity["target"] = proposal.tool === "create_draft" ? { project_id: proposal.arguments.project_id }
+  const target: OperationIdentity["target"] = proposal.tool === "create_project" ? {}
+    : proposal.tool === "create_draft" ? { project_id: proposal.arguments.project_id }
     : { content_id: "source" in proposal.arguments ? proposal.arguments.source.content_id : proposal.arguments.content_id };
   return {
     tool: proposal.tool, target, operationId: proposal.arguments.operation_id,
@@ -40,7 +41,9 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
     tx: TransactionSQL, authority: LockedMcpAuthority, identity: OperationIdentity, guard: OperationReceiptGuard, pending: () => boolean,
   ) {
     if (!effectiveMcpPolicy(authority).tools.includes("get_operation_status")) throw unavailable();
-    if (identity.tool === "create_draft") {
+    if (identity.tool === "create_project") {
+      await mcpProjectCreationAccess(tx, authority);
+    } else if (identity.tool === "create_draft") {
       await mcpProjectAccess(tx, authority, identity.tool, identity.target.project_id, []);
     } else {
       await lockMcpContent(tx, authority, identity.tool, identity.target.content_id, []);

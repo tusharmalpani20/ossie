@@ -89,6 +89,10 @@ const history = z.strictObject({
 }).refine(input => input.history_id !== undefined || (!input.node_id && (!input.detail || input.detail === "metadata")));
 
 const writeInputs = {
+  create_project: z.strictObject({
+    ...operation, name: requiredText(120), slug: z.string().min(2).max(63).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    description: text(2000).optional(),
+  }),
   create_draft: z.discriminatedUnion("kind", [
     z.strictObject({
       ...create, kind: z.literal("document"),
@@ -122,6 +126,7 @@ const writeInputs = {
 };
 
 const operationTarget = z.discriminatedUnion("tool", [
+  z.strictObject({ tool: z.literal("create_project") }),
   z.strictObject({ tool: z.literal("create_draft"), project_id: id }),
   z.strictObject({
     tool: z.enum(["update_document_block", "update_demo_screen", "publish_content", "create_link", "revoke_link", "export_document"]),
@@ -129,6 +134,7 @@ const operationTarget = z.discriminatedUnion("tool", [
   }),
 ]);
 const originalOperation = z.discriminatedUnion("tool", [
+  z.strictObject({ tool: z.literal("create_project"), arguments: writeInputs.create_project }),
   z.strictObject({ tool: z.literal("create_draft"), arguments: writeInputs.create_draft }),
   z.strictObject({ tool: z.literal("update_document_block"), arguments: writeInputs.update_document_block }),
   z.strictObject({ tool: z.literal("update_demo_screen"), arguments: writeInputs.update_demo_screen }),
@@ -141,6 +147,7 @@ const originalOperation = z.discriminatedUnion("tool", [
 export const toolInputs = {
   get_connection_info: z.strictObject({}),
   list_projects: z.strictObject({ ...paging, query: requiredText(120).optional() }),
+  create_project: writeInputs.create_project,
   search: z.strictObject({
     ...paging, query: requiredText(200), project_id: id.optional(), kind: kind.optional(),
     source: z.enum(["draft", "publication"]).optional(),

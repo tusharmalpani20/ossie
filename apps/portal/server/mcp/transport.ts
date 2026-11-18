@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from "bun";
 import { createAuthorizedMcpRouter, type RegisterMcpResources, type ToolBinding } from "@ossie/mcp/server";
-import { toolPolicies, type ToolId } from "@ossie/mcp/policy";
+import { permitsProjectCreation, toolPolicies, type ToolId } from "@ossie/mcp/policy";
 import { ApiError } from "../core";
 import { withMcpAuthority } from "./access-credentials";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
@@ -16,7 +16,10 @@ const privateHeaders = { "Cache-Control": "no-store" };
 
 async function listVisibleTools(tx: TransactionSQL, authority: LockedMcpAuthority) {
   const policy = effectiveMcpPolicy(authority);
+  const canCreate = permitsProjectCreation(policy) && (await tx`SELECT 1 FROM organization_memberships
+    WHERE organization_id=${policy.organizationId} AND user_id=${authority.userId}`).length > 0;
   const candidates = policy.tools.filter(id => {
+    if (id === "create_project") return canCreate;
     const rule = toolPolicies[id];
     return rule.require.every(capability => policy.capabilities.includes(capability)) &&
       (!("anySource" in rule) || rule.anySource.some(capability => policy.capabilities.includes(capability)));

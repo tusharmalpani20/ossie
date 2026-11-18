@@ -1,16 +1,27 @@
 import { expect, test } from "bun:test";
-import { defaultConnectionPolicy, narrowConnectionPolicy, permitsProjectTool, toolIds } from "./policy";
+import { defaultConnectionPolicy, narrowConnectionPolicy, permitsProjectCreation, permitsProjectTool, toolIds } from "./policy";
 
 const project = { organizationId: "org-a", projectId: "project-a", canManage: true };
 
-test("default policy selects exactly the current catalogue and includes accessible future Projects", () => {
+test("default policy keeps Project creation unselected and includes accessible future Projects", () => {
   const policy = defaultConnectionPolicy("org-a");
   expect(policy.tools).toHaveLength(18);
   expect(new Set(policy.tools).size).toBe(18);
-  expect(policy.tools).toEqual([...toolIds]);
+  expect(policy.tools).toEqual(toolIds.filter(id => id !== "create_project"));
   expect(permitsProjectTool(policy, "publish_content", { ...project, projectId: "future" })).toBe(true);
   expect(permitsProjectTool(policy, "publish_content", { ...project, organizationId: "org-b" })).toBe(false);
   expect(permitsProjectTool(policy, "publish_content", null)).toBe(false);
+});
+
+test("Project creation requires tool, data permission and an all-Project scope", () => {
+  const policy = defaultConnectionPolicy("org-a");
+  const withTool = { ...policy, tools: [...policy.tools, "create_project" as const] };
+  const withAccess = { ...withTool, capabilities: [...policy.capabilities, "projects:write" as const] };
+  expect(permitsProjectCreation(policy)).toBe(false);
+  expect(permitsProjectCreation(withTool)).toBe(false);
+  expect(permitsProjectCreation(withAccess)).toBe(true);
+  expect(permitsProjectCreation({ ...withAccess, projects: { mode: "selected", projectIds: [project.projectId] } })).toBe(false);
+  expect(permitsProjectTool(withAccess, "create_project", project)).toBe(false);
 });
 
 test("role promotion can unlock a selected action without widening a credential", () => {

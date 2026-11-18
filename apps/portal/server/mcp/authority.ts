@@ -1,13 +1,14 @@
 import type { TransactionSQL } from "bun";
 import {
   narrowConnectionPolicy,
+  permitsProjectCreation,
   permitsProjectTool,
   type Capability,
   type ConnectionPolicy,
   type ToolId,
 } from "@ossie/mcp/policy";
 import { ApiError } from "../core";
-import { projectAccessForActor } from "../projects";
+import { organizationAccessForActor, projectAccessForActor } from "../projects";
 
 export type AuthorizationLineage =
   | { kind: "oauth"; authorizationId: string; familyId: string; clientId: string }
@@ -30,6 +31,11 @@ export function effectiveMcpPolicy(authority: LockedMcpAuthority): ConnectionPol
     narrowConnectionPolicy(authority.issued, authority.remaining),
     authority.configured,
   );
+}
+
+export async function mcpProjectCreationAccess(tx: TransactionSQL, authority: LockedMcpAuthority, policy = effectiveMcpPolicy(authority)) {
+  if (!permitsProjectCreation(policy)) throw new ApiError(403, "Project creation requires All projects and Project creation access.");
+  await organizationAccessForActor(tx, authority, policy.organizationId);
 }
 
 export async function mcpProjectAccess(

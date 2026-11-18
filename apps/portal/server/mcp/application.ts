@@ -17,6 +17,7 @@ import { createMcpHttpRoutes } from "./http-routes";
 import { linkReceiptGuards, linkWriteBindings } from "./link-write";
 import { operationStatusBinding } from "./operation-status";
 import { privateCitationUrl } from "./private-citations";
+import { createProjectReceiptGuard, projectCreationBinding } from "./project-create";
 import { publicationValidationBinding } from "./publication-review";
 import { publicationReceiptGuard, publicationWriteBinding } from "./publication-write";
 import { sourceToolBindings, type PrivateCitation } from "./source-tools";
@@ -36,6 +37,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
   if (Buffer.byteLength(secret) < 32) throw new Error("The MCP OAuth secret must contain at least 32 bytes.");
   const bindings = [
     ...directoryToolBindings(db, secret),
+    projectCreationBinding(db),
     ...sourceToolBindings(db, secret, citation),
     ...distributionToolBindings(db, secret),
     draftCreationBinding(db, { origin, storage: media }),
@@ -44,6 +46,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
     publicationWriteBinding(db, collaboration, media),
     ...linkWriteBindings(db),
     operationStatusBinding(db, {
+      create_project: createProjectReceiptGuard,
       create_draft: createDraftReceiptGuard,
       update_document_block: authorizeMcpDocumentEditResult,
       update_demo_screen: authorizeMcpDemoEditResult,

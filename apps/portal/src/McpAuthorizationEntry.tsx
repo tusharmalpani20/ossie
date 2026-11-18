@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Image, Link2, LogOut, RefreshCw, ShieldCheck, Unlink, X } from "lucide-react";
+import { ArrowLeft, Check, FolderPlus, Image, Link2, LogOut, RefreshCw, ShieldCheck, Unlink, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { appearancePresetIds, validateAppearanceChoice, type AppearanceChoice } from "@ossie/shared";
-import { capabilityLabels, toolPolicies, type Capability, type ToolId } from "@ossie/mcp/policy";
+import { capabilityLabels, permitsProjectCreation, toolPolicies, type Capability, type ToolId } from "@ossie/mcp/policy";
 import { AccountEntry, Brand } from "./Entry";
 import { ApiError, api, type Session } from "./api";
 import { navigate } from "./navigation";
@@ -83,7 +83,8 @@ function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: 
       <div><dt>Your Organization role</dt><dd>{details.organization.role === "admin" ? "Organization Admin" : "Organization Member"}</dd></div>
     </dl>
     <p>The assistant can receive data from the tools you approve. Your Project permissions still apply.</p>
-    {(allows("create_link") || allows("revoke_link") || allows("export_document")) && <ul className="agent-access-notes">
+    {(permitsProjectCreation(policy) || allows("create_link") || allows("revoke_link") || allows("export_document")) && <ul className="agent-access-notes">
+      {permitsProjectCreation(policy) && <li><FolderPlus aria-hidden="true" /><span>The assistant can create Projects in this Organization.</span></li>}
       {allows("create_link") && <li><Link2 aria-hidden="true" /><span><strong>Public Links.</strong> Where your role allows it, the assistant can create Links that anyone can use to open the Publication.</span></li>}
       {allows("revoke_link") && <li><Unlink aria-hidden="true" /><span>The assistant can revoke public Links where your role allows it.</span></li>}
       {allows("export_document") && <li><Image aria-hidden="true" /><span>Private exports can include original images.</span></li>}
@@ -94,7 +95,9 @@ function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: 
         <section>
           <h2>Tools</h2>
           {policy.tools.length ? <ul className="agent-access-tags" aria-label="Tools">
-            {policy.tools.map(id => <li key={id}>{toolPolicies[id].title}{!allows(id) && " · Needs additional data access"}</li>)}
+            {policy.tools.map(id => <li key={id}>{toolPolicies[id].title}
+              {id === "create_project" && policy.projects.mode === "selected" ? " · Requires All projects" : !allows(id) && " · Needs additional data access"}
+            </li>)}
           </ul> : <p>No tools selected.</p>}
         </section>
         <section>

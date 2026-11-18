@@ -56,7 +56,7 @@ test("the portal starts MCP behind TLS and retains scoped authority after restor
     expect(listed.status).toBe(200);
     const text = await listed.text();
     const payload = JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text);
-    expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([...toolIds].sort());
+    expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual(toolIds.filter(id => id !== "create_project").sort());
     await fixture.shutdown();
 
     const database = new URL(testDatabaseEnvironment(Bun.env).DATABASE_URL!);
@@ -180,25 +180,49 @@ test("tool catalogue changes notify only the affected authenticated streams", as
     const modernChanged = modernEvent();
     const unaffected = unrelatedEvent().catch(() => null);
     const settled = (event: Promise<string | null>) => Promise.race([event, Bun.sleep(2400).then(() => "pending")]);
+    const rpc = async (method: string, params?: object) => {
+      const response = await fetch(main.endpoint, { method: "POST", headers: {
+        ...authorization(main.secret), "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+      }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      return JSON.parse(body.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? body).result;
+    };
+    const projectInput = { operation_id: crypto.randomUUID(), name: "Created from MCP", slug: "created-from-mcp" };
+    const createProject = (args = projectInput) => rpc("tools/call", { name: "create_project", arguments: args });
+    expect((await rpc("tools/list")).tools.some((tool: { name: string }) => tool.name === "create_project")).toBe(false);
 
     await command({ action: "rename", connectionId: main.connectionId, revision: 1, name: "Renamed" });
     expect(await settled(legacyChanged)).toBe("pending");
     await command({ action: "set-policy", connectionId: main.connectionId, revision: 2, applyToAllActive: true,
-      policy: { ...policy, tools: policy.tools.filter(tool => tool !== "list_projects") } });
+      policy: { ...policy, tools: [...policy.tools.filter(tool => tool !== "list_projects"), "create_project"],
+        capabilities: [...policy.capabilities, "projects:write"] } });
     expect(await Promise.race([legacyChanged, Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
     const refreshed = await Promise.race([modernChanged, Bun.sleep(5000)]);
     expect(refreshed).toContain("notifications/tools/list_changed");
     expect(refreshed).toContain('"io.modelcontextprotocol/subscriptionId":"watch"');
     expect(await settled(unaffected)).toBe("pending");
-    const tools = await fetch(main.endpoint, { method: "POST", headers: {
-      ...authorization(main.secret), "Content-Type": "application/json", Accept: "application/json, text/event-stream",
-    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
-    expect(tools.status).toBe(200);
-    expect(await tools.text()).not.toContain('"name":"list_projects"');
+    const names = (await rpc("tools/list")).tools.map((tool: { name: string }) => tool.name);
+    expect(names).not.toContain("list_projects");
+    expect(names).toContain("create_project");
+    const created = (await createProject()).structuredContent;
+    expect(created).toMatchObject({ state: "committed", result: { organization_id: org, name: projectInput.name, slug: projectInput.slug } });
+    const projectId = created.result.project_id as string;
+    expect(created.result.project_url).toBe(`${origin}/projects/${projectId}`);
+    expect((await createProject()).structuredContent).toEqual(created);
+    expect((await createProject({ ...projectInput, name: "Different project" })).isError).toBe(true);
+    expect((await rpc("tools/call", { name: "get_operation_status", arguments: {
+      proposal: { tool: "create_project", arguments: projectInput },
+    } })).structuredContent).toEqual(created);
+    expect((await native.request(`/api/projects/${projectId}`, owner.client)).data.project.name).toBe(projectInput.name);
+    expect(await native.db`SELECT id FROM projects WHERE organization_id=${org}`).toHaveLength(1);
 
     await command({ action: "set-policy", connectionId: main.connectionId, revision: 3, policy, applyToAllActive: true });
     expect(await Promise.race([legacyEvent(), Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
     expect(await Promise.race([modernEvent(), Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
+    expect((await rpc("tools/list")).tools.some((tool: { name: string }) => tool.name === "create_project")).toBe(false);
+    expect((await rpc("tools/call", { name: "list_projects", arguments: {} })).structuredContent.projects)
+      .toContainEqual(expect.objectContaining({ id: projectId }));
     const closed = await fetch(main.endpoint, { method: "DELETE", headers: {
       ...authorization(main.secret), "Mcp-Session-Id": session!,
     } });

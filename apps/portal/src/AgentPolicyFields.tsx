@@ -11,6 +11,7 @@ export type ProjectDirectory = ReturnType<typeof import("./use-agent-projects").
 const toolHelp: Record<ToolId, string> = {
   get_connection_info: "See what this connection can access.",
   list_projects: "See which Projects are available.",
+  create_project: "Create a Project in this Organization. Available with All projects.",
   search: "Find text in saved Drafts and Publications.",
   fetch: "Open a specific Draft, Publication, or History snapshot.",
   list_publications: "See the published versions of a Document or Demo.",
@@ -33,7 +34,7 @@ const toggled = <T,>(list: readonly T[], item: T, enabled: boolean) =>
 
 const guideTools = ["get_connection_info", "list_projects", "search", "fetch", "list_publications"] as const;
 const presets: { label: string; access?: Pick<ConnectionPolicy, "tools" | "capabilities"> }[] = [
-  { label: "Full access" },
+  { label: "Default access" },
   { label: "Read guides", access: { tools: guideTools, capabilities: ["connection:read", "content:read"] } },
   { label: "Draft authoring", access: {
     tools: [...guideTools, "create_draft", "update_document_block", "update_demo_screen", "get_operation_status"],
@@ -164,11 +165,12 @@ export function AgentPolicySummary({ policy, showProjects = true }: { policy: Co
 
 export function AgentProjectAccess({ policy, projects }: { policy: ConnectionPolicy; projects: readonly Project[] }) {
   const scoped = projects.filter(project => projectIncluded(policy, project.id));
+  const projectTools = policy.tools.filter(tool => !("organizationScope" in toolPolicies[tool]));
   return <ul className="agent-summary-list">
     {scoped.map(project => {
       const authority = { organizationId: policy.organizationId, projectId: project.id, canManage: project.role !== "member" };
-      const usable = policy.tools.filter(tool => permitsProjectTool(policy, tool, authority));
-      const blockedByRole = project.role === "member" ? policy.tools.filter(tool => "managesProject" in toolPolicies[tool]) : [];
+      const usable = projectTools.filter(tool => permitsProjectTool(policy, tool, authority));
+      const blockedByRole = project.role === "member" ? projectTools.filter(tool => "managesProject" in toolPolicies[tool]) : [];
       return <li key={project.id}>
         <details>
           <summary><span className="agent-project-summary"><strong>{project.name}</strong>
@@ -176,7 +178,7 @@ export function AgentProjectAccess({ policy, projects }: { policy: ConnectionPol
           <div className="agent-project-details">
             <p>{projectRole(project.role)}</p>
             {!usable.length ? <p>No selected tools are available here.</p>
-              : usable.length === policy.tools.length ? <p>All selected tools are available.</p>
+              : usable.length === projectTools.length ? <p>All selected tools are available.</p>
               : <ul className="agent-access-tags" aria-label="Available tools">
                 {usable.map(tool => <li key={tool}>{toolPolicies[tool].title}</li>)}
               </ul>}
