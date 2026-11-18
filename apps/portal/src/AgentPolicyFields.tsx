@@ -1,7 +1,8 @@
 import { useId } from "react";
-import { Image, Link2 } from "lucide-react";
+import { ChevronDown, Image, Link2, RotateCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Checkbox } from "@ossie/ui/components/checkbox";
+import { IconButton } from "@ossie/ui/components/icon-button";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
 import type { Project } from "./projects-api";
 import { capabilities, capabilityLabels, defaultConnectionPolicy, toolIds, toolPolicies, permitsProjectTool, type ConnectionPolicy, type ToolId } from "@ossie/mcp/policy";
@@ -49,11 +50,12 @@ export const selectedProjectLabel = (count: number) => `${count} selected ${coun
 
 export function AgentProjectStatus({ directory }: { directory: ProjectDirectory }) {
   if (directory.error) return <div className="ossie-alert" role="alert">
-    <p>{directory.error}</p><Button variant="neutral" onClick={directory.retry}>Retry Projects</Button>
+    <p>{directory.error}</p><IconButton label="Retry Projects" type="button" variant="neutral" onClick={directory.retry}><RotateCw aria-hidden="true" /></IconButton>
   </div>;
   return <>
     {directory.loading && <p role="status">Loading Projects…</p>}
-    {directory.more && <Button type="button" variant="neutral" disabled={directory.loading} onClick={directory.loadMore}>Load more Projects</Button>}
+    {directory.more && <IconButton label="Load more Projects" type="button" variant="neutral" disabled={directory.loading}
+      onClick={directory.loadMore}><ChevronDown aria-hidden="true" /></IconButton>}
   </>;
 }
 

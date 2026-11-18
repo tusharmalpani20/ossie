@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { Check, Copy, KeyRound, LogIn, Pencil, Plus, RefreshCw, ShieldCheck, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
+import { Check, ChevronDown, Copy, KeyRound, LogIn, Pencil, Plus, RefreshCw, RotateCw, ShieldCheck, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
@@ -44,7 +43,7 @@ function SetupCopyAction({ label, value, disabled, snippetLabel }: { label: stri
     {snippetLabel ? <div className="agent-setup-snippet">
       <pre aria-label={snippetLabel}><code>{value}</code></pre>
       <IconButton label={label} variant="neutral" type="button" disabled={disabled} onClick={copy}>{icon}</IconButton>
-    </div> : <Button type="button" disabled={disabled} onClick={copy}>{icon}{label}</Button>}
+    </div> : <IconButton label={label} type="button" disabled={disabled} onClick={copy}>{icon}</IconButton>}
     {feedback && <span role="status">{feedback}</span>}
   </div>;
 }
@@ -105,7 +104,7 @@ function CredentialPermissionContent({ connectionId, authorizationId }: { connec
     return () => controller.abort();
   }, [connectionId, authorizationId, retry]);
   if (error) return <p className="ossie-alert" role="alert">{error}{" "}
-    <Button variant="neutral" onClick={() => setRetry(value => value + 1)}>Retry permissions</Button>
+    <IconButton label="Retry permissions" variant="neutral" onClick={() => setRetry(value => value + 1)}><RotateCw aria-hidden="true" /></IconButton>
   </p>;
   if (!result) return <p role="status">Loading credential permissions…</p>;
   if (!result.issued) return <p>Organization access is unavailable.</p>;
@@ -142,7 +141,9 @@ function PersonalTokens({ connection, revision, disabled, onAction }: {
   const issuanceBlocked = connection.unavailableProjects > 0;
   return <div className="agent-token-section">
     <p>A token is a secret for clients that use token authentication. If your agent can sign in with Ossie, you can skip this.</p>
-    {error ? <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRetry(value => value + 1)}>Retry tokens</Button></div>
+    {error ? <div className="ossie-alert" role="alert"><p>{error}</p>
+      <IconButton label="Retry tokens" variant="neutral" onClick={() => setRetry(value => value + 1)}><RotateCw aria-hidden="true" /></IconButton>
+    </div>
       : !tokens ? <p role="status">Loading personal tokens…</p>
         : !tokens.length ? <p>No personal tokens.</p> : <ul className="agent-summary-list">
           {tokens.map(token => {
@@ -251,8 +252,8 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
             </li>)}</ul>}
         {signInsError && <p role="alert">{signInsError}</p>}
         {nextSignIns && <div className="agent-actions">
-          <Button variant="neutral" type="button" aria-disabled={signInsPending || disabled}
-            onClick={event => { if (!disabled) void loadOlderSignIns(event.currentTarget); }}>Load older sign-ins</Button>
+          <IconButton label="Load older sign-ins" variant="neutral" type="button" aria-disabled={signInsPending || disabled}
+            onClick={event => { if (!disabled) void loadOlderSignIns(event.currentTarget); }}><ChevronDown aria-hidden="true" /></IconButton>
           {signInsPending && <span role="status">Loading sign-ins…</span>}
         </div>}
         <details className="agent-credential-tokens" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>

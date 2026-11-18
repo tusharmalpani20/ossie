@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Bot, Check, LoaderCircle, Plus, Unplug } from "lucide-react";
+import { ArrowLeft, Bot, Check, ClipboardCheck, LoaderCircle, Plus, RotateCw, Unplug } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, type Organization } from "./api";
@@ -189,13 +188,15 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     {notice && <p role="status">{notice}</p>}
     {!action && feedback}
     {selected && pendingRead && <div className="workspace-card" role="status">Loading connection…</div>}
-    {selected && error && <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRevision(value => value + 1)}>Retry</Button></div>}
+    {selected && error && <div className="ossie-alert" role="alert"><p>{error}</p>
+      <IconButton label="Retry" variant="neutral" onClick={() => setRevision(value => value + 1)}><RotateCw aria-hidden="true" /></IconButton>
+    </div>}
     {selected ? connection ? <AgentConnectionDetail key={connection.id} connection={connection} disabled={locked} tokenRevision={tokenRevision} onAction={choose} />
       : !connectionId && <div className="workspace-card collection-state"><EmptyStateIllustration kind="permission" /><h2>This connection is unavailable</h2></div>
       : <section className="collection-card agent-collection" aria-label="Connections" aria-busy={pendingRead}>
         <AgentConnectionFilters filters={filters} organizations={organizations} disabled={!canOpen} update={updateFilters} />
         {error ? <div className="ossie-alert" role="alert"><p>{error}</p>
-          <Button variant="neutral" onClick={() => setRevision(value => value + 1)}>Retry</Button>
+          <IconButton label="Retry" variant="neutral" onClick={() => setRevision(value => value + 1)}><RotateCw aria-hidden="true" /></IconButton>
         </div> : !result ? <p role="status">Loading Agent Connections…</p> : <>
         {!!result.connections.length ? <div className="agent-collection-results">
           <div className="project-row-labels agent-collection-row" aria-hidden="true">
@@ -252,10 +253,13 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
 }
 
 function OperationFeedback({ state }: { state: ReturnType<typeof useAgentConnectionOperation> }) {
+  const checking = state.locked?.phase === "checking";
   if (state.locked?.phase === "unknown" || state.locked?.phase === "checking")
     return <div className="ossie-alert agent-recovery" role="status">
       <p>{state.locked.message ?? "Checking the result…"}</p>
-      <Button variant="neutral" disabled={state.locked.phase === "checking"} onClick={() => void state.check()}>Check status</Button>
+      <IconButton label="Check status" variant="neutral" type="button" disabled={checking} onClick={() => void state.check()}>
+        {checking ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}
+      </IconButton>
     </div>;
   if (state.error) return <p className="ossie-alert" role="alert">{state.error}</p>;
   return null;
