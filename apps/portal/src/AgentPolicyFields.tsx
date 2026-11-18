@@ -77,8 +77,8 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
           <span><strong>All projects</strong><small id={`${group}-all-description`}>Current and future projects you can access</small></span>
         </label>
         <label className="agent-choice agent-scope-choice" data-selected={selected !== null} htmlFor={`${group}-selected`}>
-          <RadioGroupItem id={`${group}-selected`} value="selected" aria-label="Selected projects" />
-          <span><strong>Selected projects</strong></span>
+          <RadioGroupItem id={`${group}-selected`} value="selected" aria-label="Selected projects" aria-describedby={`${group}-selected-description`} />
+          <span><strong>Selected projects</strong><small id={`${group}-selected-description`}>Only the projects you handpick for your agent.</small></span>
         </label>
       </RadioGroup>
       {selected && <>
