@@ -707,7 +707,7 @@ OAuth, the exact operation ledger, native service calls and private files.
 MCP migrations run after portal migrations and before readiness. Runtime
 authority combines the credential's latest explicit approval, subsequent
 restrictions, and current Organization and Project roles. Portal approval
-preserves the original issuance snapshot and updates only the selected active
+preserves the original issuance snapshot and updates all active
 credentials in the same transaction as the connection policy. Native writes
 share the collaboration room turn and commit their operation receipts in the
 same database transaction. Citations

@@ -198,7 +198,7 @@ Implementation is authorized in the existing main worktree.
 | D06 | Accepted: no additional Ossie browser confirmation or human approval proof for publish/create-link/revoke-link. The user's initial explicit tool/source/Project authorization is sufficient within current roles. Clients may show their own prompts; the server does not depend on them. Retain exact-source validation, revision guards and atomic recovery. | Final mutation schemas and client workflows |
 | D07 | Accepted 2026-11-18: detailed MCP action recovery records last 30 days from terminal completion/failure, without extending on read/retry. This includes MCP tool and connection-management receipts, never raw secrets. Exports expire after 24 hours under a configurable server-wide storage budget, without per-user reservation. Retain only minimal used-request identifiers after receipt expiry until account deletion. Explicit linked replacements may recover unexpired earlier results within original/new approval and current permissions; unrelated credentials cannot. Existing current-permission checks deny private results after access loss; freeze safe unavailable/gone DTOs in the contract. Bind artifacts/receipts to connection and OAuth grant/family OR PAT credential/replacement lineage; same connection alone grants no old-result access. | Artifact schema, operation ledger, cleanup |
 | D08 | Accepted 2026-11-18: manual-token expiry choices 7/30/90 days, default 30, at most five active tokens per connection, no permanent tokens. Password change/recovery and Sign out everywhere invalidate PATs/pending issuance. Replacement activation/predecessor invalidation are atomic with no overlap. Only explicit linked replacement lineage permits unexpired prior-result recovery under original/new approval and current permissions; lost issuance never exposes a second secret. PATs do not refresh or perform OAuth scope step-up; lost issuance cannot recover the secret from receipts. | 216-09a, 216-10b and lifecycle acceptance |
-| D09 | Accepted 2026-11-18: connection owners can approve the reviewed policy for selected active OAuth sign-ins and personal tokens in Edit permissions without replacing credentials. Saving with no selected credentials preserves their approval ceilings. Removals take effect immediately for all. Revoked and expired credentials remain unavailable. | Agent Connections and per-credential policy enforcement |
+| D09 | Updated 2026-11-18: saving Edit permissions applies additions and removals immediately to every active OAuth sign-in and personal token on that named connection without replacing credentials. Future credentials use the saved policy. Revoked and expired credentials remain unavailable. | Agent Connections and per-credential policy enforcement |
 
 These are bounded decision records, not permission to redesign ordinary Ossie
 roles. Token scopes restrict existing authority and cannot create new roles.
@@ -216,7 +216,7 @@ All projects is an approved dynamic Organization boundary, not a wildcard for
 every deployment tenant. Intersect its current accessible Projects with current
 connection policy and each credential's approved selection mode. Changing All
 to Selected ratchets old remaining approval to that selected set; later returning
-the configuration to All restores dynamic scope only for explicitly approved credentials.
+the configuration to All in Edit permissions restores dynamic scope for its active credentials.
 
 All D01–D08 product decisions are accepted. Numeric storage/queue limits, provider
 selection and wire/schema contracts remain tested engineering work within the
@@ -300,10 +300,10 @@ relationships, exact resource binding and independent lifecycle.
   current/future accessible Projects only in its bound Organization.
   Check both tools/list visibility and direct invocation.
 - Explicit policy restrictions also ratchet down existing authorizations'
-  remaining approved rights. Keep the issuance snapshot for audit, but record
-  removed rights or equivalent version revocation so remove -> re-add cannot
-  resurrect them in old OAuth/PAT credentials. Ordinary role/membership loss and
-  restoration change effective access without ratcheting approved selections.
+  remaining approved rights. Keep the issuance snapshot for audit. Saving
+  **Edit permissions** applies reviewed additions to active credentials. Refresh
+  alone cannot restore removed rights. Ordinary role and membership changes
+  affect effective access without rewriting approved selections.
 - Never mutate one global SDK tool registry based on the last authenticated
   connection. Catalog caches must be scoped to the verified policy/authority.
 - A bearer credential is checked per request and again after relevant lock waits.
@@ -941,8 +941,8 @@ mock alone does not establish a working feature.
 
 - [ ] Show configured, issued and currently effective tools/resources separately
   where role loss, narrowing or expired credentials make them differ.
-- [ ] Apply reductions immediately to existing calls/refresh/output gates;
-  require explicit fresh approval/new issuance for increases.
+- [ ] Apply changes immediately to active credentials when the owner saves
+  **Edit permissions**, including existing calls, refresh, and output gates.
 - [ ] Treat approved All-project expansion and current role/membership changes
   as effective access within existing consent, not configured-policy increases.
 - [ ] Display unavailable tools and readable role reasons, never permission-
@@ -1405,7 +1405,7 @@ Clean exact owned resources and independently confirm cleanup.
 | Sign out everywhere | Explicit portal action revokes all the initiating user's portal/extension/MCP credentials and pending approvals, including the current session; no rollback from a post-revoke session check. New sign-in can recover management status; another user's access stays valid. |
 | Named connections | Same account/client with disjoint named policies and exact resource endpoints; no cache/grant overwrite; rename/restrict/revoke one leaves the other unchanged. |
 | Tool policy | All current 18 tools/sources selected initially; explicit approval summary and deselection work. Direct/cached disabled calls fail; future tool IDs and unapproved Selected Projects/sources do not enter old credentials. Approved All-project growth is permitted. |
-| Restriction ratchet | Remove -> re-add a tool, Project or source; old OAuth/PAT rights stay removed until a new explicit authorization, including after refresh/restart. |
+| Restriction ratchet | Remove a tool, Project or source and verify refresh or restart cannot restore it. Save the reviewed permission again and verify current OAuth and PAT credentials regain it. |
 | Tenant/scope | At least two Organizations and Projects; Admin/Owner/Member/nonmember; selected Project deny; every tool, resource/download and aggregate count checked. |
 | Mixed Project roles | One connection spans Project A owned by the user and Project B where they are a Member; publish may be selectable for A, but every B publication/link-management call still fails. No connection-wide highest-role shortcut. |
 | Role promotion/rejoin | Promote B membership after issuance: still-selected publishing becomes usable with no extra approval. Remove/rejoin membership: effective access stops/resumes on valid credentials. Explicit policy restrictions/revokes and Selected-mode exclusions remain denied. |
@@ -1475,11 +1475,10 @@ Required composed scenarios:
 7. Issue optional personal token -> lose issuance response -> recover metadata
    without secret -> revoke/reissue -> call selected tools -> narrow policy ->
    deny removed access -> expire/revoke without affecting another connection.
-8. Add a tool/Project/source to configured policy -> prove existing OAuth/PAT
-   authority is unchanged -> explicitly approve new authorization -> verify
-   only the new credential receives the approved increase.
-9. Remove -> re-add a previously approved tool/Project/source -> prove old
-   OAuth/PAT authority remains narrowed; refresh/restart cannot resurrect it.
+8. Add a tool, Project or source in Edit permissions and save. Verify active
+   OAuth and PAT credentials use the addition without a new sign-in.
+9. Remove a previously approved tool, Project or source. Verify refresh and
+   restart retain the reduction until the owner saves it again.
 10. Lose the last Organization -> reopen Agent Connections -> inspect safe
     unavailable selections -> revoke owned connection -> recover a dropped
     management response with Check without duplicating the action.

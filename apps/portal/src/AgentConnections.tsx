@@ -145,8 +145,7 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     const edit = action.kind === "policy" ? connection ?? undefined : undefined;
     title = edit ? "Edit permissions" : "Create connection";
     dialog = <ConnectionForm organizations={organizations} initialOrganization={activeOrganizationId} connection={edit}
-      credentialsStale={operation.error?.code === "approval_credentials_changed"} policyStale={operation.error?.code === "approval_policy_changed"}
-      onCredentialsRefreshed={operation.clearError}
+      policyStale={operation.error?.code === "approval_policy_changed"}
       disabled={locked} onCancel={closeAction} feedback={feedback} onSubmit={proposal => void operation.submit({ proposal })} />;
   } else if (action?.kind === "rename" && connection) {
     title = "Rename connection";
@@ -275,7 +274,7 @@ function OperationFeedback({ state, onReloadPolicy }: {
       <RotateCw aria-hidden="true" />
     </IconButton>
   </div>;
-  if (state.error && state.error.code !== "approval_credentials_changed")
+  if (state.error)
     return <p className="ossie-alert" role="alert">{state.error.message}</p>;
   return null;
 }

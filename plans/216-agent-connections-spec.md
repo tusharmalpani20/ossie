@@ -311,22 +311,19 @@ it must not mint credentials, broaden scope or replace another row.
 
 - Reducing tools/Projects/source capabilities immediately narrows all existing
   credentials, refreshes, queued operations and private-output gates.
-- Saving a broader configuration alone preserves existing credential limits.
-  The owner can select active OAuth sign-ins or PATs in **Edit permissions** and
-  explicitly approve the complete reviewed policy for those credentials in the
-  same save. Approval preserves the credential identity, secret and expiry.
-  Approved dynamic All coverage and current role/membership gains are already
-  within consent, not configuration increases. All -> Selected restricts old
-  remaining approval to the named set; changing back to All cannot undo it.
+- Saving **Edit permissions** explicitly applies the reviewed policy to all
+  active OAuth sign-ins and PATs on that connection. They retain their identity,
+  secret and expiry. Future credentials use the saved policy. Current role and
+  membership checks still apply, including Projects that become accessible
+  again. All Projects also covers future accessible Projects.
 - Code exchange checks the selected profile/request version; stale consent is
   rejected or explicitly re-reviewed rather than approving a changed profile.
 - A refresh can only retain or narrow the latest explicit authorization ceiling.
 - Policy restriction must ratchet down the remaining approval of every affected
   authorization lineage. Keep the issuance snapshot immutable for audit while
   storing removed rights, a remaining-rights subset or equivalent invalidation.
-  When a tool/Project/source is removed then re-added to configured policy,
-  old OAuth/PAT credentials stay restricted until the owner explicitly approves
-  the broader policy for them or issues new credentials.
+  Saving a broader policy in **Edit permissions** grants its scope to all
+  active credentials. Revoked and expired credentials stay unavailable.
 - A role promotion enables still-selected actions under the approved ceiling.
   It cannot undo an explicit restriction or approve future tool IDs.
 - Adding a new credential to a connection does not reopen a revoked credential.
@@ -474,9 +471,9 @@ Required tests, in addition to the parent plan:
    Include mixed Owner/Member Project roles in one connection and enforce each
    target independently.
 5. OAuth and PAT produce equivalent effective access for equivalent selections.
-6. Refresh/replacement/restart cannot widen old issued permissions.
-   Include remove -> re-add of a tool/Project/source for both old OAuth and PAT
-   credentials, proving the restriction ratchet survives.
+6. Refresh and restart preserve reductions for OAuth and PAT credentials.
+   Saving reviewed additions in Edit permissions applies them to active
+   credentials without replacing them.
 7. Policy reduction during body admission, room/SQL wait, render or output queue
    prevents later unauthorized commit/result/chunk enqueue.
 8. Deselected tools reject guessed/cached calls and alternate resource/download/

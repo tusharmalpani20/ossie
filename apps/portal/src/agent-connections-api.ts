@@ -24,10 +24,6 @@ export type AgentConnection = Omit<ListedAgentConnection, "authorizationState"> 
 export type PersonalToken = {
   id: string; label: string; suffix: string; expiresAt: string; revokedAt: string | null; replacesId: string | null;
 };
-export type ApprovalCredentialPage = {
-  credentials: { id: string; kind: "oauth" | "pat"; label: string; suffix: string | null; expiresAt: string }[];
-  nextCursor: string | null;
-};
 export const agentSignInReference = (id: string) => id.slice(-8);
 export type ManagementReceipt = {
   connectionId: string; action: string; revision?: number; tokenId?: string; authorizationId?: string;
@@ -39,16 +35,10 @@ type Result =
   | { status: "absent" | "pending" | "gone" };
 type Locked = { phase: "sending" | "checking" | "unknown"; expected?: Expected; message?: string };
 type Settled = { receipt: ManagementReceipt; secret?: string; secretUnavailable: boolean };
-type ManagementFailure = { message: string; code?: "approval_credentials_changed" | "approval_policy_changed" };
+type ManagementFailure = { message: string; code?: "approval_policy_changed" };
 
 const recoveryKey = "ossie.agent-connection-recovery";
 const managementRequestTimeout = 15_000;
-
-export function listApprovalCredentials(connectionId: string, cursor: string | null, signal: AbortSignal) {
-  const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
-  return api<ApprovalCredentialPage>(`${agentConnectionsApi}/${connectionId}/approval-credentials${query}`, undefined,
-    AbortSignal.any([signal, AbortSignal.timeout(managementRequestTimeout)]));
-}
 
 function retain(expected: Expected | null) {
   try {
@@ -139,7 +129,7 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
         retain(null);
         const code = cause.data.code;
         setError({ message: cause.message, ...(cause.status === 409 &&
-          (code === "approval_credentials_changed" || code === "approval_policy_changed") ? { code } : {}) });
+          code === "approval_policy_changed" ? { code } : {}) });
       } else transition({ phase: "unknown", expected, message: "Ossie could not confirm the change. Check status." });
     }
   }

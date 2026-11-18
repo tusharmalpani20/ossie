@@ -137,3 +137,11 @@ The portal now offers recovery for stale credential selections, including a
 way to save without granting access if the list cannot refresh. It reloads
 the latest settings after a stale policy conflict. Integration and mounted
 browser regressions cover these paths.
+
+### Apply saved permissions to all active credentials
+
+The updated D09 makes **Save permissions** apply the reviewed policy to all
+active OAuth sign-ins and personal tokens on that connection. The portal
+has no per-credential picker in this dialog. Existing credentials keep
+their sign-in, secret, and expiry. The update applies on save, including for
+connections with credentials created under the earlier selective policy.

@@ -303,56 +303,45 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const connectionApi = origin + apiPath + "/" + connectionId;
     const portalHeaders = { Cookie: owner.client.cookie, Origin: origin, "Content-Type": "application/json" };
     const approvalDetail = await (await fetch(connectionApi, { headers: portalHeaders })).json();
-    const temporary = await fetch(connectionApi + "/tokens", {
+    const second = await fetch(connectionApi + "/tokens", {
       method: "POST", headers: portalHeaders,
       body: JSON.stringify({ operationId: crypto.randomUUID(),
-        proposal: { action: "issue", label: "Temporary token", policyVersion: approvalDetail.policyVersion } }),
+        proposal: { action: "issue", label: "Second browser token", policyVersion: approvalDetail.policyVersion } }),
     });
-    expect(temporary.status).toBe(200);
-    const temporaryId = (await temporary.json()).receipt.tokenId;
+    expect(second.status).toBe(200);
+    const secondSecret = (await second.json()).secret as string;
     await button(page, "Edit permissions").click();
     form = dialog(page, "Edit permissions");
     await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).check();
     await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
-    const discoverTools = async () => (await fetch(endpoint, { method: "POST", headers: {
-      Authorization: "Bearer " + secret, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
-    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })).text();
-    expect(await discoverTools()).not.toMatch(/"name"\s*:\s*"create_link"/);
-    await form.getByText("Approve access for existing credentials", { exact: true }).click();
-    const existingToken = form.getByRole("checkbox", { name: /Browser token/ });
-    await existingToken.waitFor();
-    expect(await existingToken.getAttribute("aria-checked")).toBe("false");
-    await existingToken.press("Space");
-    await form.getByText("Approve access for existing credentials (1 selected)", { exact: true }).waitFor();
-    await form.getByRole("checkbox", { name: /Temporary token/ }).check();
-    await native.db`UPDATE mcp_authorizations SET revoked_at=clock_timestamp() WHERE id=${temporaryId}`;
-    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
-    await page.route("**/approval-credentials", route => route.fulfill({
-      status: 503, json: { error: "The list is temporarily unavailable." },
-    }), { times: 1 });
-    await form.getByRole("button", { name: "Refresh sign-ins and tokens", exact: true }).click();
-    await form.getByText("Could not refresh sign-ins and tokens. Try again.", { exact: true }).waitFor();
+    const discoverTools = async (bearer: string) => {
+      const response = await fetch(endpoint, { method: "POST", headers: {
+        Authorization: "Bearer " + bearer, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+      }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+      expect(response.status).toBe(200);
+      return response.text();
+    };
+    for (const bearer of [secret, secondSecret]) {
+      expect(await discoverTools(bearer)).not.toMatch(/"name"\s*:\s*"create_link"/);
+    }
+    const permissionNotice = form.getByText("Saving adds or removes access immediately for all active MCP sign-ins and tokens on this connection.",
+      { exact: true });
+    await permissionNotice.scrollIntoViewIfNeeded();
+    expect(await permissionNotice.isVisible()).toBe(true);
+    expect(await form.getByText("Approve access for existing credentials", { exact: true }).count()).toBe(0);
     await verifyWidth(page);
-    await page.screenshot({ path: join(evidence, "credential-approval-refresh-error-320.png") });
-    await form.getByRole("button", { name: "Clear approval selections", exact: true }).click();
-    expect(await form.getByRole("button", { name: "Save permissions", exact: true }).isEnabled()).toBe(true);
-    await form.getByText("Approve access for existing credentials", { exact: true }).click();
-    await existingToken.waitFor();
-    expect(await form.getByRole("checkbox", { name: /Temporary token/ }).count()).toBe(0);
-    expect(await existingToken.getAttribute("aria-checked")).toBe("false");
-    expect(await form.getByText("Choose tools (18 of 18)", { exact: true }).isVisible()).toBe(true);
-    expect(await discoverTools()).not.toMatch(/"name"\s*:\s*"create_link"/);
-    await existingToken.press("Space");
-    await verifyWidth(page);
-    await page.screenshot({ path: join(evidence, "credential-approval-320.png") });
+    await page.screenshot({ path: join(evidence, "permissions-save-320.png") });
     await page.setViewportSize({ width: 1280, height: 844 });
+    await permissionNotice.scrollIntoViewIfNeeded();
     await verifyWidth(page);
-    await page.screenshot({ path: join(evidence, "credential-approval-desktop.png") });
+    await page.screenshot({ path: join(evidence, "permissions-save-desktop.png") });
     await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
     await form.waitFor({ state: "hidden" });
     await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
-    expect(await discoverTools()).toMatch(/"name"\s*:\s*"create_link"/);
+    for (const bearer of [secret, secondSecret]) {
+      expect(await discoverTools(bearer)).toMatch(/"name"\s*:\s*"create_link"/);
+    }
     await page.setViewportSize({ width: 320, height: 844 });
 
     await button(page, "Edit permissions").click();
