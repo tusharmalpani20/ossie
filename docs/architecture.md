@@ -708,7 +708,13 @@ MCP migrations run after portal migrations and before readiness. Runtime
 authority combines the credential's latest explicit approval, subsequent
 restrictions, and current Organization and Project roles. Portal approval
 preserves the original issuance snapshot and updates all active
-credentials in the same transaction as the connection policy. Native writes
+credentials in the same transaction as the connection policy. A bounded
+notification stream compares each credential's current visible tool list
+every two seconds and closes when that credential becomes unavailable.
+Current clients can subscribe with `subscriptions/listen`. Legacy clients
+receive the same event over GET SSE and can negotiate an in-memory session
+ID. Legacy session traffic must reach the same Bun process when deployed
+behind multiple replicas. Native writes
 share the collaboration room turn and commit their operation receipts in the
 same database transaction. Citations
 open existing portal readers with ordinary portal authorization. Expiring exports

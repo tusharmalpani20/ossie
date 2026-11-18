@@ -15,7 +15,9 @@ when you want a different permission set.
 Save changes in **Edit permissions** to update Projects, tools, and data access
 immediately for all active sign-ins and personal tokens on that connection.
 They use the same URL and credentials. Future sign-ins and tokens use the saved
-settings. Refresh the agent's tool list if it has cached the previous permissions.
+settings. Ossie notifies connected clients when their available tool list changes.
+Clients that handle the notification refresh automatically. If a client still
+shows the previous list, refresh or reconnect its MCP server using the same setup.
 
 Temporarily unavailable Projects stay selected unless you remove them. Access
 to those Projects resumes when your Project membership allows it. Use **Revoke connection** to
@@ -38,6 +40,10 @@ clients were actually exercised with Ossie.
 | Antigravity IDE | In MCP Servers → Manage MCP Servers → View raw config, add a distinct `mcpServers` entry with the copied URL as `serverUrl`. Follow the client’s authentication options. [Antigravity MCP](https://antigravity.google/docs/mcp?tab=ide) |
 | VS Code / Copilot | Use **MCP: Add Server** in the Command Palette, choose HTTP, and enter the copied URL. Choose a personal configuration destination. [VS Code MCP](https://code.visualstudio.com/docs/agent-customization/mcp-servers) |
 | Other | Choose a remote Streamable HTTP MCP server and configure the copied URL. OAuth uses browser sign-in and S256 PKCE. |
+
+Codex CLI 0.170.0 refreshed the tool list on the next turn when launched with
+`codex --enable mcp_tool_list_changed`. The default launch in that version
+required refreshing the connection to see the new list in an open thread.
 
 Use different client entry names for different connection URLs. If a client
 lists stale tools after an access change, refresh its tool list.

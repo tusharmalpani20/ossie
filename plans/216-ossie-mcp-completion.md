@@ -2,6 +2,17 @@
 
 The [release plan](216-ossie-mcp-release.md), [Agent Connections specification](216-agent-connections-spec.md) and [plan audit](216-ossie-mcp-plan-audit.md) define the single release. This ledger records implementation and verification on the existing main worktree. The complete catalogue and browser flows are available in the existing Bun server when MCP is configured. See the [setup guide](../docs/agent-connections.md).
 
+Tool-list notifications were exercised against disposable Ossie connections
+using real installed clients and personal access tokens. VS Code 1.146.0
+refetched on both removal and restoration. Cursor 3.10.20 and Antigravity App
+2.32.1 refetched on removal. Codex 0.170.0 kept its list in a running thread by
+default and refetched on the next turn with `mcp_tool_list_changed` enabled.
+Claude Code 2.1.327 refetched automatically in the two-turn headless probe,
+although that run still sent the previous tool declaration to the model stub
+on turn two. Claude web and desktop connectors were outside this check.
+The live HTTP suite covers subscription and legacy SSE delivery in both
+directions, isolation, and stream closure after revocation.
+
 ## Workspace and verification boundary
 
 Main started clean at `38294340`. The existing development listeners on ports 4000, 5173 and 5174 stayed in place. The newest existing application migration was `076-demo-screen-crop-removals.sql`. MCP has its own migration runner and migrations 001–009. The normal development watcher cannot apply them. All MCP fixture changes were confined to disposable schemas in the dedicated local test database. TLS, HTTP, provider and Doop viewer probes used dedicated ports. Code and test commits were staged by explicit file list.
