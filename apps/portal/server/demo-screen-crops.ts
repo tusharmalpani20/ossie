@@ -15,6 +15,7 @@ import { verifiedLibraryScreenshot } from './document-screenshot';
 import { extensionDigest } from './extension-protocol';
 import type { MediaStorage } from './media-storage';
 import { readDemoScreenSnapshot } from './demo-screen-replacements';
+import { hasLaterUnrecordedDemoScreenshotEdit } from './demo-screenshot-history';
 
 export function demoScreenCropProposal(contentId: string, body: Record<string, unknown>): DemoScreenCropProposal {
     try {
@@ -113,9 +114,10 @@ export async function commitDemoScreenCropOperation(db: SQL, storage: MediaStora
             history = originalHistory(original);
             const expected = proposal.action === 'undo' ? history.after : history.before;
             if (!equal(target, expected)) throw conflict();
-            const latest = (await tx`SELECT actor_id::text,operation_id::text FROM demo_screen_crop_operations
+            const latest = (await tx`SELECT actor_id::text,operation_id::text,revision FROM demo_screen_crop_operations
               WHERE content_id=${id} AND generation=${proposal.generation} AND screen_id=${target.id} ORDER BY revision DESC LIMIT 1`)[0];
             if (latest?.actor_id !== auth.user_id || latest.operation_id !== proposal.expectedOperationId) throw conflict();
+            if (await hasLaterUnrecordedDemoScreenshotEdit(tx, id, proposal.generation, target.id, latest.revision)) throw conflict();
             if ((await tx`SELECT actor_id FROM demo_screen_watermarks WHERE content_id=${id} AND generation=${proposal.generation}
               AND screen_id=${target.id} AND actor_id<>${auth.user_id} AND sequence>${original.causalAnchor}::bigint LIMIT 1`)[0]) throw conflict();
             // Lifecycle/movement receipts remain a barrier even after values/order return,

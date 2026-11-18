@@ -1,16 +1,25 @@
 import { expect, test } from "bun:test";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
+import { canonicalAnnotationBaseline } from "@ossie/shared";
 import sharp from "sharp";
+import type { Session } from "../core";
+import { commitDemoScreenCropOperation } from "../demo-screen-crops";
+import { commitDocumentAnnotationHistory } from "../document-annotation-history";
+import { annotationDigest, commitDocumentAnnotations } from "../document-annotations";
 import { createMountedMcpFixture } from "./mounted-test-fixture";
 
-test("MCP media references are scoped and Document screenshot edits and reviewed redaction persist exact native pixels", async () => {
+test("MCP screenshot edits preserve scoped media and exact pixels while protecting native Undo", async () => {
   const fixture = await createMountedMcpFixture();
   try {
-    const { native, origin } = fixture;
+    const { native, origin, mediaRoot } = fixture;
+    const storage = { storageRoot: mediaRoot, maxFileBytes: 1024 * 1024 };
     const user = await native.signup("screenshot-edit-owner");
     const org = await native.organization(user.client, "mcp-screenshot-edits");
     const response = await native.request(`/api/organizations/${org}/projects`, user.client, { name: "Screenshot edits", slug: "screenshot-edits" });
     const projectId = response.data.project.id as string;
+    const [auth] = await native.db`SELECT s.id::text,user_id::text,u.name,u.email,active_organization_id::text
+      FROM sessions s JOIN users u ON u.id=s.user_id WHERE user_id=${user.userId} AND kind='portal'` as Session[];
+    const assertOwner = async () => {};
     await fixture.start();
     async function account(path: string, body: object) {
       const reply = await fetch(origin + "/api/account/agent-connections" + path, {
@@ -84,6 +93,34 @@ test("MCP media references are scoped and Document screenshot edits and reviewed
     const reusedMark = reused.structuredContent.nodes.find((item: { kind: string }) => item.kind === "annotation");
     expect(reusedMark.mark).toMatchObject(sourceBlur);
     expect(reusedMark.id).not.toBe(originalMark.id);
+    const documentBaseline = { annotations: [reusedMark.mark], altText: "Copy of the cropped screenshot", decorative: false, crop: sourceCrop };
+    const originalAssetId = upload.structuredContent.result.asset_id;
+    async function browserSave(altText: string, expectedAltText: string, operationId: string, revision: number) {
+      return commitDocumentAnnotations(native.db, storage, auth, destinationDraft.content_id, operationId,
+        { stepId: destinationNode, generation: 1, assetId: originalAssetId, crop: sourceCrop,
+          annotations: documentBaseline.annotations, altText, decorative: false,
+          baselineDigest: annotationDigest(canonicalAnnotationBaseline({ ...documentBaseline, altText: expectedAltText })) }, revision, assertOwner);
+    }
+    async function mcpSetDescription(alt_text: string) {
+      const page = await main("fetch", { content_id: destinationDraft.content_id, version: "current_draft", node_id: destinationNode });
+      const saved = await main("edit_draft_screenshot", { ...page.structuredContent.nodes[0].screenshot_write_args,
+        operation_id: crypto.randomUUID(), patch: { type: "annotations", marks: documentBaseline.annotations, alt_text } });
+      expect(saved.structuredContent?.state).toBe("committed");
+      return saved.structuredContent.result.source.revision as number;
+    }
+    const browserOperation = crypto.randomUUID();
+    await browserSave("Browser description", documentBaseline.altText, browserOperation, reuse.structuredContent.result.source.revision);
+    await mcpSetDescription("Codex description");
+    const descriptionRevision = await mcpSetDescription("Browser description");
+    const inverse = (operationId: string, revision: number) => commitDocumentAnnotationHistory(native.db, storage, auth,
+      destinationDraft.content_id, crypto.randomUUID(), {
+        generation: 1, stepId: destinationNode, assetId: originalAssetId, sourceOperationId: operationId,
+        expectedOperationId: operationId, action: "undo",
+      }, revision, assertOwner);
+    await expect(inverse(browserOperation, descriptionRevision)).rejects.toMatchObject({ status: 409 });
+    const nextBrowserOperation = crypto.randomUUID();
+    await browserSave("New browser description", "Browser description", nextBrowserOperation, descriptionRevision);
+    expect((await inverse(nextBrowserOperation, descriptionRevision + 1)).draft.sections[0].blocks[0]).toMatchObject({ altText: "Browser description" });
     const attachment = { ...initialFence, operation_id: crypto.randomUUID(), patch: { type: "attach", alt_text: "Private image", image: library.image } };
     expect((await other("edit_draft_screenshot", attachment)).isError).toBe(true);
     const attached = await main("edit_draft_screenshot", attachment);
@@ -166,5 +203,34 @@ test("MCP media references are scoped and Document screenshot edits and reviewed
     expect(replaced.structuredContent?.state).toBe("committed");
     const replacedLayout = await main("fetch", { source: replaced.structuredContent.result.source, layout: true });
     expect(replacedLayout.structuredContent.nodes.find((item: { id: string }) => item.id === destinationScreen.id)).toMatchObject({ crop: crop.rect });
+
+    const currentCropFence = async () => {
+      const page = await main("fetch", { content_id: created.content_id, version: "current_draft", node_id: screen.id });
+      return page.structuredContent.nodes[0].screenshot_write_args;
+    };
+    const browserCropOperation = crypto.randomUUID(), browserCrop = { x: .2, y: .2, width: .6, height: .6 };
+    async function saveDemoCrop(operationId: string, rect: typeof browserCrop) {
+      const fence = await currentCropFence();
+      return commitDemoScreenCropOperation(native.db, storage, auth, created.content_id, operationId, {
+        generation: 1, action: "save", screenId: screen.id, expectedScreenDigest: fence.target_digest,
+        crop: rect, expectedRevision: fence.revision, sourceOperationId: null, expectedOperationId: null,
+      }, fence.revision, assertOwner);
+    }
+    async function undoDemoCrop(operationId: string) {
+      const fence = await currentCropFence();
+      return commitDemoScreenCropOperation(native.db, storage, auth, created.content_id, crypto.randomUUID(), {
+        generation: 1, action: "undo", screenId: screen.id, expectedScreenDigest: fence.target_digest,
+        crop: null, expectedRevision: null, sourceOperationId: operationId, expectedOperationId: operationId,
+      }, fence.revision, assertOwner);
+    }
+    await saveDemoCrop(browserCropOperation, browserCrop);
+    for (const rect of [crop.rect, browserCrop]) {
+      const change = await main("edit_draft_screenshot", { ...await currentCropFence(), operation_id: crypto.randomUUID(), patch: { type: "crop", rect } });
+      expect(change.structuredContent?.state).toBe("committed");
+    }
+    await expect(undoDemoCrop(browserCropOperation)).rejects.toMatchObject({ status: 409 });
+    const nextBrowserCropOperation = crypto.randomUUID();
+    await saveDemoCrop(nextBrowserCropOperation, crop.rect);
+    expect((await undoDemoCrop(nextBrowserCropOperation)).draft.chapters[0].screens[0]).toMatchObject({ crop: browserCrop });
   } finally { await fixture.close(); }
 }, 40_000);

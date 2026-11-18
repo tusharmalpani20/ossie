@@ -104,5 +104,5 @@ export async function createMountedMcpFixture(https = false) {
   }
   try { await native.setup(); }
   catch (error) { await close(); throw error; }
-  return { native, origin, exportRoot, ca: await tls?.cert.text(), start, shutdown, close };
+  return { native, origin, mediaRoot, exportRoot, ca: await tls?.cert.text(), start, shutdown, close };
 }
