@@ -100,12 +100,12 @@ export function ConnectionForm({
             <span>Remove unavailable project selections</span>
           </label>
         </>}
-        <AgentPolicyFields value={policy} directory={directory} disabled={saveBlocked} onChange={setPolicy} />
+        <AgentPolicyFields value={policy} directory={directory} disabled={saveBlocked} onChange={setPolicy}
+          saveNoteId={connection ? permissionNoteId : undefined} />
       </>}
       {feedback}
     </div>
     {connection ? <Actions>
-      <p className="agent-dialog-note" id={permissionNoteId}>Saving updates all active MCP logins and tokens.</p>
       {!disabled && <IconButton label="Cancel" variant="neutral" type="button" onClick={onCancel}>
         <ArrowLeft aria-hidden="true" />
       </IconButton>}

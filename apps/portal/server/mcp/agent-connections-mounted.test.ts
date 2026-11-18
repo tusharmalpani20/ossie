@@ -327,18 +327,18 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     }
     const savePermissions = form.getByRole("button", { name: "Save permissions", exact: true });
     const permissionNote = "Saving updates all active MCP logins and tokens.";
-    const permissionNotice = form.getByText(permissionNote, { exact: true });
-    async function verifyPermissionFooter() {
+    const permissionNotice = form.locator(".agent-access-notes").getByText(permissionNote, { exact: true });
+    async function verifyPermissionNote() {
       await verifyWidth(page);
+      await permissionNotice.scrollIntoViewIfNeeded();
       expect(await savePermissions.getAttribute("aria-describedby")).toBe(await permissionNotice.getAttribute("id"));
-      const [notice, save] = await Promise.all([permissionNotice.boundingBox(), savePermissions.boundingBox()]);
-      expect(notice && save && notice.y + notice.height).toBeLessThanOrEqual(save?.y ?? -1);
+      expect(await permissionNotice.isVisible()).toBe(true);
     }
     expect(await form.getByText("Approve access for existing credentials", { exact: true }).count()).toBe(0);
-    await verifyPermissionFooter();
+    await verifyPermissionNote();
     await page.screenshot({ path: join(evidence, "permissions-save-320.png") });
     await page.setViewportSize({ width: 1280, height: 844 });
-    await verifyPermissionFooter();
+    await verifyPermissionNote();
     await page.screenshot({ path: join(evidence, "permissions-save-desktop.png") });
     await savePermissions.press("Enter");
     await form.waitFor({ state: "hidden" });

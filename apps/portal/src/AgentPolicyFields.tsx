@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ChevronDown, Image, Link2, RotateCw } from "lucide-react";
+import { ChevronDown, Image, Info, Link2, RotateCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Checkbox } from "@ossie/ui/components/checkbox";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -59,8 +59,9 @@ export function AgentProjectStatus({ directory }: { directory: ProjectDirectory 
   </>;
 }
 
-export function AgentPolicyFields({ value, directory, disabled, onChange }: {
+export function AgentPolicyFields({ value, directory, disabled, onChange, saveNoteId }: {
   value: ConnectionPolicy; directory: ProjectDirectory; disabled: boolean; onChange: (value: ConnectionPolicy) => void;
+  saveNoteId?: string;
 }) {
   const group = useId();
   const selected = value.projects.mode === "selected" ? value.projects.projectIds : null;
@@ -139,9 +140,10 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
         </label></li>)}
       </ul>
     </details>
-    {(publicLinks || originalImages) && <ul className="agent-access-notes">
+    {(publicLinks || originalImages || saveNoteId) && <ul className="agent-access-notes">
       {publicLinks && <li><Link2 aria-hidden="true" /><span>Anyone with a public Link can view its Publication.</span></li>}
       {originalImages && <li><Image aria-hidden="true" /><span>Exports can include original images.</span></li>}
+      {saveNoteId && <li><Info aria-hidden="true" /><span id={saveNoteId}>Saving updates all active MCP logins and tokens.</span></li>}
     </ul>}
   </>;
 }
