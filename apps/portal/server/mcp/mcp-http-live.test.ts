@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
 import { lstat } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { defaultConnectionPolicy, toolIds } from "@ossie/mcp/policy";
+import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { createMountedMcpFixture } from "./mounted-test-fixture";
 
-test("the portal starts MCP behind a TLS proxy, serves the complete catalogue, and retains authority on restart", async () => {
+test("the portal starts MCP behind TLS and retains scoped authority after restoring its PostgreSQL data", async () => {
   const fixture = await createMountedMcpFixture(true);
   try {
     const owner = await fixture.native.signup("mcp-tls-owner");
@@ -56,6 +58,34 @@ test("the portal starts MCP behind a TLS proxy, serves the complete catalogue, a
     const payload = JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text);
     expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([...toolIds].sort());
     await fixture.shutdown();
+
+    const database = new URL(testDatabaseEnvironment(Bun.env).DATABASE_URL!);
+    const file = join(dirname(fixture.exportRoot), "mcp-schema.pg");
+    const pg = async (arguments_: string[]) => {
+      const child = Bun.spawn(arguments_, { stdout: "ignore", stderr: "pipe",
+        env: { PATH: Bun.env.PATH, PGHOST: database.hostname, PGPORT: database.port || "5432",
+          PGDATABASE: database.pathname.slice(1), PGUSER: decodeURIComponent(database.username),
+          PGPASSWORD: decodeURIComponent(database.password), PGCONNECT_TIMEOUT: "3" } });
+      const [exit, diagnostics] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+      if (exit) {
+        const errors = diagnostics.split("\n").filter(line => /^pg_(dump|restore): error:/.test(line)).slice(0, 4);
+        throw new Error(errors.join("\n") || "The isolated PostgreSQL archive command failed.");
+      }
+    };
+    const schema = fixture.native.schema;
+    await pg(["pg_dump", "--format=custom", "--data-only", "--table=" + schema + ".mcp_*", "--file=" + file]);
+    const tables = await fixture.native.db`SELECT tablename FROM pg_tables WHERE schemaname=${schema} AND left(tablename,4)='mcp_'`;
+    const names = tables.map(row => {
+      const name = String(row.tablename);
+      if (!/^mcp_[a-z_]+$/.test(name)) throw new Error("Unexpected MCP fixture table.");
+      return schema + "." + name;
+    });
+    expect(names).toContain(schema + ".mcp_authorizations");
+    await fixture.native.db.unsafe("TRUNCATE " + names.join(", "));
+    expect(await fixture.native.db`SELECT id FROM mcp_authorizations`).toHaveLength(0);
+    await pg(["pg_restore", "--dbname=" + database.pathname.slice(1), "--schema=" + schema, "--data-only",
+      "--single-transaction", "--no-owner", "--no-acl", file]);
+
     await fixture.start();
     expect((await trusted("/api/ready")).status).toBe(200);
     expect((await call(secret)).status).toBe(200);
