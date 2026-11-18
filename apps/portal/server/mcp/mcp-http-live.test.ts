@@ -1,72 +1,27 @@
 import { expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Pool } from "pg";
+import { lstat } from "node:fs/promises";
 import { defaultConnectionPolicy, toolIds } from "@ossie/mcp/policy";
-import { testDatabaseEnvironment } from "../../../../scripts/test";
-import { createCollaboration } from "../collaboration";
-import { createHttpFixture } from "../http-test-fixture";
-import { createMcpApplication } from "./application";
-import { migrateMcp } from "./migrate";
+import { createMountedMcpFixture } from "./mounted-test-fixture";
 
-test("one physical MCP listener serves canonical discovery and authorized tools behind a real TLS proxy", async () => {
-  const environment = testDatabaseEnvironment(Bun.env);
-  if (Bun.env.DATABASE_URL !== environment.DATABASE_URL) throw new Error("Use the isolated system lane.");
-  const fixture = createHttpFixture(undefined, { schemaPrefix: "ossie_mcp_tls" });
-  const directory = await mkdtemp(join(tmpdir(), "ossie-mcp-tls-"));
-  let pool: Pool | undefined;
-  let upstream: ReturnType<typeof Bun.serve> | undefined;
-  let proxy: ReturnType<typeof Bun.serve> | undefined;
-  let routes: ReturnType<typeof createMcpApplication> | undefined;
-  let collaboration: Awaited<ReturnType<typeof createCollaboration>> | undefined;
+test("the portal starts MCP behind a TLS proxy, serves the complete catalogue, and retains authority on restart", async () => {
+  const fixture = await createMountedMcpFixture(true);
   try {
-    await fixture.setup();
-    await migrateMcp(fixture.db);
-    const owner = await fixture.signup("mcp-tls-owner");
-    const organization = await fixture.organization(owner.client, "mcp-tls");
-    const project = await fixture.request(`/api/organizations/${organization}/projects`, owner.client, { name: "MCP", slug: "mcp-project" });
+    const owner = await fixture.native.signup("mcp-tls-owner");
+    const organization = await fixture.native.organization(owner.client, "mcp-tls");
+    const project = await fixture.native.request(`/api/organizations/${organization}/projects`, owner.client, { name: "MCP", slug: "mcp-project" });
     expect(project.status).toBe(201);
-    const key = join(directory, "key.pem");
-    const cert = join(directory, "cert.pem");
-    const generate = Bun.spawn(["openssl", "req", "-new", "-x509", "-newkey", "rsa:2048", "-nodes",
-      "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1", "-keyout", key, "-out", cert],
-    { stdout: "ignore", stderr: "pipe" });
-    if (await generate.exited !== 0) throw new Error(await new Response(generate.stderr).text());
-    const ca = await Bun.file(cert).text();
-    upstream = Bun.serve({
-      hostname: "127.0.0.1", port: 0,
-      async fetch(request) { return await routes?.fetch(request) ?? new Response(null, { status: 404 }); },
-    });
-    proxy = Bun.serve({
-      hostname: "127.0.0.1", port: 0, tls: { key: Bun.file(key), cert: Bun.file(cert) },
-      async fetch(request) {
-        const url = new URL(request.url);
-        const headers = new Headers(request.headers);
-        headers.set("Host", url.host);
-        // Deliberately supply an unusable forwarding claim. Only Host and
-        // configured canonical origin are consulted by the private routes.
-        headers.set("X-Forwarded-Host", "unrelated.example");
-        return fetch(new URL(url.pathname + url.search, upstream!.url), {
-          method: request.method, headers, body: request.body ? await request.arrayBuffer() : undefined,
-        });
-      },
-    });
-    const origin = proxy.url.origin;
-    pool = new Pool({ connectionString: environment.DATABASE_URL, options: `-c search_path=${fixture.schema},public` });
-    const media = { storageRoot: join(directory, "media"), maxFileBytes: 1024 ** 2 };
-    collaboration = await createCollaboration(fixture.db, origin, media);
-    routes = createMcpApplication(fixture.db, pool, {
-      origin, secret: crypto.randomUUID() + crypto.randomUUID(), media, collaboration,
-      exportStorage: { storageRoot: join(directory, "private-exports"), budgetBytes: 1024 ** 2 },
-      // This catalogue test never generates a citation. Openable private
-      // reader URLs have their own portal acceptance requirement.
-      citation: () => { throw new Error("The catalogue fixture does not issue private citations."); },
-    });
+    const { origin, ca } = fixture;
+    await fixture.start();
+    expect((await lstat(fixture.exportRoot)).mode & 0o077).toBe(0);
     const trusted = (path: string, init?: RequestInit) => {
       const options = { ...init, tls: { ca } };
       return fetch(origin + path, options);
     };
+    expect((await trusted("/api/ready")).status).toBe(200);
+    const portal = await trusted("/api/session", { headers: { cookie: owner.client.cookie } });
+    expect(await portal.json()).toMatchObject({ features: { agentConnections: true } });
+    const migrations = await fixture.native.db`SELECT count(*)::int AS count FROM mcp_schema_migrations`;
+    expect(migrations[0]?.count).toBe(9);
     const management = "/api/account/agent-connections";
     const account = (path: string, body: object) => trusted(path, {
       method: "POST", headers: { origin, cookie: owner.client.cookie, "Content-Type": "application/json" },
@@ -100,13 +55,11 @@ test("one physical MCP listener serves canonical discovery and authorized tools 
     const text = await listed.text();
     const payload = JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text);
     expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual([...toolIds].sort());
+    await fixture.shutdown();
+    await fixture.start();
+    expect((await trusted("/api/ready")).status).toBe(200);
+    expect((await call(secret)).status).toBe(200);
   } finally {
-    await routes?.close();
-    proxy?.stop(true);
-    upstream?.stop(true);
-    await collaboration?.close();
-    await pool?.end();
-    await fixture.teardown();
-    await rm(directory, { recursive: true, force: true });
+    await fixture.close();
   }
-}, 30_000);
+}, 45_000);

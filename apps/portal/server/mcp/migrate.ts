@@ -6,7 +6,8 @@ export async function migrateMcp(db: SQL) {
   const directory = new URL("./migrations/", import.meta.url);
   const migrations = (await readdir(directory)).filter(name => /^\d{3}-[a-z0-9-]+\.sql$/.test(name)).sort();
   await db.begin(async tx => {
-    await tx`SELECT pg_advisory_xact_lock(752063402)`;
+    // Collaboration holds 752063402 for the life of the server.
+    await tx`SELECT pg_advisory_xact_lock(752063403)`;
     await tx`CREATE TABLE IF NOT EXISTS mcp_schema_migrations (
       name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT clock_timestamp()
     )`;

@@ -76,16 +76,16 @@ import { accountPasswordRoutes, lockAccountPassword } from './account-password';
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const randomCredential = () => randomBytes(32).toString("base64url");
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null, emailConfiguration: EmailConfiguration = loadEmailConfiguration({})) {
+export function createApi(db: SQL, publicOrigin?: string, storageOptions?: MediaStorageOptions, documentMoves?: (DocumentMoveService & Partial<ContentLifecycleService> & Partial<ContentRecoveryService> & Partial<ContentDuplicateService> & Partial<CaptureBatchService> & Partial<CaptureFinishService> & Partial<StepScreenshotCaptureTargetService> & Partial<StepScreenshotCaptureReturnService>) | null, emailConfiguration: EmailConfiguration = loadEmailConfiguration({}), features?: { agentConnections: true }) {
   const configuredOrigin = publicOrigin ? new URL(publicOrigin).origin : undefined;
   const emailConfig = { ...emailConfiguration, publicOrigin: configuredOrigin || emailConfiguration.publicOrigin };
   const storage = mediaStorageConfig(storageOptions);
   async function state(auth: Session | null, queryDb: SQL | TransactionSQL = db) {
-    if (!auth) return { user: null, organizations: [], activeOrganizationId: null };
+    if (!auth) return { user: null, organizations: [], activeOrganizationId: null, ...(features && { features }) };
     const organizations = await queryDb`SELECT o.id::text,o.name,o.slug,m.role,o.internal_theme AS "internalTheme",o.internal_font_pair AS "internalFontPair",o.publication_theme AS "publicationTheme"
       FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=${auth.user_id} ORDER BY o.created_at,o.id`;
     const activeOrganizationId = organizations.some((o: { id: string }) => o.id === auth.active_organization_id) ? auth.active_organization_id : null;
-    return { user: { id: auth.user_id, name: auth.name, email: auth.email }, organizations, activeOrganizationId };
+    return { user: { id: auth.user_id, name: auth.name, email: auth.email }, organizations, activeOrganizationId, ...(features && { features }) };
   }
   const authenticatedMutation = <T>(auth: Session, work: (tx: TransactionSQL) => Promise<T>) => mutate(db, auth, work);
   async function invitation(token: string) {

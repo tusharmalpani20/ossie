@@ -12,6 +12,7 @@ export type Session = {
   user: { id: string; name: string; email: string } | null;
   organizations: Organization[];
   activeOrganizationId: string | null;
+  features?: { agentConnections: true };
 };
 export class ApiError extends Error {
   constructor(

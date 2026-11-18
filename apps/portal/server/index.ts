@@ -14,6 +14,7 @@ import { dataNoticeResponse } from "./data-notice-response";
 import { portalBuildReadinessProbe } from "./portal-build-readiness";
 import { mediaReadinessProbe } from "./media-readiness";
 import { startupBindAddress, startupConfiguration, startupPort } from "./startup-config";
+import { mcpStartupOptions, startMcpRuntime, verifyMcpExportRoot } from "./mcp/startup";
 
 const port = startupPort(Bun.env.PORT);
 const hostname = startupBindAddress(Bun.env.SERVER_BIND_ADDRESS);
@@ -23,14 +24,28 @@ const portalIndexPath = `${distPath}/index.html`;
 const config = startupConfiguration(Bun.env);
 const emailConfiguration = loadEmailConfiguration(Bun.env, config.publicOrigin);
 const storage = config.databaseUrl ? mediaStorageConfig() : null;
+const mcpOptions = mcpStartupOptions({
+  MCP_OAUTH_SECRET: Bun.env.MCP_OAUTH_SECRET,
+  MCP_EXPORT_ROOT: Bun.env.MCP_EXPORT_ROOT,
+  MCP_EXPORT_STORAGE_BYTES: Bun.env.MCP_EXPORT_STORAGE_BYTES,
+}, config, storage);
 const db = config.databaseUrl ? connectDatabase(config.databaseUrl) : null;
 if (db) await migrate(db);
 if (db && storage) { await verifyMediaStorage(db, storage); startProjectMaintenance(db, storage); }
 const collaboration = db ? await createCollaboration(db, config.publicOrigin, storage || undefined) : null;
-const api = db ? createApi(db, config.publicOrigin, storage || undefined, collaboration, emailConfiguration) : null;
+const mcp = db && collaboration && mcpOptions
+  ? await startMcpRuntime(db, mcpOptions, collaboration)
+  : null;
+const api = db ? createApi(db, config.publicOrigin, storage || undefined, collaboration, emailConfiguration,
+  mcp ? { agentConnections: true } : undefined) : null;
 const readinessProbe = db ? databaseReadinessProbe(() => db`SELECT 1`) : null;
 const portalProbe = portalBuildReadinessProbe(portalIndexPath);
-const mediaProbe = storage ? mediaReadinessProbe(storage) : undefined;
+const projectMediaProbe = storage ? mediaReadinessProbe(storage) : undefined;
+const mediaProbe = projectMediaProbe ? async (signal: AbortSignal) => {
+  await projectMediaProbe(signal);
+  signal.throwIfAborted();
+  if (mcpOptions) await verifyMcpExportRoot(mcpOptions.exportStorage, mcpOptions.media);
+} : undefined;
 const server = Bun.serve({
   port,
   hostname,
@@ -48,17 +63,20 @@ const server = Bun.serve({
     "/data-licenses/*": (request) => dataNoticeResponse(request, `${distPath}/data-licenses`),
   },
   async fetch(request, upgradeServer) {
+    const { pathname } = new URL(request.url);
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {
-      if (!new URL(request.url).pathname.startsWith("/api/collaboration/") || !collaboration)
+      if (!pathname.startsWith("/api/collaboration/") || !collaboration)
         return new Response("This Draft is unavailable.", { status: 404 });
       return collaboration.adapter.handleUpgrade(request, upgradeServer);
     }
-    if (new URL(request.url).pathname.startsWith("/api/") || new URL(request.url).pathname === "/.well-known/ossie") {
+    const mcpResponse = await mcp?.fetch(request);
+    if (mcpResponse) return mcpResponse;
+    if (pathname.startsWith("/api/") || pathname === "/.well-known/ossie") {
       return api ? api(request, upgradeServer.requestIP(request)?.address) : Response.json({ error: "Database configuration is required." }, { status: 503 });
     }
     const index = Bun.file(portalIndexPath);
     if (!(await index.exists())) return new Response("Build the portal with `bun run build` first.", { status: 503 });
-    return new Response(index, { headers: portalShellHeaders(new URL(request.url).pathname) });
+    return new Response(index, { headers: portalShellHeaders(pathname) });
   },
 });
 console.log(`Ossie Bun server listening on ${server.url}`);
@@ -72,6 +90,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     stopping = true;
     await emailWorker?.stop();
     await server.stop(true);
+    await mcp?.close();
     await collaboration?.close();
     await db?.close();
     process.exit(0);
