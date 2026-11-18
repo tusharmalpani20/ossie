@@ -56,7 +56,7 @@ test("the portal starts MCP behind TLS and retains scoped authority after restor
     expect(listed.status).toBe(200);
     const text = await listed.text();
     const payload = JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text);
-    expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual(toolIds.filter(id => id !== "create_project").sort());
+    expect(payload.result.tools.map((tool: { name: string }) => tool.name).sort()).toEqual(toolIds.filter(id => id !== "create_project" && id !== "redact_screenshot").sort());
     await fixture.shutdown();
 
     const database = new URL(testDatabaseEnvironment(Bun.env).DATABASE_URL!);
