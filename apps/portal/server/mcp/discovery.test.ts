@@ -20,4 +20,10 @@ test("discovery and bearer challenges identify only the canonical resource and i
     issuer: origin + "/mcp/oauth", code_challenge_methods_supported: ["S256"],
     grant_types_supported: ["authorization_code", "refresh_token"],
   });
+  const base = mcpDiscovery(new Request(origin + "/mcp"), origin)!;
+  expect(base.status).toBe(404);
+  expect(await base.json()).toMatchObject({ setup: origin + "/account/agent-connections" });
+  const browser = mcpDiscovery(new Request(origin + "/mcp", { headers: { accept: "text/html" } }), origin)!;
+  expect(browser.status).toBe(303);
+  expect(browser.headers.get("location")).toBe(origin + "/account/agent-connections");
 });

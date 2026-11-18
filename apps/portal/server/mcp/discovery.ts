@@ -5,6 +5,15 @@ const issuerMetadataPath = "/.well-known/oauth-authorization-server/mcp/oauth";
 
 export function mcpDiscovery(request: Request, configuredOrigin: string): Response | null {
   const { pathname } = new URL(request.url);
+  if (pathname === "/mcp" || pathname === "/mcp/") {
+    const setup = new URL("/account/agent-connections", configuredOrigin).href;
+    const headers = { "Cache-Control": "no-store" };
+    if (request.method === "GET" && request.headers.get("accept")?.includes("text/html")) {
+      return new Response(null, { status: 303, headers: { ...headers, Location: setup } });
+    }
+    return Response.json({ error: "Copy your connection-specific MCP URL from Agent Connections.", setup },
+      { status: 404, headers });
+  }
   const resourceMatch = metadataPath.exec(pathname);
   if (!resourceMatch && pathname !== issuerMetadataPath) return null;
   const headers = { "Cache-Control": "no-store", "Content-Type": "application/json" };
