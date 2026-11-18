@@ -78,13 +78,20 @@ async function updatedPolicy(
   const requested = new Set(policy.projects.projectIds);
   const added = [...requested].filter(id => !previous.has(id));
   const role = await assertPolicyTargets(tx, actor, { ...policy, projects: { mode: "selected", projectIds: added } });
+  const explicitSelection = next.applyToAllActive && next.removedProjectIds !== undefined;
   let visibleIds: string[] = [];
-  if (!next.removedProjectIds || next.removeUnavailableProjects) {
+  if (!next.removedProjectIds || next.removeUnavailableProjects || explicitSelection) {
     const visibility = await visibleProjectSelection(tx, actor, role, configured);
     if (visibility.mode === "selected") visibleIds = [...visibility.projectIds];
   }
   // Older forms submit a replacement of the visible selection.
   const excluded = new Set(next.removedProjectIds ?? visibleIds.filter(id => !requested.has(id)));
+  // A newly visible Project may look unchecked in a form opened before
+  // access returned. Require a fresh review before applying that draft.
+  if (explicitSelection && visibleIds.some(id => !requested.has(id) && !excluded.has(id))) {
+    throw new ApiError(409, "Project access changed. Refresh and review the selected Projects.",
+      undefined, { code: "approval_policy_changed" });
+  }
   const visible = new Set(visibleIds);
   const projectIds = [...configured.projects.projectIds.filter(id => !excluded.has(id) &&
     (!next.removeUnavailableProjects || visible.has(id))), ...added];

@@ -134,6 +134,13 @@ test("editing a selected connection keeps unavailable Projects unless the owner 
     // Project is removed, even though the rediscovered Project is absent in the request.
     await restore(second);
     const withoutFirst = { ...visiblePolicy, projects: { mode: "selected", projectIds: [] } };
+    await expect(submit({
+      action: "set-policy", connectionId, revision: narrowed, policy: withoutFirst,
+      removedProjectIds: [first], applyToAllActive: true,
+    })).rejects.toMatchObject({ status: 409, data: { code: "approval_policy_changed" } });
+    const restored = await detail();
+    expect(restored.revision).toBe(narrowed);
+    expect(restored.policy.projects.projectIds.toSorted()).toEqual([first, second].sort());
     const { receipt: { revision: selected } } = await setPolicy(narrowed, withoutFirst, [first], true);
     expect((await detail()).policy.projects).toEqual({ mode: "selected", projectIds: [second] });
     expect((await detail()).policy.tools).toEqual(["list_projects"]);
