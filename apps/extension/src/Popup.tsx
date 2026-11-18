@@ -2,7 +2,7 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
+import { ArrowUpRight, ChevronDown, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
@@ -39,6 +39,7 @@ export function Popup() {
   const [readError, setReadError] = useState("");
   const [readErrorStatus, setReadErrorStatus] = useState<number>();
   const [errorStatus, setErrorStatus] = useState<number>();
+  const [sidePanelError, setSidePanelError] = useState("");
   const [notice, setNotice] = useState("");
   const [picker, setPicker] = useState<"organization" | "project" | null>(null);
   const [dialog, setDialog] = useState<"signout" | "label" | null>(null);
@@ -279,7 +280,7 @@ export function Popup() {
   const signedIn = !!state?.user;
   const disabled = busy || unknown || !!readError || captureBlocked;
   const showDestinationControls =
-    !captureBlocked && (!captureHasRecord || showCaptureDestination);
+    !captureBlocked && (!workflowHasRecord || showCaptureDestination);
   // A successful scope change briefly remounts these controls while capture
   // readers reconcile. BaseUI's close-time target may therefore be unavailable.
   useEffect(() => {
@@ -314,33 +315,36 @@ export function Popup() {
           Ossie
         </div>
         {state?.instance && (
-          <IconButton
-            label="Change instance"
-            variant="neutral"
-            disabled={busy || unknown || captureBlocked}
-            onClick={(event) => openSignout(event.currentTarget)}
-          >
-            <Unplug aria-hidden="true" />
-          </IconButton>
+          <div className="extension-header-actions">
+            {workflowHasRecord && !captureBlocked && (
+              <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
+                variant="neutral" onClick={() => setShowCaptureDestination((value) => !value)}
+                aria-expanded={showCaptureDestination}>
+                <MapPin aria-hidden="true" />
+              </IconButton>
+            )}
+            <IconButton label="Change instance" variant="neutral"
+              disabled={busy || unknown || captureBlocked}
+              onClick={(event) => openSignout(event.currentTarget)}>
+              <Unplug aria-hidden="true" />
+            </IconButton>
+          </div>
         )}
       </header>
       <div className="extension-content">
+        {sidePanelError && signedIn && <p role="alert" className="field-error">{sidePanelError}</p>}
         {notice && <p role="status" className="sr-only">{notice}</p>}
         {readError && (
           <div className="extension-status" data-state="error" role="alert">
             <p>{readError}</p>
-            <p>
-              Connection status could not be refreshed. Destination changes are
-              disabled.
-            </p>
             <div className="extension-icon-actions"><IconButton label="Retry status check" disabled={busy} onClick={() => void act("refresh")}><RefreshCw aria-hidden="true" /></IconButton></div>
 
           </div>
         )}
         {!state ? (
           <>
-            <h1 ref={heading} tabIndex={-1}>
-              Connecting to your workspace
+            <h1 ref={heading} tabIndex={-1} className={readError ? "sr-only" : undefined}>
+              {readError ? "Connection unavailable" : "Checking connection…"}
             </h1>
             {!readError && (
               <div
@@ -372,30 +376,31 @@ export function Popup() {
             onAction={act}
           >
             <OpenSidePanelButton onError={setError} />
-            {state.instance && <IconButton label="Open portal" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
+            {state.instance && <IconButton type="button" label="Open portal" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
               <ArrowUpRight aria-hidden="true" />
             </IconButton>}
           </InstanceConnection>
         ) : (
           <>
-            {captureHasRecord && !captureBlocked && (
-              <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
-                variant="neutral"
-                onClick={() => setShowCaptureDestination((value) => !value)}
-                aria-expanded={showCaptureDestination}
-              >
-                <ChevronDown aria-hidden="true" />
-              </IconButton>
-            )}
             {showDestinationControls && (
               <>
-                <h1 ref={heading} tabIndex={-1}>
+                <h1 ref={heading} tabIndex={-1} className={state.project ? "sr-only" : undefined}>
                   {state.project ? "Destination ready" : "Choose a destination"}
                 </h1>
 
                 <div className="extension-context extension-account-context">
-                  <div><strong>{state.instance!.label}</strong>
-                  <span>{state.instance!.origin}</span><Tooltip><TooltipTrigger render={<span tabIndex={0} aria-label={`${state.user!.name} · ${state.user!.email}`} />}>{state.user!.name}</TooltipTrigger><TooltipContent>{state.user!.email}</TooltipContent></Tooltip></div>
+                  <div>
+                    <div className="extension-account-identity">
+                      <strong>{state.instance!.label}</strong>
+                      <Tooltip>
+                        <TooltipTrigger render={<span tabIndex={0} aria-label={`${state.user!.name} · ${state.user!.email}`} />}>
+                          {state.user!.name}
+                        </TooltipTrigger>
+                        <TooltipContent>{state.user!.email}</TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <span>{state.instance!.origin}</span>
+                  </div>
                   <IconButton ref={labelTrigger} label="Edit label"
                     variant="neutral"
                     disabled={disabled}
@@ -471,13 +476,11 @@ export function Popup() {
                     </Button>
                   </div>
                 </section>
-                {!state.project && <p className="extension-empty-status">No Project selected</p>}
               </>
             )}
           </>
         )}
         <CaptureControls
-          showSidePanelButton={signedIn && !location.pathname.endsWith("/sidepanel.html")}
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
           startBlocked={screenshotBlocked}
@@ -505,14 +508,17 @@ export function Popup() {
           {state?.user ? "Connected" : state?.instance ? "Not signed in" : "Not connected"}
         </span>
         {state?.instance && signedIn && (
-          <IconButton
-            label="Open portal"
-            variant="neutral"
-            disabled={busy || unknown}
-            onClick={openPortal}
-          >
-            <ArrowUpRight aria-hidden="true" />
-          </IconButton>
+          <div className="extension-footer-actions">
+            <OpenSidePanelButton onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
+            <IconButton
+              label="Open portal"
+              variant="neutral"
+              disabled={busy || unknown}
+              onClick={openPortal}
+            >
+              <ArrowUpRight aria-hidden="true" />
+            </IconButton>
+          </div>
         )}
       </footer>
       {picker && state?.user && !unknown && !captureBlocked && (
@@ -560,8 +566,8 @@ export function Popup() {
               {dialog === "label"
                 ? "A local name for this connection."
                 : state.user
-                  ? `Sign out of ${state.instance.origin} before connecting elsewhere. Your portal stays signed in.`
-                  : `Change from ${state.instance.label} (${state.instance.origin}). This cancels any pending local sign-in and clears destination choices before verifying another instance. An approved one-time code expires automatically after five minutes.`}
+                  ? "This signs out the extension. Your portal session stays active."
+                  : `Changing from ${state.instance.label} clears this extension’s destination and pending sign-in. Approved codes expire after five minutes.`}
             </DialogDescription>
             {dialog === "label" && (
               <Field id="instance-label" label="Instance label">
@@ -580,11 +586,20 @@ export function Popup() {
             )}
             {unknown && (
               <p role="status">
-                The response was not confirmed. Check this instance before
-                leaving.
+                Check the connection status before continuing.
               </p>
             )}
             <div className="extension-actions extension-icon-actions">
+              <IconButton label="Cancel" ref={cancelDialog}
+                variant="neutral"
+                disabled={busy || unknown}
+                onClick={() => {
+                  setDialog(null);
+                  setError("");
+                }}
+              >
+                <X aria-hidden="true" />
+              </IconButton>
               {unknown ? (
                 <IconButton label="Check connection status" disabled={busy} onClick={() => void act("refresh")}><RefreshCw aria-hidden="true" /></IconButton>
               ) : (
@@ -602,16 +617,6 @@ export function Popup() {
                   {dialog === "label" ? <Check aria-hidden="true" /> : <Unplug aria-hidden="true" />}
                 </IconButton>
               )}
-              <IconButton label="Cancel" ref={cancelDialog}
-                variant="neutral"
-                disabled={busy || unknown}
-                onClick={() => {
-                  setDialog(null);
-                  setError("");
-                }}
-              >
-                <X aria-hidden="true" />
-              </IconButton>
             </div>
           </DialogContent>
         </Dialog>

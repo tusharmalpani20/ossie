@@ -73,6 +73,11 @@ body,
   font-weight: 800;
   margin: 0 0 10px;
 }
+/* Status and dialog headings receive programmatic focus for announcements. */
+.extension-content :is(h1, h2, h3)[tabindex="-1"]:focus,
+.extension-dialog [data-slot="dialog-title"][tabindex="-1"]:focus {
+  outline: none;
+}
 .extension-content p,
 .extension-dialog p {
   color: var(--muted-ink);
@@ -92,6 +97,8 @@ body,
   background: var(--surface);
   font-size: 12px;
 }
+.extension-header-actions,
+.extension-footer-actions { display: flex; align-items: center; gap: 8px; }
 .extension-card {
   min-width: 0;
   border: 2px solid var(--border);
@@ -156,6 +163,8 @@ body,
   min-height: 0;
   padding: 0;
 }
+.extension-signin-actions { margin-top: 16px; }
+.extension-signin-actions > button { min-height: 44px; padding-inline: 12px; }
 .extension-code-fallback summary {
   cursor: pointer;
   font-size: 13px;
@@ -322,9 +331,8 @@ html:not(.extension-sidepanel) .extension-popup[data-connection="signed-out"] {
 .extension-recent-row > span:first-of-type { flex:1; min-width:0; }
 .extension-recent-row strong,.extension-recent-row small { display:block; overflow-wrap:anywhere; }
 .extension-recent-row small { color:var(--muted-ink); margin-top:4px; font-weight:400; }
-.extension-recent-empty { display:flex; align-items:center; gap:12px; border:1px dashed var(--border); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
-.extension-recent-empty svg { width:72px; flex-shrink:0; }
-.extension-recent-empty p { margin-bottom:0; }
+.extension-recents .extension-recent-empty { margin: 0; padding: 10px 0; }
+.extension-recents-actions { display: flex; align-items: center; gap: 8px; }
 .extension-recent-skeleton { height:64px; border:1px solid var(--border); border-radius:var(--radius); background:var(--secondary-background); margin-bottom:12px; }
 .extension-recents :is(button,a) { scroll-margin-block:16px; }
 
@@ -339,8 +347,6 @@ html:not(.extension-sidepanel) .extension-popup[data-connection="signed-out"] {
 .extension-dialog [data-virtual-row] {
   min-width: 0;
 }
-
-.capture-controls > .extension-open-side-panel { justify-self: end; }
 
 .extension-dialog p { margin:0; }
 

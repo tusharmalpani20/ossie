@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { LogIn, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
@@ -85,7 +86,7 @@ export function InstanceConnection({
         <h1>Connect to Ossie</h1>
         {instance && (
           <div className="extension-status">
-            Not signed in · previously verified {instance.origin}
+            Current address · {instance.origin}
           </div>
         )}
         <form
@@ -137,12 +138,11 @@ export function InstanceConnection({
                     : "Could not reach the instance"}
               </strong>
               <p>{failure}</p>
-              <p>
-                No instance is connected. Correct the URL or retry verification.
-              </p>
             </div>
           )}
+          {error && !failure && <p className="field-error" role="alert">{error}</p>}
           <div className="extension-actions extension-icon-actions">
+            {children}
             <IconButton type="submit" disabled={busy || !url.trim()} label={busy
                 ? "Verifying…"
                 : failure
@@ -152,7 +152,6 @@ export function InstanceConnection({
             </IconButton>
           </div>
         </form>
-        <div className="extension-icon-actions">{children}</div>
       </>
     );
   return (
@@ -161,11 +160,10 @@ export function InstanceConnection({
       <div className="extension-context">
         <strong>{instance.label}</strong>
         <span>{instance.origin}</span>
-        <span>Not signed in</span>
       </div>
       {state.pendingSignIn && (
         <>
-        <p>Approve access in the browser to finish signing in.</p>
+        <p>Approve access in your browser.</p>
         <details className="extension-code-fallback">
           <summary>Use a sign-in code instead</summary>
         <form
@@ -210,8 +208,7 @@ export function InstanceConnection({
               : "Sign-in needs a status check"}
           </strong>
           <p>
-            The response was not confirmed. Check this instance before repeating
-            sign-in or sign-out, or changing the connection.
+            Check the connection status before trying again.
           </p>
         </div>
       )}
@@ -220,7 +217,7 @@ export function InstanceConnection({
           {error}
         </div>
       )}
-      <div className="extension-actions extension-icon-actions">
+      <div className="extension-icon-actions extension-signin-actions">
         {(permissionDenied || state.signoutUnknown) && (
           <IconButton label="Restore instance access" variant="neutral" disabled={busy} onClick={onRestoreAccess}>
             <ShieldCheck aria-hidden="true" />
@@ -231,13 +228,14 @@ export function InstanceConnection({
             <RefreshCw aria-hidden="true" />
           </IconButton>
         ) : (
-          <IconButton
-            label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
+          <Button
+            aria-label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
             disabled={busy || permissionDenied}
             onClick={() => void onAction("startSignIn")}
           >
             <LogIn aria-hidden="true" />
-          </IconButton>
+            {state.pendingSignIn ? "Open approval" : "Sign in"}
+          </Button>
         )}
         {state.signoutUnknown && signoutChecked && (
           <IconButton
