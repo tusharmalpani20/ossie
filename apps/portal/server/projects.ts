@@ -21,17 +21,21 @@ export async function readProject(db: Db, auth: Pick<Session, "user_id">, id: st
   return rows[0];
 }
 export async function organizationAccess(tx: TransactionSQL, auth: Session, id: string) {
-  await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
-  await assertCurrentSession(tx, auth);
-  const rows = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${auth.user_id} FOR UPDATE`;
-  await assertCurrentSession(tx, auth);
-  if (!rows[0]) throw new ApiError(403, "This Organization is unavailable.");
-  return rows[0].role as string;
+  return organizationAccessForActor(tx, { userId: auth.user_id, assertCurrent: current => assertCurrentSession(current, auth) }, id);
 }
 type ProjectAuthority = {
   userId: string;
   assertCurrent(tx: TransactionSQL): Promise<void>;
 };
+
+export async function organizationAccessForActor(tx: TransactionSQL, actor: ProjectAuthority, id: string) {
+  await tx`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
+  await actor.assertCurrent(tx);
+  const [membership] = await tx`SELECT role FROM organization_memberships WHERE organization_id=${id} AND user_id=${actor.userId} FOR UPDATE`;
+  await actor.assertCurrent(tx);
+  if (!membership) throw new ApiError(403, "This Organization is unavailable.");
+  return membership.role as string;
+}
 
 export async function projectAccess(tx: TransactionSQL, auth: Session, id: string, manage = false, includeDeleted = false) {
   return projectAccessForActor(tx, {
@@ -95,6 +99,23 @@ function conflict(error: unknown): never {
 }
 export async function projectAudit(tx: TransactionSQL, auth: Session, project: Record<string, unknown>, operation: string, summary: object) {
   await audit(tx, auth.user_id, String(project.organizationId), String(project.id), operation, summary, String(project.id));
+}
+
+/** Insert the Project and its owner after the caller has locked Organization access. */
+export async function insertProjectForActor(
+  tx: TransactionSQL, userId: string, organizationId: string,
+  proposal: { name: string; slug: string; description: string },
+) {
+  try {
+    const [row] = await tx`INSERT INTO projects(organization_id,owner_id,name,slug,description)
+      VALUES (${organizationId},${userId},${proposal.name},${proposal.slug},${proposal.description}) RETURNING id::text`;
+    const id = row.id as string;
+    await tx`INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES (${id},${organizationId},${userId},'owner')`;
+    const project = await readProject(tx, { user_id: userId }, id);
+    await audit(tx, userId, organizationId, id, "project.created",
+      { name: proposal.name, slug: proposal.slug, ownerId: userId }, id);
+    return project;
+  } catch (error) { return conflict(error); }
 }
 export async function projectRoutes(db: SQL, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
   const url = new URL(request.url);
@@ -177,12 +198,8 @@ export async function projectRoutes(db: SQL, request: Request, auth: Session | n
             return { project: await readProject(tx, auth, prior[0].project_id), replayed: true };
           }
         }
-        const rows = await tx`INSERT INTO projects(organization_id,owner_id,name,slug,description) VALUES (${organizationId},${auth.user_id},${proposal.name},${proposal.slug},${proposal.description}) RETURNING id::text`;
-        const id = rows[0].id;
-        await tx`INSERT INTO project_memberships(project_id,organization_id,user_id,role) VALUES (${id},${organizationId},${auth.user_id},'owner')`;
-        if (operationId) await tx`INSERT INTO project_create_operations(actor_id,operation_id,project_id,proposal) VALUES (${auth.user_id},${operationId},${id},${JSON.stringify({ organizationId, ...proposal })}::text::jsonb)`;
-        const project = await readProject(tx, auth, id);
-        await projectAudit(tx, auth, project, "project.created", { name: proposal.name, slug: proposal.slug, ownerId: auth.user_id });
+        const project = await insertProjectForActor(tx, auth.user_id, organizationId, proposal);
+        if (operationId) await tx`INSERT INTO project_create_operations(actor_id,operation_id,project_id,proposal) VALUES (${auth.user_id},${operationId},${project.id},${JSON.stringify({ organizationId, ...proposal })}::text::jsonb)`;
         return { project, replayed: false };
       });
       return respond({ project: result.project }, result.replayed ? 200 : 201);
