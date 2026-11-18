@@ -37,7 +37,7 @@ async function currentAccess(
   // lock order only in the owning domain service.
   const [row] = await tx`SELECT b.id::text, b.authorization_id::text, b.connection_id::text, b.owner_id::text,
     b.kind, a.oauth_client_id, a.oauth_family_id, c.organization_id::text,
-    c.policy AS configured, a.issued_policy AS issued, a.remaining_policy AS remaining
+    c.policy AS configured, COALESCE(a.portal_approved_policy,a.issued_policy) AS issued, a.remaining_policy AS remaining
     FROM mcp_access_credentials b
     JOIN mcp_authorizations a ON a.id=b.authorization_id
     JOIN mcp_connections c ON c.id=b.connection_id

@@ -18,7 +18,7 @@ export function requirePortalOrigin(request: Request, origin?: string) {
     throw new ApiError(403, "Please submit this request from Ossie.");
   }
 }
-export async function jsonBody(request: Request, origin?: string): Promise<Record<string, unknown>> {
+export async function jsonBody(request: Request, origin?: string, maxBytes = 16384): Promise<Record<string, unknown>> {
   requirePortalOrigin(request, origin);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new ApiError(415, "Submit JSON data.");
   const reader = request.body?.getReader();
@@ -29,7 +29,7 @@ export async function jsonBody(request: Request, origin?: string): Promise<Recor
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 16384) { await reader.cancel(); throw new ApiError(413, "The submitted data is too large."); }
+      if (size > maxBytes) { await reader.cancel(); throw new ApiError(413, "The submitted data is too large."); }
       chunks.push(value);
     }
   }

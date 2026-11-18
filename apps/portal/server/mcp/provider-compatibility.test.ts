@@ -188,7 +188,9 @@ describe("MCP OAuth provider compatibility", () => {
       const anonymous = await inspect(resources[0]);
       expect(anonymous.status).toBe(401);
       expect(anonymous.headers.get("www-authenticate")).toContain(connections[0].id);
-      const secretToken = (await firstPat.json()).secret as string;
+      const { secret: secretToken, receipt: { tokenId: firstPatId } } = await firstPat.json() as {
+        secret: string; receipt: { tokenId: string };
+      };
       for (const [credential, method] of [[first.access_token, "oauth"], [secretToken, "pat"]]) {
         const own = await inspect(resources[0], credential);
         expect(own.status).toBe(200);
@@ -286,6 +288,105 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await (await ownerRead(grantAccess)).json()).effective).toBeNull();
       const list = await (await fetch(management, { headers: { cookie: portal.cookie } })).json();
       expect(list.connections).toContainEqual(expect.objectContaining({ id: connections[0].id, authorizationState: "authorized" }));
+
+      // Approval in the portal expands only the credentials the owner selects.
+      const limitedPolicy = { ...originalPolicy, tools: originalPolicy.tools.filter(tool => tool !== "list_projects") };
+      const opened = await portalPost(management, { operationId: crypto.randomUUID(),
+        proposal: { action: "create", name: "Selective approval", agentLabel: "Fixture", policy: limitedPolicy },
+      });
+      expect(opened.status).toBe(200);
+      const approvedConnection = (await opened.json()).receipt.connectionId as string;
+      const approvalResource = mcpConnectionResource(origin, approvedConnection);
+      const approvalUrl = `${management}/${approvedConnection}/approval-credentials`;
+      const approvingDetail = async () => (await ownerRead(`${management}/${approvedConnection}`)).json();
+      const originalOAuth = await authorize(approvalResource);
+      const issuePat = async (label: string) => {
+        const response = await portalPost(`${management}/${approvedConnection}/tokens`, {
+          operationId: crypto.randomUUID(), proposal: { action: "issue", label, policyVersion: 1 },
+        });
+        expect(response.status).toBe(200);
+        return await response.json() as { receipt: { tokenId: string; suffix: string }; secret: string };
+      };
+      const selectedPat = await issuePat("Selected PAT");
+      const unselectedPat = await issuePat("Unselected PAT");
+      const oauthId = (await approvingDetail()).authorizations[0].id as string;
+      const available = await ownerRead(approvalUrl);
+      expect(available.status).toBe(200);
+      const availableBody = await available.text();
+      expect(availableBody.includes(selectedPat.secret) || availableBody.includes(originalOAuth.access_token)).toBe(false);
+      expect(JSON.parse(availableBody)).toMatchObject({
+        nextCursor: null,
+        credentials: expect.arrayContaining([
+          { id: oauthId, kind: "oauth", label: "Fixture", suffix: null, expiresAt: expect.any(String) },
+          { id: selectedPat.receipt.tokenId, kind: "pat", label: "Selected PAT", suffix: selectedPat.receipt.suffix, expiresAt: expect.any(String) },
+          { id: unselectedPat.receipt.tokenId, kind: "pat", label: "Unselected PAT", suffix: unselectedPat.receipt.suffix, expiresAt: expect.any(String) },
+        ]),
+      });
+      const otherOwner = await fixture.signup("mcp-approval-other-owner");
+      expect((await fetch(approvalUrl, { headers: { cookie: otherOwner.client.cookie } })).status).toBe(404);
+
+      const canList = async (bearer: string) => {
+        const response = await fetch(approvalResource, { method: "POST",
+          headers: { Authorization: `Bearer ${bearer}`, Accept: "application/json, text/event-stream", "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+        });
+        expect(response.status).toBe(200);
+        const body = await response.text();
+        const data = body.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? body;
+        return (JSON.parse(data).result.tools as { name: string }[]).some(tool => tool.name === "list_projects");
+      };
+      const change = (revision: number, policy: typeof originalPolicy, approvedAuthorizationIds?: string[]) => ({
+        operationId: crypto.randomUUID(),
+        proposal: { action: "set-policy", connectionId: approvedConnection, revision, policy, approvedAuthorizationIds },
+      });
+
+      const configured = await portalPost(management, change(1, originalPolicy));
+      expect(configured.status).toBe(200);
+      expect(await canList(originalOAuth.access_token)).toBe(false);
+      expect(await canList(selectedPat.secret)).toBe(false);
+
+      const foreign = await portalPost(management, change(2, limitedPolicy, [oauthId, firstPatId]));
+      expect(foreign.status).toBe(409);
+      expect(await approvingDetail()).toMatchObject({ revision: 2, policy: originalPolicy });
+      const stale = await portalPost(management, change(1, originalPolicy, [oauthId]));
+      expect(stale.status).toBe(409);
+      expect(await canList(originalOAuth.access_token)).toBe(false);
+
+      const approval = change(2, originalPolicy, [selectedPat.receipt.tokenId, oauthId]);
+      const applied = await portalPost(management, approval);
+      expect(applied.status).toBe(200);
+      const approved = await applied.json();
+      expect(approved.receipt).toMatchObject({
+        revision: 3, policyVersion: expect.any(Number),
+        approvedAuthorizationIds: expect.arrayContaining([selectedPat.receipt.tokenId, oauthId]),
+      });
+      expect(await (await portalPost(management, approval)).json()).toEqual(approved);
+      expect(await canList(originalOAuth.access_token)).toBe(true);
+      expect(await canList(selectedPat.secret)).toBe(true);
+      expect(await canList(unselectedPat.secret)).toBe(false);
+      const widened = await (await ownerRead(`${management}/${approvedConnection}/authorizations/${oauthId}/access`)).json();
+      expect(widened.issued.tools).not.toContain("list_projects");
+      expect(widened.effective.tools).toContain("list_projects");
+      const rotatedApproval = await refresh(originalOAuth.refresh_token, approvalResource);
+      expect(rotatedApproval.status).toBe(200);
+      const refreshedBearer = (await rotatedApproval.json()).access_token as string;
+      expect(await canList(refreshedBearer)).toBe(true);
+
+      const removed = await portalPost(management, change(3, limitedPolicy));
+      expect(removed.status).toBe(200);
+      expect(await canList(refreshedBearer)).toBe(false);
+      expect(await canList(selectedPat.secret)).toBe(false);
+      const revokedPat = await portalPost(`${management}/${approvedConnection}/tokens`, {
+        operationId: crypto.randomUUID(), proposal: { action: "revoke", tokenId: selectedPat.receipt.tokenId },
+      });
+      expect(revokedPat.status).toBe(200);
+      const retired = await portalPost(management, change(4, originalPolicy, [oauthId, selectedPat.receipt.tokenId]));
+      expect(retired.status).toBe(409);
+      expect(await approvingDetail()).toMatchObject({ revision: 4, policy: limitedPolicy });
+      expect(await canList(refreshedBearer)).toBe(false);
+      expect((await (await ownerRead(approvalUrl)).json()).credentials).not.toContainEqual(
+        expect.objectContaining({ id: selectedPat.receipt.tokenId }),
+      );
 
       // Password changes retain this portal cookie. Requests blocked in client
       // discovery must still be retired before they can open fresh consent.

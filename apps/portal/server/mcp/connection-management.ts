@@ -20,6 +20,11 @@ export type ManagementReceipt = Record<string, unknown>;
 const unavailable = () => new ApiError(404, "This Agent Connection is unavailable.");
 const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
+const eligibleForApproval = `(${authorizationState})='authorized' AND (a.kind='oauth' OR EXISTS(
+  SELECT 1 FROM mcp_access_credentials ac WHERE ac.authorization_id=a.id AND ac.kind='pat'
+    AND ac.revoked_at IS NULL AND ac.expires_at>clock_timestamp()
+))`;
+
 export async function withPortalAuthority<T>(
   db: SQL, actor: Session, work: (tx: TransactionSQL) => Promise<T>,
 ): Promise<T> {
@@ -107,16 +112,40 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Connectio
     case "set-policy": {
       if (next.policy.organizationId !== current.organization_id) throw unavailable();
       const policy = await updatedPolicy(tx, actor, current, next);
+      const approvedIds = new Set(next.approvedAuthorizationIds);
+      const policyJson = JSON.stringify(policy);
+      const policyVersion = current.policy_version + 1;
+      if (approvedIds.size) {
+        // A hidden or newly restored Project must be reviewed before approval.
+        if (policy.projects.mode === "selected" && next.policy.projects.mode === "selected") {
+          const reviewed = new Set(next.policy.projects.projectIds);
+          if (policy.projects.projectIds.some(id => !reviewed.has(id))) {
+            throw new ApiError(409, "Refresh the connection and review all selected Projects before approving access.");
+          }
+        }
+        await assertPolicyTargets(tx, actor, policy);
+        const approved = await tx.unsafe(`UPDATE mcp_authorizations a
+          SET portal_approved_policy=$4::text::jsonb,portal_approved_policy_version=$5,remaining_policy=$4::text::jsonb
+          WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.id IN (
+            SELECT value::ulid FROM jsonb_array_elements_text($3::text::jsonb)
+          ) AND ${eligibleForApproval} RETURNING a.id::text`,
+        [current.id, actor.user_id, JSON.stringify([...approvedIds]), policyJson, policyVersion]);
+        if (approved.length !== approvedIds.size) {
+          throw new ApiError(409, "One or more selected credentials are no longer available. Refresh and review your selection.");
+        }
+      }
       const authorizations = await tx`SELECT id,remaining_policy FROM mcp_authorizations
         WHERE connection_id=${current.id} AND revoked_at IS NULL ORDER BY id FOR UPDATE`;
       for (const grant of authorizations) {
+        if (approvedIds.has(String(grant.id))) continue;
         const remaining = connectionPolicy.parse(grant.remaining_policy);
         const restricted = narrowConnectionPolicy(remaining, policy);
         await tx`UPDATE mcp_authorizations SET remaining_policy=${JSON.stringify(restricted)}::text::jsonb WHERE id=${grant.id}`;
       }
-      await tx`UPDATE mcp_connections SET policy=${JSON.stringify(policy)}::text::jsonb,
-        policy_version=policy_version+1,revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
-      break;
+      await tx`UPDATE mcp_connections SET policy=${policyJson}::text::jsonb,
+        policy_version=${policyVersion},revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
+      return { connectionId: current.id, action: next.action, revision,
+        ...(approvedIds.size ? { approvedAuthorizationIds: [...approvedIds], policyVersion } : {}) };
     }
     case "revoke-oauth": {
       const [grant] = await tx`SELECT id::text FROM mcp_authorizations WHERE id=${next.authorizationId}
@@ -157,7 +186,10 @@ async function changeConnection(tx: TransactionSQL, actor: Session, input: z.inf
   const receipt = await applyProposal(tx, actor, input.proposal);
   await tx`INSERT INTO mcp_connection_operations(owner_id,operation_id,proposal_digest,receipt,completed_at)
     VALUES (${actor.user_id},${input.operationId}::uuid,${digest},${JSON.stringify(receipt)}::text::jsonb,clock_timestamp())`;
-  await audit(tx, actor.user_id, null, receipt.connectionId, `mcp.connection.${receipt.action}`, { revision: receipt.revision });
+  await audit(tx, actor.user_id, null, receipt.connectionId, `mcp.connection.${receipt.action}`, {
+    revision: receipt.revision, approvedAuthorizationIds: "approvedAuthorizationIds" in receipt ? receipt.approvedAuthorizationIds : undefined,
+    policyVersion: "policyVersion" in receipt ? receipt.policyVersion : undefined,
+  });
   return { status: "committed", proposalDigest: digest, receipt } as const;
 }
 
@@ -241,7 +273,8 @@ async function visibleProjectSelection(
 
 async function authorizationAccess(tx: TransactionSQL, actor: Session, connectionId: string, authorizationId: string) {
   const connection = await lockConnection(tx, actor, connectionId);
-  const [authorization] = await tx.unsafe(`SELECT a.issued_policy,a.remaining_policy,${authorizationState} AS state
+  const [authorization] = await tx.unsafe(`SELECT a.issued_policy,a.remaining_policy,
+    COALESCE(a.portal_approved_policy,a.issued_policy) AS approved_policy,${authorizationState} AS state
     FROM mcp_authorizations a
     WHERE a.id=$1::ulid AND a.connection_id=$2::ulid AND a.owner_id=$3::ulid
     FOR UPDATE OF a`, [authorizationId, connection.id, actor.user_id]);
@@ -251,7 +284,8 @@ async function authorizationAccess(tx: TransactionSQL, actor: Session, connectio
     WHERE organization_id=${connection.organization_id} AND user_id=${actor.user_id} FOR UPDATE`;
   if (!organization) return { issued: null, effective: null };
   const issued = connectionPolicy.parse(authorization.issued_policy);
-  const remaining = narrowConnectionPolicy(narrowConnectionPolicy(issued, connectionPolicy.parse(authorization.remaining_policy)),
+  const approved = connectionPolicy.parse(authorization.approved_policy);
+  const remaining = narrowConnectionPolicy(narrowConnectionPolicy(approved, connectionPolicy.parse(authorization.remaining_policy)),
     connectionPolicy.parse(connection.policy));
   const visible = await visibleProjectSelection(tx, actor, organization.role, issued);
   const current = !connection.revoked_at && authorization.state === "authorized"
@@ -265,12 +299,28 @@ async function authorizationAccess(tx: TransactionSQL, actor: Session, connectio
 async function oauthSignIns(tx: TransactionSQL, actor: Session, connectionId: string, cursor: string | null = null) {
   const rows = await tx.unsafe(`SELECT a.id::text,COALESCE(left(client.name,120),'Unnamed OAuth client') AS "clientName",
       ${authorizationState} AS state,a.created_at AS "createdAt",a.expires_at AS "expiresAt",
-      a.issued_policy_version AS "policyVersion"
+      COALESCE(a.portal_approved_policy_version,a.issued_policy_version) AS "policyVersion"
     FROM mcp_authorizations a LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
     WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.kind='oauth'
       AND ($3::ulid IS NULL OR a.id<$3::ulid)
     ORDER BY a.id DESC LIMIT 101`, [connectionId, actor.user_id, cursor]);
   return { authorizations: rows.slice(0, 100), authorizationCursor: rows.length > 100 ? rows[99].id as string : null };
+}
+
+async function approvalCredentials(tx: TransactionSQL, actor: Session, connectionId: string, cursor: string | null) {
+  const connection = await lockConnection(tx, actor, connectionId);
+  if (connection.revoked_at) throw unavailable();
+  await assertPolicyTargets(tx, actor, { ...connectionPolicy.parse(connection.policy), projects: { mode: "all" } });
+  const rows = await tx.unsafe(`SELECT a.id::text,a.kind,
+      COALESCE(p.label,left(client.name,120),'Unnamed OAuth client') AS label,
+      p.display_suffix AS suffix,a.expires_at AS "expiresAt"
+    FROM mcp_authorizations a
+    LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
+    LEFT JOIN mcp_personal_tokens p ON p.authorization_id=a.id
+    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND ${eligibleForApproval}
+      AND ($3::ulid IS NULL OR a.id<$3::ulid)
+    ORDER BY a.id DESC LIMIT 101`, [connectionId, actor.user_id, cursor]);
+  return { credentials: rows.slice(0, 100), nextCursor: rows.length > 100 ? rows[99].id as string : null };
 }
 
 async function connectionDetail(tx: TransactionSQL, actor: Session, origin: string, connectionId: string) {
@@ -329,11 +379,17 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
     const detail = /^\/api\/account\/agent-connections\/([^/]+)$/.exec(path);
     const authorization = /^\/api\/account\/agent-connections\/([^/]+)\/authorizations\/([^/]+)\/access$/.exec(path);
     const signIns = /^\/api\/account\/agent-connections\/([^/]+)\/authorizations$/.exec(path);
-    if (path !== "/api/account/agent-connections" && !operation && !detail && !authorization && !signIns) return null;
+    const approvals = /^\/api\/account\/agent-connections\/([^/]+)\/approval-credentials$/.exec(path);
+    if (path !== "/api/account/agent-connections" && !operation && !detail && !authorization && !signIns && !approvals) return null;
     const actor = await readPortalSession(db, request);
     if (!actor) throw new ApiError(401, "Sign in to continue.");
 
     if (request.method === "GET") {
+      if (approvals) {
+        const connectionId = id.safeParse(approvals[1]), cursor = id.nullable().safeParse(url.searchParams.get("cursor"));
+        if (!connectionId.success || !cursor.success) throw unavailable();
+        return respond(await withPortalAuthority(db, actor, tx => approvalCredentials(tx, actor, connectionId.data, cursor.data)));
+      }
       if (signIns) {
         const connectionId = id.safeParse(signIns[1]), cursor = id.safeParse(url.searchParams.get("cursor"));
         if (!connectionId.success || !cursor.success) throw unavailable();
@@ -368,9 +424,10 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
       if (cursor !== null && !id.safeParse(cursor).success) throw new ApiError(422, "The Agent Connections page is invalid.");
       return respond(await withPortalAuthority(db, actor, tx => listConnections(tx, actor, origin, cursor)));
     }
-    if (request.method !== "POST" || operation || detail || authorization || signIns) throw new ApiError(405, "This request method is unavailable.");
+    if (request.method !== "POST" || operation || detail || authorization || signIns || approvals) throw new ApiError(405, "This request method is unavailable.");
     return admission.run(actor.user_id, async () => {
-      const parsed = connectionCommand.safeParse(await jsonBody(request, origin));
+      // The policy can carry separate lists of selected Projects, removals and approvals.
+      const parsed = connectionCommand.safeParse(await jsonBody(request, origin, 96 * 1024));
       if (!parsed.success) throw new ApiError(422, "Check the Agent Connection settings and try again.");
       return respond(await withPortalAuthority(db, actor, tx => changeConnection(tx, actor, parsed.data)));
     });

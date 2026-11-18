@@ -31,7 +31,7 @@ async function withDownloadAuthority<T>(
       SELECT id FROM mcp_authorizations WHERE id=${artifact.authorization_id}
       UNION ALL SELECT a.id FROM mcp_authorizations a JOIN linked l ON a.replaces_id=l.id
       WHERE a.owner_id=${actor.user_id} AND a.connection_id=${artifact.connection_id} AND a.kind=${artifact.authorization_kind}
-    ) SELECT a.id::text,a.issued_policy,a.remaining_policy,a.oauth_family_id,a.oauth_client_id,
+    ) SELECT a.id::text,COALESCE(a.portal_approved_policy,a.issued_policy) AS approved_policy,a.remaining_policy,a.oauth_family_id,a.oauth_client_id,
         (SELECT id::text FROM mcp_access_credentials WHERE authorization_id=a.id AND kind='pat'
           AND revoked_at IS NULL AND expires_at>clock_timestamp()) AS pat_id
       FROM mcp_authorizations a JOIN linked l ON l.id=a.id
@@ -60,7 +60,7 @@ async function withDownloadAuthority<T>(
       }
     };
     const configured = connectionPolicy.parse(connection.policy);
-    const issued = connectionPolicy.parse(candidate.issued_policy);
+    const issued = connectionPolicy.parse(candidate.approved_policy);
     const remaining = connectionPolicy.parse(candidate.remaining_policy);
     if ([configured, issued, remaining].some(policy => policy.organizationId !== connection.organization_id)) throw unavailable();
     const authority = { userId: actor.user_id, connectionId, resource, lineage, configured, issued, remaining, assertCurrent };

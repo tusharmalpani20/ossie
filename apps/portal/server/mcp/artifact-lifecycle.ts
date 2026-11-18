@@ -131,10 +131,10 @@ export async function readMcpArtifactState(tx: TransactionSQL, principal: Locked
     ) SELECT id FROM lineage WHERE id=${candidate.authorization_id}`;
     if (!predecessor) throw unavailable();
   }
-  const [original] = await tx`SELECT issued_policy,remaining_policy FROM mcp_authorizations
+  const [original] = await tx`SELECT COALESCE(portal_approved_policy,issued_policy) AS approved_policy,remaining_policy FROM mcp_authorizations
     WHERE id=${candidate.authorization_id} AND connection_id=${principal.connectionId} AND owner_id=${principal.userId}`;
   if (!original) throw unavailable();
-  const previous = narrowConnectionPolicy(connectionPolicy.parse(original.issued_policy), connectionPolicy.parse(original.remaining_policy));
+  const previous = narrowConnectionPolicy(connectionPolicy.parse(original.approved_policy), connectionPolicy.parse(original.remaining_policy));
   const policy = narrowConnectionPolicy(previous, effectiveMcpPolicy(principal));
   const source = sourceRef.parse(candidate.source);
   if (source.kind === "history" || source.content_id !== candidate.content_id) throw unavailable();

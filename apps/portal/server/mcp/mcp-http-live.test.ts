@@ -23,7 +23,7 @@ test("the portal starts MCP behind TLS and retains scoped authority after restor
     const portal = await trusted("/api/session", { headers: { cookie: owner.client.cookie } });
     expect(await portal.json()).toMatchObject({ features: { agentConnections: true } });
     const migrations = await fixture.native.db`SELECT count(*)::int AS count FROM mcp_schema_migrations`;
-    expect(migrations[0]?.count).toBe(9);
+    expect(migrations[0]?.count).toBe(10);
     const management = "/api/account/agent-connections";
     const account = (path: string, body: object) => trusted(path, {
       method: "POST", headers: { origin, cookie: owner.client.cookie, "Content-Type": "application/json" },

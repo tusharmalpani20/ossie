@@ -80,11 +80,11 @@ async function exactRecovery(
   if (!row.result) throw new Error("Invalid MCP terminal receipt.");
   // The domain service must recheck current source access before returning
   // any private fields. A stored result is never an authorization proof.
-  const [original] = await tx`SELECT issued_policy,remaining_policy FROM mcp_authorizations
+  const [original] = await tx`SELECT COALESCE(portal_approved_policy,issued_policy) AS approved_policy,remaining_policy FROM mcp_authorizations
     WHERE id=${row.authorization_id} AND connection_id=${principal.connectionId} AND owner_id=${principal.userId}`;
   if (!original) throw unavailable();
   const originalPolicy = narrowConnectionPolicy(
-    connectionPolicy.parse(original.issued_policy), connectionPolicy.parse(original.remaining_policy),
+    connectionPolicy.parse(original.approved_policy), connectionPolicy.parse(original.remaining_policy),
   );
   const resultPolicy = narrowConnectionPolicy(originalPolicy, effectiveMcpPolicy(principal));
   const visible = await authorizeResult(row.result, resultPolicy);

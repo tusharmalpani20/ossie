@@ -19,6 +19,7 @@ export type LockedMcpAuthority = {
   resource: string;
   lineage: AuthorizationLineage;
   configured: ConnectionPolicy;
+  /** The initial issuance ceiling or the latest explicit portal approval. */
   issued: ConnectionPolicy;
   remaining: ConnectionPolicy;
   assertCurrent(tx: TransactionSQL): Promise<void>;
