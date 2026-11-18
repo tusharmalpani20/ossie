@@ -8,6 +8,7 @@
 .demo-private-preview h1, .demo-private-preview h2, .demo-private-preview h3, .demo-private-preview p, .demo-preview-outbound { overflow-wrap: anywhere; }
 .demo-preview-screen-title { font-size: 24px; }
 .demo-preview-instruction, .demo-preview-navigation, .demo-preview-complete { display: grid; gap: 16px; }
+.demo-preview-complete > svg { width: min(100%, 12rem); height: auto; }
 .demo-preview-instruction h3 { font-size: 22px; }
 .demo-preview-instruction-copy p { white-space: pre-wrap; }
 .demo-preview-instruction button, .demo-preview-actions button { white-space: normal; height: auto; min-height: 44px; }
@@ -51,7 +52,13 @@
 .demo-preview-focused .demo-preview-navigation > label { grid-column: 2; font-size: 13px; }
 .demo-preview-focused .demo-preview-navigation > button { grid-column: 2; }
 .demo-preview-focused .demo-preview-finish-note { grid-column: 1 / -1; grid-row: 3; color: var(--muted-foreground); font-size: 13px; }
-.demo-preview-focused .demo-preview-complete { justify-items: center; text-align: center; padding-block: 48px; }
+.demo-preview-focused .demo-preview-complete {
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+  padding-block: clamp(20px, 4vw, 32px);
+}
+.demo-preview-focused .demo-preview-complete > :is(h2, p) { margin: 0; }
 @media (max-width: 640px) {
   .demo-preview-focused .demo-preview-title { gap: 12px; }
   .demo-preview-focused .demo-preview-navigation { grid-template-columns: minmax(0, 1fr); }

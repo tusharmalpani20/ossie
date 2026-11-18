@@ -2,7 +2,6 @@
 .public-demo-playback[hidden] { display: none; }
 .public-demo-playback .demo-screen-stage { min-width: 0; }
 .public-demo-page .public-document-status button { margin-block: .5rem; }
-.public-demo-page .demo-preview-complete > svg { width: 100%; max-width: 16rem; margin-inline: auto; }
 .public-demo-page .demo-preview-navigation { padding: 1rem; background: var(--surface); }
 @media (max-width: 700px) { .public-demo-playback { padding: 1rem; } }
 .document-embed-viewer .public-demo-playback { padding: .75rem 1rem; }

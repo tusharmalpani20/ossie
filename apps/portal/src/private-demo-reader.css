@@ -44,7 +44,6 @@
 .private-demo-reader-context p { font-size: 13px; color: var(--muted-ink); }
 .private-demo-reader-appearance { display: grid; justify-items: start; gap: 12px; }
 .private-demo-reader-player .demo-preview-complete { justify-items: start; }
-.private-demo-reader-player .demo-preview-complete > svg { max-width: 240px; height: auto; }
 @media (max-width: 640px) {
   .private-demo-reader-header { padding: 12px 16px; }
   .private-demo-reader-body { padding: 16px; }
