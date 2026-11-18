@@ -204,6 +204,18 @@ test("tool catalogue changes notify only the affected authenticated streams", as
     } });
     expect(closed.status).toBe(204);
     expect(await Promise.race([legacyEvent(), Bun.sleep(5000)])).toBeNull();
+
+    await command({ action: "set-policy", connectionId: main.connectionId, revision: 4, applyToAllActive: true,
+      policy: { ...policy, tools: [] } });
+    expect(await Promise.race([modernEvent(), Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
+    const empty = await fetch(main.endpoint, { method: "POST", headers: {
+      ...authorization(main.secret), "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) });
+    expect(empty.status).toBe(200);
+    const emptyBody = await empty.text();
+    const emptyResult = JSON.parse(emptyBody.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? emptyBody);
+    expect(emptyResult.result.tools).toEqual([]);
+
     await command({ action: "revoke", tokenId: main.tokenId }, `${root}/${main.connectionId}/tokens`);
     expect(await Promise.race([modernEvent(), Bun.sleep(5000)])).toBeNull();
   } finally {
