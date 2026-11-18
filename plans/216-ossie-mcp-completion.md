@@ -130,3 +130,10 @@ removal and exact replay were checked. The mounted browser exercised the approva
 picker with keyboard input and the same personal token. Desktop and 320px
 renders were inspected. The full check, 31 MCP integration tests, four browser
 tests, and the TLS startup and MCP data restore test passed.
+
+The follow-up audit kept pending OAuth consent valid through approval-only
+saves and limited approval to credentials bound to the current server URL.
+The portal now offers recovery for stale credential selections, including a
+way to save without granting access if the list cannot refresh. It reloads
+the latest settings after a stale policy conflict. Integration and mounted
+browser regressions cover these paths.

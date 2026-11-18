@@ -5,7 +5,7 @@ import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import { api } from "./api";
-import { agentConnectionsApi, type AgentConnection, type AgentSignInPage, type PersonalToken } from "./agent-connections-api";
+import { agentConnectionsApi, agentSignInReference, type AgentConnection, type AgentSignInPage, type PersonalToken } from "./agent-connections-api";
 import { AgentPolicySummary, AgentProjectAccess, AgentProjectStatus, projectIncluded, selectedProjectLabel } from "./AgentPolicyFields";
 import { useAgentProjects } from "./use-agent-projects";
 
@@ -242,8 +242,7 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
         {!connection.authorizations.length ? <p>{connection.revoked ? "No sign-ins." : "Sign in from your agent to connect."}</p>
           : <ul className="agent-summary-list">{[...connection.authorizations, ...(olderSignIns?.authorizations ?? [])].map(grant =>
             <li key={grant.id} className="agent-management-row">
-              <div><strong>{grant.clientName}</strong><p>Client-reported name · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
-                {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Use Edit permissions to approve added access for this sign-in.</p>}
+              <div><strong>{grant.clientName}</strong><p>Sign-in {agentSignInReference(grant.id)} · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
                 {policy && <CredentialPermissions key={grant.state} connectionId={connection.id} authorizationId={grant.id} />}
               </div>
               {!connection.revoked && grant.state === "authorized" && <IconButton variant="neutral" disabled={disabled}

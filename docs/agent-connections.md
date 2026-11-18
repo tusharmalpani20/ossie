@@ -43,7 +43,7 @@ clients were actually exercised with Ossie.
 | Other | Choose a remote Streamable HTTP MCP server and configure the copied URL. OAuth uses browser sign-in and S256 PKCE. |
 
 Use different client entry names for different connection URLs. If a client
-lists stale tools after an access change, refresh its tool list or reconnect.
+lists stale tools after an access change, refresh its tool list.
 Ossie enforces the current approval and permissions even when a client caches
 an older tool list.
 

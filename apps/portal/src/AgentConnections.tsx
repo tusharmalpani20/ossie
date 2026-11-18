@@ -129,10 +129,14 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
   }
   function closeAction() {
     if (locked) return;
+    if (operation.error?.code === "approval_policy_changed") {
+      focusAfterChange.current = true;
+      setRevision(value => value + 1);
+    }
     setAction(null);
     operation.clearError();
   }
-  const feedback = <OperationFeedback state={operation} />;
+  const feedback = <OperationFeedback state={operation} onReloadPolicy={closeAction} />;
   const tokenAction = action?.kind === "issue-token" || action?.kind === "replace-token";
   const canOpen = !locked && !action;
   let dialog: ReactNode = null;
@@ -141,6 +145,8 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     const edit = action.kind === "policy" ? connection ?? undefined : undefined;
     title = edit ? "Edit permissions" : "Create connection";
     dialog = <ConnectionForm organizations={organizations} initialOrganization={activeOrganizationId} connection={edit}
+      credentialsStale={operation.error?.code === "approval_credentials_changed"} policyStale={operation.error?.code === "approval_policy_changed"}
+      onCredentialsRefreshed={operation.clearError}
       disabled={locked} onCancel={closeAction} feedback={feedback} onSubmit={proposal => void operation.submit({ proposal })} />;
   } else if (action?.kind === "rename" && connection) {
     title = "Rename connection";
@@ -252,7 +258,9 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
   </section>;
 }
 
-function OperationFeedback({ state }: { state: ReturnType<typeof useAgentConnectionOperation> }) {
+function OperationFeedback({ state, onReloadPolicy }: {
+  state: ReturnType<typeof useAgentConnectionOperation>; onReloadPolicy: () => void;
+}) {
   const checking = state.locked?.phase === "checking";
   if (state.locked?.phase === "unknown" || state.locked?.phase === "checking")
     return <div className="ossie-alert agent-recovery" role="status">
@@ -261,6 +269,13 @@ function OperationFeedback({ state }: { state: ReturnType<typeof useAgentConnect
         {checking ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}
       </IconButton>
     </div>;
-  if (state.error) return <p className="ossie-alert" role="alert">{state.error}</p>;
+  if (state.error?.code === "approval_policy_changed") return <div className="ossie-alert agent-recovery" role="alert">
+    <p>Permissions changed while you were editing. Close and reload to review the latest version. Your unsaved edits will be discarded.</p>
+    <IconButton label="Close and reload permissions" type="button" variant="neutral" onClick={onReloadPolicy}>
+      <RotateCw aria-hidden="true" />
+    </IconButton>
+  </div>;
+  if (state.error && state.error.code !== "approval_credentials_changed")
+    return <p className="ossie-alert" role="alert">{state.error.message}</p>;
   return null;
 }

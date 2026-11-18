@@ -1,15 +1,15 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Checkbox } from "@ossie/ui/components/checkbox";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, RotateCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, LoaderCircle, RotateCw, X } from "lucide-react";
 import { DialogDescription } from "@ossie/ui/components/dialog";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@ossie/ui/components/select";
-import type { ConnectionProposal, PersonalTokenProposal } from "@ossie/mcp/management";
-import { defaultConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
+import { maxApprovedCredentials, type ConnectionProposal, type PersonalTokenProposal } from "@ossie/mcp/management";
+import { defaultConnectionPolicy, sameConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import type { Organization } from "./api";
-import { listApprovalCredentials, type AgentConnection, type ApprovalCredentialPage, type PersonalToken } from "./agent-connections-api";
+import { agentSignInReference, listApprovalCredentials, type AgentConnection, type ApprovalCredentialPage, type PersonalToken } from "./agent-connections-api";
 import { AgentPolicyFields, AgentPolicySummary } from "./AgentPolicyFields";
 import { useAgentProjects } from "./use-agent-projects";
 
@@ -33,18 +33,30 @@ function Actions({ children }: { children: ReactNode }) {
   return <div className="agent-dialog-actions">{children}</div>;
 }
 
-function CredentialApprovalFields({ connectionId, disabled, selectedIds, onChange }: {
-  connectionId: string; disabled: boolean; selectedIds: string[]; onChange: (ids: string[]) => void;
+function CredentialApprovalFields({ connectionId, disabled, selectedIds, stale, onChange, onRefreshed }: {
+  connectionId: string; disabled: boolean; selectedIds: string[]; stale: boolean;
+  onChange: (ids: string[]) => void; onRefreshed: () => void;
 }) {
   const [page, setPage] = useState<ApprovalCredentialPage | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const disclosure = useRef<HTMLDetailsElement>(null);
   const group = useId();
+  const atLimit = selectedIds.length >= maxApprovedCredentials;
   useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (!stale || !disclosure.current) return;
+    disclosure.current.open = true;
+    disclosure.current.querySelector("summary")?.focus();
+  }, [stale]);
 
-  async function load(cursor: string | null = null) {
+  async function load(cursor: string | null = null, refresh = false) {
     if (pending.current) return;
+    if (refresh) {
+      onChange([]);
+      setPage(null);
+    }
     const controller = new AbortController();
     pending.current = controller;
     setLoading(true);
@@ -56,6 +68,10 @@ function CredentialApprovalFields({ connectionId, disabled, selectedIds, onChang
           credentials: [...(cursor ? previous?.credentials ?? [] : []), ...result.credentials],
           nextCursor: result.nextCursor,
         }));
+        if (refresh) {
+          disclosure.current?.querySelector("summary")?.focus();
+          onRefreshed();
+        }
       }
     } catch {
       if (!controller.signal.aborted) setError(true);
@@ -67,8 +83,8 @@ function CredentialApprovalFields({ connectionId, disabled, selectedIds, onChang
     }
   }
 
-  return <details className="agent-policy-group" onToggle={event => {
-    if (event.currentTarget.open && !page && !error) void load();
+  return <details ref={disclosure} className="agent-policy-group" onToggle={event => {
+    if (event.currentTarget.open && !page && !error && !stale) void load();
   }}>
     <summary>Approve access for existing credentials{selectedIds.length ? ` (${selectedIds.length} selected)` : ""}</summary>
     <p>Review the permissions above, then choose which sign-ins and tokens get them when you save.</p>
@@ -77,18 +93,38 @@ function CredentialApprovalFields({ connectionId, disabled, selectedIds, onChang
       {page.credentials.map(credential => {
         const item = `${group}-${credential.id}`;
         const expiry = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(credential.expiresAt));
-        const reference = credential.kind === "oauth" ? `Sign-in · ${credential.id.slice(-8)}` : `Personal token · ••••${credential.suffix ?? ""}`;
+        const reference = credential.kind === "oauth" ? `Sign-in · ${agentSignInReference(credential.id)}` : `Personal token · ••••${credential.suffix ?? ""}`;
         const lifetime = credential.kind === "oauth" ? `Ends by ${expiry}` : `Expires ${expiry}`;
+        const checked = selectedIds.includes(credential.id);
         return <li key={credential.id}><label className="agent-choice">
-          <Checkbox aria-labelledby={item} aria-describedby={`${item}-details`}
-            checked={selectedIds.includes(credential.id)} disabled={disabled}
-            onCheckedChange={checked => onChange(checked ? [...selectedIds, credential.id] : selectedIds.filter(id => id !== credential.id))} />
-          <span><strong id={item}>{credential.label}</strong><small id={`${item}-details`}>{reference} · {lifetime}</small></span>
+          <Checkbox aria-labelledby={`${item} ${item}-reference`} aria-describedby={`${item}-expiry`}
+            checked={checked} disabled={disabled || stale || (atLimit && !checked)}
+            onCheckedChange={next => onChange(next ? [...selectedIds, credential.id] : selectedIds.filter(id => id !== credential.id))} />
+          <span><strong id={item}>{credential.label}</strong><small>
+            <span id={`${item}-reference`}>{reference}</span>{" · "}<span id={`${item}-expiry`}>{lifetime}</span>
+          </small></span>
         </label></li>;
       })}
     </ul> : null}
+    {atLimit && <p role="status">You can approve up to {maxApprovedCredentials.toLocaleString()} credentials per save.</p>}
     {loading && <p role="status">Loading sign-ins and tokens…</p>}
-    {error ? <div className="ossie-alert" role="alert">
+    {stale ? <div className="ossie-alert" role="alert">
+      <p>{error ? "Could not refresh sign-ins and tokens. Try again." : "A selected credential is no longer available. Refresh the list and choose again."}</p>
+      <p>Clear the selections to save without granting access.</p>
+      <div className="agent-actions">
+        <IconButton label="Refresh sign-ins and tokens" type="button" variant="neutral" disabled={disabled || loading}
+          onClick={() => void load(null, true)}><RotateCw aria-hidden="true" /></IconButton>
+        <IconButton label="Clear approval selections" type="button" variant="neutral" disabled={disabled || loading}
+          onClick={() => {
+            onChange([]);
+            setPage(null);
+            setError(false);
+            if (disclosure.current) disclosure.current.open = false;
+            disclosure.current?.querySelector("summary")?.focus();
+            onRefreshed();
+          }}><X aria-hidden="true" /></IconButton>
+      </div>
+    </div> : error ? <div className="ossie-alert" role="alert">
       <p>Could not load sign-ins and tokens.</p>
       <IconButton label="Retry sign-ins and tokens" type="button" variant="neutral" disabled={disabled}
         onClick={() => void load(page?.nextCursor)}><RotateCw aria-hidden="true" /></IconButton>
@@ -97,9 +133,13 @@ function CredentialApprovalFields({ connectionId, disabled, selectedIds, onChang
   </details>;
 }
 
-export function ConnectionForm({ organizations, initialOrganization, connection, disabled, onCancel, onSubmit, feedback }: {
+export function ConnectionForm({
+  organizations, initialOrganization, connection, disabled, onCancel, onSubmit, feedback,
+  credentialsStale, policyStale, onCredentialsRefreshed,
+}: {
   organizations: Organization[]; initialOrganization?: string; connection?: AgentConnection;
   disabled: boolean; onCancel: () => void; onSubmit: (proposal: ConnectionProposal) => void; feedback: ReactNode;
+  credentialsStale: boolean; policyStale: boolean; onCredentialsRefreshed: () => void;
 }) {
   const [name, setName] = useState(connection?.name ?? "");
   const [agent, setAgent] = useState("Other");
@@ -108,6 +148,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
   const [error, setError] = useState("");
   const [removeUnavailableProjects, setRemoveUnavailableProjects] = useState(false);
   const [approvedAuthorizationIds, setApprovedAuthorizationIds] = useState<string[]>([]);
+  const [approvalNotice, setApprovalNotice] = useState("");
   const nameId = useId();
   const focus = useRef<HTMLInputElement>(null);
   const policyTitle = useRef<HTMLHeadingElement>(null);
@@ -115,11 +156,17 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
   useEffect(() => { if (review) policyTitle.current?.focus(); }, [review]);
   const target = organizations.find(item => item.id === policy.organizationId);
   const locked = disabled || !target;
+  const saveBlocked = locked || credentialsStale || policyStale;
   const hasUnavailableSelection = (connection?.unavailableProjects ?? 0) > 0 && policy.projects.mode === "selected";
   const canApprove = !hasUnavailableSelection || removeUnavailableProjects;
+  function resetApprovals() {
+    if (!approvedAuthorizationIds.length) return;
+    setApprovedAuthorizationIds([]);
+    setApprovalNotice("Permission changes cleared your credential selection. Choose the sign-ins and tokens again.");
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (locked) return;
+    if (saveBlocked) return;
     if (!review) {
       const fieldError = nameError(name);
       setError(fieldError);
@@ -157,21 +204,24 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
           <p>Unavailable Projects stay selected and become accessible again if your Project access returns.</p>
           <label className="agent-choice">
             <Checkbox aria-label="Remove unavailable project selections" checked={removeUnavailableProjects}
-              disabled={locked} onCheckedChange={checked => {
+              disabled={saveBlocked} onCheckedChange={checked => {
                 setRemoveUnavailableProjects(checked);
-                setApprovedAuthorizationIds([]);
+                resetApprovals();
               }} />
             <span>Remove unavailable project selections</span>
           </label>
         </>}
-        <AgentPolicyFields value={policy} directory={directory} disabled={locked} onChange={next => {
+        <AgentPolicyFields value={policy} directory={directory} disabled={saveBlocked} onChange={next => {
+          if (sameConnectionPolicy(policy, next)) return;
           setPolicy(next);
-          setApprovedAuthorizationIds([]);
+          resetApprovals();
         }} />
         {connection && <>
           <p>Removing access takes effect immediately for all sign-ins and tokens.</p>
-          {canApprove ? <CredentialApprovalFields connectionId={connection.id} disabled={locked}
-            selectedIds={approvedAuthorizationIds} onChange={setApprovedAuthorizationIds} />
+          {approvalNotice && <p role="status">{approvalNotice}</p>}
+          {canApprove ? <CredentialApprovalFields connectionId={connection.id} disabled={locked || policyStale}
+            selectedIds={approvedAuthorizationIds} stale={credentialsStale} onRefreshed={onCredentialsRefreshed}
+            onChange={ids => { setApprovedAuthorizationIds(ids); setApprovalNotice(""); }} />
             : <p>Remove unavailable Project selections above to approve added access for existing sign-ins and tokens.</p>}
         </>}
       </>}
@@ -181,7 +231,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
       {!disabled && <IconButton label="Cancel" variant="neutral" type="button" onClick={onCancel}>
         <ArrowLeft aria-hidden="true" />
       </IconButton>}
-      <IconButton label={disabled ? "Waiting for result…" : "Save permissions"} type="submit" disabled={locked}>
+      <IconButton label={disabled ? "Waiting for result…" : "Save permissions"} type="submit" disabled={saveBlocked}>
         {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
       </IconButton>
     </Actions> : <Actions>

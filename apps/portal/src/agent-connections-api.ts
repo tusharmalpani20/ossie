@@ -28,6 +28,7 @@ export type ApprovalCredentialPage = {
   credentials: { id: string; kind: "oauth" | "pat"; label: string; suffix: string | null; expiresAt: string }[];
   nextCursor: string | null;
 };
+export const agentSignInReference = (id: string) => id.slice(-8);
 export type ManagementReceipt = {
   connectionId: string; action: string; revision?: number; tokenId?: string; authorizationId?: string;
 };
@@ -38,6 +39,7 @@ type Result =
   | { status: "absent" | "pending" | "gone" };
 type Locked = { phase: "sending" | "checking" | "unknown"; expected?: Expected; message?: string };
 type Settled = { receipt: ManagementReceipt; secret?: string; secretUnavailable: boolean };
+type ManagementFailure = { message: string; code?: "approval_credentials_changed" | "approval_policy_changed" };
 
 const recoveryKey = "ossie.agent-connection-recovery";
 const managementRequestTimeout = 15_000;
@@ -93,7 +95,7 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
   });
   const active = useRef(locked);
   const mounted = useRef(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ManagementFailure | null>(null);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const transition = (value: Locked | null) => {
     active.current = value;
@@ -103,7 +105,7 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
     if (!matches(result, expected)) {
       transition(null);
       retain(null);
-      setError("The receipt did not match this change. Refresh before making another change.");
+      setError({ message: "The receipt did not match this change. Refresh before making another change." });
       return;
     }
     transition(null);
@@ -113,12 +115,12 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
   async function submit(value: Command) {
     if (active.current) return;
     transition({ phase: "sending" });
-    setError("");
+    setError(null);
     let expected: Expected;
     try { expected = await expectedOperation(actorId, value); }
     catch {
       transition(null);
-      if (mounted.current) setError("Check the settings and use a secure Ossie connection.");
+      if (mounted.current) setError({ message: "Check the settings and use a secure Ossie connection." });
       return;
     }
     if (!mounted.current) return;
@@ -135,7 +137,9 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
       if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) {
         transition(null);
         retain(null);
-        setError(cause.message);
+        const code = cause.data.code;
+        setError({ message: cause.message, ...(cause.status === 409 &&
+          (code === "approval_credentials_changed" || code === "approval_policy_changed") ? { code } : {}) });
       } else transition({ phase: "unknown", expected, message: "Ossie could not confirm the change. Check status." });
     }
   }
@@ -154,14 +158,14 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
       } else if (result?.status === "absent" || result?.status === "gone") {
         transition(null);
         retain(null);
-        setError(result.status === "absent"
+        setError({ message: result.status === "absent"
           ? "No completed change was found. Review the settings before starting a new change."
-          : "The recovery period ended. Refresh the connection before making another change.");
+          : "The recovery period ended. Refresh the connection before making another change." });
       } else transition({ phase: "unknown", expected, message: result?.status === "pending"
         ? "This change is still in progress. Check again." : "The result could not be confirmed. Check again." });
     } catch (cause) {
       if (mounted.current) transition({ phase: "unknown", expected, message: cause instanceof Error ? cause.message : "Check again." });
     }
   }
-  return { locked, error, clearError: () => setError(""), submit, check };
+  return { locked, error, clearError: () => setError(null), submit, check };
 }

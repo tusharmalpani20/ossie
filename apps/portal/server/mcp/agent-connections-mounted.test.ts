@@ -299,6 +299,17 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await saveName.press("Enter");
     await heading(page, "Renamed onboarding assistant").waitFor();
 
+    const connectionId = new URL(endpoint).pathname.split("/").at(-1)!;
+    const connectionApi = origin + apiPath + "/" + connectionId;
+    const portalHeaders = { Cookie: owner.client.cookie, Origin: origin, "Content-Type": "application/json" };
+    const approvalDetail = await (await fetch(connectionApi, { headers: portalHeaders })).json();
+    const temporary = await fetch(connectionApi + "/tokens", {
+      method: "POST", headers: portalHeaders,
+      body: JSON.stringify({ operationId: crypto.randomUUID(),
+        proposal: { action: "issue", label: "Temporary token", policyVersion: approvalDetail.policyVersion } }),
+    });
+    expect(temporary.status).toBe(200);
+    const temporaryId = (await temporary.json()).receipt.tokenId;
     await button(page, "Edit permissions").click();
     form = dialog(page, "Edit permissions");
     await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
@@ -314,6 +325,25 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     expect(await existingToken.getAttribute("aria-checked")).toBe("false");
     await existingToken.press("Space");
     await form.getByText("Approve access for existing credentials (1 selected)", { exact: true }).waitFor();
+    await form.getByRole("checkbox", { name: /Temporary token/ }).check();
+    await native.db`UPDATE mcp_authorizations SET revoked_at=clock_timestamp() WHERE id=${temporaryId}`;
+    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
+    await page.route("**/approval-credentials", route => route.fulfill({
+      status: 503, json: { error: "The list is temporarily unavailable." },
+    }), { times: 1 });
+    await form.getByRole("button", { name: "Refresh sign-ins and tokens", exact: true }).click();
+    await form.getByText("Could not refresh sign-ins and tokens. Try again.", { exact: true }).waitFor();
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "credential-approval-refresh-error-320.png") });
+    await form.getByRole("button", { name: "Clear approval selections", exact: true }).click();
+    expect(await form.getByRole("button", { name: "Save permissions", exact: true }).isEnabled()).toBe(true);
+    await form.getByText("Approve access for existing credentials", { exact: true }).click();
+    await existingToken.waitFor();
+    expect(await form.getByRole("checkbox", { name: /Temporary token/ }).count()).toBe(0);
+    expect(await existingToken.getAttribute("aria-checked")).toBe("false");
+    expect(await form.getByText("Choose tools (18 of 18)", { exact: true }).isVisible()).toBe(true);
+    expect(await discoverTools()).not.toMatch(/"name"\s*:\s*"create_link"/);
+    await existingToken.press("Space");
     await verifyWidth(page);
     await page.screenshot({ path: join(evidence, "credential-approval-320.png") });
     await page.setViewportSize({ width: 1280, height: 844 });
@@ -324,6 +354,14 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
     expect(await discoverTools()).toMatch(/"name"\s*:\s*"create_link"/);
     await page.setViewportSize({ width: 320, height: 844 });
+
+    await button(page, "Edit permissions").click();
+    form = dialog(page, "Edit permissions");
+    await native.db`UPDATE mcp_connections SET name='Renamed in another tab',revision=revision+1 WHERE id=${connectionId}`;
+    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
+    await form.getByRole("button", { name: "Close and reload permissions", exact: true }).click();
+    await form.waitFor({ state: "hidden" });
+    await heading(page, "Renamed in another tab").waitFor();
 
     // Current organization loss keeps ownership and the ability to revoke.
     const removal = await native.request(`/api/organizations/${organization}/members/${owner.userId}/remove`, projectOwner.client, {});
