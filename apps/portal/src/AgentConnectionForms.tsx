@@ -174,8 +174,14 @@ export function PersonalTokenForm({ connection, token, disabled, onSave, onCance
       </details>}
       {feedback}
     </div>
-    <Actions>{!disabled && <Button variant="neutral" onClick={onCancel}>Cancel</Button>}
-      <Button type="submit" disabled={disabled || !policy}>{disabled ? "Waiting for result…" : token ? "Replace token" : "Create token"}</Button>
+    <Actions>
+      {!disabled && <IconButton label="Cancel" type="button" variant="neutral" onClick={onCancel}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>}
+      <IconButton label={disabled ? "Waiting for result…" : token ? "Replace token" : "Create token"}
+        type="submit" disabled={disabled || !policy}>
+        {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+      </IconButton>
     </Actions>
   </form>;
 }
