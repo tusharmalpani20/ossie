@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import './document-option-dialog.css';
@@ -6,22 +6,29 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui
 import type { Session } from './api';
 import { AccountNameForm, type AccountFormState, type AccountUser } from './AccountNameForm';
 import { AccountPasswordDialog } from './AccountPasswordDialog';
+import { McpSignOutEverywhere } from './McpSignOutEverywhere';
 import { beforeNavigateEvent, type NavigationRequest } from './navigation';
 
-export function AccountProfile({ user, organization, onUserSaved, onAccessLost }: {
+export function AccountProfile({ user, organization, onUserSaved, onAccessLost, onSignOutEverywhere }: {
   user: NonNullable<Session['user']>;
   organization: Session['organizations'][number] | undefined;
   onUserSaved: (user: AccountUser) => void;
   onAccessLost: () => void;
+  onSignOutEverywhere?: (recover: boolean) => void;
 }) {
   const [nameState, setNameState] = useState<AccountFormState>({ dirty: false, locked: false });
   const [passwordState, setPasswordState] = useState<AccountFormState>({ dirty: false, locked: false });
   const [navigation, setNavigation] = useState<NavigationRequest['detail'] | null>(null);
   const [notice, setNotice] = useState('');
   const [formVersion, setFormVersion] = useState(0);
-  const locked = nameState.locked || passwordState.locked;
+  const [signOutLocked, setSignOutLocked] = useState(false);
+  const locked = nameState.locked || passwordState.locked || signOutLocked;
   const dirty = nameState.dirty || passwordState.dirty;
   const live = useRef({ dirty, locked }); live.current = { dirty, locked };
+  const reportSignOutLock = useCallback((locked: boolean) => {
+    live.current.locked = locked;
+    setSignOutLocked(locked);
+  }, []);
   useEffect(() => { if (!locked) setNotice(''); }, [locked]);
   useEffect(() => {
     const guard = (event: Event) => {
@@ -50,7 +57,9 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost }
         </dl>
         <p>Your Organization Admin manages membership and roles.</p>
       </section>
-      <AccountPasswordDialog key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost} />
+      <AccountPasswordDialog key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost}
+        securityActions={onSignOutEverywhere ? <McpSignOutEverywhere userId={user.id} onLockedChange={reportSignOutLock}
+          onSignedOut={onSignOutEverywhere} disabled={nameState.locked || passwordState.locked || dirty} /> : undefined} />
     </div>
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}>
       <DialogContent className="document-option-dialog"><header className="document-option-header"><DialogTitle>Discard your profile changes?</DialogTitle></header>

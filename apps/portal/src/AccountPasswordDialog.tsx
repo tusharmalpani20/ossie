@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { ShieldCheck, KeyRound } from 'lucide-react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import './account-password-dialog.css';
@@ -7,8 +7,9 @@ import { AccountPasswordForm } from './AccountPasswordForm';
 import type { AccountFormState } from './AccountNameForm';
 
 const clean: AccountFormState = { dirty: false, locked: false };
-export function AccountPasswordDialog({ onStateChange, onAccessLost }: {
+export function AccountPasswordDialog({ onStateChange, onAccessLost, securityActions }: {
   onStateChange: (state: AccountFormState) => void; onAccessLost: () => void;
+  securityActions?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(clean);
@@ -33,12 +34,13 @@ export function AccountPasswordDialog({ onStateChange, onAccessLost }: {
       <DialogContent className="account-password-dialog" showCloseButton={!state.locked}>
         <header className="account-password-header">
         <DialogTitle>Change password</DialogTitle>
-        <DialogDescription>This browser stays signed in. Other browser and extension sessions and pending extension approvals are revoked.</DialogDescription>
+        <DialogDescription>This browser stays signed in. Other browser and extension sessions and pending extension approvals are revoked.{securityActions && ' Connected agents are signed out too.'}</DialogDescription>
         </header>
         {/* Unmount on dismissal so reopening never restores discarded credentials. */}
         {open && <AccountPasswordForm onStateChange={report} onAccessLost={onAccessLost} onCancel={close}
-          onSuccess={() => { setNotice('Password updated. Your other browser and extension sessions are signed out.'); close(); }} />}
+          onSuccess={() => { setNotice('Password updated. Your other browser and extension sessions are signed out.' + (securityActions ? ' Connected agents are signed out too.' : '')); close(); }} />}
       </DialogContent>
     </Dialog>
+    {securityActions}
   </section>;
 }
