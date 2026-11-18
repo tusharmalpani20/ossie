@@ -37,13 +37,14 @@ import {DestinationPicker} from '${repo}/apps/extension/src/DestinationPicker.ts
 import {Popup} from '${repo}/apps/extension/src/Popup.tsx';
 import '${repo}/packages/ui/src/styles/globals.css';import '${repo}/apps/extension/src/popup.css';import '${repo}/apps/extension/src/destination-ui.css';
 const query=new URLSearchParams(location.search),kind=query.get('kind')||'organization';
-if(query.get('panel'))document.documentElement.classList.add('extension-sidepanel');
+const panel=location.pathname==='/sidepanel.html'||query.has('panel');
+if(panel)document.documentElement.classList.add('extension-sidepanel');
 const id=n=>String(n).padStart(26,'0');
 const organization={id:id(2),name:'Organization',slug:'organization',role:'admin',internalTheme:'ossie-pop',internalFontPair:'ossie-pop'};
 const project={id:id(3),organizationId:organization.id,name:'Project',slug:'project',role:'owner'};
 const state={instance:{id:id(4),origin:'https://example.invalid',label:'Ossie',capture:true,protocolMajor:1},user:{id:id(1),name:'Alex',email:'alex@example.invalid'},organization,project,sessionExpiresAt:'2099-01-01T00:00:00.000Z',pendingSignIn:false,exchangeUnknown:false,signoutUnknown:false};
 const f=window.fixture={queries:[],state};
-window.chrome={storage:{onChanged:{addListener(){},removeListener(){}}},runtime:{sendMessage:async message=>{
+window.chrome={windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{onChanged:{addListener(){},removeListener(){}}},runtime:{sendMessage:async message=>{
  if(message.action==='refresh'||message.action==='state')return {ok:true,data:structuredClone(state)};
  if(message.action==='captureState')return {ok:true,data:null};
  if(message.action==='captureStepScreenshotState')return {ok:true,data:{phase:'empty'}};
@@ -57,7 +58,7 @@ createRoot(document.getElementById('root')).render(query.has('popup')?<Popup/>:<
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve('apps/extension/node_modules/react'), 'react-dom': resolve('apps/extension/node_modules/react-dom') } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
     const path = new URL(request.url).pathname;
-    const file = Bun.file(`${root}/dist${path === '/' ? '/index.html' : path}`);
+    const file = Bun.file(`${root}/dist${path === '/' || path === '/sidepanel.html' ? '/index.html' : path}`);
     return await file.exists() ? new Response(file) : new Response('Not found', { status: 404 });
   } });
 }, 60000);
@@ -115,3 +116,32 @@ mounted('successful label and destination mutations return focus after their con
     expect(await evaluate("document.activeElement.textContent")).toContain('Project');
   }
 }, 60000);
+
+mounted('ready capture and navigation actions stay grouped in the popup and side panel', async () => {
+  const evidence = await mkdtemp('/tmp/ossie-ready-screen-');
+  for (const [surface, width, height] of [['popup', 380, 600], ['popup', 320, 568], ['sidepanel', 420, 760]] as const) {
+    await browser('set', 'viewport', String(width), String(height));
+    const path = surface === 'sidepanel' ? 'sidepanel.html' : '';
+    await browser('open', `${server.url.href}${path}?popup=1`);
+    await browser('wait', '--fn', 'document.body.textContent.includes("No recent Documents or Demos.")');
+    const layout = await evaluate(`(() => {
+      const capture = document.querySelector('.capture-start-actions');
+      const recents = document.querySelector('.extension-recents-heading');
+      const panel = document.querySelector('[aria-label="Open side panel"]');
+      return {
+        capture: [...capture.querySelectorAll('button')].map(button => button.textContent.trim()),
+        recentActions: recents.querySelectorAll('[aria-label="Refresh recent items"], [aria-label="View all in Project"]').length,
+        panelInFooter: panel ? Boolean(panel.closest('footer')) : null,
+        fits: document.querySelector('.extension-content').scrollWidth <= document.querySelector('.extension-content').clientWidth,
+      };
+    })()`);
+    expect(layout).toEqual({
+      capture: ['Document', 'Demo'],
+      recentActions: 2,
+      panelInFooter: surface === 'sidepanel' ? null : true,
+      fits: true,
+    });
+    await browser('screenshot', `${evidence}/${surface}-${width}.png`);
+  }
+  console.info('Ready screen screenshots:', evidence);
+}, 30000);
