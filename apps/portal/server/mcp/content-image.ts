@@ -19,8 +19,21 @@ import type { McpResourceRequest } from "./transport";
 type Input = ToolInput<"get_content_image">;
 const maxSourceBytes = 25 * 1024 ** 2;
 const maxImageBytes = 480 * 1024;
+const maxDecodedBytes = 128 * 1024 ** 2;
 let rendering = 0;
 const unavailable = () => new ApiError(404, "This content image is unavailable.");
+
+/** An image preview is a still. Decode only the first animation frame before applying native presentation. */
+async function stillFrame(bytes: Buffer, mimeType: string, signal: AbortSignal) {
+  if (mimeType !== "image/gif" && mimeType !== "image/webp") return undefined;
+  // The renderer reserves nine four-byte buffers for one full-size frame.
+  const first = sharp(bytes, { page: 0, pages: 1, failOn: "warning", limitInputPixels: Math.floor(maxDecodedBytes / 36) });
+  try {
+    if (((await first.metadata()).pages ?? 1) <= 1) return undefined;
+    signal.throwIfAborted();
+    return await first.autoOrient().png().timeout({ seconds: 12 }).toBuffer();
+  } finally { first.destroy(); }
+}
 
 async function selectImage(tx: TransactionSQL, authority: LockedMcpAuthority, input: Input) {
   const snapshot = await readMcpContentSource(tx, authority, "get_content_image", input.source);
@@ -61,14 +74,13 @@ export function contentImageBinding(db: SQL, storage: MediaStorage) {
         signal.throwIfAborted();
         const colors = await documentExportAnnotationColors(theme, true);
         const deadline = performance.now() + 12_000;
-        const firstFrame = asset.mime_type === "image/gif" && claim.kind === "presentation"
-          ? await sharp(bytes, { page: 0, pages: 1 }).png().toBuffer() : undefined;
+        const firstFrame = await stillFrame(bytes, asset.mime_type, signal);
         const rendered = await renderMarkdownScreenshot(
           { id: claim.assetId, mimeType: firstFrame ? "image/png" : asset.mime_type, bytes: firstFrame ?? bytes, width: asset.width, height: asset.height },
           { crop: claim.node.crop, annotations: claim.kind === "document" ? claim.node.annotations : [] },
           colors,
           maxSourceBytes,
-          { decodedBytes: 0, frames: 0, deadline, limits: { maxDecodedBytes: 128 * 1024 ** 2, maxFrames: 1, timeoutSeconds: 12 } },
+          { decodedBytes: 0, frames: 0, deadline, limits: { maxDecodedBytes, maxFrames: 1, timeoutSeconds: 12 } },
           signal,
         );
         const scaler = sharp(rendered.bytes).resize({
@@ -95,6 +107,7 @@ export function contentImageBinding(db: SQL, storage: MediaStorage) {
         const result = {
           source: input.source, node_id: input.node_id, image_format: "png",
           width: image.info.width, height: image.info.height, alt_text: claim.node.altText,
+          ...(firstFrame && { animation_frame: "first" }),
           ...(preview && { view: "playback", renderer: "layout_preview", warnings: preview.warnings,
             reader_url: privateCitationUrl(request.origin, { projectId: claim.projectId, source: input.source, nodeId: input.node_id }).href }),
           ...(allowReuse && claim.kind !== "presentation" && { media_reuse: { source: input.source, node_id: input.node_id } }),

@@ -220,7 +220,7 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     const demoSource = { ...screenshotSource, content_id: String(capturedDemo.content.id),
       draft_digest: extensionDigest(JSON.stringify(capturedDemo.draft)) };
     const frames = Buffer.alloc(32 * 16 * 2 * 4, 255);
-    frames.fill(80, 0, 32 * 16 * 4);
+    for (let pixel = 0; pixel < 32 * 16 * 4; pixel += 4) frames.fill(80, pixel, pixel + 3);
     const animation = await sharp(frames, { raw: { width: 32, height: 32, channels: 4, pageHeight: 16 } })
       .gif({ delay: [100, 100], loop: 0 }).toBuffer();
     expect((await sharp(animation, { animated: true }).metadata()).pages).toBe(2);
@@ -261,7 +261,10 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
       });
       expect((await preview(screenshotSource, asset)).isError).toBe(true);
       expect((await preview(screenshotSource, original)).isError).toBe(true);
-      expect((await preview(animatedSource, animatedNode)).isError).toBe(true);
+      const animatedPreview = await preview(animatedSource, animatedNode);
+      expect(animatedPreview.structuredContent).toMatchObject({ width: 16, height: 8, animation_frame: "first" });
+      const firstFrame = await sharp(Buffer.from(animatedPreview.content[1].data, "base64")).raw().toBuffer();
+      expect([...firstFrame.slice(0, 4)]).toEqual([80, 80, 80, 255]);
     } finally {
       await imageTransport.close();
     }
