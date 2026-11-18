@@ -6,6 +6,12 @@ import { Button } from "@ossie/ui/components/button";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { WorkspaceShell } from "./WorkspaceShell";
 import { AccountProfile } from "./AccountProfile";
+import { AgentConnections } from "./AgentConnections";
+import { AgentCitationReader } from "./AgentCitationReader";
+import { McpAuthorizationEntry } from "./McpAuthorizationEntry";
+import { McpSignOutRecovery } from "./McpSignOutEverywhere";
+import { mcpConsentPath, mcpSignInPath } from "./mcp-authorization";
+import { mcpSignOutRecoveryPath } from "./mcp-sign-out";
 import { ProjectsLibrary, ProjectScreen } from "./Projects";
 import { OrganizationOverview } from "./OrganizationOverview";
 import { OrganizationMembers } from "./OrganizationMembers";
@@ -31,14 +37,20 @@ const signedOut: Session = {
 };
 export function App() {
   const route = useBrowserLocation();
-  const extensionConnect = route.split("?")[0] === "/extension/connect";
-  const projectId = route.split("?")[0].match(/^\/projects\/([^/]+)$/)?.[1];
+  const pathname = route.split("?")[0]!;
+  const extensionConnect = pathname === "/extension/connect";
+  const projectId = pathname.match(/^\/projects\/([^/]+)$/)?.[1];
   const requestedReturn = new URLSearchParams(route.split("?")[1]).get("from");
   const returnPath = requestedReturn?.startsWith("/?")
     ? requestedReturn
     : "/?tab=projects";
   const tab = new URLSearchParams(route.split("?")[1]).get("tab") || "home";
   const [session, setSession] = useState<Session | null>(null);
+  const agentConnections = session?.features?.agentConnections === true;
+  const connectionsPage = agentConnections && pathname === "/account/agent-connections";
+  const agentCitation = agentConnections && pathname === "/agent-citations";
+  const agentAuthorization = agentConnections && (pathname === mcpSignInPath || pathname === mcpConsentPath);
+  const signOutRecovery = agentConnections && pathname === mcpSignOutRecoveryPath;
   const sessionEpoch = useRef(0);
   const [projectNavigation, setProjectNavigation] = useState<{actorId: string; project: ProjectNavigationContext} | null>(null);
   const acceptProjectNavigation = useCallback((project: ProjectNavigationContext | null) => {
@@ -176,14 +188,21 @@ export function App() {
   function signout() {
     guardNavigationAction("/", () => void commitSignout());
   }
+  function clearAccountSession() {
+    sessionEpoch.current++;
+    setSession({ ...signedOut, features: session?.features });
+    setNewOrganization(false);
+    setError("");
+  }
+  function completeGlobalSignOut(recover: boolean) {
+    clearAccountSession();
+    navigate(recover ? mcpSignOutRecoveryPath : "/signin", true);
+  }
   async function commitSignout() {
     setPending(true);
     try {
       await api("/api/auth/signout", {});
-      sessionEpoch.current++;
-      setSession(signedOut);
-      setNewOrganization(false);
-      setError("");
+      clearAccountSession();
     } catch (e) {
       setError((e as Error).message);
       await refresh();
@@ -238,13 +257,19 @@ export function App() {
         />
       </div>
     );
+  if (agentAuthorization)
+    return <McpAuthorizationEntry key={route} route={route} session={session}
+      onSession={acceptSession} onSignOut={() => void commitSignout()} signingOut={pending} />;
   if (!session.user)
     return (
       <AccountEntry
         key={
-          extensionConnect ? "extension" : authMode ? "invitation" : "account"
+          extensionConnect || connectionsPage || agentCitation || signOutRecovery ? route : authMode ? "invitation" : "account"
         }
-        initialSignUp={!extensionConnect && route.split("?")[0] !== "/signin"}
+        initialSignUp={!extensionConnect && !connectionsPage && !agentCitation && !signOutRecovery && pathname !== "/signin"}
+        allowSignUp={!agentCitation && !signOutRecovery}
+        signInDescription={agentCitation ? "Sign in to open the exact source in Ossie."
+          : signOutRecovery ? "Sign in to check the result of your previous sign-out request." : undefined}
         passwordUpdated={new URLSearchParams(route.split("?")[1]).get("updated") === "password"}
         onSession={acceptSession}
       />
@@ -262,7 +287,13 @@ export function App() {
         onRefresh={refresh}
       />
     );
-  if (newOrganization || !session.organizations.length)
+  if (agentCitation)
+    return <AgentCitationReader key={`${session.user.id}:${route}`} route={route} userId={session.user.id} onAccessLost={refresh} />;
+  if (signOutRecovery)
+    return <McpSignOutRecovery key={session.user.id} user={session.user}
+      onContinue={() => navigate("/?tab=profile", true)} onSessionLost={clearAccountSession} />;
+  const profilePage = tab === "profile" && !projectId;
+  if (newOrganization || (!session.organizations.length && !connectionsPage && !(agentConnections && profilePage)))
     return (
       <OrganizationEntry
         onSession={acceptSession}
@@ -301,9 +332,10 @@ export function App() {
   return (
     <WorkspaceShell
       user={session.user}
+      agentConnections={agentConnections}
       organizations={session.organizations}
       organization={organization}
-      tab={tab}
+      tab={connectionsPage ? "agent-connections" : tab}
       projectId={projectId}
       project={projectRestricted || projectNavigation?.actorId !== session.user.id || projectNavigation?.project.id !== projectId || projectNavigation?.project.organizationId !== organization?.id ? null : projectNavigation.project}
       projectView={new URLSearchParams(route.split("?")[1]).get("view") ?? "overview"}
@@ -333,7 +365,10 @@ export function App() {
             {error}
           </div>
         )}
-        {tab === "profile" && !projectId ? <AccountProfile key={session.user.id} user={session.user} organization={organization}
+        {connectionsPage ? <AgentConnections key={session.user.id} actorId={session.user.id} organizations={session.organizations}
+          activeOrganizationId={session.activeOrganizationId ?? undefined} />
+          : profilePage ? <AccountProfile key={session.user.id} user={session.user} organization={organization}
+          onSignOutEverywhere={agentConnections ? completeGlobalSignOut : undefined}
           onAccessLost={() => void refresh()}
           onUserSaved={user => setSession(current => current?.user?.id === user.id ? { ...current, user } : current)} /> : organization ? (
           <>

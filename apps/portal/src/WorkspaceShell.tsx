@@ -15,6 +15,7 @@ import { WorkspaceOrganizationSwitcher } from './WorkspaceOrganizationSwitcher';
 
 type ShellProps = {
   user: NonNullable<Session['user']>;
+  agentConnections?: boolean;
   organizations: Session['organizations'];
   organization: Session['organizations'][number] | undefined;
   tab: string;
@@ -123,7 +124,7 @@ function WorkspaceMenu(props: ShellProps & {navigationOpen: boolean; onOpenNavig
   const { user, organization, organizations, pending, query,
     onQueryChange, onSelectOrganization, onCreateOrganization, onSignout } = props;
   const bottom = [...primary, ...(organization?.role === 'admin' ? [members] : [])];
-  const accountProps = { user, organization, pending, onSignout };
+  const accountProps = { user, organization, pending, onSignout, agentConnections: props.agentConnections };
   return <>
     <div className={organization ? "workspace-header-organization" : undefined}><WorkspaceOrganizationSwitcher organization={organization} organizations={organizations} pending={pending}
       query={query} onQueryChange={onQueryChange} onSelectOrganization={onSelectOrganization} onCreateOrganization={onCreateOrganization} /></div>
