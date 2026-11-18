@@ -236,3 +236,25 @@ were scoped to Aussie and the original connection policy was restored afterward.
 The MCP Demo bitmap is a layout preview with native bubble placement geometry.
 The linked private reader is the reference for exact CSS, text flow, and
 interactive playback. True redaction uses the Document Step workflow.
+
+### Authoring follow-up audit
+
+| Checkpoint | Fresh verification and fixes |
+| --- | --- |
+| Discover and inspect | Codex created the first Project in an empty Organization, then discovered all 24 tools. Search returned the exact edited Step. History layout now resolves added and removed annotations and their citations focus the owning native Step. `864930aa` |
+| Create and edit structure | A fresh Codex run on an isolated mounted instance created and edited a branched Demo and a three-step Document. Stale native Undo now refuses to overwrite a later MCP screenshot edit, including an edit that later restores the same values. `377bc788` |
+| Upload and edit screenshots | Exact source attachment preserves crop and Document marks. Tests checked first-frame pixels, readable Moonstone overlays, saved Guide pointers, redaction, and credential-scoped binary progress. Expired UUID-only recovery keeps returning `gone`. `8dbba916`, `6a51fab0`, `4ad14c12`, `0f12e844`, `452965d5` |
+| Review and publish | The fresh Codex test published both kinds, opened their synthetic public Links anonymously, revoked both, and confirmed anonymous reads were denied. It downloaded a checksum-verified private Document export. The existing Aussie Demo reached both endings in the live reader and its Document screenshot zoom rendered. |
+| Verify end to end | Codex exercised all 24 tools on the mounted instance with a disposable token. Its existing live OAuth connection passed read-only tests on the original publications. Checks passed for 3,074 fast tests, 37 MCP integration tests, 44 mixed native history tests, three mounted browser scenarios, and two system scenarios covering HTTPS restart and list-change notifications. The browser scenarios covered six themes, OAuth, permissions, and private citations. |
+
+Claude Code 2.1.327 originally hid five tools because it rejected a top-level
+union in their advertised input schemas. It exposed all 24 after the
+compatibility fix, while the SDK still enforces the exact argument contracts.
+Claude refetched after a permission change, but its next model request in
+that conversation still carried the removed tool. This was a local real-client
+probe with a loopback model stand-in. `d79d1301`
+
+Fresh desktop acceptance is still open. VS Code's isolated agent host reported
+`policy-context-unavailable` before it sent an MCP request. Cursor's isolated
+profile required sign-in. Antigravity was signed out for this pass. Their
+earlier refresh observations at the top of this ledger remain historical.

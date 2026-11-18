@@ -135,12 +135,15 @@ ID, `version: "current_draft"`, and `layout: true` to inspect the saved structur
 Layout reads include overlay placement and individually paginated Document marks.
 Use a node's `edit_guard.write_args` or `screenshot_write_args` for the next edit.
 `get_content_image` with `view: "playback"` returns a bounded Demo layout preview
-and a private reader link for checking exact playback.
+and a private reader link for checking exact playback. Animated images return
+their first frame in the still preview.
 
 `list_project_media` returns scoped image references. `edit_draft_structure`
 handles Draft details and child ordering. `edit_draft_screenshot` handles image
 changes, crops, and Document marks. Review a consequential crop or removal
-before applying its exact affected IDs. True redaction is opt-in and available
+before applying its exact affected IDs. Reusing a saved Document screenshot
+preserves its crop and marks. Choose an unmarked source when attaching a
+Document screenshot to a Demo. True redaction is opt-in and available
 for Document Steps. Use the same operation ID when reviewing and applying
 redaction. Earlier versions retain the images they already referenced.
 
@@ -148,4 +151,5 @@ For larger images, call `upload_screenshot` with `transfer: "binary"` to get a
 same-origin PUT URL and byte limit. Send the image with the same connection
 Bearer authorization and returned MIME type. The binary limit is 8 MiB or the
 deployment's smaller limit. Recover a committed receipt with
-`get_operation_status` and its operation ID.
+`get_operation_status` and its operation ID. While a binary upload is in
+progress, that same credential can check for `running`.
