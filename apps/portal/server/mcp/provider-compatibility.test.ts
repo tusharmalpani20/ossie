@@ -205,8 +205,26 @@ describe("MCP OAuth provider compatibility", () => {
       const detail = await (await fetch(connectionUrl, { headers: { cookie: portal.cookie } })).json();
       const grant = detail.authorizations.find((item: { state: string }) => item.state === "authorized");
       expect(grant).toMatchObject({ clientName: "Client metadata fixture", state: "authorized" });
+      const ownerRead = (url: string) => fetch(url, { headers: { cookie: portal.cookie } });
+      const grantAccess = `${connectionUrl}/authorizations/${grant.id}/access`;
+      expect(await (await ownerRead(grantAccess)).json()).toMatchObject({
+        issued: { ...defaultConnectionPolicy(org), selectedCount: null }, effective: defaultConnectionPolicy(org),
+      });
+      expect((await ownerRead(`${management}/${connections[1].id}/authorizations/${grant.id}/access`)).status).toBe(404);
+      const originalPolicy = defaultConnectionPolicy(org);
+      for (const [index, policy] of [
+        { ...originalPolicy, tools: originalPolicy.tools.filter(tool => tool !== "create_link") },
+        originalPolicy,
+      ].entries()) {
+        expect((await portalPost(management, { operationId: crypto.randomUUID(),
+          proposal: { action: "set-policy", connectionId: connections[0].id, revision: detail.revision + index, policy },
+        })).status).toBe(200);
+      }
+      const narrowed = await (await ownerRead(grantAccess)).json();
+      expect(narrowed.issued.tools).toContain("create_link");
+      expect(narrowed.effective.tools).not.toContain("create_link");
       const ownerOperation = crypto.randomUUID();
-      const ownerProposal = { action: "revoke-oauth", authorizationId: grant.id, connectionId: connections[0].id, revision: detail.revision };
+      const ownerProposal = { action: "revoke-oauth", authorizationId: grant.id, connectionId: connections[0].id, revision: detail.revision + 2 };
       const revokeByOwner = await portalPost(management, { operationId: ownerOperation, proposal: ownerProposal });
       expect(revokeByOwner.status).toBe(200);
       const receipt = await revokeByOwner.json();
@@ -219,6 +237,7 @@ describe("MCP OAuth provider compatibility", () => {
       expect(await verify(connections[0].id, secretToken)).toBe(resources[0]);
       const revokedDetail = await (await fetch(connectionUrl, { headers: { cookie: portal.cookie } })).json();
       expect(revokedDetail.authorizations).toContainEqual(expect.objectContaining({ id: grant.id, state: "revoked" }));
+      expect((await (await ownerRead(grantAccess)).json()).effective).toBeNull();
       const list = await (await fetch(management, { headers: { cookie: portal.cookie } })).json();
       expect(list.connections).toContainEqual(expect.objectContaining({ id: connections[0].id, authorizationState: "authorized" }));
 
