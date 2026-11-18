@@ -4,6 +4,20 @@ export const capabilities = [
   "exports:read", "media:reuse",
 ] as const;
 export type Capability = typeof capabilities[number];
+export const capabilityLabels: Record<Capability, string> = {
+  "connection:read": "Connection and Projects",
+  "content:read": "Published content",
+  "draft:read": "Saved Drafts",
+  "history:read": "History",
+  "images:read": "Rendered images",
+  "analytics:read": "Analytics",
+  "links:read": "Shared Links",
+  "draft:write": "Draft changes",
+  "publication:write": "Publishing",
+  "links:write": "Shared Link changes",
+  "exports:read": "Private exports",
+  "media:reuse": "Reuse source images",
+};
 
 type ToolPolicy = {
   title: string;

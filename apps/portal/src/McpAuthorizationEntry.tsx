@@ -1,0 +1,223 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, LogOut, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { appearancePresets } from "@ossie/ui/lib/appearance";
+import { appearancePresetIds, validateAppearanceChoice, type AppearanceChoice } from "@ossie/shared";
+import { capabilityLabels, toolPolicies, type Capability, type ToolId } from "@ossie/mcp/policy";
+import { AccountEntry, Brand } from "./Entry";
+import { ApiError, api, type Session } from "./api";
+import { navigate } from "./navigation";
+import {
+  mcpAuthorizationResume, mcpConsentResponse, mcpConsentInteraction, mcpConsentPath, mcpConsentRedirect,
+  type McpConsentDetails,
+} from "./mcp-authorization";
+import "./extension-authorization.css";
+
+type Props = {
+  route: string;
+  session: Session;
+  onSession: (session: Session) => void;
+  onSignOut: () => void;
+  signingOut: boolean;
+};
+
+function AuthorizationCard({ title, children, signOut, signingOut = false, busy = false, appearance }: {
+  title: string;
+  children: ReactNode;
+  signOut?: () => void;
+  signingOut?: boolean;
+  busy?: boolean;
+  appearance?: AppearanceChoice;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return <div className="extension-authorization" data-ossie-theme={appearance?.preset} data-ossie-font-pair={appearance?.fontPair}
+    style={appearance && { fontFamily: "var(--font-body)", color: "var(--foreground)", background: "var(--background)" }}>
+    <header className="workspace-header">
+      <Brand />
+      {signOut && <IconButton label="Switch account" variant="neutral" disabled={busy || signingOut} onClick={signOut}>
+        <LogOut aria-hidden="true" />
+      </IconButton>}
+    </header>
+    <main className="extension-approval-card" aria-busy={busy}>
+      <div className="extension-approval-heading">
+        <span className="extension-approval-icon"><ShieldCheck aria-hidden="true" /></span>
+        <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      </div>
+      {children}
+    </main>
+  </div>;
+}
+
+function UnavailableApproval({ text, signOut, signingOut }: { text: string; signOut?: () => void; signingOut?: boolean }) {
+  return <AuthorizationCard title="Connection request unavailable" signOut={signOut} signingOut={signingOut}>
+    <p role="alert">{text}</p>
+    <footer className="extension-approval-actions extension-approval-footer">
+      <Button variant="neutral" onClick={() => navigate("/")}>Back to Ossie</Button>
+    </footer>
+  </AuthorizationCard>;
+}
+
+function ResumeAuthorization({ destination }: { destination: string }) {
+  useEffect(() => { window.location.replace(destination); }, [destination]);
+  return <AuthorizationCard title="Connecting your assistant" busy>
+    <p role="status">Checking your connection request…</p>
+  </AuthorizationCard>;
+}
+
+function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: NonNullable<Session["user"]> }) {
+  const { policy } = details.connection;
+  const allows = (id: ToolId) => policy.tools.includes(id) &&
+    (toolPolicies[id].require as readonly Capability[]).every(capability => policy.capabilities.includes(capability)) &&
+    (!("anySource" in toolPolicies[id]) || (toolPolicies[id] as { anySource: readonly Capability[] }).anySource.some(capability => policy.capabilities.includes(capability)));
+  return <>
+    <dl className="extension-approval-context">
+      <div><dt>Assistant</dt><dd>{details.client.name?.trim() || "Unnamed OAuth client"}</dd></div>
+      <div><dt>Returns to</dt><dd>{details.client.redirectHost || details.client.redirectScheme + ":"}</dd></div>
+      <div><dt>Account</dt><dd>{user.name}<span>{user.email}</span></dd></div>
+      <div><dt>Connection</dt><dd>{details.connection.name}<span>{details.organization.name}</span></dd></div>
+      <div><dt>Projects</dt><dd>{policy.projects.mode === "all" ? "All current and future Projects you can access"
+        : details.projects.length ? details.projects.map(project => project.name).join(", ") : "No Projects selected"}</dd></div>
+      <div><dt>Your Organization role</dt><dd>{details.organization.role === "admin" ? "Organization Admin" : "Organization Member"}</dd></div>
+    </dl>
+    <p>Your current Project permissions still apply. The assistant receives the content and other data returned by the tools you authorize.</p>
+    {allows("create_link") && <p className="ossie-alert">This assistant can create public Links where your role allows it. Anyone with such a Link can open the shared Publication.</p>}
+    {allows("revoke_link") && <p>It can also revoke access through existing public Links where your role allows it.</p>}
+    {allows("export_document") && <p>Private exports can include original image files when requested.</p>}
+    <details className="extension-code-fallback">
+      <summary>Review approved tools and data</summary>
+      <h2>Tools</h2>
+      {policy.tools.length ? <ul>{policy.tools.map(id => <li key={id}>{toolPolicies[id].title}{!allows(id) && " · Needs additional data permission"}</li>)}</ul> : <p>No tools selected.</p>}
+      <h2>Data and changes</h2>
+      {policy.capabilities.length ? <ul>{policy.capabilities.map(id => <li key={id}>{capabilityLabels[id]}</li>)}</ul> : <p>No data permissions selected.</p>}
+    </details>
+  </>;
+}
+
+function ConsentPrompt({ interaction, user, organizations, onSignOut, signingOut }: {
+  interaction: string;
+  user: NonNullable<Session["user"]>;
+  organizations: Session["organizations"];
+  onSignOut: () => void;
+  signingOut: boolean;
+}) {
+  const path = "/api/account/agent-connections/consent/" + interaction;
+  const mutation = useRef<AbortController | null>(null);
+  const [details, setDetails] = useState<McpConsentDetails | null>(null);
+  const [reload, setReload] = useState(0);
+  const [checking, setChecking] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [unknown, setUnknown] = useState(false);
+  const [terminal, setTerminal] = useState(false);
+  const errorTarget = useRef<HTMLParagraphElement>(null);
+  const busy = checking || submitting;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChecking(true);
+    setError("");
+    void api<unknown>(path, undefined, AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)])).then(result => {
+      if (controller.signal.aborted) return;
+      const parsed = mcpConsentResponse.safeParse(result);
+      if (!parsed.success) throw new Error("Invalid approval details.");
+      if (parsed.data.status === "answered") {
+        setDetails(null);
+        setTerminal(true);
+        setError("You already answered this request. If your assistant is still waiting, start a new request from it.");
+        return;
+      }
+      if (parsed.data.id !== interaction) throw new Error("Invalid approval details.");
+      setDetails(parsed.data);
+      setUnknown(false);
+    }).catch(failure => {
+      if (controller.signal.aborted) return;
+      setDetails(null);
+      if (failure instanceof ApiError && [401, 404, 410].includes(failure.status)) {
+        setTerminal(true);
+        setError("This request is unavailable. It may have expired, already been answered, or belong to a different account. Start a new request from your assistant.");
+      } else setError("Ossie couldn’t check this request. Check again before approving.");
+    }).finally(() => { if (!controller.signal.aborted) setChecking(false); });
+    return () => controller.abort();
+  }, [interaction, path, reload]);
+  useEffect(() => () => mutation.current?.abort(), []);
+  useEffect(() => { if (error && !busy) errorTarget.current?.focus(); }, [busy, error]);
+
+  async function decide(accept: boolean) {
+    if (!details || busy || signingOut || unknown || mutation.current) return;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setSubmitting(true);
+    setError("");
+    try {
+      const response = await api<{ redirect?: unknown }>(path, { accept }, AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]));
+      if (controller.signal.aborted) return;
+      const callback = mcpConsentRedirect(response.redirect, details.client, accept);
+      if (!callback) throw new Error("Invalid callback.");
+      window.location.replace(callback);
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      if (failure instanceof ApiError && [401, 404, 410].includes(failure.status)) {
+        setDetails(null);
+        setTerminal(true);
+        setError("This request is unavailable. Start a new request from your assistant.");
+      } else {
+        setUnknown(true);
+        setError("Ossie couldn’t confirm the response. Check the request before trying again.");
+      }
+    } finally {
+      if (!controller.signal.aborted) setSubmitting(false);
+      mutation.current = null;
+    }
+  }
+  function switchAccount() {
+    setDetails(null);
+    setTerminal(false);
+    setError("");
+    onSignOut();
+  }
+
+  // A fresh portal login has no active Organization. Use this connection's
+  // authorized Organization without changing the account's workspace context.
+  const organization = organizations.find(item => details?.organization.id === item.id);
+  const preset = appearancePresetIds.find(id => id === organization?.internalTheme);
+  const fontPair = organization?.internalFontPair ?? (preset ? appearancePresets[preset].defaultFontPair : undefined);
+  const appearance = validateAppearanceChoice({ preset, fontPair }) ?? undefined;
+  return <AuthorizationCard title="Connect your assistant" signOut={switchAccount} signingOut={signingOut} busy={busy} appearance={appearance}>
+    {busy && <p role="status">{submitting ? "Sending your response…" : "Checking your connection request…"}</p>}
+    {details && <ApprovalDetails details={details} user={user} />}
+    {error && <p className="ossie-alert" role="alert" tabIndex={-1} ref={errorTarget}>{error}</p>}
+    <footer className="extension-approval-actions extension-approval-footer">
+      <IconButton label="Back to Ossie" variant="neutral" disabled={busy || signingOut} onClick={() => navigate("/")}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>
+      {!busy && !terminal && (unknown || !details) && <Button variant="neutral" disabled={signingOut} onClick={() => setReload(count => count + 1)}>
+        <RefreshCw aria-hidden="true" /> Check request
+      </Button>}
+      {details && !unknown && <>
+        <Button variant="neutral" disabled={busy || signingOut} onClick={() => void decide(false)}><X aria-hidden="true" /> Deny</Button>
+        <Button disabled={busy || signingOut} onClick={() => void decide(true)}><Check aria-hidden="true" /> Approve</Button>
+      </>}
+    </footer>
+  </AuthorizationCard>;
+}
+
+export function McpAuthorizationEntry({ route, session, onSession, onSignOut, signingOut }: Props) {
+  if (route.split("?")[0] === mcpConsentPath) {
+    const interaction = mcpConsentInteraction(route, location.origin);
+    if (!interaction) return <UnavailableApproval text="Open a new connection request from your assistant." />;
+    if (!session.user) return <UnavailableApproval text="This request ended when you signed out. Start a new request from your assistant." />;
+    return <ConsentPrompt key={interaction + ":" + session.user.id} interaction={interaction} user={session.user} organizations={session.organizations}
+      signingOut={signingOut} onSignOut={onSignOut} />;
+  }
+  const destination = mcpAuthorizationResume(route, location.origin);
+  if (!destination) return <UnavailableApproval text="Open a new connection request from your assistant." />;
+  if (session.user && new URL(route, location.origin).searchParams.get("switch") === "1") {
+    return <UnavailableApproval signOut={onSignOut} signingOut={signingOut}
+      text="This connection is unavailable to your current account. Switch accounts or start a new request from your assistant." />;
+  }
+  if (session.user) return <ResumeAuthorization destination={destination} />;
+  return <AccountEntry initialSignUp={false} allowSignUp={false}
+    signInDescription="Sign in to the Ossie account that owns this Agent Connection." onSession={onSession} />;
+}

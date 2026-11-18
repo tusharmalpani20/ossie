@@ -16,6 +16,7 @@ type Interaction = {
   policy_version: number;
   resource: string;
   signed_query: string;
+  consumed_at: Date | null;
 };
 
 export async function openOAuthInteraction(
@@ -44,9 +45,9 @@ export async function openOAuthInteraction(
 }
 
 async function currentInteraction(tx: TransactionSQL, actor: Session, id: string): Promise<Interaction> {
-  const [interaction] = await tx`SELECT id::text,connection_id::text,client_id,policy_version,resource,signed_query
+  const [interaction] = await tx`SELECT id::text,connection_id::text,client_id,policy_version,resource,signed_query,consumed_at
     FROM mcp_oauth_interactions WHERE id=${id}::uuid AND owner_id=${actor.user_id}
-      AND portal_session_id=${actor.id} AND consumed_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`;
+      AND portal_session_id=${actor.id} AND expires_at>clock_timestamp() FOR UPDATE`;
   if (!interaction) throw unavailable();
   return interaction as Interaction;
 }
@@ -58,17 +59,23 @@ export async function readOAuthInteraction(db: SQL, actor: Session, id: string) 
     if (connection.revoked_at || connection.policy_version !== interaction.policy_version) throw unavailable();
     const policy = connectionPolicy.parse(connection.policy);
     await assertPolicyTargets(tx, actor, policy);
+    if (interaction.consumed_at) return { status: "answered" } as const;
     const [client] = await tx`SELECT name FROM mcp_oauth_clients WHERE "clientId"=${interaction.client_id} AND disabled IS NOT TRUE`;
     if (!client) throw unavailable();
     const [organization] = await tx`SELECT o.id::text,o.name,m.role FROM organizations o
       JOIN organization_memberships m ON m.organization_id=o.id AND m.user_id=${actor.user_id} WHERE o.id=${policy.organizationId}`;
+    const projects = policy.projects.mode === "selected" ? await tx`SELECT id::text,name FROM projects
+      WHERE organization_id=${policy.organizationId} AND deleted_at IS NULL
+        AND id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))
+      ORDER BY name,id` as { id: string; name: string }[] : [];
     const redirect = new URLSearchParams(interaction.signed_query).get("redirect_uri");
     if (!organization || !redirect) throw unavailable();
     const recipient = new URL(redirect);
     return {
-      id, resource: interaction.resource, policyVersion: interaction.policy_version,
+      status: "ready" as const, id, resource: interaction.resource, policyVersion: interaction.policy_version,
       client: { name: client.name as string | null, redirectHost: recipient.host || null, redirectScheme: recipient.protocol.slice(0, -1) },
       organization: { id: organization.id as string, name: organization.name as string, role: organization.role as string },
+      projects,
       connection: { id: connection.id, name: connection.name, policy },
     };
   });
@@ -80,6 +87,7 @@ export async function confirmOAuthInteraction(
 ): Promise<string> {
   return withPortalAuthority(db, actor, async tx => {
     const interaction = await currentInteraction(tx, actor, id);
+    if (interaction.consumed_at) throw unavailable();
     const connection = await lockConnection(tx, actor, interaction.connection_id);
     if (connection.revoked_at || connection.policy_version !== interaction.policy_version) throw unavailable();
 

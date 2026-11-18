@@ -33,7 +33,7 @@ export function EntryLayout({
   children,
 }: {
   signUp: boolean;
-  onMode: () => void;
+  onMode?: () => void;
   modeLabel?: string;
   modePrompt?: string;
   children: ReactNode;
@@ -87,12 +87,12 @@ export function EntryLayout({
           <div className="mobile-brand">
             <Brand />
           </div>
-          <span>
+          {onMode && <span>
             {modePrompt ?? (signUp ? "Already have an account?" : "New to Ossie?")}{" "}
             <button type="button" className="text-action" onClick={onMode}>
               {modeLabel ?? (signUp ? "Sign in" : "Create account")}
             </button>
-          </span>
+          </span>}
         </header>
         <div className="entry-form-content">{children}</div>
         <footer>Ossie keeps each Organization's Projects separate.</footer>
@@ -105,12 +105,16 @@ export function AccountEntry({
   onSession,
   initialSignUp = true,
   passwordUpdated = false,
+  signInDescription,
+  allowSignUp = true,
 }: {
   onSession: (session: Session) => void;
   initialSignUp?: boolean;
   passwordUpdated?: boolean;
+  signInDescription?: string;
+  allowSignUp?: boolean;
 }) {
-  const [signUp, setSignUp] = useState(initialSignUp);
+  const [signUp, setSignUp] = useState(initialSignUp && allowSignUp);
   const [values, setValues] = useState({
     name: "",
     email: "",
@@ -217,18 +221,18 @@ export function AccountEntry({
   return (
     <EntryLayout
       signUp={signUp}
-      onMode={() => {
+      onMode={allowSignUp ? () => {
         setSignUp(!signUp);
         setFields({});
         setError("");
         setUnknown(false);
-      }}
+      } : undefined}
     >
       <h2>{signUp ? "Create your account" : "Sign in"}</h2>
       <p className="entry-intro">
         {signUp
           ? "Start with your own Organization, or accept an invitation after signing up."
-          : "Continue to your work. If you followed an invitation, we'll return you to it after sign-in."}
+          : signInDescription ?? "Continue to your work. If you followed an invitation, we'll return you to it after sign-in."}
       </p>
       <div className="entry-mobile-summary">
         Capture → Document or Demo → Share

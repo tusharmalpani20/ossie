@@ -100,6 +100,7 @@ export function createMcpOAuthRoutes(
   let registrationWindow = 0;
   let registrationAttempts = 0;
   let registering = 0;
+  let authorizing = 0;
   const options = mcpOAuthOptions(providerDb, origin, secret);
   const auth = betterAuth({
     ...options,
@@ -155,14 +156,19 @@ export function createMcpOAuthRoutes(
     const [clientId, extraClient] = url.searchParams.getAll("client_id");
     if (!clientId || clientId.length > 255 || extraClient !== undefined ||
       url.searchParams.get("code_challenge_method") !== "S256" || !url.searchParams.get("code_challenge")) throw invalid();
-    const actor = await readPortalSession(db, request);
-    if (!actor) {
+    function signIn(switchAccount = false) {
       const signIn = new URL("/account/agent-connections/sign-in", origin);
       signIn.searchParams.set("resume", url.pathname + url.search);
+      if (switchAccount) signIn.searchParams.set("switch", "1");
       return Response.redirect(signIn, 303);
     }
-    const projected = await projectOAuthIdentity(db, request, origin, connectionId, clientId);
-    if (!projected) throw invalid();
+    const actor = await readPortalSession(db, request);
+    if (!actor) return signIn();
+    const projected = await projectOAuthIdentity(db, request, origin, connectionId, clientId).catch(error => {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    });
+    if (!projected) return signIn(true);
     // Never use provider-wide remembered consent as approval for a connection.
     url.searchParams.set("prompt", "consent");
     const response = await identity.run(projected, () => auth.handler(new Request(url, { headers: request.headers })));
@@ -184,6 +190,7 @@ export function createMcpOAuthRoutes(
     const headers = { "Cache-Control": "no-store" };
     if (request.method === "GET") return Response.json(details, { headers });
     if (request.method !== "POST") throw new ApiError(405, "This request method is unavailable.");
+    if (details.status !== "ready") throw new ApiError(404, "This OAuth approval is unavailable.");
     const parsed = approvalInput.safeParse(await jsonBody(request, origin));
     if (!parsed.success) throw invalid();
     const projected = await projectOAuthIdentity(db, request, origin, details.connection.id);
@@ -212,7 +219,13 @@ export function createMcpOAuthRoutes(
     const url = new URL(incoming.pathname + incoming.search, origin);
     const endpoint = url.pathname.slice(prefix.length);
     try {
-      if (endpoint === "authorize" && request.method === "GET") return await authorize(request, url);
+      if (endpoint === "authorize" && request.method === "GET") {
+        if (authorizing >= 64) return Response.json({ error: "temporarily_unavailable" },
+          { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "1" } });
+        authorizing++;
+        try { return await authorize(request, url); }
+        finally { authorizing--; }
+      }
       if (request.method !== "POST" || !["register", "token", "revoke"].includes(endpoint)) {
         return Response.json({ error: "invalid_request" }, { status: 404 });
       }
