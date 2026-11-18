@@ -1,6 +1,7 @@
 import type { SQL, TransactionSQL } from "bun";
 import { createHash, randomBytes } from "node:crypto";
 import { connectionPolicy } from "@ossie/mcp/contracts";
+import { personalTokenCommand, serializePersonalTokenProposal } from "@ossie/mcp/management";
 import { z } from "zod";
 import { ApiError, audit, jsonBody, type Session } from "../core";
 import { readPortalSession } from "../portal-session";
@@ -9,19 +10,7 @@ import { readMcpAccountSecurityEpoch } from "./account-revocation";
 import { assertPolicyTargets, lockConnection, readReceipt, withPortalAuthority, type McpManagementAdmission } from "./connection-management";
 
 const id = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
-const policyVersion = z.number().int().min(1).max(2_147_483_647);
-const duration = z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30);
-const label = z.string().trim().min(1).max(120).refine(value => !/[\u0000-\u001f\uD800-\uDFFF]/u.test(value));
-const issuance = { label, days: duration, policyVersion };
-const command = z.strictObject({
-  operationId: z.uuid(),
-  proposal: z.discriminatedUnion("action", [
-    z.strictObject({ action: z.literal("issue"), ...issuance }),
-    z.strictObject({ action: z.literal("replace"), ...issuance, tokenId: id }),
-    z.strictObject({ action: z.literal("revoke"), tokenId: id }),
-  ]),
-});
-type Command = z.infer<typeof command>;
+type Command = z.infer<typeof personalTokenCommand>;
 const unavailable = () => new ApiError(404, "This personal token is unavailable.");
 const emit = (value: unknown) => Response.json(value, { headers: { "Cache-Control": "no-store" } });
 
@@ -36,7 +25,7 @@ async function requireToken(tx: TransactionSQL, owner: string, connection: strin
 
 async function changeToken(tx: TransactionSQL, actor: Session, origin: string, connectionId: string, input: Command) {
   const proposal = input.proposal;
-  const digest = createHash("sha256").update(JSON.stringify({ connectionId, ...proposal })).digest("hex");
+  const digest = createHash("sha256").update(serializePersonalTokenProposal(connectionId, proposal)).digest("hex");
   const previous = await readReceipt(tx, actor, input.operationId);
   if (previous.status === "gone") throw new ApiError(410, "This operation’s recovery period has ended.");
   if (previous.status === "committed") {
@@ -98,7 +87,7 @@ async function tokenList(tx: TransactionSQL, actor: Session, connectionId: strin
     a.revoked_at AS "revokedAt",a.replaces_id::text AS "replacesId"
     FROM mcp_personal_tokens p JOIN mcp_authorizations a ON a.id=p.authorization_id
     WHERE p.connection_id=${connectionId} AND p.owner_id=${actor.user_id}
-    ORDER BY a.created_at DESC,a.id DESC LIMIT 100`;
+    ORDER BY (a.revoked_at IS NULL AND a.expires_at>clock_timestamp()) DESC,a.created_at DESC,a.id DESC LIMIT 100`;
   return { tokens };
 }
 
@@ -114,7 +103,7 @@ export function createMcpPersonalTokens(db: SQL, origin: string, admission: McpM
     if (request.method !== "POST") throw new ApiError(405, "This request method is unavailable.");
     return admission.run(actor.user_id, async () => {
       const epoch = await withPortalAuthority(db, actor, tx => readMcpAccountSecurityEpoch(tx, actor.user_id));
-      const parsed = command.safeParse(await jsonBody(request, origin));
+      const parsed = personalTokenCommand.safeParse(await jsonBody(request, origin));
       if (!parsed.success) throw new ApiError(422, "Check the personal token settings.");
       const value = await withPortalAuthority(db, actor, async tx => {
         if (parsed.data.proposal.action !== "revoke" && epoch !== await readMcpAccountSecurityEpoch(tx, actor.user_id)) {

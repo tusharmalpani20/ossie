@@ -6,6 +6,7 @@
   "exports": {
     "./policy": "./src/policy.ts",
     "./contracts": "./src/contracts.ts",
+    "./management": "./src/management.ts",
     "./server": "./src/server.ts"
   },
   "scripts": {

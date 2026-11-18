@@ -1,6 +1,7 @@
 import type { SQL, TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
 import { connectionPolicy } from "@ossie/mcp/contracts";
+import { connectionCommand, serializeConnectionProposal, type ConnectionProposal } from "@ossie/mcp/management";
 import { narrowConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import { z } from "zod";
 import { lockAccountPassword } from "../account-password";
@@ -10,16 +11,6 @@ import { mcpConnectionResource } from "./access-credentials";
 
 const id = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
 const operationId = z.uuid();
-const name = z.string().trim().min(1).max(120).refine(value => !/[\u0000-\u001f\uD800-\uDFFF]/u.test(value));
-const identity = { connectionId: id, revision: z.number().int().min(1).max(2_147_483_647) };
-const proposal = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("create"), name, agentLabel: name, policy: connectionPolicy }),
-  z.strictObject({ action: z.literal("rename"), ...identity, name }),
-  z.strictObject({ action: z.literal("set-policy"), ...identity, policy: connectionPolicy }),
-  z.strictObject({ action: z.literal("revoke"), ...identity }),
-]);
-const command = z.strictObject({ operationId, proposal });
-type Proposal = z.infer<typeof proposal>;
 type ConnectionRow = {
   id: string; organization_id: string; name: string; agent_label: string;
   policy: unknown; revision: number; policy_version: number; revoked_at: Date | null;
@@ -64,7 +55,7 @@ export async function lockConnection(tx: TransactionSQL, actor: Session, connect
   return connection as ConnectionRow;
 }
 
-async function applyProposal(tx: TransactionSQL, actor: Session, next: Proposal) {
+async function applyProposal(tx: TransactionSQL, actor: Session, next: ConnectionProposal) {
   if (next.action === "create") {
     await assertPolicyTargets(tx, actor, next.policy);
     const [connection] = await tx`INSERT INTO mcp_connections(owner_id,organization_id,name,agent_label,policy)
@@ -95,6 +86,14 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Proposal)
         policy_version=policy_version+1,revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
       break;
     }
+    case "revoke-oauth": {
+      const [grant] = await tx`SELECT id::text FROM mcp_authorizations WHERE id=${next.authorizationId}
+        AND connection_id=${current.id} AND owner_id=${actor.user_id} AND kind='oauth' FOR UPDATE`;
+      if (!grant) throw unavailable();
+      await tx`UPDATE mcp_authorizations SET revoked_at=COALESCE(revoked_at,clock_timestamp()) WHERE id=${grant.id}`;
+      await tx`UPDATE mcp_connections SET revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
+      return { connectionId: current.id, action: next.action, revision, authorizationId: next.authorizationId };
+    }
     case "revoke":
       await tx`UPDATE mcp_connections SET revoked_at=clock_timestamp(),revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
       await tx`UPDATE mcp_authorizations SET revoked_at=clock_timestamp() WHERE connection_id=${current.id} AND revoked_at IS NULL`;
@@ -115,8 +114,8 @@ export async function readReceipt(tx: TransactionSQL, actor: Session, operation:
   } as const;
 }
 
-async function changeConnection(tx: TransactionSQL, actor: Session, input: z.infer<typeof command>) {
-  const digest = createHash("sha256").update(JSON.stringify(input.proposal)).digest("hex");
+async function changeConnection(tx: TransactionSQL, actor: Session, input: z.infer<typeof connectionCommand>) {
+  const digest = createHash("sha256").update(serializeConnectionProposal(input.proposal)).digest("hex");
   const existing = await readReceipt(tx, actor, input.operationId);
   if (existing.status === "gone") throw new ApiError(410, "This operation’s recovery period has ended.");
   if (existing.status === "committed") {
@@ -130,20 +129,37 @@ async function changeConnection(tx: TransactionSQL, actor: Session, input: z.inf
   return { status: "committed", proposalDigest: digest, receipt } as const;
 }
 
-type ListedConnection = ConnectionRow & { role: string | null; organization_name: string | null };
+type ListedConnection = ConnectionRow & {
+  role: string | null; organization_name: string | null; authorization_state: string | null;
+};
+
+// Access may still work while a refresh token expires, and refresh may remain
+// available after the short-lived access token expires.
+const authorizationState = `CASE WHEN a.revoked_at IS NOT NULL THEN 'revoked'
+  WHEN a.expires_at<=clock_timestamp() OR (a.kind='oauth' AND NOT (
+    EXISTS(SELECT 1 FROM mcp_access_credentials ac WHERE ac.authorization_id=a.id AND ac.revoked_at IS NULL
+      AND ac.expires_at>clock_timestamp())
+    OR EXISTS(SELECT 1 FROM mcp_oauth_refresh_tokens r WHERE r."authorizationCodeId"=a.oauth_family_id
+      AND r."clientId"=a.oauth_client_id AND r.revoked IS NULL AND r."expiresAt">clock_timestamp())
+  )) THEN 'expired' ELSE 'authorized' END`;
 
 async function listConnections(tx: TransactionSQL, actor: Session, origin: string, cursor: string | null) {
-  const rows = await tx`SELECT c.id::text,c.name,c.agent_label,c.organization_id::text,
-    c.policy,c.revision,c.policy_version,c.revoked_at,om.role,o.name AS organization_name
+  const rows = await tx.unsafe(`SELECT c.id::text,c.name,c.agent_label,c.organization_id::text,
+    c.revision,c.policy_version,c.revoked_at,om.role,o.name AS organization_name,auth_summary.state AS authorization_state
     FROM mcp_connections c
     LEFT JOIN organization_memberships om ON om.organization_id=c.organization_id AND om.user_id=c.owner_id
     LEFT JOIN organizations o ON o.id=om.organization_id
-    WHERE c.owner_id=${actor.user_id} AND (${cursor}::ulid IS NULL OR c.id<${cursor}::ulid)
-    ORDER BY c.id DESC LIMIT 101` as ListedConnection[];
+    LEFT JOIN LATERAL (
+      SELECT min(${authorizationState}) AS state FROM mcp_authorizations a
+      WHERE a.connection_id=c.id AND a.owner_id=c.owner_id
+    ) auth_summary ON true
+    WHERE c.owner_id=$1::ulid AND ($2::ulid IS NULL OR c.id<$2::ulid)
+    ORDER BY c.id DESC LIMIT 101`, [actor.user_id, cursor]) as ListedConnection[];
   return {
     connections: rows.slice(0, 100).map(row => ({
       id: row.id, name: row.name, agentLabel: row.agent_label, revision: row.revision,
       policyVersion: row.policy_version, revoked: row.revoked_at !== null,
+      authorizationState: row.authorization_state,
       organization: row.role ? { id: row.organization_id, name: row.organization_name } : null,
       endpoint: mcpConnectionResource(origin, row.id),
     })),
@@ -157,6 +173,7 @@ async function connectionDetail(tx: TransactionSQL, actor: Session, origin: stri
     JOIN organization_memberships om ON om.organization_id=o.id AND om.user_id=${actor.user_id}
     WHERE o.id=${connection.organization_id}`;
   let policy: ConnectionPolicy | null = null;
+  let unavailableProjects = 0;
   if (organization) {
     policy = connectionPolicy.parse(connection.policy);
     if (policy.projects.mode === "selected") {
@@ -164,13 +181,20 @@ async function connectionDetail(tx: TransactionSQL, actor: Session, origin: stri
         AND p.deleted_at IS NULL AND p.id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))
         AND (${organization.role}='admin' OR EXISTS(SELECT 1 FROM project_memberships pm
           WHERE pm.project_id=p.id AND pm.user_id=${actor.user_id}))`;
+      unavailableProjects = policy.projects.projectIds.length - accessible.length;
       policy = { ...policy, projects: { mode: "selected", projectIds: accessible.map((row: { id: string }) => row.id) } };
     }
   }
+  const authorizations = await tx.unsafe(`SELECT a.id::text,COALESCE(left(client.name,120),'Unnamed OAuth client') AS "clientName",
+      ${authorizationState} AS state,a.created_at AS "createdAt",a.expires_at AS "expiresAt",
+      a.issued_policy_version AS "policyVersion"
+    FROM mcp_authorizations a LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
+    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.kind='oauth'
+    ORDER BY (a.revoked_at IS NULL) DESC,a.created_at DESC,a.id DESC LIMIT 100`, [connectionId, actor.user_id]);
   return {
     id: connection.id, name: connection.name, agentLabel: connection.agent_label,
     organization: organization ? { id: organization.id, name: organization.name } : null,
-    policy, revision: connection.revision, policyVersion: connection.policy_version,
+    policy, unavailableProjects, authorizations, revision: connection.revision, policyVersion: connection.policy_version,
     revoked: connection.revoked_at !== null, endpoint: mcpConnectionResource(origin, connection.id),
   };
 }
@@ -228,7 +252,7 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
     }
     if (request.method !== "POST" || operation || detail) throw new ApiError(405, "This request method is unavailable.");
     return admission.run(actor.user_id, async () => {
-      const parsed = command.safeParse(await jsonBody(request, origin));
+      const parsed = connectionCommand.safeParse(await jsonBody(request, origin));
       if (!parsed.success) throw new ApiError(422, "Check the Agent Connection settings and try again.");
       return respond(await withPortalAuthority(db, actor, tx => changeConnection(tx, actor, parsed.data)));
     });

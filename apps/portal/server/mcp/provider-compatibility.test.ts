@@ -198,6 +198,30 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await revoke(fromMetadata.access_token, metadataClientId, "access_token")).status).toBe(200);
       await expect(verify(connections[0].id, fromMetadata.access_token)).rejects.toMatchObject({ status: 401 });
 
+      // Owner-side revocation targets one OAuth authorization, independently of
+      // the active PAT on the same connection and of the provider revocation API.
+      const ownerRevoked = await authorize(resources[0], metadataClientId);
+      const connectionUrl = `${management}/${connections[0].id}`;
+      const detail = await (await fetch(connectionUrl, { headers: { cookie: portal.cookie } })).json();
+      const grant = detail.authorizations.find((item: { state: string }) => item.state === "authorized");
+      expect(grant).toMatchObject({ clientName: "Client metadata fixture", state: "authorized" });
+      const ownerOperation = crypto.randomUUID();
+      const ownerProposal = { action: "revoke-oauth", authorizationId: grant.id, connectionId: connections[0].id, revision: detail.revision };
+      const revokeByOwner = await portalPost(management, { operationId: ownerOperation, proposal: ownerProposal });
+      expect(revokeByOwner.status).toBe(200);
+      const receipt = await revokeByOwner.json();
+      expect(receipt).toMatchObject({ status: "committed", receipt: { action: "revoke-oauth", authorizationId: grant.id } });
+      expect(await (await fetch(`${management}/operations/${ownerOperation}`, { headers: { cookie: portal.cookie } })).json()).toEqual(receipt);
+      await expect(verify(connections[0].id, ownerRevoked.access_token)).rejects.toMatchObject({ status: 401 });
+      expect((await post("token", new URLSearchParams({
+        grant_type: "refresh_token", refresh_token: ownerRevoked.refresh_token, client_id: metadataClientId, resource: resources[0],
+      }))).status).toBe(400);
+      expect(await verify(connections[0].id, secretToken)).toBe(resources[0]);
+      const revokedDetail = await (await fetch(connectionUrl, { headers: { cookie: portal.cookie } })).json();
+      expect(revokedDetail.authorizations).toContainEqual(expect.objectContaining({ id: grant.id, state: "revoked" }));
+      const list = await (await fetch(management, { headers: { cookie: portal.cookie } })).json();
+      expect(list.connections).toContainEqual(expect.objectContaining({ id: connections[0].id, authorizationState: "authorized" }));
+
       // Password changes retain this portal cookie. Requests blocked in client
       // discovery must still be retired before they can open fresh consent.
       const pending = fetch(authorizationUrl(resources[0], slowClient, random()), { redirect: "manual", headers: { cookie: portal.cookie } });
