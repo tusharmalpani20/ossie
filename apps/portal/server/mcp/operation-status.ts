@@ -37,9 +37,11 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
     let identity: OperationIdentity;
     if ("proposal" in input || "proposal_digest" in input) identity = operationStatusIdentity(input);
     else {
-      const [row] = await tx`SELECT tool,proposal_digest,target FROM mcp_operation_ledger
+      const [row] = await tx`SELECT state,tool,proposal_digest,target FROM mcp_operation_ledger
         WHERE actor_id=${authority.userId} AND operation_id=${input.operation_id}::uuid
-          AND connection_id=${authority.connectionId} AND authorization_kind=${authority.lineage.kind}`;
+          AND (state='gone' OR (connection_id=${authority.connectionId} AND authorization_kind=${authority.lineage.kind}))`;
+      // Expiry keeps only the actor's used UUID, without a connection, target, or receipt.
+      if (row?.state === "gone") return { state: "gone" } as const;
       if (!row?.tool || !row.proposal_digest || !row.target) return { state: pending() ? "running" : "absent" } as const;
       // The stored identity still goes through exact lineage and current source checks.
       identity = { tool: row.tool, proposalDigest: row.proposal_digest, target: row.target, operationId: input.operation_id };

@@ -11,6 +11,7 @@ import { authorizeMcpDemoEditResult } from "./demo-edit";
 import { authorizeMcpDocumentEditResult } from "./document-edit";
 import { draftEditBindings } from "./edit-tools";
 import { migrateMcp } from "./migrate";
+import { pruneMcpOperationReceipts } from "./operation-ledger";
 import { operationStatusBinding } from "./operation-status";
 import { createMcpPersonalTokens } from "./personal-tokens";
 import { readMcpFetchedPage } from "./readable-page";
@@ -96,6 +97,7 @@ test("native MCP creation and status share pre-parse admission and exact receipt
     expect((await check(first, { operation_id: proposal.arguments.operation_id, proposal_digest: effect.result.proposal_digest,
       target: { tool: "create_draft", project_id: projectId } })).structuredContent).toEqual(effect);
     expect((await check(second, { proposal })).isError).toBe(true);
+    expect((await check(second, { operation_id: proposal.arguments.operation_id })).structuredContent).toEqual({ state: "absent" });
     const changed = { ...proposal, arguments: { ...proposal.arguments, title: "Changed proposal" } };
     expect((await check(first, { proposal: changed })).isError).toBe(true);
     const absent = { ...proposal, arguments: { ...proposal.arguments, operation_id: crypto.randomUUID() } };
@@ -130,6 +132,14 @@ test("native MCP creation and status share pre-parse admission and exact receipt
     expect(demo.state).toBe("committed");
     await checkEdit("update_demo_screen", demo.result.source, demo.result.chapters[0].screens[0].id,
       { type: "finish", title: "Changed through MCP" });
+
+    const expired = { operation_id: proposal.arguments.operation_id };
+    await fixture.db`UPDATE mcp_operation_ledger SET completed_at=clock_timestamp()-interval '31 days'
+      WHERE actor_id=${owner.userId} AND operation_id=${expired.operation_id}::uuid`;
+    expect((await check(first, expired)).structuredContent).toEqual({ state: "gone" });
+    await pruneMcpOperationReceipts(fixture.db);
+    expect((await check(first, expired)).structuredContent).toEqual({ state: "gone" });
+    expect((await check(first, { proposal })).structuredContent).toEqual({ state: "gone" });
   } finally {
     release.resolve();
     await transport?.close();
