@@ -107,6 +107,44 @@ failure was observed before these changes, outside the new MCP route.
 The original development listeners continued responding on ports 4000,
 5173 and 5174. All test mutations were confined to dedicated fixture schemas.
 
+## Project creation through MCP
+
+`create_project` is available when a named connection has **All projects**,
+the **Create project** tool, and **Project creation** data access. Existing
+connection policies and the default preset exclude this permission. The tool
+uses the connection’s Organization and native Project creation, ownership,
+and audit rules. It commits its MCP receipt in the same transaction.
+
+The live system check enabled the tool for an already authenticated connection,
+observed the tool-list update on both protocol versions, created a Project,
+recovered the same receipt on retry, and removed the permission again. The
+combined native Project and MCP integration suite passed 60 tests. The
+updated Agent Connections and consent browser suites passed on desktop and
+narrow layouts. `bun run check` passed with 3,072 fast tests.
+
+## Customer Onboarding walkthrough
+
+An isolated normal Bun instance ran the full journey on a real Project
+created by MCP. The same previously issued token received a list-change
+notification after permission approval and discovered the new tool. All 19
+tools were invoked successfully through the authenticated MCP endpoint.
+The journey covered an edited Document, a three-screen Demo with a
+reused screenshot, Draft and Publication search, exact reads and History,
+private HTML/Markdown/PDF bytes, and recovery without duplicate writes.
+An unrelated Project credential could not fetch the Publication. Revoking a
+separate test Link blocked anonymous access and left both walkthrough Links
+active.
+
+Chromium opened the signed-in Project and exact Publication citations, read
+both Document steps, and finished the Demo. The Project, content, and Link
+analytics reported two starts and two completions from those browser visits.
+The first harness run used an incorrect public Demo API path and its selectors
+missed the sign-in screen and numbered Document headings. The corrected
+rerun passed. The walkthrough proxy does not forward collaboration WebSockets,
+so the public readers and exact snapshots were verified there. Native live
+room editing and concurrent collaboration passed in the isolated integration
+suite. Antigravity and the Codex client refresh retest remain separate.
+
 ## Implementation audit — 2026-11-18
 
 - Management requests now time out and offer exact status recovery. Switching
