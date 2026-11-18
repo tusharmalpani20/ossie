@@ -123,7 +123,16 @@ async function applyProposal(tx: TransactionSQL, actor: Session, origin: string,
       // Pending OAuth consent binds the configured policy version, not changes
       // to the individual credentials already issued under that policy.
       const policyVersion = current.policy_version + Number(policyChanged);
-      if (approvedIds.size) {
+      if (next.applyToAllActive) {
+        // The visible saved settings apply to the whole connection. Previously
+        // selected unavailable Projects still require current membership at use.
+        const approved = await tx.unsafe(`UPDATE mcp_authorizations a SET
+            portal_approved_policy=$3::text::jsonb,portal_approved_policy_version=$4,remaining_policy=$3::text::jsonb
+          WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid
+            AND a.resource=$5 AND ${eligibleForApproval} RETURNING a.id::text`,
+        [current.id, actor.user_id, policyJson, policyVersion, mcpConnectionResource(origin, current.id)]);
+        for (const grant of approved) approvedIds.add(String(grant.id));
+      } else if (approvedIds.size) {
         // A hidden or newly restored Project must be reviewed before approval.
         if (policy.projects.mode === "selected" && next.policy.projects.mode === "selected") {
           const reviewed = new Set(next.policy.projects.projectIds);
@@ -157,7 +166,8 @@ async function applyProposal(tx: TransactionSQL, actor: Session, origin: string,
       await tx`UPDATE mcp_connections SET policy=${policyJson}::text::jsonb,
         policy_version=${policyVersion},revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
       return { connectionId: current.id, action: next.action, revision,
-        ...(approvedIds.size ? { approvedAuthorizationIds: [...approvedIds], policyVersion } : {}) };
+        ...(next.applyToAllActive ? { approvedAuthorizationCount: approvedIds.size, policyVersion }
+          : approvedIds.size ? { approvedAuthorizationIds: [...approvedIds], policyVersion } : {}) };
     }
     case "revoke-oauth": {
       const [grant] = await tx`SELECT id::text FROM mcp_authorizations WHERE id=${next.authorizationId}
@@ -200,6 +210,7 @@ async function changeConnection(tx: TransactionSQL, actor: Session, origin: stri
     VALUES (${actor.user_id},${input.operationId}::uuid,${digest},${JSON.stringify(receipt)}::text::jsonb,clock_timestamp())`;
   await audit(tx, actor.user_id, null, receipt.connectionId, `mcp.connection.${receipt.action}`, {
     revision: receipt.revision, approvedAuthorizationIds: "approvedAuthorizationIds" in receipt ? receipt.approvedAuthorizationIds : undefined,
+    approvedAuthorizationCount: "approvedAuthorizationCount" in receipt ? receipt.approvedAuthorizationCount : undefined,
     policyVersion: "policyVersion" in receipt ? receipt.policyVersion : undefined,
   });
   return { status: "committed", proposalDigest: digest, receipt } as const;

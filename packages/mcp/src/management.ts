@@ -15,7 +15,9 @@ export const connectionProposal = z.discriminatedUnion("action", [
     removedProjectIds: z.array(id).max(1000).refine(ids => ids.length === new Set(ids).size).optional(),
     removeUnavailableProjects: z.literal(true).optional(),
     approvedAuthorizationIds: z.array(id).max(maxApprovedCredentials).refine(ids => ids.length === new Set(ids).size).optional(),
-  }).refine(({ policy: { projects }, removedProjectIds, removeUnavailableProjects }) => projects.mode === "selected"
+    applyToAllActive: z.literal(true).optional(),
+  }).refine(({ applyToAllActive, approvedAuthorizationIds }) => !applyToAllActive || approvedAuthorizationIds === undefined)
+    .refine(({ policy: { projects }, removedProjectIds, removeUnavailableProjects }) => projects.mode === "selected"
     ? !removedProjectIds || removedProjectIds.every(id => !projects.projectIds.includes(id))
     : !removedProjectIds && !removeUnavailableProjects),
   z.strictObject({ action: z.literal("revoke"), ...identity }),

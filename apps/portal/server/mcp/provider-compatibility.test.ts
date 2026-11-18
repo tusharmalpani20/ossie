@@ -7,6 +7,7 @@ import { Pool } from "pg";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
 import { migrateMcp } from "./migrate";
 import { withMcpAuthority, mcpConnectionResource } from "./access-credentials";
+import { effectiveMcpPolicy } from "./authority";
 import { createHttpFixture } from "../http-test-fixture";
 import { readPortalSession } from "../portal-session";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
@@ -289,8 +290,10 @@ describe("MCP OAuth provider compatibility", () => {
       const list = await (await fetch(management, { headers: { cookie: portal.cookie } })).json();
       expect(list.connections).toContainEqual(expect.objectContaining({ id: connections[0].id, authorizationState: "authorized" }));
 
-      // Approval in the portal expands only the credentials the owner selects.
-      const limitedPolicy = { ...originalPolicy, tools: originalPolicy.tools.filter(tool => tool !== "list_projects") };
+      // Older portal builds can still submit named credentials.
+      const limitedPolicy = { ...originalPolicy, projects: { mode: "selected" as const, projectIds: [] },
+        tools: originalPolicy.tools.filter(tool => tool !== "list_projects"),
+        capabilities: originalPolicy.capabilities.filter(capability => capability !== "draft:read") };
       const opened = await portalPost(management, { operationId: crypto.randomUUID(),
         proposal: { action: "create", name: "Selective approval", agentLabel: "Fixture", policy: limitedPolicy },
       });
@@ -300,9 +303,9 @@ describe("MCP OAuth provider compatibility", () => {
       const approvalUrl = `${management}/${approvedConnection}/approval-credentials`;
       const approvingDetail = async () => (await ownerRead(`${management}/${approvedConnection}`)).json();
       const originalOAuth = await authorize(approvalResource);
-      const issuePat = async (label: string) => {
+      const issuePat = async (label: string, policyVersion = 1) => {
         const response = await portalPost(`${management}/${approvedConnection}/tokens`, {
-          operationId: crypto.randomUUID(), proposal: { action: "issue", label, policyVersion: 1 },
+          operationId: crypto.randomUUID(), proposal: { action: "issue", label, policyVersion },
         });
         expect(response.status).toBe(200);
         return await response.json() as { receipt: { tokenId: string; suffix: string }; secret: string };
@@ -407,6 +410,45 @@ describe("MCP OAuth provider compatibility", () => {
       expect((await (await ownerRead(approvalUrl)).json()).credentials).not.toContainEqual(
         expect.objectContaining({ id: selectedPat.receipt.tokenId }),
       );
+
+      // The current portal saves the complete policy for every active credential.
+      const retiredExpires = await issuePat("Expired PAT", 3);
+      const oldEndpointPat = await issuePat("Old endpoint PAT", 3);
+      await fixture.db`UPDATE mcp_authorizations
+        SET created_at=clock_timestamp()-interval '2 days',expires_at=clock_timestamp()-interval '1 day'
+        WHERE id=${retiredExpires.receipt.tokenId}`;
+      await fixture.db`UPDATE mcp_authorizations SET resource=${priorResource} WHERE id=${oldEndpointPat.receipt.tokenId}`;
+      const applyToActive = (revision: number, policy: typeof originalPolicy) => ({
+        operationId: crypto.randomUUID(),
+        proposal: { action: "set-policy", connectionId: approvedConnection, revision, policy, applyToAllActive: true },
+      });
+      const readEffectivePolicy = (bearer: string) => withMcpAuthority(fixture.db, {
+        origin, connectionId: approvedConnection, authorization: `Bearer ${bearer}`,
+      }, async (_tx, principal) => effectiveMcpPolicy(principal));
+      expect(await readEffectivePolicy(refreshedBearer)).toEqual(limitedPolicy);
+      expect(await readEffectivePolicy(unselectedPat.secret)).toEqual(limitedPolicy);
+      const updateAll = applyToActive(4, originalPolicy);
+      const appliedToAll = await portalPost(management, updateAll);
+      expect(appliedToAll.status).toBe(200);
+      const allReceipt = await appliedToAll.json();
+      expect(allReceipt.receipt).toMatchObject({ revision: 5, policyVersion: 4, approvedAuthorizationCount: 2 });
+      expect(await (await portalPost(management, updateAll)).json()).toEqual(allReceipt);
+      for (const bearer of [refreshedBearer, unselectedPat.secret]) {
+        expect(await canList(bearer)).toBe(true);
+        expect(await readEffectivePolicy(bearer)).toEqual(originalPolicy);
+      }
+      for (const bearer of [selectedPat.secret, retiredExpires.secret, oldEndpointPat.secret]) {
+        await expect(readEffectivePolicy(bearer)).rejects.toMatchObject({ status: 401 });
+      }
+      const futurePat = await issuePat("Future PAT", 4);
+      expect(await readEffectivePolicy(futurePat.secret)).toEqual(originalPolicy);
+      const removeForAll = await portalPost(management, applyToActive(5, limitedPolicy));
+      expect(removeForAll.status).toBe(200);
+      expect((await removeForAll.json()).receipt).toMatchObject({ approvedAuthorizationCount: 3 });
+      for (const bearer of [refreshedBearer, unselectedPat.secret, futurePat.secret]) {
+        expect(await canList(bearer)).toBe(false);
+        expect(await readEffectivePolicy(bearer)).toEqual(limitedPolicy);
+      }
 
       // Password changes retain this portal cookie. Requests blocked in client
       // discovery must still be retired before they can open fresh consent.
