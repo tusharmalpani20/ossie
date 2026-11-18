@@ -45,6 +45,7 @@ export const projectRole = (role: Project["role"]) => ({
 })[role];
 export const projectIncluded = (policy: ConnectionPolicy, id: string) =>
   policy.projects.mode === "all" || policy.projects.projectIds.includes(id);
+export const selectedProjectLabel = (count: number) => `${count} selected ${count === 1 ? "Project" : "Projects"}`;
 
 export function AgentProjectStatus({ directory }: { directory: ProjectDirectory }) {
   if (directory.error) return <div className="ossie-alert" role="alert">
@@ -143,11 +144,11 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
   </>;
 }
 
-export function AgentPolicySummary({ policy }: { policy: ConnectionPolicy }) {
+export function AgentPolicySummary({ policy, showProjects = true }: { policy: ConnectionPolicy; showProjects?: boolean }) {
   return <>
-    <p>{policy.projects.mode === "all" ? "All current and future accessible Projects." : `${policy.projects.projectIds.length} accessible selected Projects.`}</p>
+    {showProjects && <p>{policy.projects.mode === "all" ? "All current and future accessible Projects" : selectedProjectLabel(policy.projects.projectIds.length)}</p>}
     <h3>Tools</h3><p>{policy.tools.map(tool => toolPolicies[tool].title).join(", ") || "No tools selected."}</p>
-    <h3>Capabilities</h3><p>{policy.capabilities.map(scope => capabilityLabels[scope]).join(", ") || "No capabilities selected."}</p>
+    <h3>Data access</h3><p>{policy.capabilities.map(scope => capabilityLabels[scope]).join(", ") || "No data access selected."}</p>
   </>;
 }
 

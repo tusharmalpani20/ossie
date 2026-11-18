@@ -81,6 +81,8 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await verifyWidth(page);
     await page.screenshot({ path: join(evidence, "invalid-320.png") });
     await form.getByLabel("Connection name").fill("Customer onboarding assistant");
+    await form.getByRole("combobox", { name: "Agent", exact: true }).click();
+    await page.getByRole("option", { name: "Codex", exact: true }).click();
     await form.getByRole("button", { name: "Review access", exact: true }).click();
     expect(await form.getByRole("radio", { name: /All projects/ }).getAttribute("aria-checked")).toBe("true");
     await form.getByRole("radio", { name: /Selected projects/ }).click();
@@ -108,6 +110,14 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const detail = new URL(page.url()).pathname + new URL(page.url()).search;
     const endpoint = await page.getByLabel("Connection URL").inputValue();
     expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
+    const setup = page.getByText("Setup details", { exact: true });
+    const configuration = page.getByLabel("Client configuration");
+    expect(await configuration.isVisible()).toBe(false);
+    await setup.click();
+    expect(await configuration.inputValue()).toContain(`--url "${endpoint}"`);
+    expect(await button(page, "Copy configuration").isVisible()).toBe(true);
+    await verifyWidth(page);
+    await setup.click();
     const colors = new Set<string>();
     const detailApi = "**" + apiPath + "/" + new URL(endpoint).pathname.split("/").at(-1);
     const resume = Promise.withResolvers<void>();
@@ -143,13 +153,13 @@ test("live Agent Connections retains workspace styling and permissions at six sa
         if (width === 320) await page.screenshot({ path: join(evidence, `${theme}-permissions-${width}.png`) });
         await page.keyboard.press("Escape");
         await form.waitFor({ state: "hidden" });
-        await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Edit permissions");
+        await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Edit permissions");
         expect(await button(page, "Edit permissions").evaluate(element => element === document.activeElement)).toBe(true);
       }
     }
     expect(colors.size).toBeGreaterThan(1);
 
-    await page.getByText("Advanced · Personal access tokens", { exact: true }).click();
+    await page.getByText("Personal access tokens", { exact: true }).click();
     await button(page, "Create personal token").click();
     form = dialog(page, "Create personal token");
     await form.getByLabel("Token name").fill("Browser token");

@@ -11,6 +11,18 @@
   min-width: 0;
 }
 .agent-section h2, .agent-section h3 { margin: 0; }
+.workspace-card.agent-detail-card { padding: clamp(14px, 3vw, 22px); gap: 10px; }
+.agent-detail-card p { margin: 0; }
+.agent-detail-card h2 { font-size: 1.125rem; font-weight: 700; }
+.agent-detail-card summary svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline: 4px 6px;
+  vertical-align: -2px;
+}
+.agent-credential-tokens { border-top: 1px solid var(--border); padding-top: 10px; }
+.agent-title-group { display: flex; align-items: center; gap: 12px; }
 .agent-management-row, .agent-actions, .agent-copy-field {
   display: flex;
   flex-wrap: wrap;
@@ -21,9 +33,15 @@
 .agent-management-row { justify-content: space-between; }
 .agent-management-row > div { min-width: 0; overflow-wrap: anywhere; }
 .agent-management-row .workspace-page-title { min-width: 0; overflow-wrap: anywhere; }
-.agent-copy-field { align-items: end; }
-.agent-copy-field .ossie-field { flex: 1 1 280px; min-width: 0; }
-.agent-definition { display: grid; gap: 4px; }
+.agent-copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.agent-copy-field .ossie-field { min-width: 0; }
+.agent-setup-code {
+  font-family: ui-monospace, monospace;
+  field-sizing: content;
+  max-height: 12rem;
+  overflow-wrap: anywhere;
+}
+.agent-definition { display: grid; gap: 4px; margin: 10px 0 0; font-size: .875rem; }
 .agent-definition dt { font-weight: 700; }
 .agent-definition dd { margin: 0; overflow-wrap: anywhere; }
 .agent-summary-list, .agent-choice-list { list-style: none; margin: 0; padding: 0; min-width: 0; }

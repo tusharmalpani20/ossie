@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, type Organization } from "./api";
@@ -159,11 +159,13 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
   }
 
   return <section className="agent-connections" aria-label="Agent Connections">
-    {selected && <div><Button variant="neutral" disabled={!canOpen} onClick={() => {
-      focusAfterChange.current = true; setNotice(""); navigate(agentConnectionsPath);
-    }}>Back to Agent Connections</Button></div>}
     <header className="agent-management-row">
-      <h1 ref={heading} tabIndex={-1} className="workspace-page-title">{connection?.name ?? "Agent Connections"}</h1>
+      <div className="agent-title-group">
+        {selected && <IconButton label="Back to Agent Connections" variant="neutral" disabled={!canOpen} onClick={() => {
+          focusAfterChange.current = true; setNotice(""); navigate(agentConnectionsPath);
+        }}><ArrowLeft aria-hidden="true" /></IconButton>}
+        <h1 ref={heading} tabIndex={-1} className="workspace-page-title">{connection?.name ?? "Agent Connections"}</h1>
+      </div>
       {!selected && !!organizations.length && <IconButton label="Create connection" disabled={locked} onClick={() => choose({ kind: "create" })}>
         <Plus aria-hidden="true" />
       </IconButton>}
@@ -182,7 +184,9 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
             return <li key={item.id} className="agent-management-row">
               <div><strong>{item.name}</strong><p>{item.agentLabel} · {item.organization?.name ?? "Organization unavailable"}</p></div>
               <div className="agent-actions"><span className="role-badge">{state}</span>
-                <Button variant="neutral" disabled={!canOpen} aria-label={`Open connection ${item.name}`} onClick={() => openDetail(item.id)}>Open</Button>
+                <IconButton variant="neutral" disabled={!canOpen} label={`Open connection ${item.name}`} onClick={() => openDetail(item.id)}>
+                  <ArrowRight aria-hidden="true" />
+                </IconButton>
               </div>
             </li>;
           })}
