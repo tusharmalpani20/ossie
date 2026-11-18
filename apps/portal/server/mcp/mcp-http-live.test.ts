@@ -74,7 +74,7 @@ test("the portal starts MCP behind TLS and retains scoped authority after restor
     };
     const schema = fixture.native.schema;
     await pg(["pg_dump", "--format=custom", "--data-only", "--table=" + schema + ".mcp_*", "--file=" + file]);
-    const tables = await fixture.native.db`SELECT tablename FROM pg_tables WHERE schemaname=${schema} AND left(tablename,4)='mcp_'`;
+    const tables = await fixture.native.db`SELECT tablename FROM pg_tables WHERE schemaname=${schema} AND left(tablename,4)='mcp_'` as { tablename: string }[];
     const names = tables.map(row => {
       const name = String(row.tablename);
       if (!/^mcp_[a-z_]+$/.test(name)) throw new Error("Unexpected MCP fixture table.");
