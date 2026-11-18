@@ -33,16 +33,16 @@ function setupExample(connection: AgentConnection) {
   }
 }
 
-function SetupCopyAction({ label, value, disabled, snippet = false }: { label: string; value: string; disabled: boolean; snippet?: boolean }) {
+function SetupCopyAction({ label, value, disabled, snippetLabel }: { label: string; value: string; disabled: boolean; snippetLabel?: string }) {
   const [feedback, setFeedback] = useState("");
   async function copy() {
     try { await navigator.clipboard.writeText(value); setFeedback("Copied."); }
-    catch { setFeedback(snippet ? "Select the code to copy it manually." : "Open Setup details to copy manually."); }
+    catch { setFeedback(snippetLabel ? "Select the text to copy it manually." : "Open Setup details to copy manually."); }
   }
   const icon = feedback === "Copied." ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />;
   return <div className="agent-setup-action">
-    {snippet ? <div className="agent-setup-snippet">
-      <pre aria-label="Client configuration"><code>{value}</code></pre>
+    {snippetLabel ? <div className="agent-setup-snippet">
+      <pre aria-label={snippetLabel}><code>{value}</code></pre>
       <IconButton label={label} variant="neutral" type="button" disabled={disabled} onClick={copy}>{icon}</IconButton>
     </div> : <Button type="button" disabled={disabled} onClick={copy}>{icon}{label}</Button>}
     {feedback && <span role="status">{feedback}</span>}
@@ -191,11 +191,12 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
         {canSetUp && <>
           <p>{Object.hasOwn(agentSetup, connection.agentLabel) ? agentSetup[connection.agentLabel] : agentSetup.Other}</p>
           <SetupCopyAction label={example ? commandSetup ? "Copy setup commands" : "Copy setup configuration" : "Copy MCP URL"}
-            value={example ?? connection.endpoint} disabled={disabled} snippet={!!example} />
+            value={example ?? connection.endpoint} disabled={disabled} snippetLabel={example ? "Client configuration" : undefined} />
         </>}
         {canSetUp && <details className="agent-policy-group">
           <summary><Terminal aria-hidden="true" />Setup details</summary>
-          <AgentCopyField label="Connection URL" value={connection.endpoint} buttonLabel="Copy URL" />
+          <p className="text-sm font-semibold">Connection URL</p>
+          <SetupCopyAction label="Copy URL" value={connection.endpoint} disabled={disabled} snippetLabel="Connection URL" />
         </details>}
       </section>
       {policy && <section className="workspace-card agent-section agent-detail-card agent-permissions-card" aria-label="Permissions">

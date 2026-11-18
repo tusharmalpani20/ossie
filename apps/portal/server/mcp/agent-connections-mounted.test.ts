@@ -116,7 +116,7 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     expect(await connectionUrl.isVisible()).toBe(false);
     expect(await button(page, "Copy setup commands").isVisible()).toBe(true);
     await setup.click();
-    const endpoint = await connectionUrl.inputValue();
+    const endpoint = await connectionUrl.textContent() ?? "";
     expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
     const commands = await configuration.textContent() ?? "";
     expect(commands).toContain(`--url "${endpoint}"`);
@@ -124,6 +124,8 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await browser.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
     await button(page, "Copy setup commands").click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(commands);
+    await button(page, "Copy URL").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(endpoint);
     await verifyWidth(page);
     await setup.click();
     const extraPolicy = JSON.stringify(defaultConnectionPolicy(organization));
@@ -199,8 +201,11 @@ test("live Agent Connections retains workspace styling and permissions at six sa
       colors.add(await page.getByRole("region", { name: "Connection", exact: true }).evaluate(element => getComputedStyle(element).backgroundColor));
       for (const width of [1280, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
+        await setup.click();
+        expect(await connectionUrl.isVisible()).toBe(true);
         await verifyWidth(page);
         await page.screenshot({ path: join(evidence, `${theme}-details-${width}.png`), fullPage: true });
+        await setup.click();
         await button(page, "Edit permissions").click();
         form = dialog(page, "Edit permissions");
         await form.getByRole("radio", { name: /Selected projects/ }).waitFor();
