@@ -194,3 +194,22 @@ active OAuth sign-ins and personal tokens on that connection. The portal
 has no per-credential picker in this dialog. Existing credentials keep
 their sign-in, secret, and expiry. The update applies on save, including for
 connections with credentials created under the earlier selective policy.
+
+### Screenshot uploads and Demo overlays
+
+The follow-up expands the catalogue to 20 tools. `upload_screenshot` uses
+the native Project Media Library, its validation, deduplication, audit, and
+storage cleanup. The operation ledger provides exact upload recovery and a
+receipt reference for attaching the image to a new Draft in the same Project.
+An existing connection owner can enable the tool and **Screenshot uploads**
+without replacing the credential. Draft authoring supports native Highlights
+and Markdown Text notes both at creation and on existing screenshot Screens.
+
+Live verification used the existing Codex OAuth sign-in on the local Ossie
+instance at port 5173. It uploaded two real Ossie screenshots, built and
+privately published **Find your guides and analytics in Ossie** in **Aussie**,
+and verified image bytes, exact retry, stale edits, and publication contents.
+The private publication played through both hotspots to **Demo complete**.
+The first Guide bubble can cover part of a nearby Text note in desktop playback,
+where a separate notes list also exposes the note. Uploads are limited to
+700 KiB decoded, 24 megapixels, and any smaller deployment limit.

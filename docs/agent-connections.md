@@ -50,6 +50,35 @@ lists stale tools after an access change, refresh its tool list.
 Ossie enforces the current approval and permissions even when a client caches
 an older tool list.
 
+### Building a Demo from screenshots
+
+For an existing connection, select **Upload screenshot** under **Choose tools**
+and **Screenshot uploads** under **Data access** in **Edit permissions**. The
+connection also needs **Create draft** and **Draft changes** to build a Demo.
+
+1. Call `upload_screenshot` with the Project ID, a new operation UUID, a
+   filename, the MIME type, and the file bytes in `data_base64`. Send standard
+   padded base64. PNG, JPEG and WebP screenshots are supported, up to 700 KiB
+   decoded, 24 megapixels, and the deployment's upload limit. Ossie saves the
+   screenshot in the private Project Media Library and deduplicates identical
+   bytes within the Project.
+2. Pass the response's `result.image` as a screenshot Screen's `image` in
+   `create_draft`. Use the same Project and connection. Supply useful
+   `alt_text`, one or more Guides for navigation, and a reachable Finish action.
+3. Include `highlights` and `text_callouts` on the screenshot Screen. Each takes
+   a title and a `rect` with `x`, `y`, `width`, and `height` as fractions of the
+   original screenshot, measured from the top left. Use `tooltip` for a
+   Highlight's screen-reader description and Markdown `body` for a Text note.
+   To add either after creation, fetch the screenshot Screen's current edit
+   guard, then call `update_demo_screen` with `add_highlight` or
+   `add_text_callout`. Refetch the guard after each write.
+4. Run `validate_publication`, then `publish_content` with the exact saved
+   Draft source when you want an immutable copy.
+
+Upload receipts use the same 30-day recovery window as other MCP operations.
+Once a screenshot is attached, its Draft and Publication references retain it
+as ordinary Project media.
+
 ### Creating Projects from an agent
 
 To let an agent create Projects in the connection’s Organization, use
