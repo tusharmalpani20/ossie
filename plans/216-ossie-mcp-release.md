@@ -198,6 +198,7 @@ Implementation is authorized in the existing main worktree.
 | D06 | Accepted: no additional Ossie browser confirmation or human approval proof for publish/create-link/revoke-link. The user's initial explicit tool/source/Project authorization is sufficient within current roles. Clients may show their own prompts; the server does not depend on them. Retain exact-source validation, revision guards and atomic recovery. | Final mutation schemas and client workflows |
 | D07 | Accepted 2026-11-18: detailed MCP action recovery records last 30 days from terminal completion/failure, without extending on read/retry. This includes MCP tool and connection-management receipts, never raw secrets. Exports expire after 24 hours under a configurable server-wide storage budget, without per-user reservation. Retain only minimal used-request identifiers after receipt expiry until account deletion. Explicit linked replacements may recover unexpired earlier results within original/new approval and current permissions; unrelated credentials cannot. Existing current-permission checks deny private results after access loss; freeze safe unavailable/gone DTOs in the contract. Bind artifacts/receipts to connection and OAuth grant/family OR PAT credential/replacement lineage; same connection alone grants no old-result access. | Artifact schema, operation ledger, cleanup |
 | D08 | Accepted 2026-11-18: manual-token expiry choices 7/30/90 days, default 30, at most five active tokens per connection, no permanent tokens. Password change/recovery and Sign out everywhere invalidate PATs/pending issuance. Replacement activation/predecessor invalidation are atomic with no overlap. Only explicit linked replacement lineage permits unexpired prior-result recovery under original/new approval and current permissions; lost issuance never exposes a second secret. PATs do not refresh or perform OAuth scope step-up; lost issuance cannot recover the secret from receipts. | 216-09a, 216-10b and lifecycle acceptance |
+| D09 | Accepted 2026-11-18: connection owners can approve the reviewed policy for selected active OAuth sign-ins and personal tokens in Edit permissions without replacing credentials. Saving with no selected credentials preserves their approval ceilings. Removals take effect immediately for all. Revoked and expired credentials remain unavailable. | Agent Connections and per-credential policy enforcement |
 
 These are bounded decision records, not permission to redesign ordinary Ossie
 roles. Token scopes restrict existing authority and cannot create new roles.
@@ -215,7 +216,7 @@ All projects is an approved dynamic Organization boundary, not a wildcard for
 every deployment tenant. Intersect its current accessible Projects with current
 connection policy and each credential's approved selection mode. Changing All
 to Selected ratchets old remaining approval to that selected set; later returning
-the configuration to All does not restore dynamic scope to old credentials.
+the configuration to All restores dynamic scope only for explicitly approved credentials.
 
 All D01–D08 product decisions are accepted. Numeric storage/queue limits, provider
 selection and wire/schema contracts remain tested engineering work within the
@@ -292,7 +293,7 @@ relationships, exact resource binding and independent lifecycle.
 - Every call intersects the grant with the user's current Organization/Project
   permissions. IDs, references, resource URIs and client claims are untrusted.
 - Also intersect the current connection's explicit tool/source/Project policy
-  with the immutable authorization ceiling of the presented credential/grant.
+  with the latest explicitly approved ceiling of the presented credential/grant.
   A name, preset, refresh, new release or role promotion cannot silently add
   unapproved authority. Approval covers selected actions subject to current roles,
   not an issuance-time role snapshot. Approved All projects dynamically includes

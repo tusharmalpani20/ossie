@@ -116,3 +116,17 @@ The original development listeners continued responding on ports 4000,
 The external authenticated client checks in the acceptance table and a full
 deployment restore remain open. The TLS check restored the MCP table data in
 an isolated fixture.
+
+## Portal approval for existing credentials — 2026-11-18
+
+Edit permissions lets connection owners apply the reviewed policy to explicitly
+selected active sign-ins and personal tokens. Migration 010 keeps the original
+issuance snapshot and records the latest portal approval. Removals narrow every
+credential at save. Grant lifetime, current roles and exact recovery still apply.
+
+The same OAuth access token and personal token gained the approved tools in the
+isolated provider test. Unselected, revoked and foreign credentials, refresh,
+removal and exact replay were checked. The mounted browser exercised the approval
+picker with keyboard input and the same personal token. Desktop and 320px
+renders were inspected. The full check, 31 MCP integration tests, four browser
+tests, and the TLS startup and MCP data restore test passed.

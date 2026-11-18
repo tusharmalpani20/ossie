@@ -303,9 +303,27 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     form = dialog(page, "Edit permissions");
     await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).check();
+    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
+    const discoverTools = async () => (await fetch(endpoint, { method: "POST", headers: {
+      Authorization: "Bearer " + secret, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) })).text();
+    expect(await discoverTools()).not.toMatch(/"name"\s*:\s*"create_link"/);
+    await form.getByText("Approve access for existing credentials", { exact: true }).click();
+    const existingToken = form.getByRole("checkbox", { name: /Browser token/ });
+    await existingToken.waitFor();
+    expect(await existingToken.getAttribute("aria-checked")).toBe("false");
+    await existingToken.press("Space");
+    await form.getByText("Approve access for existing credentials (1 selected)", { exact: true }).waitFor();
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "credential-approval-320.png") });
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await verifyWidth(page);
+    await page.screenshot({ path: join(evidence, "credential-approval-desktop.png") });
     await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
     await form.waitFor({ state: "hidden" });
     await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
+    expect(await discoverTools()).toMatch(/"name"\s*:\s*"create_link"/);
+    await page.setViewportSize({ width: 320, height: 844 });
 
     // Current organization loss keeps ownership and the ability to revoke.
     const removal = await native.request(`/api/organizations/${organization}/members/${owner.userId}/remove`, projectOwner.client, {});

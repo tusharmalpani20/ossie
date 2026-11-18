@@ -311,20 +311,22 @@ it must not mint credentials, broaden scope or replace another row.
 
 - Reducing tools/Projects/source capabilities immediately narrows all existing
   credentials, refreshes, queued operations and private-output gates.
-- Increasing configured selection requires explicit fresh approval/new issuance. It must
-  not broaden already-issued PATs, OAuth access tokens or refresh families.
+- Saving a broader configuration alone preserves existing credential limits.
+  The owner can select active OAuth sign-ins or PATs in **Edit permissions** and
+  explicitly approve the complete reviewed policy for those credentials in the
+  same save. Approval preserves the credential identity, secret and expiry.
   Approved dynamic All coverage and current role/membership gains are already
   within consent, not configuration increases. All -> Selected restricts old
   remaining approval to the named set; changing back to All cannot undo it.
 - Code exchange checks the selected profile/request version; stale consent is
   rejected or explicitly re-reviewed rather than approving a changed profile.
-- A refresh can only retain/narrow the original authorization ceiling.
+- A refresh can only retain or narrow the latest explicit authorization ceiling.
 - Policy restriction must ratchet down the remaining approval of every affected
   authorization lineage. Keep the issuance snapshot immutable for audit while
   storing removed rights, a remaining-rights subset or equivalent invalidation.
   When a tool/Project/source is removed then re-added to configured policy,
-  old OAuth/PAT credentials stay restricted; only fresh approved authorization
-  can acquire it. A naive current-policy intersection alone does not meet this.
+  old OAuth/PAT credentials stay restricted until the owner explicitly approves
+  the broader policy for them or issues new credentials.
 - A role promotion enables still-selected actions under the approved ceiling.
   It cannot undo an explicit restriction or approve future tool IDs.
 - Adding a new credential to a connection does not reopen a revoked credential.

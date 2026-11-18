@@ -12,11 +12,16 @@ Streamable HTTP server. Continue in the browser, sign in to Ossie, and review an
 approve the access request. Set up another named connection and client entry
 when you want a different permission set.
 
-Use **Edit permissions** to reduce access immediately. If you add permissions,
-sign in again from the client to approve them. Reconnecting leaves the URL
-unchanged. Temporarily unavailable Projects stay selected unless you remove them.
-To authorize a new sign-in or issue a token, restore access to those Projects or
-remove their selections in **Edit permissions**. Use **Revoke connection** to
+Use **Edit permissions** to reduce access immediately for every credential.
+To give existing agents the updated permissions, open **Approve access for
+existing credentials** and select the sign-ins or personal tokens you want to
+update before saving. They can use the same URL and credentials. Other
+credentials retain their existing approval limits. Refresh the agent's tool
+list if it has cached the previous permissions.
+
+Temporarily unavailable Projects stay selected unless you remove them. To
+approve access for credentials, restore access to those Projects or remove their
+selections in **Edit permissions**. Use **Revoke connection** to
 stop every credential for that connection. **Sign out everywhere** in
 **My profile** signs out browsers, the Ossie extension, and agents while retaining
 the saved connection settings.

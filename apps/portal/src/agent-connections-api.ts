@@ -24,6 +24,10 @@ export type AgentConnection = Omit<ListedAgentConnection, "authorizationState"> 
 export type PersonalToken = {
   id: string; label: string; suffix: string; expiresAt: string; revokedAt: string | null; replacesId: string | null;
 };
+export type ApprovalCredentialPage = {
+  credentials: { id: string; kind: "oauth" | "pat"; label: string; suffix: string | null; expiresAt: string }[];
+  nextCursor: string | null;
+};
 export type ManagementReceipt = {
   connectionId: string; action: string; revision?: number; tokenId?: string; authorizationId?: string;
 };
@@ -37,6 +41,13 @@ type Settled = { receipt: ManagementReceipt; secret?: string; secretUnavailable:
 
 const recoveryKey = "ossie.agent-connection-recovery";
 const managementRequestTimeout = 15_000;
+
+export function listApprovalCredentials(connectionId: string, cursor: string | null, signal: AbortSignal) {
+  const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+  return api<ApprovalCredentialPage>(`${agentConnectionsApi}/${connectionId}/approval-credentials${query}`, undefined,
+    AbortSignal.any([signal, AbortSignal.timeout(managementRequestTimeout)]));
+}
+
 function retain(expected: Expected | null) {
   try {
     if (expected) sessionStorage.setItem(recoveryKey, JSON.stringify(expected));

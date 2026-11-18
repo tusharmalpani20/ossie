@@ -243,7 +243,7 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
           : <ul className="agent-summary-list">{[...connection.authorizations, ...(olderSignIns?.authorizations ?? [])].map(grant =>
             <li key={grant.id} className="agent-management-row">
               <div><strong>{grant.clientName}</strong><p>Client-reported name · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
-                {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Approve again in the client to use added permissions.</p>}
+                {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Use Edit permissions to approve added access for this sign-in.</p>}
                 {policy && <CredentialPermissions key={grant.state} connectionId={connection.id} authorizationId={grant.id} />}
               </div>
               {!connection.revoked && grant.state === "authorized" && <IconButton variant="neutral" disabled={disabled}
