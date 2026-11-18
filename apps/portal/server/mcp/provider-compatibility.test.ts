@@ -239,6 +239,20 @@ describe("MCP OAuth provider compatibility", () => {
       expect(grant).toMatchObject({ clientName: "Client metadata fixture", state: "authorized" });
       const ownerRead = (url: string) => fetch(url, { headers: { cookie: portal.cookie } });
       const grantAccess = `${connectionUrl}/authorizations/${grant.id}/access`;
+      await fixture.db`INSERT INTO mcp_authorizations
+        (connection_id,owner_id,kind,resource,oauth_client_id,oauth_family_id,issued_policy,remaining_policy,issued_policy_version,created_at,expires_at)
+        SELECT a.connection_id,a.owner_id,a.kind,a.resource,a.oauth_client_id,'expired-fixture-' || n,
+          a.issued_policy,a.remaining_policy,a.issued_policy_version,
+          clock_timestamp()-interval '2 days',clock_timestamp()-interval '1 day'
+        FROM mcp_authorizations a CROSS JOIN generate_series(1,100) n WHERE a.id=${grant.id}`;
+      const firstSignIns = await (await ownerRead(connectionUrl)).json();
+      expect(firstSignIns.authorizations).toHaveLength(100);
+      expect(firstSignIns.authorizations.every((item: { state: string }) => item.state === "expired")).toBe(true);
+      expect(firstSignIns.authorizationCursor).toBeTruthy();
+      const olderSignInsUrl = `${connectionUrl}/authorizations?cursor=${firstSignIns.authorizationCursor}`;
+      const olderSignIns = await (await ownerRead(olderSignInsUrl)).json();
+      expect(olderSignIns.authorizationCursor).toBeNull();
+      expect(olderSignIns.authorizations).toContainEqual(expect.objectContaining({ id: grant.id, state: "authorized" }));
       expect(await (await ownerRead(grantAccess)).json()).toMatchObject({
         issued: { ...defaultConnectionPolicy(org), selectedCount: null }, effective: defaultConnectionPolicy(org),
       });
@@ -267,7 +281,7 @@ describe("MCP OAuth provider compatibility", () => {
         grant_type: "refresh_token", refresh_token: ownerRevoked.refresh_token, client_id: metadataClientId, resource: resources[0],
       }))).status).toBe(400);
       expect(await verify(connections[0].id, secretToken)).toBe(resources[0]);
-      const revokedDetail = await (await fetch(connectionUrl, { headers: { cookie: portal.cookie } })).json();
+      const revokedDetail = await (await ownerRead(olderSignInsUrl)).json();
       expect(revokedDetail.authorizations).toContainEqual(expect.objectContaining({ id: grant.id, state: "revoked" }));
       expect((await (await ownerRead(grantAccess)).json()).effective).toBeNull();
       const list = await (await fetch(management, { headers: { cookie: portal.cookie } })).json();

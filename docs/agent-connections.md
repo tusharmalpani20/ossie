@@ -6,16 +6,20 @@ connection, name it, choose the Organization and review its Projects and tools.
 become accessible to your Ossie account. **Selected Projects** stays limited to
 your explicit choices. Ossie checks your current permissions for every action.
 
-Open the connection and copy its full MCP URL. Add it to your client as a
-remote Streamable HTTP server. Continue in the browser, sign in to Ossie, review
-the access request, and approve it. Set up another named connection and client
-entry when you want a different permission set.
+Open the connection. Copy the setup commands or configuration when available,
+or open **Setup details** to copy the URL for manual setup. Add Ossie as a remote
+Streamable HTTP server. Continue in the browser, sign in to Ossie, and review and
+approve the access request. Set up another named connection and client entry
+when you want a different permission set.
 
 Use **Edit permissions** to reduce access immediately. If you add permissions,
 sign in again from the client to approve them. Reconnecting leaves the URL
-unchanged. Use **Revoke connection** to stop every credential for that
-connection. **Sign out everywhere** in **My profile** signs out browsers, the
-Ossie extension, and agents while retaining the saved connection settings.
+unchanged. Temporarily unavailable Projects stay selected unless you remove them.
+To authorize a new sign-in or issue a token, restore access to those Projects or
+remove their selections in **Edit permissions**. Use **Revoke connection** to
+stop every credential for that connection. **Sign out everywhere** in
+**My profile** signs out browsers, the Ossie extension, and agents while retaining
+the saved connection settings.
 
 ## Client setup
 
@@ -29,7 +33,7 @@ clients were actually exercised with Ossie.
 | Claude Code | Run `claude mcp add --transport http --scope user ossie-work "$OSSIE_MCP_URL"`, then use `/mcp` to authenticate. Set `OSSIE_MCP_URL` to your copied URL. [Claude Code MCP](https://code.claude.com/docs/en/mcp) |
 | Codex CLI | Set `OSSIE_MCP_URL` to your copied URL. Run `codex mcp add ossie-work --url "$OSSIE_MCP_URL"`. Use `codex mcp login ossie-work` to authorize or reconnect. Automatic client registration and the explicit `--oauth-client-registration dcr` option both passed local acceptance. [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) |
 | Cursor | Add a distinct entry to the MCP configuration’s `mcpServers` object with the copied URL as its `url`. [Cursor MCP](https://cursor.com/docs/mcp) |
-| Antigravity IDE | In MCP Servers → Manage MCP Servers → View raw config, add a distinct `mcpServers` entry with the copied URL as `serverUrl`. Follow the client’s authentication options. [Antigravity MCP](https://antigravity.google/docs/ide-mcp) |
+| Antigravity IDE | In MCP Servers → Manage MCP Servers → View raw config, add a distinct `mcpServers` entry with the copied URL as `serverUrl`. Follow the client’s authentication options. [Antigravity MCP](https://antigravity.google/docs/mcp?tab=ide) |
 | VS Code / Copilot | Use **MCP: Add Server** in the Command Palette, choose HTTP, and enter the copied URL. Choose a personal configuration destination. [VS Code MCP](https://code.visualstudio.com/docs/agent-customization/mcp-servers) |
 | Other | Choose a remote Streamable HTTP MCP server and configure the copied URL. OAuth uses browser sign-in and S256 PKCE. |
 
@@ -40,8 +44,8 @@ an older tool list.
 
 ### Personal access tokens
 
-In your connection, open **Advanced** and create a personal token if your
-client supports custom authorization headers. Supply it as the value of
+In your connection, open **Agent sign-ins → Personal access tokens** and create
+a token if your client supports custom authorization headers. Supply it as the value of
 `Authorization: Bearer <token>` using the client's private credential storage.
 Keep it out of shared configuration, chat, URLs and shell history. Ossie shows
 the secret once. If it is lost, revoke that token and create another.

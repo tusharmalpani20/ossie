@@ -14,9 +14,12 @@ export type ListedAgentConnection = {
   organization: { id: string; name: string } | null; endpoint: string;
   authorizationState: AuthorizationState | null;
 };
-export type AgentConnection = Omit<ListedAgentConnection, "authorizationState"> & {
-  policy: ConnectionPolicy | null; unavailableProjects: number;
+export type AgentSignInPage = {
   authorizations: { id: string; clientName: string; state: AuthorizationState; expiresAt: string; policyVersion: number }[];
+  authorizationCursor: string | null;
+};
+export type AgentConnection = Omit<ListedAgentConnection, "authorizationState"> & AgentSignInPage & {
+  policy: ConnectionPolicy | null; unavailableProjects: number;
 };
 export type PersonalToken = {
   id: string; label: string; suffix: string; expiresAt: string; revokedAt: string | null; replacesId: string | null;

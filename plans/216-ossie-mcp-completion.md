@@ -95,3 +95,24 @@ failure was observed before these changes, outside the new MCP route.
 
 The original development listeners continued responding on ports 4000,
 5173 and 5174. All test mutations were confined to dedicated fixture schemas.
+
+## Implementation audit — 2026-11-18
+
+- Management requests now time out and offer exact status recovery. Switching
+  Project selection cancels pending directory pages, and collection pagination
+  retains or restores keyboard focus.
+- Editing tools or permissions preserves temporarily unavailable Projects.
+  Connection owners can explicitly remove selections still unavailable at save
+  time. Existing credential restrictions remain in effect.
+- Older OAuth sign-ins are reachable from the connection detail. Private
+  browser exports check the current OAuth grant on every chunk, including
+  idle expiration. Maintenance removes expired consent requests and code
+  approvals in bounded batches.
+- `bun run check` passed with 3,071 fast tests. The isolated MCP run passed 31
+  integration tests, four browser tests, and the TLS startup and MCP data
+  restore test. The mounted application was inspected on desktop and narrow
+  layouts with all six themes exercised by the browser suite.
+
+The external authenticated client checks in the acceptance table and a full
+deployment restore remain open. The TLS check restored the MCP table data in
+an isolated fixture.

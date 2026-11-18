@@ -155,6 +155,24 @@ test("browser OAuth uses existing login and exact consent, and lost global sign-
     expect(exchanged.status).toBe(200);
     const { access_token } = await exchanged.json();
 
+    // Expired sign-in history must not make an older active grant unreachable.
+    await native.db`INSERT INTO mcp_authorizations
+      (connection_id,owner_id,kind,resource,oauth_client_id,oauth_family_id,issued_policy,remaining_policy,issued_policy_version,created_at,expires_at)
+      SELECT a.connection_id,a.owner_id,a.kind,a.resource,a.oauth_client_id,'expired-browser-fixture-' || n,
+        a.issued_policy,a.remaining_policy,a.issued_policy_version,
+        clock_timestamp()-interval '2 days',clock_timestamp()-interval '1 day'
+      FROM mcp_authorizations a CROSS JOIN generate_series(1,100) n WHERE a.connection_id=${connection}`;
+    await page.goto(origin + "/account/agent-connections?connection=" + connection);
+    const older = page.getByRole("button", { name: "Load older sign-ins", exact: true });
+    await older.waitFor();
+    const revokeGrant = page.getByRole("button", { name: "Revoke OAuth authorization for Mounted MCP client", exact: true });
+    expect(await revokeGrant.count()).toBe(0);
+    await older.press("Enter");
+    await revokeGrant.waitFor();
+    expect(await older.count()).toBe(0);
+    expect(await page.getByRole("heading", { name: "Agent sign-ins", exact: true })
+      .evaluate(element => element === document.activeElement)).toBe(true);
+
     await page.goto(origin + "/?tab=profile");
     await page.getByRole("button", { name: "Sign out everywhere", exact: true }).click();
     await page.getByRole("dialog", { name: "Sign out everywhere?", exact: true }).screenshot({ path: join(evidence, "sign-out-confirmation.png") });

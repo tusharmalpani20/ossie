@@ -262,6 +262,17 @@ async function authorizationAccess(tx: TransactionSQL, actor: Session, connectio
   };
 }
 
+async function oauthSignIns(tx: TransactionSQL, actor: Session, connectionId: string, cursor: string | null = null) {
+  const rows = await tx.unsafe(`SELECT a.id::text,COALESCE(left(client.name,120),'Unnamed OAuth client') AS "clientName",
+      ${authorizationState} AS state,a.created_at AS "createdAt",a.expires_at AS "expiresAt",
+      a.issued_policy_version AS "policyVersion"
+    FROM mcp_authorizations a LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
+    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.kind='oauth'
+      AND ($3::ulid IS NULL OR a.id<$3::ulid)
+    ORDER BY a.id DESC LIMIT 101`, [connectionId, actor.user_id, cursor]);
+  return { authorizations: rows.slice(0, 100), authorizationCursor: rows.length > 100 ? rows[99].id as string : null };
+}
+
 async function connectionDetail(tx: TransactionSQL, actor: Session, origin: string, connectionId: string) {
   const connection = await lockConnection(tx, actor, connectionId);
   await tx`SELECT id FROM organizations WHERE id=${connection.organization_id} FOR UPDATE`;
@@ -277,16 +288,11 @@ async function connectionDetail(tx: TransactionSQL, actor: Session, origin: stri
       unavailableProjects = configured.projects.projectIds.length - projects.projectIds.length;
     policy = { ...configured, projects };
   }
-  const authorizations = await tx.unsafe(`SELECT a.id::text,COALESCE(left(client.name,120),'Unnamed OAuth client') AS "clientName",
-      ${authorizationState} AS state,a.created_at AS "createdAt",a.expires_at AS "expiresAt",
-      a.issued_policy_version AS "policyVersion"
-    FROM mcp_authorizations a LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
-    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.kind='oauth'
-    ORDER BY (a.revoked_at IS NULL) DESC,a.created_at DESC,a.id DESC LIMIT 100`, [connectionId, actor.user_id]);
   return {
     id: connection.id, name: connection.name, agentLabel: connection.agent_label,
     organization: organization ? { id: organization.id, name: organization.name } : null,
-    policy, unavailableProjects, authorizations, revision: connection.revision, policyVersion: connection.policy_version,
+    policy, unavailableProjects, ...await oauthSignIns(tx, actor, connectionId),
+    revision: connection.revision, policyVersion: connection.policy_version,
     revoked: connection.revoked_at !== null, endpoint: mcpConnectionResource(origin, connection.id),
   };
 }
@@ -322,11 +328,20 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
     const operation = /^\/api\/account\/agent-connections\/operations\/([^/]+)$/.exec(path);
     const detail = /^\/api\/account\/agent-connections\/([^/]+)$/.exec(path);
     const authorization = /^\/api\/account\/agent-connections\/([^/]+)\/authorizations\/([^/]+)\/access$/.exec(path);
-    if (path !== "/api/account/agent-connections" && !operation && !detail && !authorization) return null;
+    const signIns = /^\/api\/account\/agent-connections\/([^/]+)\/authorizations$/.exec(path);
+    if (path !== "/api/account/agent-connections" && !operation && !detail && !authorization && !signIns) return null;
     const actor = await readPortalSession(db, request);
     if (!actor) throw new ApiError(401, "Sign in to continue.");
 
     if (request.method === "GET") {
+      if (signIns) {
+        const connectionId = id.safeParse(signIns[1]), cursor = id.safeParse(url.searchParams.get("cursor"));
+        if (!connectionId.success || !cursor.success) throw unavailable();
+        return respond(await withPortalAuthority(db, actor, async tx => {
+          await lockConnection(tx, actor, connectionId.data);
+          return oauthSignIns(tx, actor, connectionId.data, cursor.data);
+        }));
+      }
       if (authorization) {
         const connectionId = id.safeParse(authorization[1]), authorizationId = id.safeParse(authorization[2]);
         if (!connectionId.success || !authorizationId.success) throw unavailable();
@@ -353,7 +368,7 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
       if (cursor !== null && !id.safeParse(cursor).success) throw new ApiError(422, "The Agent Connections page is invalid.");
       return respond(await withPortalAuthority(db, actor, tx => listConnections(tx, actor, origin, cursor)));
     }
-    if (request.method !== "POST" || operation || detail || authorization) throw new ApiError(405, "This request method is unavailable.");
+    if (request.method !== "POST" || operation || detail || authorization || signIns) throw new ApiError(405, "This request method is unavailable.");
     return admission.run(actor.user_id, async () => {
       const parsed = connectionCommand.safeParse(await jsonBody(request, origin));
       if (!parsed.success) throw new ApiError(422, "Check the Agent Connection settings and try again.");

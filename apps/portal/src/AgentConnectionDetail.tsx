@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Check, Copy, KeyRound, LogIn, Pencil, Plus, RefreshCw, ShieldCheck, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
@@ -6,16 +6,16 @@ import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import { api } from "./api";
-import { agentConnectionsApi, type AgentConnection, type PersonalToken } from "./agent-connections-api";
+import { agentConnectionsApi, type AgentConnection, type AgentSignInPage, type PersonalToken } from "./agent-connections-api";
 import { AgentPolicySummary, AgentProjectAccess, AgentProjectStatus, projectIncluded, selectedProjectLabel } from "./AgentPolicyFields";
 import { useAgentProjects } from "./use-agent-projects";
 
 const agentSetup: Record<string, string> = {
   "Claude web": "Add this URL as a custom connector in Claude, then select Connect.",
-  "Claude Code": "Add the server, then sign in from /mcp.",
-  Codex: "Add the server in Codex and sign in to Ossie.",
-  Cursor: "Add the server to your MCP settings, then sign in to Ossie.",
-  Antigravity: "Add the server to your MCP configuration, then select Authenticate.",
+  "Claude Code": "Run the command in your terminal, then use /mcp in Claude Code to sign in.",
+  Codex: "Run the commands in your terminal and sign in to Ossie.",
+  Cursor: "Add this entry to mcp.json, then sign in to Ossie.",
+  Antigravity: "Add this entry to mcp_config.json, then follow the sign-in prompt.",
   "VS Code / Copilot": "Run MCP: Add Server, choose HTTP, and enter this URL.",
   Other: "Add this URL as a Streamable HTTP server in your client.",
 };
@@ -24,7 +24,7 @@ function setupExample(connection: AgentConnection) {
   const name = `ossie-${connection.id.toLowerCase()}`;
   const url = connection.endpoint;
   switch (connection.agentLabel) {
-    case "Claude Code": return `claude mcp add --transport http ${name} "${url}"`;
+    case "Claude Code": return `claude mcp add --transport http --scope user ${name} "${url}"`;
     case "Codex": return `codex mcp add ${name} --url "${url}"\ncodex mcp login ${name}`;
     case "Cursor": return JSON.stringify({ mcpServers: { [name]: { url } } }, null, 2);
     case "Antigravity": return JSON.stringify({ mcpServers: { [name]: { serverUrl: url } } }, null, 2);
@@ -172,6 +172,25 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
   connection: AgentConnection; disabled: boolean; tokenRevision: number; onAction: (action: AgentAction) => void;
 }) {
   const [advanced, setAdvanced] = useState(false);
+  const [olderSignIns, setOlderSignIns] = useState<AgentSignInPage | null>(null);
+  const [signInsPending, setSignInsPending] = useState(false);
+  const [signInsError, setSignInsError] = useState("");
+  const signInsHeading = useRef<HTMLHeadingElement>(null);
+  const nextSignIns = (olderSignIns ?? connection).authorizationCursor;
+  async function loadOlderSignIns(trigger: HTMLButtonElement) {
+    if (!nextSignIns || signInsPending) return;
+    setSignInsPending(true);
+    setSignInsError("");
+    try {
+      const page = await api<AgentSignInPage>(`${agentConnectionsApi}/${connection.id}/authorizations?cursor=${nextSignIns}`,
+        undefined, AbortSignal.timeout(15_000));
+      if (!page.authorizationCursor && document.activeElement === trigger)
+        signInsHeading.current?.focus();
+      setOlderSignIns(previous => ({ ...page, authorizations: [...(previous?.authorizations ?? []), ...page.authorizations] }));
+    } catch {
+      setSignInsError("Older sign-ins could not be loaded. Try again.");
+    } finally { setSignInsPending(false); }
+  }
   const policy = connection.policy;
   const example = setupExample(connection);
   const canSetUp = !!policy && !connection.revoked;
@@ -218,9 +237,9 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
         </details>}
       </section>}
       <section className="workspace-card agent-section agent-detail-card agent-signins-card" aria-label="Agent sign-ins">
-        <h2><LogIn aria-hidden="true" />Agent sign-ins</h2>
+        <h2 ref={signInsHeading} tabIndex={-1}><LogIn aria-hidden="true" />Agent sign-ins</h2>
         {!connection.authorizations.length ? <p>{connection.revoked ? "No sign-ins." : "Sign in from your agent to connect."}</p>
-          : <ul className="agent-summary-list">{connection.authorizations.map(grant =>
+          : <ul className="agent-summary-list">{[...connection.authorizations, ...(olderSignIns?.authorizations ?? [])].map(grant =>
             <li key={grant.id} className="agent-management-row">
               <div><strong>{grant.clientName}</strong><p>Client-reported name · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
                 {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Approve again in the client to use added permissions.</p>}
@@ -230,6 +249,12 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
                 label={`Revoke OAuth authorization for ${grant.clientName}`}
                 onClick={() => onAction({ kind: "revoke-oauth", id: grant.id, name: grant.clientName })}><Unplug aria-hidden="true" /></IconButton>}
             </li>)}</ul>}
+        {signInsError && <p role="alert">{signInsError}</p>}
+        {nextSignIns && <div className="agent-actions">
+          <Button variant="neutral" type="button" aria-disabled={signInsPending || disabled}
+            onClick={event => { if (!disabled) void loadOlderSignIns(event.currentTarget); }}>Load older sign-ins</Button>
+          {signInsPending && <span role="status">Loading sign-ins…</span>}
+        </div>}
         <details className="agent-credential-tokens" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
           <summary><KeyRound aria-hidden="true" />Personal access tokens</summary>
           {advanced && <PersonalTokens connection={connection} revision={tokenRevision} disabled={disabled} onAction={onAction} />}
