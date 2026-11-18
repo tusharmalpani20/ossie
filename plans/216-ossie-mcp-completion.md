@@ -213,3 +213,26 @@ The private publication played through both hotspots to **Demo complete**.
 The first Guide bubble can cover part of a nearby Text note in desktop playback,
 where a separate notes list also exposes the note. Uploads are limited to
 700 KiB decoded, 24 megapixels, and any smaller deployment limit.
+
+### Complete authoring follow-up
+
+The catalogue now contains 24 tools. Discovery, layout inspection, scoped
+Library references, structural edits, screenshot editing, and guarded Document
+redaction were exercised against isolated PostgreSQL. On the live Aussie
+Project, the existing Codex OAuth connection privately published a five-screen
+branched Demo and a three-step Document. Browser playback reached both Demo
+endings. Codex retrieved the Document HTML archive and verified its checksum
+and black pixels inside the synthetic test-secret region. Live test permissions
+were scoped to Aussie and the original connection policy was restored afterward.
+
+| Checkpoint | Evidence | Local commits |
+| --- | --- | --- |
+| Discover and inspect | Exact-source browse, matching node IDs, layout geometry, and Project tool availability | `421f0839` |
+| Create and edit structure | Native Drafts, cross-chapter moves, independent duplicates, links between Demo screens, and reviewed removals | `c1560901` |
+| Upload and edit screenshots | Binary transfer, scoped Library attachment, crop impact, marks, and reviewed Document redaction | `c1560901`, `68815d91` |
+| Review and publish | Rendered previews, actionable validation fixes, native private reader, and exact exports | `421f0839` |
+| Verify end to end | `bun run check` with 3,074 fast tests, 35 MCP integration tests, focused browse and preview assertions, 2 mounted browser tests across six themes, 2 HTTPS system tests, and both live Codex publications | `c1560901`, `68815d91`, `421f0839` |
+
+The MCP Demo bitmap is a layout preview with native bubble placement geometry.
+The linked private reader is the reference for exact CSS, text flow, and
+interactive playback. True redaction uses the Document Step workflow.
