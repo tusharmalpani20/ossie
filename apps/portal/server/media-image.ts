@@ -40,22 +40,42 @@ function completeGif(bytes: Buffer) {
   }
   return false;
 }
-export async function decodeMediaImage(bytes: Buffer, mimeType: string, filename: string) {
+
+function animatedPng(bytes: Buffer) {
+  // libvips can read only the first frame of an APNG without reporting pages.
+  // The animation control is a length-delimited PNG chunk, before image data.
+  for (let offset = 8; offset + 12 <= bytes.length; offset += 12 + bytes.readUInt32BE(offset)) {
+    const type = bytes.toString("ascii", offset + 4, offset + 8);
+    if (type === "acTL") return true;
+    if (type === "IEND") break;
+  }
+  return false;
+}
+
+export async function decodeMediaImage(bytes: Buffer, mimeType: string, filename: string, screenshot = false) {
   const format = byteFormat(bytes);
   if (!format || `image/${format}` !== mimeType) throw new ApiError(422, "The image bytes do not match an allowed image type.");
+  if (screenshot && format === "png" && animatedPng(bytes)) throw new ApiError(422, "Upload a single-frame screenshot.");
   if ((format === "gif" && !completeGif(bytes)) || (format === "webp" && bytes.readUInt32LE(4) + 8 > bytes.length)) throw new ApiError(422, "This image is invalid or incomplete.");
   try {
-    const decoder = sharp(bytes, { animated: true, failOn: "warning" });
+    const safety = screenshot ? { limitInputPixels: 24_000_000 } : {};
+    const decoder = sharp(bytes, { ...safety, animated: true, failOn: "warning" });
     const metadata = await decoder.metadata();
     if (metadata.format !== format || !metadata.width || !metadata.height) throw new Error("Invalid image.");
+    if (screenshot && (metadata.pages ?? 1) !== 1) throw new ApiError(422, "Upload a single-frame screenshot.");
     // Stats forces every frame to decode, including trailing GIF/WebP frames,
     // without allocating a full uncompressed image in JavaScript. Keep decoder safety defaults.
     await decoder.stats();
     const frameHeight = metadata.pageHeight || metadata.height;
     const oriented = [5, 6, 7, 8].includes(metadata.orientation || 1);
-    const thumbnail = await sharp(bytes, { page: 0, pages: 1, failOn: "warning" }).rotate()
+    const thumbnail = await sharp(bytes, { ...safety, page: 0, pages: 1, failOn: "warning" }).rotate()
       .resize({ width: 480, height: 360, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
     return { bytes, thumbnail, filename, mimeType: mimeType!, width: oriented ? frameHeight : metadata.width, height: oriented ? metadata.width : frameHeight,
       sha256: createHash("sha256").update(bytes).digest("hex") };
-  } catch { throw new ApiError(422, "This image is invalid or incomplete. Choose a valid PNG, JPEG, WebP, or GIF."); }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(422, screenshot
+      ? "This screenshot is invalid, incomplete, or too large. Use PNG, JPEG, or WebP up to 24 megapixels."
+      : "This image is invalid or incomplete. Choose a valid PNG, JPEG, WebP, or GIF.");
+  }
 }
