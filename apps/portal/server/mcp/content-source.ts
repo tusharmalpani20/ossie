@@ -17,6 +17,10 @@ const sourceCapability: Record<SourceRef["kind"], Capability> = {
 };
 
 type DraftLocator = Extract<SourceRef, { kind: "draft" }>;
+export type McpContentRow = {
+  id: string; projectId: string; organizationId: string; kind: DraftKind;
+  generation: number; revision: number; updatedAt: Date;
+};
 
 export async function lockMcpContent(
   tx: TransactionSQL, authority: LockedMcpAuthority, tool: ToolId, id: string, required: readonly Capability[],
@@ -29,16 +33,13 @@ export async function lockMcpContent(
   const [row] = await tx`SELECT id::text,project_id::text AS "projectId",organization_id::text AS "organizationId",
     kind,generation,revision,updated_at AS "updatedAt" FROM contents
     WHERE id=${id} AND project_id=${owner.project_id} AND organization_id=${authority.configured.organizationId}
-      AND deleted_at IS NULL FOR UPDATE` as {
-    id: string; projectId: string; organizationId: string; kind: DraftKind;
-    generation: number; revision: number; updatedAt: Date;
-  }[];
+      AND deleted_at IS NULL FOR UPDATE` as McpContentRow[];
   if (!row) throw unavailable();
   return row;
 }
 
 /** Read canonical Yjs state after the caller has locked and authorized the Content. */
-export async function readLockedMcpDraft(tx: TransactionSQL, content: Awaited<ReturnType<typeof lockMcpContent>>, expected?: DraftLocator) {
+export async function readLockedMcpDraft(tx: TransactionSQL, content: McpContentRow, expected?: DraftLocator) {
   const [stored] = await tx`SELECT generation,revision,schema_version FROM content_drafts
     WHERE content_id=${content.id} AND project_id=${content.projectId} FOR UPDATE`;
   if (stored?.schema_version !== 1 || stored.generation !== content.generation || stored.revision !== content.revision) {

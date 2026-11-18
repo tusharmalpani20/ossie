@@ -9,6 +9,7 @@ import type { McpExportStorage } from "./export-run";
 import { privateExportResources } from "./export-tools";
 import { createMcpOAuthRoutes } from "./oauth-routes";
 import { createMcpPersonalTokens } from "./personal-tokens";
+import { privateCitationReadPath, readPrivateCitation } from "./private-citations";
 import { createMcpSignOutEverywhere, signOutEverywherePath } from "./sign-out-everywhere";
 import { createMcpResourceTransport, type McpResourceRequest } from "./transport";
 
@@ -33,13 +34,15 @@ export function createMcpHttpRoutes(
   return {
     async fetch(request: Request): Promise<Response | null> {
       const { pathname } = new URL(request.url);
-      const reserved = pathname === signOutEverywherePath || pathname === accountRoot || pathname.startsWith(accountRoot + "/") ||
+      const reserved = pathname === signOutEverywherePath || pathname === privateCitationReadPath ||
+        pathname === accountRoot || pathname.startsWith(accountRoot + "/") ||
         pathname.startsWith(privateExportDownloadRoot) ||
         pathname === "/mcp" || pathname.startsWith("/mcp/") ||
         pathname.startsWith("/.well-known/oauth-protected-resource/mcp/") ||
         pathname === "/.well-known/oauth-authorization-server/mcp/oauth";
       if (!reserved) return null;
       try {
+        if (pathname === privateCitationReadPath) return await readPrivateCitation(db, request, origin);
         return mcpDiscovery(request, origin) ??
           await transport.fetch(request) ??
           await oauth(request) ??

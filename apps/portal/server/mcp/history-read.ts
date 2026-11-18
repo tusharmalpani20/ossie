@@ -12,6 +12,7 @@ import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent, mcpSourceLocator, type McpContentSnapshot } from "./content-source";
 import { mcpReadableContent } from "./readable-content";
 import { mcpReadablePage } from "./readable-page";
+import { mcpCitationUrl, type PrivateCitation } from "./source-tools";
 import type { McpResourceRequest } from "./transport";
 
 type Input = ToolInput<"get_history">;
@@ -45,12 +46,6 @@ function historySource(contentId: string, historyId: string) {
   if (source.kind !== "history") throw unavailable();
   return source;
 }
-function descriptor(contentId: string, point: Point) {
-  const source = historySource(contentId, point.event.id);
-  // These exact MCP locators are not user-openable reader/citation URLs.
-  // Private citation UI integration remains the separate 216-13a checkpoint.
-  return { source, id: mcpSourceLocator(source), event: point.event };
-}
 function snapshot(content: Awaited<ReturnType<typeof lockMcpContent>>, point: Point): McpContentSnapshot {
   return { content, source: historySource(content.id, point.event.id), draft: point.draft, savedAt: point.event.createdAt,
     fence: { generation: point.event.generation, revision: point.event.revision, draftDigest: extensionDigest(JSON.stringify(point.draft)) } };
@@ -63,12 +58,18 @@ function bounded<Result extends Record<string, unknown>>(result: Result, bytes =
   return result;
 }
 
-/** Authorized immutable reads only: no room, Restore, Publication, Link or private reader URL is created. */
-export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuthority, value: Input, cursorSecret: string) {
+/** Authorized immutable reads only. The citation is a locator requiring regular portal access. */
+export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuthority, value: Input, cursorSecret: string,
+  citation?: PrivateCitation) {
   const parsed = toolInputs.get_history.safeParse(value);
   if (!parsed.success) throw new ApiError(422, "Choose valid history arguments.");
   const input = parsed.data;
   const content = await lockMcpContent(tx, authority, "get_history", input.content_id, ["history:read"]);
+  function descriptor(event: Point["event"], nodeId?: string) {
+    const source = historySource(content.id, event.id);
+    return { source, id: mcpSourceLocator(source), event,
+      ...(citation ? { url: mcpCitationUrl(citation, authority, source, content.projectId, nodeId) } : {}) };
+  }
   const type = input.kind ?? "all", filters = content.kind === "document" ? DOCUMENT_HISTORY_FILTERS : DEMO_HISTORY_FILTERS;
   if (!filters.some(filter => filter.value === type)) throw new ApiError(422, "Choose an existing history change kind.");
   const scope = [authority.userId, authority.connectionId, authority.lineage.authorizationId, effectiveMcpPolicy(authority),
@@ -79,11 +80,11 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
     if (cursor && cursor.mode !== "list") throw invalidCursor();
     const events = await readContentHistoryMetadataPage(tx, content, { type, limit,
       beforeId: cursor?.mode === "list" ? cursor.beforeId : undefined });
-    const items: { source: ReturnType<typeof historySource>; id: string; event: Point["event"] }[] = [];
+    const items: ReturnType<typeof descriptor>[] = [];
     const header = { detail: "metadata" as const, content_id: content.id, content_kind: content.kind };
     let bytes = Buffer.byteLength(JSON.stringify({ ...header, items: [], nextCursor: "x".repeat(256) }));
     for (const event of events.slice(0, limit)) {
-      const source = historySource(content.id, event.id), item = { source, id: mcpSourceLocator(source), event };
+      const item = descriptor(event);
       const size = Buffer.byteLength(JSON.stringify(item)) + 1;
       if (bytes + size > listBytes) break;
       items.push(item); bytes += size;
@@ -104,7 +105,7 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const selected = comparison?.selected ?? await readContentHistoryPoint(tx, content, input.history_id, content.kind);
   if (type !== "all" && selected.event.type !== type) throw unavailable();
   const selectedSnapshot = snapshot(content, selected);
-  const selectedDescriptor = descriptor(content.id, selected);
+  const selectedDescriptor = descriptor(selected.event, hasNode(selected, input.node_id) ? input.node_id : undefined);
   if (detail === "metadata") {
     if (input.cursor) throw invalidCursor();
     const node = input.node_id ? mcpReadableContent(selected.draft).nodes.find(node => node.id === input.node_id) : undefined;
@@ -137,11 +138,11 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const nextCursor = page?.nextCursor ? signCursor({ mode: "comparison", side, page: page.nextCursor }, binding, cursorSecret)
     : side === "before" ? signCursor({ mode: "comparison", side: "after" }, binding, cursorSecret) : null;
   await authority.assertCurrent(tx);
-  return bounded({ detail, comparison: { before: preceding ? descriptor(content.id, preceding) : null, after: selectedDescriptor },
+  return bounded({ detail, comparison: { before: preceding ? descriptor(preceding.event, beforePresent ? input.node_id : undefined) : null, after: selectedDescriptor },
     side, node_present: nodePresent, page, nextCursor });
 }
 
-export function historyReadBinding(db: SQL, cursorSecret: string) {
+export function historyReadBinding(db: SQL, cursorSecret: string, citation?: PrivateCitation) {
   return bindTool<McpResourceRequest, "get_history">("get_history", {
     async authorize(request, input) {
       try { await withMcpAuthority(db, request, (tx, authority) => lockMcpContent(tx, authority, "get_history", input.content_id, ["history:read"])); return true; }
@@ -149,9 +150,9 @@ export function historyReadBinding(db: SQL, cursorSecret: string) {
     },
     async run(request, input) {
       try {
-        const result = await withMcpAuthority(db, request, (tx, authority) => mcpGetHistory(tx, authority, input, cursorSecret));
+        const result = await withMcpAuthority(db, request, (tx, authority) => mcpGetHistory(tx, authority, input, cursorSecret, citation));
         request.guardOutput(async (tx, authority) => {
-          const current = await mcpGetHistory(tx, authority, input, cursorSecret);
+          const current = await mcpGetHistory(tx, authority, input, cursorSecret, citation);
           if (JSON.stringify(current) !== JSON.stringify(result)) throw unavailable();
         });
         return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };

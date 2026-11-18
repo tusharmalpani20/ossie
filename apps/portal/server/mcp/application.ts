@@ -16,6 +16,7 @@ import { historyReadBinding } from "./history-read";
 import { createMcpHttpRoutes } from "./http-routes";
 import { linkReceiptGuards, linkWriteBindings } from "./link-write";
 import { operationStatusBinding } from "./operation-status";
+import { privateCitationUrl } from "./private-citations";
 import { publicationValidationBinding } from "./publication-review";
 import { publicationReceiptGuard, publicationWriteBinding } from "./publication-write";
 import { sourceToolBindings, type PrivateCitation } from "./source-tools";
@@ -26,12 +27,12 @@ export type McpApplicationOptions = {
   media: MediaStorage;
   exportStorage: McpExportStorage;
   collaboration: Awaited<ReturnType<typeof createCollaboration>>;
-  citation: PrivateCitation;
 };
 
-/** The portal installs this complete catalogue together once its exact-source reader is available. */
+/** Compose the entire catalogue with the portal's canonical citation reader. */
 export function createMcpApplication(db: SQL, providerDb: Pool, options: McpApplicationOptions) {
-  const { origin, secret, media, exportStorage, collaboration, citation } = options;
+  const { origin, secret, media, exportStorage, collaboration } = options;
+  const citation: PrivateCitation = locator => privateCitationUrl(origin, locator);
   if (Buffer.byteLength(secret) < 32) throw new Error("The MCP OAuth secret must contain at least 32 bytes.");
   const bindings = [
     ...directoryToolBindings(db, secret),
@@ -51,7 +52,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
       export_document: exportReceiptGuard(exportStorage),
     }),
     privateExportBinding(db, media, exportStorage),
-    historyReadBinding(db, secret),
+    historyReadBinding(db, secret, citation),
     contentImageBinding(db, media),
   ];
   const mounted = new Set(bindings.map(binding => binding.id));
