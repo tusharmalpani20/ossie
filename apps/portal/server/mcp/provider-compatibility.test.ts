@@ -13,6 +13,7 @@ import { readPortalSession } from "../portal-session";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 
 import { directoryToolBindings } from "./directory-tools";
+import { distributionToolBindings } from "./distribution-tools";
 import { createMcpHttpRoutes } from "./http-routes";
 import { maintainMcpState } from "./artifact-maintenance";
 
@@ -51,7 +52,9 @@ describe("MCP OAuth provider compatibility", () => {
       const metadataEntered = Promise.withResolvers<void>();
       const metadataResume = Promise.withResolvers<void>();
       let metadataFetches = 0;
-      const startRoutes = () => createMcpHttpRoutes(fixture.db, pool!, origin, secret, directoryToolBindings(fixture.db, secret),
+      const startRoutes = () => createMcpHttpRoutes(fixture.db, pool!, origin, secret, [
+        ...directoryToolBindings(fixture.db, secret), ...distributionToolBindings(fixture.db, secret),
+      ],
         async input => {
           const client = String(input);
           expect([metadataClientId, slowClient]).toContain(client);
@@ -291,9 +294,14 @@ describe("MCP OAuth provider compatibility", () => {
       expect(list.connections).toContainEqual(expect.objectContaining({ id: connections[0].id, authorizationState: "authorized" }));
 
       // Older portal builds can still submit named credentials.
+      const project = await fixture.request(`/api/organizations/${org}/projects`, portal, {
+        name: "Permission test project", slug: "permission-test",
+      });
+      expect(project.status).toBe(201);
+      const projectId = project.data.project.id as string;
       const limitedPolicy = { ...originalPolicy, projects: { mode: "selected" as const, projectIds: [] },
         tools: originalPolicy.tools.filter(tool => tool !== "list_projects"),
-        capabilities: originalPolicy.capabilities.filter(capability => capability !== "draft:read") };
+        capabilities: originalPolicy.capabilities.filter(capability => capability !== "analytics:read") };
       const opened = await portalPost(management, { operationId: crypto.randomUUID(),
         proposal: { action: "create", name: "Selective approval", agentLabel: "Fixture", policy: limitedPolicy },
       });
@@ -328,16 +336,18 @@ describe("MCP OAuth provider compatibility", () => {
       const otherOwner = await fixture.signup("mcp-approval-other-owner");
       expect((await fetch(approvalUrl, { headers: { cookie: otherOwner.client.cookie } })).status).toBe(404);
 
-      const canList = async (bearer: string) => {
+      const mcpRequest = async (bearer: string, method: "tools/list" | "tools/call", params?: object) => {
         const response = await fetch(approvalResource, { method: "POST",
           headers: { Authorization: `Bearer ${bearer}`, Accept: "application/json, text/event-stream", "Content-Type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         });
         expect(response.status).toBe(200);
         const body = await response.text();
         const data = body.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? body;
-        return (JSON.parse(data).result.tools as { name: string }[]).some(tool => tool.name === "list_projects");
+        return JSON.parse(data);
       };
+      const canList = async (bearer: string) =>
+        ((await mcpRequest(bearer, "tools/list")).result.tools as { name: string }[]).some(tool => tool.name === "list_projects");
       const change = (revision: number, policy: typeof originalPolicy, approvedAuthorizationIds?: string[]) => ({
         operationId: crypto.randomUUID(),
         proposal: { action: "set-policy", connectionId: approvedConnection, revision, policy, approvedAuthorizationIds },
@@ -412,6 +422,7 @@ describe("MCP OAuth provider compatibility", () => {
       );
 
       // The current portal saves the complete policy for every active credential.
+      const otherOAuth = await authorize(approvalResource, metadataClientId);
       const retiredExpires = await issuePat("Expired PAT", 3);
       const oldEndpointPat = await issuePat("Old endpoint PAT", 3);
       await fixture.db`UPDATE mcp_authorizations
@@ -425,29 +436,52 @@ describe("MCP OAuth provider compatibility", () => {
       const readEffectivePolicy = (bearer: string) => withMcpAuthority(fixture.db, {
         origin, connectionId: approvedConnection, authorization: `Bearer ${bearer}`,
       }, async (_tx, principal) => effectiveMcpPolicy(principal));
-      expect(await readEffectivePolicy(refreshedBearer)).toEqual(limitedPolicy);
-      expect(await readEffectivePolicy(unselectedPat.secret)).toEqual(limitedPolicy);
+      const existingBearers = [refreshedBearer, otherOAuth.access_token, unselectedPat.secret];
+      const call = (bearer: string, name: string, args: object) =>
+        mcpRequest(bearer, "tools/call", { name, arguments: args });
+      const analytics = (bearer: string) =>
+        call(bearer, "get_analytics", { target: { kind: "project", project_id: projectId } });
+      for (const bearer of existingBearers) {
+        expect(await readEffectivePolicy(bearer)).toEqual(limitedPolicy);
+        expect((await analytics(bearer)).result?.structuredContent).toBeUndefined();
+      }
       const updateAll = applyToActive(4, originalPolicy);
       const appliedToAll = await portalPost(management, updateAll);
       expect(appliedToAll.status).toBe(200);
       const allReceipt = await appliedToAll.json();
-      expect(allReceipt.receipt).toMatchObject({ revision: 5, policyVersion: 4, approvedAuthorizationCount: 2 });
+      expect(allReceipt.receipt).toMatchObject({ revision: 5, policyVersion: 4, approvedAuthorizationCount: 3 });
       expect(await (await portalPost(management, updateAll)).json()).toEqual(allReceipt);
-      for (const bearer of [refreshedBearer, unselectedPat.secret]) {
+      for (const bearer of existingBearers) {
         expect(await canList(bearer)).toBe(true);
         expect(await readEffectivePolicy(bearer)).toEqual(originalPolicy);
+        expect((await call(bearer, "list_projects", {})).result.structuredContent.projects).toContainEqual(
+          expect.objectContaining({ id: projectId }),
+        );
+        expect((await analytics(bearer)).result.structuredContent).toMatchObject({ projectId, totalLinks: 0 });
       }
       for (const bearer of [selectedPat.secret, retiredExpires.secret, oldEndpointPat.secret]) {
         await expect(readEffectivePolicy(bearer)).rejects.toMatchObject({ status: 401 });
       }
       const futurePat = await issuePat("Future PAT", 4);
       expect(await readEffectivePolicy(futurePat.secret)).toEqual(originalPolicy);
-      const removeForAll = await portalPost(management, applyToActive(5, limitedPolicy));
+      // Keep the directory tool and analytics capability selected while removing the Project.
+      const noProjects = { ...originalPolicy, projects: limitedPolicy.projects };
+      const projectRemoval = await portalPost(management, applyToActive(5, noProjects));
+      expect(projectRemoval.status).toBe(200);
+      for (const bearer of [...existingBearers, futurePat.secret]) {
+        expect((await call(bearer, "list_projects", {})).result.structuredContent.projects).toEqual([]);
+        expect((await analytics(bearer)).result).toMatchObject({ isError: true });
+      }
+      // Restore the Project while removing the tool and analytics data access.
+      const toolsAndDataRemoved = { ...limitedPolicy, projects: originalPolicy.projects };
+      const removeForAll = await portalPost(management, applyToActive(6, toolsAndDataRemoved));
       expect(removeForAll.status).toBe(200);
-      expect((await removeForAll.json()).receipt).toMatchObject({ approvedAuthorizationCount: 3 });
-      for (const bearer of [refreshedBearer, unselectedPat.secret, futurePat.secret]) {
+      expect((await removeForAll.json()).receipt).toMatchObject({ approvedAuthorizationCount: 4 });
+      for (const bearer of [...existingBearers, futurePat.secret]) {
         expect(await canList(bearer)).toBe(false);
-        expect(await readEffectivePolicy(bearer)).toEqual(limitedPolicy);
+        expect(await readEffectivePolicy(bearer)).toEqual(toolsAndDataRemoved);
+        expect((await call(bearer, "list_projects", {})).result?.structuredContent).toBeUndefined();
+        expect((await analytics(bearer)).result?.structuredContent).toBeUndefined();
       }
 
       // Password changes retain this portal cookie. Requests blocked in client

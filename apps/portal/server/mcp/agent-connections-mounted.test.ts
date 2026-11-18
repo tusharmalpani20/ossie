@@ -310,21 +310,43 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     });
     expect(second.status).toBe(200);
     const secondSecret = (await second.json()).secret as string;
+    const bearers = [secret, secondSecret];
+    const mcp = async (bearer: string, method: "tools/list" | "tools/call", params?: object) => {
+      const response = await fetch(endpoint, { method: "POST", headers: {
+        Authorization: "Bearer " + bearer, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+      }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      return JSON.parse(body.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? body);
+    };
+    const projectId = approvalDetail.policy.projects.projectIds[0] as string;
+    const analytics = (bearer: string) => mcp(bearer, "tools/call", {
+      name: "get_analytics", arguments: { target: { kind: "project", project_id: projectId } },
+    });
+    async function verifyAccess(expanded: boolean) {
+      for (const bearer of bearers) {
+        const { result: { tools } } = await mcp(bearer, "tools/list");
+        expect(tools.some((tool: { name: string }) => tool.name === "create_link")).toBe(expanded);
+        const { result: { structuredContent } } = await mcp(bearer, "tools/call", { name: "list_projects", arguments: {} });
+        expect(structuredContent.projects.map((project: { name: string }) => project.name).sort())
+          .toEqual(expanded ? ["Onboarding Project", "Z Project 1"] : ["Onboarding Project"]);
+        const report = await analytics(bearer);
+        if (expanded) expect(report.result?.structuredContent).toBeUndefined();
+        else expect(report.result.structuredContent).toMatchObject({ projectId });
+      }
+    }
     await button(page, "Edit permissions").click();
     form = dialog(page, "Edit permissions");
+    const projectCheckbox = form.locator("label").filter({ has: page.getByText("Z Project 1", { exact: true }) })
+      .getByRole("checkbox");
+    await projectCheckbox.check();
     await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).check();
     await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
-    const discoverTools = async (bearer: string) => {
-      const response = await fetch(endpoint, { method: "POST", headers: {
-        Authorization: "Bearer " + bearer, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
-      }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
-      expect(response.status).toBe(200);
-      return response.text();
-    };
-    for (const bearer of [secret, secondSecret]) {
-      expect(await discoverTools(bearer)).not.toMatch(/"name"\s*:\s*"create_link"/);
-    }
+    await form.getByText("Data access (12 of 12)", { exact: true }).click();
+    await form.getByRole("checkbox", { name: "Analytics", exact: true }).uncheck();
+    await form.getByText("Data access (11 of 12)", { exact: true }).click();
+    await verifyAccess(false);
     const savePermissions = form.getByRole("button", { name: "Save permissions", exact: true });
     const permissionNote = "Saving updates all active MCP logins and tokens.";
     const permissionNotice = form.locator(".agent-access-notes").getByText(permissionNote, { exact: true });
@@ -342,10 +364,19 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await page.screenshot({ path: join(evidence, "permissions-save-desktop.png") });
     await savePermissions.press("Enter");
     await form.waitFor({ state: "hidden" });
-    await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
-    for (const bearer of [secret, secondSecret]) {
-      expect(await discoverTools(bearer)).toMatch(/"name"\s*:\s*"create_link"/);
-    }
+    await page.getByText("2 selected Projects · 18 tools", { exact: true }).waitFor();
+    await verifyAccess(true);
+
+    await button(page, "Edit permissions").click();
+    form = dialog(page, "Edit permissions");
+    await projectCheckbox.uncheck();
+    await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
+    await form.getByRole("checkbox", { name: /Create public link/i }).uncheck();
+    await form.getByText("Data access (11 of 12)", { exact: true }).click();
+    await form.getByRole("checkbox", { name: "Analytics", exact: true }).check();
+    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
+    await page.getByText("1 selected Project · 17 tools", { exact: true }).waitFor();
+    await verifyAccess(false);
     await page.setViewportSize({ width: 320, height: 844 });
 
     await button(page, "Edit permissions").click();

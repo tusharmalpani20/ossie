@@ -231,7 +231,7 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
         {connection.unavailableProjects > 0 && <p>Some selected Projects are unavailable.</p>}
         <AgentPolicySummary policy={policy} showProjects={false} />
         {!connection.revoked && <details className="agent-policy-group"><summary>Available tools by Project</summary>
-          <p>Project roles determine which selected tools are available. Existing sign-ins may have less access.</p>
+          <p>Project roles determine which selected tools are available.</p>
           <AgentProjectAccess policy={policy} projects={directory.projects} />
           {!hasProjects && !directory.loading && !directory.error && !directory.more && <p>No Projects currently match this selection.</p>}
           <AgentProjectStatus directory={directory} />
