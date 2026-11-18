@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { DialogDescription } from "@ossie/ui/components/dialog";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
@@ -81,12 +83,17 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
       </>}
       {feedback}
     </div>
-    <Actions>
-      {!disabled && <Button variant="neutral" type="button" onClick={!connection && review ? () => setReview(false) : onCancel}>
-        {!connection && review ? "Back" : "Cancel"}
-      </Button>}
-      <Button type="submit" disabled={locked}>{disabled ? "Waiting for result…" : connection ? "Save permissions" : review ? "Create connection" : "Review access"}</Button>
-    </Actions>
+    {connection ? <Actions>
+      {!disabled && <Button variant="neutral" type="button" onClick={onCancel}>Cancel</Button>}
+      <Button type="submit" disabled={locked}>{disabled ? "Waiting for result…" : "Save permissions"}</Button>
+    </Actions> : <Actions>
+      {!disabled && <IconButton label={review ? "Back" : "Cancel"} variant="neutral" type="button" onClick={review ? () => setReview(false) : onCancel}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>}
+      <IconButton label={disabled ? "Waiting for result…" : review ? "Create connection" : "Review access"} type="submit" disabled={locked}>
+        {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : review ? <Check aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+      </IconButton>
+    </Actions>}
   </form>;
 }
 

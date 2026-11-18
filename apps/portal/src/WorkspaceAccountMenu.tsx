@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu as MenuIcon, Plug, Settings, UserRound } from 'lucide-react';
+import { Bot, LogOut, Menu as MenuIcon, Settings, UserRound } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@ossie/ui/components/menu';
 import type { Session } from './api';
@@ -43,7 +43,7 @@ export function WorkspaceAccountMenu({ user, organization, pending, onSignout, m
       </MenuLabel>
         <MenuSeparator />
         <MenuItem disabled={pending} onClick={() => choose(() => navigate('/?tab=profile'))}><UserRound aria-hidden="true" />My profile</MenuItem>
-        {agentConnections && <MenuItem disabled={pending} onClick={() => choose(() => navigate('/account/agent-connections'))}><Plug aria-hidden="true" />Agent Connections</MenuItem>}
+        {agentConnections && <MenuItem disabled={pending} onClick={() => choose(() => navigate('/account/agent-connections'))}><Bot aria-hidden="true" />Agent Connections</MenuItem>}
         {organization && <MenuItem disabled={pending} onClick={() => choose(() => navigate('/?tab=appearance'))}><Settings aria-hidden="true" /><span>Settings<small className="workspace-dropdown-setting-help">Organization appearance</small></span></MenuItem>}
         <MenuSeparator />
         <MenuItem variant="danger" disabled={pending} onClick={() => choose(onSignout)}><LogOut aria-hidden="true" />{pending ? 'Please wait…' : 'Sign out'}</MenuItem>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, type Organization } from "./api";
@@ -162,7 +164,9 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     }}>Back to Agent Connections</Button></div>}
     <header className="agent-management-row">
       <h1 ref={heading} tabIndex={-1} className="workspace-page-title">{connection?.name ?? "Agent Connections"}</h1>
-      {!selected && !!organizations.length && <Button disabled={locked} onClick={() => choose({ kind: "create" })}>Create connection</Button>}
+      {!selected && !!organizations.length && <IconButton label="Create connection" disabled={locked} onClick={() => choose({ kind: "create" })}>
+        <Plus aria-hidden="true" />
+      </IconButton>}
     </header>
     {notice && <p role="status">{notice}</p>}
     {!action && feedback}
