@@ -15,9 +15,10 @@ Project authority and can be revoked independently.
 
 The complete catalogue composes in
 [the server application factory](../../apps/portal/server/mcp/application.ts).
-It accepts the portal's exact-source citation resolver. Release activation
-and browser/client acceptance are tracked in the
-[completion ledger](../../plans/216-ossie-mcp-completion.md).
+The Bun server enables it when configured with a stable `MCP_OAUTH_SECRET`.
+See the [Agent Connections guide](../../docs/agent-connections.md) for operator
+and client setup and the [completion ledger](../../plans/216-ossie-mcp-completion.md)
+for acceptance evidence.
 
 The reverse proxy preserves Host. Issuer metadata, resource audiences and
 redirects use the configured HTTPS origin. The portal login supplies the
@@ -46,7 +47,7 @@ the test runner before running the database-backed lanes.
 ```sh
 bun run check
 bun run test:integration mcp/
-bun run test:browser export-run.test.ts
+bun run test:browser agent-connections-mounted.test.ts mcp-security-mounted.test.ts private-citations-mounted.test.ts export-run.test.ts
 bun run test:system mcp-http-live.test.ts
 ```
 

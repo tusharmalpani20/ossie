@@ -1,6 +1,6 @@
 # Agent Connections — release contract for plan216
 
-Status: planned, not implemented.
+Status: implemented locally. See the [completion ledger](216-ossie-mcp-completion.md) for acceptance evidence.
 Updated: 2026-11-18.
 Parent: [complete MCP release plan](216-ossie-mcp-release.md).
 
@@ -66,11 +66,9 @@ the exact source after login/reload, including Publications with no public Link.
 Stale Draft citations must say so rather than display newer text as that source.
 These URLs carry no MCP credential and retain normal portal authorization.
 
-Use packages/ui controls, current themes and account routing conventions. No
-new visual primitive is justified merely by this page. Inspect matching existing
-patterns and add/index missing populated/empty/narrow/failure MCP design frames
-before claiming design acceptance. Account-menu integration should not redesign
-the existing profile/password UI being refined by other agents.
+Use packages/ui controls, current themes and account routing conventions. The
+user selected the existing Ossie pages as the visual reference for desktop,
+narrow, populated, empty and failure-state verification.
 
 ## 2. Multiple named connections and endpoint isolation
 

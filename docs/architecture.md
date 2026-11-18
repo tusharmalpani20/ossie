@@ -695,3 +695,21 @@ Rendering omits raw HTML and remote image loading and retains existing HTTP(S)
 link validation. Markdown export carries the literal authored source. Source
 formatting helpers operate on native selection offsets; they do not replace a
 body on each keystroke or parse it back into rich-text marks.
+
+## External agent connections
+
+The portal Bun server mounts one Streamable HTTP MCP implementation when
+configured. Each named Agent Connection has its own resource URL and scoped
+OAuth or personal-token credentials. The internal `@ossie/mcp` package owns the
+wire contracts and SDK adapter. The portal server owns delegated authority,
+OAuth, the exact operation ledger, native service calls and private files.
+
+MCP migrations run after portal migrations and before readiness. Runtime
+authority combines the original approval, subsequent restrictions and current
+Organization and Project roles. Native writes share the collaboration room turn
+and commit their operation receipts in the same database transaction. Citations
+open existing portal readers with ordinary portal authorization. Expiring exports
+use a separate private directory and authenticated downloads.
+
+See [Agent Connections](agent-connections.md) for configuration and the
+[completion ledger](../plans/216-ossie-mcp-completion.md) for verification.

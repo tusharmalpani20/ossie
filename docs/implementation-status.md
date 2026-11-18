@@ -1,5 +1,12 @@
 # Implemented behavior
 
+[Plan216](../plans/216-ossie-mcp-release.md) adds the configured Ossie MCP
+server and Agent Connections to the existing portal. Local acceptance covers
+normal HTTPS startup, all 18 tools through Codex, all six portal themes,
+private citations and export delivery. The
+[completion ledger](../plans/216-ossie-mcp-completion.md) records the exact
+client versions and remaining external acceptance.
+
 [Slice184](../plans/184-content-lifecycle-app-acceptance.md) verifies actual built
 App whole-Document and whole-Demo Delete/title/Done → Deleted collection →
 Restore/Done → Active/editor reopening. Selected native checks pass1/249 and1/250;

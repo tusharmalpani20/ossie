@@ -1,7 +1,6 @@
 # Complete Ossie MCP release — implementation plan
 
-Status: planned; no MCP implementation or acceptance is claimed.
-Implementation authorized on 2026-11-18. See the [implementation ledger](216-ossie-mcp-completion.md) for verified checkpoints.
+Status: implemented in the main worktree. See the [implementation ledger](216-ossie-mcp-completion.md) for local verification and external client acceptance.
 Created: 2026-11-17.
 Updated: 2026-11-18, following explicit approval of Agent Connections,
 multiple named connections, tool selection, existing-role limits and optional
@@ -64,8 +63,9 @@ reloads from scoped backend changes are distinct from deliberately killing a ser
 Reuse existing packages/ui controls and current shared branding/theme mappings.
 Do not create page-local replacement primitives. If a missing control is necessary,
 check the required registries and implement it in packages/ui per AGENTS.md.
-Verify actual UI in Iris, Guava, Moonstone, Fern, Mulberry and Lagoon, at desktop/
-narrow widths and relevant zoom/keyboard/failure states against current Doop.
+Verify actual UI in Iris, Guava, Moonstone, Fern, Mulberry and Lagoon at desktop
+and narrow widths and relevant zoom, keyboard and failure states. Per the
+user's implementation follow-up, use the existing Ossie pages as the visual reference.
 
 User acceptance constraint, 2026-11-18: complete all available real-client checks;
 if a client requires interactive login while the user is unavailable, finish all
@@ -875,8 +875,8 @@ mock alone does not establish a working feature.
 - [ ] Implement Approve/Deny, expiry, CSRF protection, double-submit recovery,
   account-switch handling and safe authorization-code redirect.
 - [ ] Protect consent from framing and apply bounded authorization admission.
-- [ ] Inspect existing design references and create/index missing MCP consent
-  states before claiming design parity.
+- [ ] Inspect the existing Ossie sign-in and authorization pages and verify
+  that MCP consent follows their shared components and themes.
 - Acceptance: existing login is reused without cookie disclosure; denial issues
   no code; old consent cannot approve a new user/client/scope.
 - Depends on: 216-02, 216-06b, 216-07.
