@@ -48,7 +48,7 @@ export function CaptureAnnotations({ src, source, previewDimensions, altText, an
   }
   return <section className="capture-annotations" aria-label="Annotate captured screenshot">
     <h3 ref={heading} tabIndex={-1}>Annotate screenshot</h3>
-    <p>Marks apply when you Finish. Reloading review discards these edits.</p>
+    <p>Marks save at Finish. Reloading clears unsaved edits.</p>
     {!loaded && !failed && <p role="status">Loading screenshot for annotation…</p>}
     {failed && <p role="alert">This screenshot geometry could not be confirmed. Cancel and retry the preview.</p>}
     <AnnotationStage compactControls src={src} altText={altText} source={source} previewDimensions={previewDimensions}
@@ -66,7 +66,7 @@ export function CaptureAnnotations({ src, source, previewDimensions, altText, an
         aria-invalid={!!error} aria-describedby={fieldDescription('capture-annotation-label', undefined, error)}
         onChange={event => change(marks.map(value => value.id === mark.id ? { ...value, label: event.target.value } : value))}
         onBlur={() => { history.commit(); repaint(); }} />
-    </Field> : <p>Select a mark to edit its label, or add your first mark.</p>}
+    </Field> : null}
     <ol className="capture-annotation-list">{marks.map((value, position) => <li key={value.id}>
       <Button variant={selected === value.id ? 'default' : 'neutral'} disabled={locked} onClick={() => setSelected(value.id)}>
         {annotationKind(value.type)} {position + 1}: {value.label || 'Add a label'}
@@ -74,7 +74,7 @@ export function CaptureAnnotations({ src, source, previewDimensions, altText, an
     </li>)}</ol>
     {mark && <IconButton variant="neutral" disabled={locked} onClick={() => { history.begin(); history.change(marks.filter(value => value.id !== mark.id)); history.commit(); repaint(); setSelected(null); }} label="Remove selected mark"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
     {error && !mark && <p role="alert">{error}</p>}
-    <p>Blur is visual only; original pixels remain stored.</p>
+    <p>Blur keeps the original pixels.</p>
     <div className="capture-reorder">
       <IconButton variant="neutral" disabled={disabled} onClick={onCancel} label="Cancel marks"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
       <IconButton disabled={locked} onClick={apply} label="Apply marks to review"><CaptureCheckIcon aria-hidden="true" /></IconButton>

@@ -223,8 +223,8 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
   }, [binding, title]);
   return <section className="capture-redaction" aria-label="True Redaction for captured screenshot">
     <h3 ref={heading} tabIndex={-1}>{title}</h3>
-    {denied ? <p>Private screenshot previews and redaction controls are unavailable. The original upload and any pending device recovery remain retained.</p> : receipt ? <>
-      <p>The new copy has black pixels in the selected area. It has not been selected by creating it.</p>
+    {denied ? <p>Redaction is unavailable. The original and any local recovery are retained.</p> : receipt ? <>
+      <p>Review the redacted area before selecting the copy.</p>
       {preview ? <img className="capture-redaction-preview" src={preview.dataUrl} alt={action.altText || 'Redacted captured screenshot'}
         onLoad={event => {
           if (!control() || locked || preview.operationId !== receipt.operationId) return;
@@ -233,10 +233,11 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
             setLoaded(null); fail('The redacted image geometry does not match its receipt.');
           } else { setLoaded(receipt.operationId); fail(''); }
         }} onError={() => { if (control()) { setLoaded(null); fail('The redacted copy could not be loaded.'); } }} /> : <p role="status">Loading the confirmed redacted copy…</p>}
-      <p className="capture-redaction-notice">The original upload remains. Keeping the original does not delete the new copy. Blur retains pixels.</p>
-      <p>Choose Use redacted copy. Finish will use only the selected derivative for this step.</p>
+      <p className="capture-redaction-notice">Both images stay in the Project Media Library.</p>
     </> : <>
-      <p>{pending || uncertain ? 'The request was for a new black-pixel copy. Its result must be checked before continuing.' : 'Draw an area or add one, then review it before creating a new image with opaque black pixels.'}</p>
+      <p>{pending || uncertain
+        ? 'Check this exact attempt before continuing.'
+        : confirmed ? 'The marked area will be solid black in the new copy.' : 'Draw or add an area to cover with solid black.'}</p>
       {original ? <CropStage src={original.dataUrl} altText={action.altText || 'Original captured screenshot'} annotations={[]}
         source={original.source} previewDimensions={original.previewDimensions} crop={region} regionName="redaction area"
         disabled={locked || !sourceReady || !!confirmed}
@@ -246,15 +247,14 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
         onChange={value => { if (control() && !locked && !confirmed) { setRegionState({ binding, value }); setAbsentState(null); fail(''); } }}
         onCommit={() => { if (control() && !locked) gesture.current = null; }}
         onCancel={() => { if (control() && !locked && !confirmed) setRegionState({ binding, value: gesture.current }); }} />
-        : <p>The original preview is unavailable. Exact outcome Check does not require downloading it.</p>}
+        : <p>Original preview unavailable.</p>}
       {region && <p className="capture-redaction-area">{pending || uncertain ? 'Area locked' : 'Selected area'} (approx.) · x {percent(region.x)}, y {percent(region.y)}, width {percent(region.width)}, height {percent(region.height)}</p>}
       {pending || uncertain ? <>
-        <p className="capture-redaction-notice">The area, closing, and Finish are locked until this exact attempt is checked. Check only reads its result; it does not create another copy.</p>
-        <p>Original upload remains. Whole-capture Discard is separate, works offline, and does not erase confirmed uploads.</p>
+        <p className="capture-redaction-notice">Checking reads the existing result and keeps the area locked until confirmed.</p>
+        <p>Discarding the capture keeps uploaded images.</p>
         {!pendingMatches && pending && <p className="field-error" role="alert">This pending redaction belongs to another screenshot. Return to its original capture context.</p>}
       </> : <>
-        <p className="capture-redaction-notice">The original upload remains in Project Media Library and may remain in history. Blur retains the original pixels.</p>
-        {confirmed && <p>Creating a copy does not select it or finish the capture.</p>}
+        <p className="capture-redaction-notice">The original stays in the Project Media Library and may remain in history.</p>
         {!confirmed && <p>Arrow keys move the area by one source pixel; Shift uses ten. Alt and arrows resize.</p>}
       </>}
     </>}

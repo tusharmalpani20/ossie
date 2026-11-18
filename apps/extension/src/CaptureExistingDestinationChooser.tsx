@@ -112,7 +112,7 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
   }
   return <section className="capture-destination-chooser" aria-label={`Existing ${contentName} destination`}>
     {!view || !view.available || view.denied ? <div className="extension-status" role="status">
-      <p>{view ? "This destination is unavailable. Restore the connection or current Project access before checking again." : `Checking the current connection for existing ${contentName} choices…`}</p>
+      <p>{view ? "Check your connection and Project access." : `Checking Project access…`}</p>
       <IconButton label="Refresh connection" variant="neutral" onClick={() => { if (currentKey.current === key) onAuthorityLost(); }} disabled={disabled}><RefreshCw aria-hidden="true" /></IconButton>
     </div> : <>
       <Field id={`${id}-search`} label={`Search ${contentName}s in this Project`}>
@@ -123,7 +123,7 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
         {(search || view.query.q) && <ClearFiltersButton label="Clear search" disabled={disabled || composing} onClick={() => { if (!currentClient()) return; setSearch(""); searchContents(""); document.getElementById(`${id}-search`)?.focus(); }} />}
       </div></div>
       </Field>
-      {editing && <p role="status">Updating the search… Previous choices cannot be selected.</p>}
+      {editing && <p role="status">Updating results…</p>}
       {view.query.q && <p className="sr-only">Applied search: “{view.query.q}”</p>}
       {view.loading && <p role="status">{view.loading === "contents" ? `Checking available ${contentName}s…` : view.loading === "parents" ? `Loading ${parentName}s…` : view.loading === "entries" ? "Loading exact positions…" : "Checking the selected destination…"}</p>}
       {view.error && <div className="extension-status" data-state="error" role="alert"><p>{view.error}</p>
@@ -134,7 +134,7 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
         {!view.contents.total ? <div className="extension-empty">
           <EmptyStateIllustration kind={kind === "demo" ? "demos" : "documents"} />
           <h3>{view.contents.totalAll ? `No matching ${contentName}s` : `No eligible ${contentName}s`}</h3>
-          <p>{view.contents.totalAll ? `No ${contentName} matches this literal search. Change or clear your search.` : `There are no ${contentName}s available for this capture destination in the selected Project.`}</p>
+          <p>{view.contents.totalAll ? `Try a different search.` : `Choose a new ${contentName} to continue.`}</p>
           {!view.contents.totalAll && <IconButton label={`Choose New ${contentName}`} variant="neutral" disabled={disabled} onClick={() => { if (currentClient()) onChooseNew(); }}><Plus aria-hidden="true" /></IconButton>}
         </div> : <>
 
@@ -160,13 +160,12 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
             <SelectContent>{view.gaps.map(gap => <SelectItem key={gap.position} value={gap.position}>{gapLabel(gap)}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
-        {view.entries.total > view.entries.pageSize && <p>More positions are available on the next pages.</p>}
         {view.entries.total > view.entries.pageSize && <CollectionPagination compact ariaLabel="Insertion position pages" total={view.entries.total} page={view.entries.page} pageSize={view.entries.pageSize} disabled={pending} onPage={page => { if (!currentClient()) return; focusPage.current = true; void currentClient()?.loadEntries(page); }} />}
       </>}
       {view.gap && <div className="extension-icon-actions"><IconButton label="Review exact destination" variant="neutral" disabled={pending} onClick={() => { if (!currentClient()) return; focusReview.current = true; void currentClient()?.review(); }}><Check aria-hidden="true" /></IconButton></div>}
       {view.review && !editing && !composing && <div ref={reviewCard} className="capture-scope" role="status"><h3 ref={reviewHeading} tabIndex={-1}>Destination checked</h3>
         <span>{view.review.content.title}</span><span>{parentName}: {view.review.gap.parent.title}</span><span>{gapLabel(view.review.gap)}</span>
-        <p>Ready to start. This position is checked again at Finish.</p>
+        <p>Ossie will check this position again before saving.</p>
       </div>}
     </>}
 

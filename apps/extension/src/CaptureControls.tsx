@@ -3,7 +3,7 @@ import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, FileText 
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
-import { OpenSidePanelButton } from "./OpenSidePanelButton";
+import { Button } from "@ossie/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -32,14 +32,12 @@ export function CaptureControls({
   onBlocked,
   onHasRecord,
   startBlocked = false,
-  showSidePanelButton = true,
   onBusy,
   onRefreshConnection,
 }: {
   connection: ConnectionState | null;
   connectionDisabled: boolean;
   startBlocked?: boolean;
-  showSidePanelButton?: boolean;
   onBusy?: (busy: boolean) => void;
   onBlocked: (blocked: boolean) => void;
   onHasRecord: (hasRecord: boolean) => void;
@@ -339,10 +337,7 @@ export function CaptureControls({
       {readError && (
         <div className="extension-status" data-state="error" role="alert">
           <p>{readError}</p>
-          <p>
-            Capture status is unconfirmed. Connection and destination changes
-            remain blocked.
-          </p>
+          <p>Check capture status to unlock connection and destination changes.</p>
           <IconButton disabled={busy} onClick={() => void refresh()} label="Check capture status"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
         </div>
       )}
@@ -356,27 +351,28 @@ export function CaptureControls({
           {canStart ? (
             <div className="capture-start">
               <h2>Capture</h2>
-<p>Choose a Document or Demo.</p>
-              <div className="extension-actions extension-icon-actions">
-                <IconButton ref={startDocumentButton} disabled={busy || !!readError || uncertain}
+              <div className="capture-start-actions">
+                <Button ref={startDocumentButton} disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
                     openCaptureDialog("document");
-                  }} label="Start Document capture"><CaptureFileTextIcon aria-hidden="true" /></IconButton>
-                <IconButton
+                  }} aria-label="Start Document capture">
+                  <CaptureFileTextIcon aria-hidden="true" /> Document
+                </Button>
+                <Button
                   disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
                     openCaptureDialog("demo");
-                  }} label="Start Demo capture"><CaptureMonitorPlayIcon aria-hidden="true" /></IconButton>
+                  }} aria-label="Start Demo capture">
+                  <CaptureMonitorPlayIcon aria-hidden="true" /> Demo
+                </Button>
               </div>
             </div>
-          ) : connection?.project ? (
+          ) : connection?.project && !startBlocked ? (
             <div className="extension-status">
-              <strong>{startBlocked ? "Screenshot attachment owns capture" : "Capture is unavailable on this instance"}</strong>
-              <p>
-                {startBlocked ? "Check or clear the original screenshot target before starting a workflow." : "Choose a destination or restore the connection. No browsing screenshots have been recorded."}
-              </p>
+              <strong>Capture is unavailable</strong>
+              <p>Check your connection and Project access.</p>
             </div>
           ) : null}
         </>
@@ -390,7 +386,7 @@ export function CaptureControls({
                 : capture.status === "recording"
                   ? "Recording this tab"
                   : capture.status === "finalizing"
-                    ? "Finishing your Draft"
+                    ? "Saving your Draft"
                     : capture.status === "interrupted"
                       ? "Capture interrupted"
                       : capture.status === "starting"
@@ -410,10 +406,7 @@ export function CaptureControls({
               <strong>
                 Sign in to the original instance to recover this capture
               </strong>
-              <p>
-                The original actor and destination are required. Private review
-                data is hidden.
-              </p>
+
               {connection?.user &&
                 connection.user.id !== capture.scope.actorId && (
                   <IconButton variant="neutral"
@@ -429,16 +422,7 @@ export function CaptureControls({
                 {capture.session?.confirmedCount === 1 ? "" : "s"}
               </strong>
             )}
-            <span>
-              {capture.pending
-                ? "One action awaiting confirmation."
-                : ""}
-            </span>
-            {capture.status === "recording" ? (
-              <span>New clicks are being recorded.</span>
-            ) : (
-              <span>No new clicks are being recorded.</span>
-            )}
+            {capture.pending && <span>One action awaiting confirmation.</span>}
           </div>
           {capture.error && (
             <div className="extension-status" data-state="error" role="alert">
@@ -450,7 +434,7 @@ export function CaptureControls({
               <h2>
                 {actorMatches ? capture.saved.title : "Saved Draft receipt"}
               </h2>
-              <p>Private {kind} Draft saved. Open it to continue editing.</p>
+              <p>Private {kind} Draft</p>
               <div className="extension-actions extension-icon-actions">
                 {actorMatches && (
                   <IconButton onClick={() => {
@@ -482,11 +466,11 @@ export function CaptureControls({
                 </div>
               ) : capture.status === "finalizing" ? (
                 <p role="status">
-                  Finishing the reviewed Draft… Another Finish is disabled.
+                  This may take a moment.
                 </p>
-              ) : capture.redaction?.pending ? (
+              ) : capture.redaction?.pending && !toolbarInReview ? (
                 <div className="extension-status">
-                  <p>The redaction outcome is unconfirmed. Check the exact attempt before changing review or finishing. Check does not create another copy.</p>
+                  <p>Check the pending redaction before continuing. Checking won’t create a copy.</p>
                   <IconButton disabled={busy || !actorMatches} onClick={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })} label={busy ? "Checking…" : "Check exact redaction attempt"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
               ) : capture.pending ||
@@ -521,6 +505,7 @@ export function CaptureControls({
                     retakeDisabled={busy || !!readError}
                     onFinish={finish}
                     onBack={() => setReview(false)}
+                    onCheckRedaction={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })}
                     onError={() => callbacks.current.onRefreshConnection()}
                     onState={value => {
                       if (!alive.current || locked.current || !current.current || value.session?.id !== current.current.session?.id || JSON.stringify(value.scope) !== JSON.stringify(current.current.scope)) return;
@@ -538,7 +523,7 @@ export function CaptureControls({
                   disabled={pausing}
                   onClick={() => void pause()} label={pausing ? "Pausing…" : "Pause capture"}><CapturePauseIcon aria-hidden="true" /></IconButton>}
                 {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending && capture.status !== "interrupted" && (
-                  <IconButton disabled={
+                  <Button className="capture-review-action" disabled={
                       reviewDisabled ||
                       !!capture.redaction?.pending ||
                       !!capture.retake?.pending ||
@@ -547,7 +532,9 @@ export function CaptureControls({
                       !capture.session?.confirmedCount ||
                       capture.session.state === "expired"
                     }
-                    onClick={() => void act("captureReview")} label="Finish & review"><CaptureCheckIcon aria-hidden="true" /></IconButton>
+                    onClick={() => void act("captureReview")} aria-label="Finish & review">
+                    <CaptureCheckIcon aria-hidden="true" /> Review
+                  </Button>
                 )}
                 {!review && capture.status === "paused" && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.retake?.results.some(row => row.choice === null) && (
                   <IconButton variant="neutral"
@@ -574,7 +561,7 @@ export function CaptureControls({
               {!review && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
-                  Pause/Resume shortcut: {capture.shortcut}
+                  Pause or resume with {capture.shortcut}.
                 </p>
               )}
               {!capture.shortcut && (
@@ -587,7 +574,6 @@ export function CaptureControls({
           )}
         </>
       )}
-      {showSidePanelButton && <OpenSidePanelButton onError={setError} />}
       {dialog && startDialogCurrent && (
         <Dialog
           open
@@ -609,38 +595,22 @@ export function CaptureControls({
             <div className={dialog !== "discard" ? "capture-destination-dialog-body" : undefined}>
             <DialogDescription>
               {dialog === "discard"
-                ? "Discard clears local recovery and creates no Draft. Confirmed images and redacted copies stay in the Project Library. Unreachable server staging may remain until its recovery deadline."
-                : "Clicks and screenshots upload immediately. Pause before opening sensitive content. Redacted copies keep the uploaded original."}
+                ? "Discard clears local recovery. Confirmed images and redacted copies stay in the Project Library. Server staging may remain until its recovery deadline."
+                : "Clicks and screenshots from this tab upload immediately. Pause before opening sensitive content. Redaction keeps originals."}
             </DialogDescription>
-            <div className="capture-scope">
-              <strong>
-                {dialog === "discard"
-                  ? actorMatches
-                    ? capture?.scope.instanceLabel
-                    : "Original capture"
-                  : connection?.instance?.label}
-              </strong>
-              <span>
-                {dialog === "discard"
-                  ? actorMatches
-                    ? `${capture?.scope.organizationName} / ${capture?.scope.projectName}`
-                    : "Original destination required"
-                  : `${connection?.organization?.name} / ${connection?.project?.name}`}
-              </span>
-            </div>
-            {dialog === "discard" && (
+            {dialog === "discard" ? (
+              <div className="capture-scope">
+                <strong>{actorMatches ? capture?.scope.instanceLabel : "Original capture"}</strong>
+                <span>{actorMatches
+                  ? `${capture?.scope.organizationName} / ${capture?.scope.projectName}`
+                  : "Original destination required"}</span>
+              </div>
+            ) : (
               <p>
-                {actorMatches
-                  ? `${capture?.session?.confirmedCount ?? 0} confirmed actions will remain as Media Assets.`
-                  : "Confirmed Media Assets on the original destination are retained."}{" "}
-                {capture?.pending
-                  ? "One unconfirmed action will be discarded."
-                  : "No local action is pending."}
+                {connection?.instance?.label} · {connection?.organization?.name} / {connection?.project?.name}
               </p>
             )}
-            {dialog !== "discard" && (
-              <p>Capture only records the starting tab. Open Ossie from the browser toolbar on that tab to grant access.</p>
-            )}
+            {dialog === "discard" && capture?.pending && <p>One unconfirmed action will be discarded.</p>}
             {(dialog === "document" || dialog === "demo") && <>
               <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
                 <legend>{dialog === "demo" ? "Demo" : "Document"} destination</legend>

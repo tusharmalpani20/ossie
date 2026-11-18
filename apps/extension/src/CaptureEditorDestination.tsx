@@ -28,13 +28,12 @@ export function CaptureEditorDestination({connection,disabled,onChecked,onAuthor
  const client=owner?.key===key?owner.client:null,view=client?.view,checked=view?.checked?.hint.destination.kind===kind?view.checked:null;
  const busy=disabled||!client||!!view?.loading;
  return <div className="capture-destination-chooser">
-  <p>Check the position chosen in Ossie before recording.</p>
   {view?.loading?<p role="status">Checking the editor position…</p>:checked?<div className="capture-scope" role="status">
    <h3>{checked.review.content.title}</h3>
    <p>{kind === 'demo' ? 'Chapter' : 'Section'}: {checked.review.gap.parent.title}</p>
    <p>{checked.review.gap.previous?`After ${checked.review.gap.previous.title??checked.review.gap.previous.type}`:'At the start'} · {checked.review.gap.next?`Before ${checked.review.gap.next.title??checked.review.gap.next.type}`:'At the end'}</p>
-   <p>Position checked. Open Ossie from the recording tab to start.</p>
-  </div>:!view?.error?<p>No editor position is prepared. In the {kind === 'demo' ? 'Demo' : 'Document'}, choose Capture at the required position, then check that editor tab here.</p>:null}
+   <p>Open Ossie on the recording tab to start.</p>
+  </div>:!view?.error?<p>Choose Capture at a position in the {kind === 'demo' ? 'Demo' : 'Document'} editor, then check it here.</p>:null}
   {view?.error&&<p role="alert" className="field-error">{view.error}</p>}
   <div className="capture-destination-search-actions">
    <IconButton label="Check editor position" variant="neutral" disabled={busy} onClick={()=>void client?.read('captureEditorPrepare')}><Check aria-hidden="true" /></IconButton>

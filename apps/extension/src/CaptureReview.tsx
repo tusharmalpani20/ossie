@@ -40,6 +40,7 @@ export function CaptureReview({
   retakeDisabled = disabled,
   onFinish,
   onBack,
+  onCheckRedaction,
   onError,
   onState,
 }: {
@@ -49,6 +50,7 @@ export function CaptureReview({
   retakeDisabled?: boolean;
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
+  onCheckRedaction: () => void;
   onError: (message: string) => void;
   onState: (value: CaptureSnapshot) => void;
 }) {
@@ -341,11 +343,18 @@ export function CaptureReview({
         Review captured{" "}
         {capture.scope.kind === "document" ? "Steps" : "Screens"}
       </h2>
-      {!annotationEdit && !redactionOpen && <p>Check each screenshot and instruction before saving.</p>}
+      {capture.redaction?.pending && !redactionOpen && (
+        <div className="extension-status">
+          <p>Check the pending redaction. Checking won’t create a copy.</p>
+          <IconButton disabled={disabled} onClick={onCheckRedaction} label="Check exact redaction attempt">
+            <CaptureRefreshCwIcon aria-hidden="true" />
+          </IconButton>
+        </div>
+      )}
       {existing && <CaptureFinishDestination key={destinationEpoch} connection={connection} capture={capture} disabled={reviewLocked || proposal !== null} onChecked={acceptDestination}
         onAccessLost={() => onErrorRef.current("Check access to the original capture destination.")} />}
       {loading ? (
-        <p role="status">Loading all confirmed actions in pages of 25…</p>
+        <p role="status">Loading captured screenshots…</p>
       ) : error ? (
         <div className="extension-status" data-state="error" role="alert">
           {error}
@@ -491,6 +500,10 @@ export function CaptureReview({
                 </time></p>
                 <p>Viewport: {active.source.viewport.width} × {active.source.viewport.height} px</p>
                 <p>Click: {(active.source.click.x * 100).toFixed(1)}% across, {(active.source.click.y * 100).toFixed(1)}% down</p>
+                <p className="capture-source">
+                  Captured page: {active.source.pageTitle}
+                  {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
+                </p>
               </details>
               <div className="capture-reorder">
                 <IconButton variant="neutral"
@@ -525,7 +538,7 @@ export function CaptureReview({
               <Field
                 id="capture-review-altText"
                 label="Screenshot description"
-                help="Describe the meaningful screenshot content for people who cannot see it."
+                help="Describe what matters in the image."
                 error={fields.altText}
               >
                 <Textarea
@@ -536,16 +549,13 @@ export function CaptureReview({
                   aria-invalid={!!fields.altText}
                   aria-describedby={fieldDescription(
                     "capture-review-altText",
-                    "Describe the meaningful screenshot content for people who cannot see it.",
+                    "Describe what matters in the image.",
                     fields.altText,
                   )}
                   onChange={(event) => edit("altText", event.target.value)}
                 />
               </Field>
-              <p className="capture-source">
-                Captured page: {active.source.pageTitle}
-                {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
-              </p></>}
+              </>}
             </div>
           )}
           {!existing && !annotationEdit && !redactionOpen && <><Field
@@ -617,9 +627,7 @@ export function CaptureReview({
               {fields.actions}
             </p>
           )}
-          {!annotationEdit && !redactionOpen && <p>
-            Redaction creates a separate copy. The original stays stored.
-          </p>}
+
         </>
       )}
       {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
@@ -646,9 +654,10 @@ export function CaptureReview({
           >
             <DialogTitle>{"destination" in proposal ? "Add to this original Draft?" : "Create this new Draft?"}</DialogTitle>
             <DialogDescription>
-              Save {proposal.actions.length} reviewed actions? {"destination" in proposal ? "This adds them to the original private" : "This creates a private"}{" "}
-              {capture.scope.kind === "document" ? "Document" : "Demo"} Draft.
-              Nothing is published.
+              {"destination" in proposal ? "Add" : "Save"} {proposal.actions.length}{" "}
+              {capture.scope.kind === "document"
+                ? proposal.actions.length === 1 ? "Step" : "Steps"
+                : proposal.actions.length === 1 ? "Screen" : "Screens"} to a private Draft.
             </DialogDescription>
             <p>
               <strong>{"destination" in proposal ? reviewedDestination?.review.content.title : proposal.title}</strong>

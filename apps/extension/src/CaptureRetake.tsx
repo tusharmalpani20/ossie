@@ -66,12 +66,52 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
  const headingText=comparison?'Choose your screenshot':retained?'Confirming your retake':pending?(capture.error?'Retake could not be captured':'Ready for one retake click'):unsupported?'Retake needs the original tab':`Retake this ${unit}`;
  return <section className="capture-retake" aria-busy={busy}>
  <h2 ref={heading} tabIndex={-1}>{headingText}</h2>
- {comparison?<><p>Retake confirmed. Compare before changing the reviewed {unit}.</p>
+ {comparison?<>
  <div className="capture-retake-comparison"><div><h3>Original capture</h3><Preview action={comparison.source} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div><div><h3>Retake candidate</h3><Preview action={comparison.candidate} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div></div>
- <div className="capture-retake-warning"><strong>Use retake replaces the reviewed input</strong><p>The {unit} keeps its position and edited instruction. Annotations and redacted-copy selection reset for the new image and click geometry. Review its screenshot description before Finish. Both originals remain saved.</p></div>
- </>:retained?<><p>Your click was captured. The instance has not yet confirmed the screenshot and capture event.</p><div className="capture-retake-notice"><strong>Original is still selected</strong><p>Nothing has been replaced. Check the original outcome before retrying the same capture.</p></div></>:pending?<><p>{unsupported?'Recording authority ended. Cancel this retake to return to your saved captures.':'Return to the original capture tab and prepare the page. Your next trusted click captures one retake candidate.'}</p><div className="capture-retake-notice"><strong>No replacement yet</strong><p>The original is still selected. Return here to explicitly choose Use retake or Keep original.</p></div><div className="capture-retake-warning"><strong>Stay on the original capture tab</strong><p>Another tab cannot supply this retake. Navigation or permission changes may interrupt recording; saved originals remain available.</p></div>{capture.error&&<p role="alert">{capture.error}</p>}</>:unsupported?<><p>Ossie no longer has trusted authority to record the original capture tab.</p><div className="capture-retake-notice"><strong>Your saved captures remain available</strong><p>Continue reviewing or Finish into the selected Draft. Start a fresh capture on a supported tab when ready.</p></div></>:<><p>Capture a new screenshot for “{active?.instruction}”. The original remains saved.</p><ol><li>Start retake, then return to your original capture tab.</li><li>Prepare the page and click the target once.</li><li>Return here to compare both captures. Nothing is replaced until you choose Use retake.</li></ol><div className="capture-retake-warning"><strong>Review before replacing</strong><p>Using the retake resets this {unit}’s annotations and redacted-copy selection. Original media remains in the Project.</p></div></>}
- {error&&<p role="alert" className="field-error">{error}</p>}
+ <div className="capture-retake-warning"><strong>Before replacing the screenshot</strong><p>The {unit} keeps its position and instruction. Annotations and redacted-copy selection reset. Review the new screenshot description before finishing. Both images stay saved.</p></div>
+ </> : retained ? (
+   <p>Check whether the retake saved before retrying. The original is still selected.</p>
+ ) : pending ? <>
+   <p>{unsupported
+     ? 'Cancel the retake to return to your saved captures.'
+     : 'Click once in the original tab, then return here to compare both screenshots.'}</p>
+   {capture.error && <p role="alert">{capture.error}</p>}
+ </> : unsupported ? (
+   <p>Continue reviewing your saved captures, or start fresh on a supported tab.</p>
+ ) : <>
+   <p>For “{active?.instruction}”, return to the original tab and click the target once. Compare both images here.</p>
+   <div className="capture-retake-warning">
+     Using the retake resets annotations and redacted-copy selection. The original stays saved.
+   </div>
+ </>}
+ {error && <p role="alert" className="field-error">{error}</p>}
  <div className="capture-retake-actions">
- {comparison?<><IconButton disabled={blocked||ready[comparison.source.id]!==context||ready[comparison.candidate.id]!==context} onClick={()=>void act('captureChooseRetake',{operationId:comparison.result.operationId,choice:'candidate',replacement:{instruction:active?.instruction??'',altText:'',...(capture.scope.kind==='document'?{includeSourceLink:false}:{})}})} label="Use retake"><CaptureCheckIcon aria-hidden="true" /></IconButton><IconButton variant="neutral" disabled={blocked} onClick={()=>void act('captureChooseRetake',{operationId:comparison.result.operationId,choice:'original'})} label="Keep original"><CaptureImageIcon aria-hidden="true" /></IconButton></>:retained?<><IconButton disabled={blocked} onClick={()=>void act('captureCheck')} label="Check retake outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton><p>No automatic retry or candidate selection.</p></>:pending?<>{capture.error&&capture.canRetake&&capture.status!=='recording'&&<IconButton disabled={blocked} onClick={()=>void act('captureResume')} label="Try retake again"><CaptureCameraIcon aria-hidden="true" /></IconButton>}<IconButton variant={capture.error?'neutral':'default'} disabled={blocked} onClick={()=>void act('captureCancelRetake')} label="Cancel retake"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton></>:<>{!unsupported&&<IconButton disabled={blocked||!active||!review} onClick={()=>void act('captureArmRetake',{sourceActionId:active?.actionId,review})} label="Start retake"><CapturePlayIcon aria-hidden="true" /></IconButton>}<IconButton variant="neutral" disabled={busy} onClick={onBack} label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton></>}
+   {comparison ? <>
+     <IconButton variant="neutral" disabled={blocked}
+       onClick={() => void act('captureChooseRetake', {operationId:comparison.result.operationId,choice:'original'})}
+       label="Keep original"><CaptureImageIcon aria-hidden="true" /></IconButton>
+     <IconButton disabled={blocked || ready[comparison.source.id] !== context || ready[comparison.candidate.id] !== context}
+       onClick={() => void act('captureChooseRetake', {
+         operationId:comparison.result.operationId,
+         choice:'candidate',
+         replacement:{instruction:active?.instruction ?? '',altText:'',...(capture.scope.kind === 'document' ? {includeSourceLink:false} : {})},
+       })}
+       label="Use retake"><CaptureCheckIcon aria-hidden="true" /></IconButton>
+   </> : retained ? (
+     <IconButton disabled={blocked} onClick={() => void act('captureCheck')}
+       label="Check retake outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
+   ) : pending ? <>
+     <IconButton variant={capture.error ? 'neutral' : 'default'} disabled={blocked}
+       onClick={() => void act('captureCancelRetake')} label="Cancel retake"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+     {capture.error && capture.canRetake && capture.status !== 'recording' &&
+       <IconButton disabled={blocked} onClick={() => void act('captureResume')}
+         label="Try retake again"><CaptureCameraIcon aria-hidden="true" /></IconButton>}
+   </> : <>
+     <IconButton variant="neutral" disabled={busy} onClick={onBack}
+       label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+     {!unsupported && <IconButton disabled={blocked || !active || !review}
+       onClick={() => void act('captureArmRetake', {sourceActionId:active?.actionId,review})}
+       label="Start retake"><CapturePlayIcon aria-hidden="true" /></IconButton>}
+   </>}
  </div></section>;
 }

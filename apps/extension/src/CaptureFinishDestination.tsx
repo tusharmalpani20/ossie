@@ -48,7 +48,7 @@ export function CaptureFinishDestination({connection,capture,disabled,onAccessLo
    <h4 className="capture-destination-title">{review.content.title}</h4>
    <dl>
     <div><dt>{kind==='document'?'Section':'Chapter'}</dt><dd>{review.gap.parent.title}</dd></div>
-    <div><dt>Fixed insertion gap</dt><dd>
+    <div><dt>Insert at</dt><dd>
      {review.gap.previous&&<span>After “{neighborLabel(review.gap.previous)}”</span>}
      {review.gap.next&&<span>Before “{neighborLabel(review.gap.next)}”</span>}
      {!review.gap.previous&&!review.gap.next&&<span>At the start of this empty {kind==='document'?'Section':'Chapter'}</span>}
@@ -56,8 +56,7 @@ export function CaptureFinishDestination({connection,capture,disabled,onAccessLo
      {review.gap.previous&&!review.gap.next&&<span>At the end of this {kind==='document'?'Section':'Chapter'}</span>}
     </dd></div>
    </dl>
-   <p className="capture-destination-checked" role="status"><Check aria-hidden="true"/>Current destination checked</p>
-   <p>The selected {kind==='document'?'Section':'Chapter'} and gap are available.</p>
+   <p className="capture-destination-checked" role="status"><Check aria-hidden="true"/>Destination checked</p>
   </>:loading?<p role="status">Checking the original destination…</p>:<p role={view.error?'alert':'status'}>
    {view.error||'Check capture recovery at the original instance before reviewing its destination.'}
   </p>}
