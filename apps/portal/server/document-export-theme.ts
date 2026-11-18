@@ -29,5 +29,9 @@ export async function documentExportAnnotationColors(theme: DocumentExportTheme,
     if (!value) throw new Error("This publication theme is unavailable for export.");
     return value;
   };
-  return { foreground: token("foreground"), main: token("main"), highlight: token("highlight") };
+  return {
+    foreground: token("foreground"), main: token("main"), highlight: token("highlight"),
+    mainForeground: token("main-foreground"), surface: token("surface"), secondary: token("secondary-background"),
+    border: token("border"),
+  };
 }

@@ -1,12 +1,12 @@
 import { draftBodyToMarkdown, type DemoScreenshotScreen } from "@ossie/shared";
 import { layoutGuideBubble } from "../../src/demo-guide-bubble-layout";
+import type { documentExportAnnotationColors } from "../document-export-theme";
 
 const xml = (text: string) => text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"']/g, value => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&apos;"})[value]!);
 type Rect = { x: number; y: number; width: number; height: number };
 
-export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: number; height: number }, colors: {
-  foreground: string; main: string; highlight: string;
-}, activeId?: string) {
+export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: number; height: number },
+  colors: Awaited<ReturnType<typeof documentExportAnnotationColors>>, activeId?: string) {
   const { width, height } = size;
   const crop = screen.crop ?? { x: 0, y: 0, width: 1, height: 1 };
   const point = (x: number, y: number) => ({ x: (x - crop.x) / crop.width, y: (y - crop.y) / crop.height });
@@ -18,9 +18,9 @@ export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: nu
   const nodes: string[] = [];
   const warnings: { code: string; overlayId: string }[] = [];
   const notes: { id: string; bounds: Rect }[] = [];
-  const label = (value: string, x: number, y: number) =>
-    `<text x="${x}" y="${y}" fill="${colors.foreground}" font-size="13" font-family="sans-serif">${xml(value)}</text>`;
-  function card(bounds: Rect, title: string, body = "", fill = "#ffffff") {
+  const label = (value: string, x: number, y: number, ink: string) =>
+    `<text x="${x}" y="${y}" fill="${ink}" font-size="13" font-family="sans-serif">${xml(value)}</text>`;
+  function card(bounds: Rect, title: string, body = "", fill = colors.surface, ink = colors.foreground) {
     const capacity = Math.max(1, Math.floor((bounds.width - 14) / 7));
     const text = [title, ...body.split(/\s+/u).reduce<string[]>((lines, word) => {
       const previous = lines.at(-1);
@@ -28,8 +28,8 @@ export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: nu
       else lines[lines.length - 1] += " " + word;
       return lines;
     }, [])].slice(0, Math.max(1, Math.floor((bounds.height - 6) / 17)));
-    nodes.push(`<rect ${geometry(bounds)} rx="6" fill="${fill}" stroke="${colors.foreground}"/>`,
-      ...text.map((line, index) => label(line.slice(0, capacity), bounds.x + 7, bounds.y + 15 + 17 * index)));
+    nodes.push(`<rect ${geometry(bounds)} rx="6" fill="${fill}" stroke="${colors.border}"/>`,
+      ...text.map((line, index) => label(line.slice(0, capacity), bounds.x + 7, bounds.y + 15 + 17 * index, ink)));
   }
   for (const overlay of screen.overlays) {
     if (overlay.type === "guide") {
@@ -37,7 +37,7 @@ export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: nu
       if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) {
         warnings.push({ code: "hotspot_outside_crop", overlayId: overlay.id }); continue;
       }
-      nodes.push(`<circle cx="${p.x * width}" cy="${p.y * height}" r="10" stroke="#ffffff" stroke-width="2" fill="${colors.main}"/>`);
+      nodes.push(`<circle cx="${p.x * width}" cy="${p.y * height}" r="10" stroke="${colors.border}" stroke-width="2" fill="${colors.main}"/>`);
       continue;
     }
     const bounds = rect(overlay.rect);
@@ -49,9 +49,14 @@ export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: nu
       const weight = { low: 1, medium: 2, high: 4 }[overlay.intensity];
       nodes.push(`<rect ${geometry(bounds)} fill="${overlay.style === "scrim" ? color : "none"}" fill-opacity=".24" stroke="${color}" stroke-width="${weight}"/>`);
     } else {
-      if (overlay.type === "text") notes.push({ id: overlay.id, bounds });
-      card(bounds, overlay.title, overlay.type === "text" ? draftBodyToMarkdown(overlay.body) : "",
-        overlay.type === "cta" && overlay.style === "primary" ? colors.highlight : "#ffffff");
+      if (overlay.type === "text") {
+        notes.push({ id: overlay.id, bounds });
+        card(bounds, overlay.title, draftBodyToMarkdown(overlay.body));
+      } else if (overlay.style === "primary") {
+        card(bounds, overlay.title, "", colors.main, colors.mainForeground);
+      } else {
+        card(bounds, overlay.title, "", colors.secondary);
+      }
     }
   }
   const active = screen.overlays.find(overlay => overlay.id === activeId && overlay.type === "guide");
@@ -65,6 +70,11 @@ export function demoImageOverlay(screen: DemoScreenshotScreen, size: { width: nu
         const r = note.bounds;
         if (r.x < bubble.x + bubble.width && bubble.x < r.x + r.width &&
           r.y < bubble.y + bubble.height && bubble.y < r.y + r.height) warnings.push({ code: "guide_overlaps_note", overlayId: note.id });
+      }
+      if ((active.appearance?.pointerVisible ?? true) && !layout.overlapsTarget) {
+        const x = Math.min(bubble.x + bubble.width, Math.max(bubble.x, layout.target.x));
+        const y = Math.min(bubble.y + bubble.height, Math.max(bubble.y, layout.target.y));
+        nodes.push(`<line x1="${x}" y1="${y}" x2="${layout.target.x}" y2="${layout.target.y}" stroke="${colors.border}" stroke-width="3"/>`);
       }
       card(bubble, active.title, active.body);
     }
