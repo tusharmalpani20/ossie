@@ -145,9 +145,8 @@ const authorizationState = `CASE WHEN a.revoked_at IS NOT NULL THEN 'revoked'
       AND r."clientId"=a.oauth_client_id AND r.revoked IS NULL AND r."expiresAt">clock_timestamp())
   )) THEN 'expired' ELSE 'authorized' END`;
 
-async function listConnections(tx: TransactionSQL, actor: Session, origin: string, cursor: string | null) {
-  const rows = await tx.unsafe(`SELECT c.id::text,c.name,c.agent_label,c.organization_id::text,
-    c.revision,c.policy_version,c.revoked_at,om.role,o.name AS organization_name,auth_summary.state AS authorization_state
+const ownedConnections = `SELECT c.id::text,c.name,c.agent_label,c.organization_id::text,
+    c.revision,c.policy_version,c.revoked_at,c.updated_at,om.role,o.name AS organization_name,auth_summary.state AS authorization_state
     FROM mcp_connections c
     LEFT JOIN organization_memberships om ON om.organization_id=c.organization_id AND om.user_id=c.owner_id
     LEFT JOIN organizations o ON o.id=om.organization_id
@@ -155,18 +154,58 @@ async function listConnections(tx: TransactionSQL, actor: Session, origin: strin
       SELECT min(${authorizationState}) AS state FROM mcp_authorizations a
       WHERE a.connection_id=c.id AND a.owner_id=c.owner_id
     ) auth_summary ON true
-    WHERE c.owner_id=$1::ulid AND ($2::ulid IS NULL OR c.id<$2::ulid)
+    WHERE c.owner_id=$1::ulid`;
+
+function listedConnection(row: ListedConnection, origin: string) {
+  return {
+    id: row.id, name: row.name, agentLabel: row.agent_label, revision: row.revision,
+    policyVersion: row.policy_version, revoked: row.revoked_at !== null,
+    authorizationState: row.authorization_state,
+    organization: row.role ? { id: row.organization_id, name: row.organization_name } : null,
+    endpoint: mcpConnectionResource(origin, row.id),
+  };
+}
+
+async function listConnections(tx: TransactionSQL, actor: Session, origin: string, cursor: string | null) {
+  const rows = await tx.unsafe(`${ownedConnections} AND ($2::ulid IS NULL OR c.id<$2::ulid)
     ORDER BY c.id DESC LIMIT 101`, [actor.user_id, cursor]) as ListedConnection[];
   return {
-    connections: rows.slice(0, 100).map(row => ({
-      id: row.id, name: row.name, agentLabel: row.agent_label, revision: row.revision,
-      policyVersion: row.policy_version, revoked: row.revoked_at !== null,
-      authorizationState: row.authorization_state,
-      organization: row.role ? { id: row.organization_id, name: row.organization_name } : null,
-      endpoint: mcpConnectionResource(origin, row.id),
-    })),
+    connections: rows.slice(0, 100).map(row => listedConnection(row, origin)),
     nextCursor: rows.length > 100 ? rows[99].id : null,
   };
+}
+
+const collectionQuery = z.object({
+  q: z.string().trim().max(120).default(""),
+  status: z.enum(["all", "awaiting", "authorized", "expired", "revoked", "unavailable"]).default("all"),
+  agent: z.string().trim().min(1).max(120).default("all"),
+  organization: z.union([z.literal("all"), id]).default("all"),
+  sort: z.enum(["updated", "name"]).default("updated"),
+  page: z.coerce.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.enum(["25", "50", "100"]).default("25").transform(Number),
+});
+
+async function pageConnections(tx: TransactionSQL, actor: Session, origin: string, query: z.infer<typeof collectionQuery>) {
+  const order = query.sort === "name" ? "lower(name), id" : "updated_at DESC, id DESC";
+  const [result] = await tx.unsafe(`WITH owned AS (${ownedConnections}), filtered AS (
+    SELECT * FROM owned WHERE ($2='' OR position(lower($2) in lower(concat_ws(' ', name, agent_label, organization_name)))>0)
+    AND ($3='all' OR agent_label=$3)
+    AND ($4='all' OR (role IS NOT NULL AND organization_id=$4))
+    AND ($5='all' OR $5=CASE WHEN revoked_at IS NOT NULL THEN 'revoked' WHEN role IS NULL THEN 'unavailable'
+      ELSE coalesce(authorization_state, 'awaiting') END)
+  ), counts AS (
+    SELECT count(*)::int AS total, (SELECT count(*)::int FROM owned) AS "totalAll" FROM filtered
+  ), bounds AS (
+    SELECT *,least($6::int, greatest(1,ceil(total::numeric / $7::int)::int)) AS page FROM counts
+  )
+  SELECT bounds.*, coalesce((SELECT jsonb_agg(to_jsonb(rows) ORDER BY ${order}) FROM (
+    SELECT * FROM filtered ORDER BY ${order}
+    LIMIT $7::int OFFSET ((SELECT page FROM bounds)-1)*$7::int
+  ) rows), '[]'::jsonb) AS items FROM bounds`, [
+    actor.user_id, query.q, query.agent, query.organization, query.status, query.page, query.pageSize,
+  ]);
+  return { connections: (result.items as ListedConnection[]).map(row => listedConnection(row, origin)),
+    total: result.total, totalAll: result.totalAll, page: result.page, pageSize: query.pageSize };
 }
 
 async function visibleProjectSelection(tx: TransactionSQL, actor: Session, role: string, policy: ConnectionPolicy) {
@@ -284,6 +323,11 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
         return respond(await withPortalAuthority(db, actor, tx => connectionDetail(tx, actor, origin, parsedId.data)));
       }
       const cursor = url.searchParams.get("cursor");
+      if (["q", "status", "agent", "organization", "sort", "page", "pageSize"].some(key => url.searchParams.has(key))) {
+        const query = collectionQuery.safeParse(Object.fromEntries(url.searchParams));
+        if (cursor !== null || !query.success) throw new ApiError(422, "The Agent Connections filters are invalid.");
+        return respond(await withPortalAuthority(db, actor, tx => pageConnections(tx, actor, origin, query.data)));
+      }
       if (cursor !== null && !id.safeParse(cursor).success) throw new ApiError(422, "The Agent Connections page is invalid.");
       return respond(await withPortalAuthority(db, actor, tx => listConnections(tx, actor, origin, cursor)));
     }
