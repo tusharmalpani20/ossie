@@ -1,5 +1,5 @@
 import type { SVGProps } from "react";
-import { DocumentEmptyScene, DemoEmptyScene, MediaEmptyScene, AnalyticsEmptyScene } from "./empty-state-scenes";
+import { AgentConnectionsEmptyScene, DocumentEmptyScene, DemoEmptyScene, MediaEmptyScene, AnalyticsEmptyScene } from "./empty-state-scenes";
 
 export type EmptyStateKind =
   | "invitations"
@@ -11,6 +11,7 @@ export type EmptyStateKind =
   | "media"
   | "links"
   | "shared-links"
+  | "agent-connections"
   | "offline"
   | "permission"
   | "analytics";
@@ -46,6 +47,7 @@ export function EmptyStateIllustration({ kind, ...props }: Props) {
       />
 
       {kind === "analytics" && <AnalyticsEmptyScene />}
+      {kind === "agent-connections" && <AgentConnectionsEmptyScene />}
       {kind === "invitations" && (
         <>
           <rect x="37" y="29" width="109" height="75" rx="9" fill={ink} />

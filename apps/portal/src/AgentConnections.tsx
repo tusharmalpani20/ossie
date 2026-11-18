@@ -183,7 +183,7 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
             </li>;
           })}
         </ul> : <div className="collection-state">
-          <EmptyStateIllustration kind={organizations.length ? "links" : "permission"} />
+          <EmptyStateIllustration kind={organizations.length ? "agent-connections" : "permission"} />
           <h2>No agent connections yet</h2>
           <p>{organizations.length ? "Create a named connection and choose the Projects and tools an agent can use."
             : "Join or create an Organization before setting up a connection."}</p>

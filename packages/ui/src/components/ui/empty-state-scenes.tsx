@@ -2,6 +2,32 @@
 const ink = 'var(--foreground)', surface = 'var(--surface)', main = 'var(--main)';
 const soft = 'var(--secondary-background)', accent = 'var(--eyebrow)', onMain = 'var(--main-foreground)';
 
+export function AgentConnectionsEmptyScene() {
+  return <g strokeLinecap="round" strokeLinejoin="round">
+    {/* The workspace and assistant sit on either end of the same connection. */}
+    <g transform="rotate(-8 55 62)">
+      <rect x="26" y="33" width="63" height="57" rx="8" fill={ink} />
+      <rect x="23" y="29" width="63" height="57" rx="8" fill={surface} stroke={ink} strokeWidth="2.5" />
+      <path d="M24 43h61" stroke={ink} strokeWidth="2" />
+      <path d="M32 36h.1m6 0h.1m6 0h.1" stroke={main} strokeWidth="3" />
+      <path d="M33 54h13l4 4h22v17H33z" fill={accent} stroke={ink} strokeWidth="2" />
+      <path d="M40 65h19" stroke={ink} strokeWidth="2" />
+    </g>
+    <g transform="rotate(8 123 62)">
+      <path d="M124 37V26" stroke={ink} strokeWidth="2.5" />
+      <circle cx="124" cy="24" r="4" fill={accent} stroke={ink} strokeWidth="2" />
+      <rect x="97" y="41" width="59" height="48" rx="13" fill={ink} />
+      <rect x="94" y="37" width="59" height="48" rx="13" fill={main} stroke={ink} strokeWidth="2.5" />
+      <rect x="102" y="47" width="43" height="27" rx="8" fill={surface} stroke={ink} strokeWidth="2" />
+      <path d="M114 56v4m17-4v4m-13 4q5 4 10 0" stroke={ink} strokeWidth="2.5" />
+    </g>
+    <path d="M56 90v5a12 12 0 0 0 12 12h42a12 12 0 0 0 12-12v-5" stroke={ink} strokeWidth="5" />
+    <path d="M56 90v5a12 12 0 0 0 12 12h42a12 12 0 0 0 12-12v-5" stroke={main} strokeWidth="2" />
+    <rect x="82" y="100" width="16" height="13" rx="4" fill={accent} stroke={ink} strokeWidth="2" />
+    <path d="M87 106h6M95 22v10m-5-5h10m52 68v8m-4-4h8" stroke={main} strokeWidth="2" />
+  </g>;
+}
+
 export function DocumentEmptyScene() {
   return <g strokeLinecap="round" strokeLinejoin="round">
     <g transform="rotate(-10 77 68)">
