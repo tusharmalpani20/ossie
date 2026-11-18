@@ -22,7 +22,7 @@ export function draftEditBindings(db: SQL, rooms: Rooms) {
     guard: OperationReceiptGuard,
   ) {
     return bindTool<McpResourceRequest, Id>(id, {
-      annotations: { destructiveHint: false, idempotentHint: true },
+      annotations: { destructiveHint: id === "update_demo_screen", idempotentHint: true },
       async authorize(request, input) {
         try {
           const content = await withMcpAuthority(db, request, (tx, authority) =>
@@ -43,7 +43,11 @@ export function draftEditBindings(db: SQL, rooms: Rooms) {
           return { content: [{ type: "text", text: JSON.stringify(outcome) }], structuredContent: outcome };
         } catch (error) {
           const message = error instanceof ApiError && error.status < 500 ? error.message : "This Draft edit is temporarily unavailable.";
-          return { isError: true, content: [{ type: "text", text: message }] };
+          const failure = { error: message, code: error instanceof ApiError && error.status === 409 ? "stale_edit" : "edit_unavailable",
+            ...(error instanceof ApiError && error.status === 409 && {
+              next: { tool: "fetch", arguments: { content_id: input.content_id, version: "current_draft" } },
+            }) };
+          return { isError: true, content: [{ type: "text", text: JSON.stringify(failure) }], structuredContent: failure };
         }
       },
     });

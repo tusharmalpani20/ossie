@@ -126,7 +126,12 @@ test("source search reads exact published and saved text, excludes private metad
     expect(JSON.stringify(body)).not.toContain('"url"');
     expect((await f.search({ query: "%" })).results.map(result => result.source.content_id)).toEqual([document.id]);
     expect((await f.search({ query: "DemoGuideNeedle", kind: "demo" })).results[0].source.content_id).toBe(demo.id);
-    expect((await f.search({ query: "Visible rich label" })).results).toHaveLength(1);
+    const rich = await f.search({ query: "Visible rich label" });
+    expect(rich.results).toHaveLength(1);
+    const richSource = await withMcpAuthority(f.fixture.db, f.access, (tx, authority) =>
+      readMcpContentSource(tx, authority, "fetch", rich.results[0].source));
+    if (richSource.draft.kind !== "document") throw new Error("Expected the matching Document.");
+    expect(rich.results[0].matchedNodeId).toBe(richSource.draft.sections[0].blocks[1].id);
     for (const query of ["RetainedHiddenSecret", "CapturedUrlSecret", "LinkAttributeSecret", "LibraryOnlySecret", "ExcludedImageAltSecret"]) {
       expect((await f.search({ query, source: "draft" })).results).toEqual([]);
       expect((await f.search({ query })).results).toEqual([]);
@@ -153,6 +158,10 @@ test("source search reads exact published and saved text, excludes private metad
     const unpublished = await f.blank("UnpublishedOnlyTitle");
     expect((await f.search({ query: "UnpublishedOnlyTitle" })).results).toEqual([]);
     expect((await f.search({ query: "UnpublishedOnlyTitle", source: "draft" })).results[0].source.content_id).toBe(String(unpublished.content.id));
+    const drafts = await f.search({ source: "draft", project_id: f.projectId });
+    expect(drafts.results.map(result => result.source.content_id)).toContain(String(unpublished.content.id));
+    expect((await f.search({ source: "publication", project_id: f.projectId })).results
+      .map(result => result.source.content_id)).not.toContain(String(unpublished.content.id));
     const draftOnly = await f.credential({ ...defaultConnectionPolicy(f.organizationId), capabilities: ["draft:read"] });
     await expect(f.search({ query: "DraftOnlyTitle" }, draftOnly)).rejects.toMatchObject({ status: 404 });
     expect((await f.search({ query: "DraftOnlyTitle", source: "draft" }, draftOnly)).results).toHaveLength(1);

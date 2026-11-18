@@ -1,4 +1,4 @@
-import { draftBodyToMarkdown, type DemoGuideDestination, type Draft } from "@ossie/shared";
+import { draftBodyToMarkdown, type DocumentCrop, type DocumentAnnotation, type DemoGuideAppearance, type DemoGuideDestination, type Draft } from "@ossie/shared";
 
 type ReadableNode = {
   id: string;
@@ -13,10 +13,21 @@ type ReadableNode = {
   destination?: DemoGuideDestination;
   tooltip?: string;
   hasImage?: true;
+  crop?: DocumentCrop;
+  decorative?: boolean;
+  width?: number;
+  height?: number;
+  point?: { x: number; y: number };
+  rect?: DocumentCrop;
+  appearance?: DemoGuideAppearance;
+  style?: string;
+  intensity?: string;
+  color?: string;
+  mark?: DocumentAnnotation;
 };
 
 /** Project canonical visible nodes without returning raw state or Library IDs. */
-export function mcpReadableContent(draft: Draft) {
+export function mcpReadableContent(draft: Draft, layout = false) {
   const nodes: ReadableNode[] = [];
   if (draft.kind === "document") {
     let stepNumber = 0;
@@ -29,12 +40,17 @@ export function mcpReadableContent(draft: Draft) {
         if (block.type === "step") {
           node.number = ++stepNumber;
           node.annotations = block.annotations.filter(annotation => annotation.type !== "blur").map(annotation => annotation.label);
+          if (layout && block.crop) node.crop = block.crop;
         }
         if ("assetId" in block && block.assetId) {
           node.hasImage = true;
+          if (layout) node.decorative = !!block.decorative;
           if (!block.decorative) node.altText = block.altText;
         }
         nodes.push(node);
+        if (layout && block.type === "step") for (const mark of block.annotations) {
+          nodes.push({ id: mark.id, parentId: block.id, kind: "annotation", title: mark.label, mark });
+        }
       }
     }
   } else {
@@ -49,6 +65,10 @@ export function mcpReadableContent(draft: Draft) {
         if ("cardKind" in screen) node.markdown = draftBodyToMarkdown(screen.body);
         else {
           node.altText = screen.altText;
+          if (layout) {
+            node.width = screen.width; node.height = screen.height;
+            if (screen.crop) node.crop = screen.crop;
+          }
           node.hasImage = true;
         }
         nodes.push(node);
@@ -59,6 +79,12 @@ export function mcpReadableContent(draft: Draft) {
           if (overlay.type === "highlight") card.tooltip = overlay.tooltip;
           if ("accessibleText" in overlay) card.accessibilityText = overlay.accessibleText;
           if ("destination" in overlay) card.destination = overlay.destination;
+          if (layout) {
+            if ("point" in overlay) { card.point = overlay.point; card.appearance = overlay.appearance; }
+            if ("rect" in overlay) card.rect = overlay.rect;
+            if ("style" in overlay) card.style = overlay.style;
+            if (overlay.type === "highlight") { card.intensity = overlay.intensity; card.color = overlay.color; }
+          }
           nodes.push(card);
         }
       }
@@ -67,6 +93,8 @@ export function mcpReadableContent(draft: Draft) {
   return {
     kind: draft.kind, title: draft.title, summary: draft.summary,
     coverAltText: draft.cover && !draft.cover.decorative ? draft.cover.altText : null,
+    ...(layout && { cover: draft.cover ? { altText: draft.cover.altText, decorative: !!draft.cover.decorative } : null,
+      ...(draft.kind === "document" && { icon: draft.icon, locale: draft.locale, tags: draft.tags }) }),
     nodes,
   };
 }

@@ -73,7 +73,7 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const type = input.kind ?? "all", filters = content.kind === "document" ? DOCUMENT_HISTORY_FILTERS : DEMO_HISTORY_FILTERS;
   if (!filters.some(filter => filter.value === type)) throw new ApiError(422, "Choose an existing history change kind.");
   const scope = [authority.userId, authority.connectionId, authority.lineage.authorizationId, effectiveMcpPolicy(authority),
-    content.id, type, input.node_id ?? null];
+    content.id, type, input.node_id ?? null, !!input.layout];
   if (!input.history_id) {
     const limit = input.limit ?? 25, binding = JSON.stringify([...scope, "list", limit]);
     const cursor = input.cursor ? readCursor(input.cursor, binding, cursorSecret) : undefined;
@@ -121,7 +121,7 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   if (cursor && cursor.mode !== detail) throw invalidCursor();
   if (detail === "snapshot") {
     const page = mcpReadablePage(selectedSnapshot, authority,
-      { nodeId: input.node_id, cursor: cursor?.mode === "snapshot" ? cursor.page : undefined }, cursorSecret);
+      { nodeId: input.node_id, layout: input.layout, cursor: cursor?.mode === "snapshot" ? cursor.page : undefined }, cursorSecret);
     const nextCursor = page.nextCursor ? signCursor({ mode: "snapshot", page: page.nextCursor }, binding, cursorSecret) : null;
     await authority.assertCurrent(tx);
     return bounded({ detail, ...selectedDescriptor, page, nextCursor });
@@ -134,7 +134,7 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const point = side === "before" ? preceding! : selected;
   const nodePresent = side === "before" ? beforePresent : afterPresent;
   const page = nodePresent ? mcpReadablePage(snapshot(content, point), authority,
-    { nodeId: input.node_id, cursor: cursor?.mode === "comparison" ? cursor.page : undefined }, cursorSecret) : null;
+    { nodeId: input.node_id, layout: input.layout, cursor: cursor?.mode === "comparison" ? cursor.page : undefined }, cursorSecret) : null;
   const nextCursor = page?.nextCursor ? signCursor({ mode: "comparison", side, page: page.nextCursor }, binding, cursorSecret)
     : side === "before" ? signCursor({ mode: "comparison", side: "after" }, binding, cursorSecret) : null;
   await authority.assertCurrent(tx);

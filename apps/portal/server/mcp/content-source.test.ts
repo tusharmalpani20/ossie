@@ -203,6 +203,16 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
     const view = await readImageNode();
     expect(view.nodes[0]).toMatchObject({ media_reuse: { source: screenshotSource, node_id: stepId } });
     expect(JSON.stringify(view)).not.toContain(asset);
+    const layoutView = await withMcpAuthority(fixture.db, credential,
+      (tx, principal) => readMcpFetchedPage(tx, principal, { source: screenshotSource, layout: true }, "page-key"));
+    expect(layoutView.nodes.find(node => node.id === stepId)).toMatchObject({
+      crop: { x: 0.25, y: 0.25, width: 0.5, height: 0.5 },
+      image: { width: 32, height: 16, redacted: true },
+    });
+    expect(layoutView.nodes.find(node => node.kind === "annotation")).toMatchObject({
+      parentId: stepId, mark: { type: "box", label: "Selected control" },
+    });
+    expect(JSON.stringify(layoutView)).not.toContain(asset);
     await expect(reuse(asset)).rejects.toMatchObject({ status: 404 });
     const demoImage = buildCaptureDraft("demo", "Demo crop", "", [picture]);
     const screenId = crop(demoImage);
@@ -223,13 +233,13 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
       draft_digest: extensionDigest(JSON.stringify(capturedAnimation.draft)) };
     const imageTransport = createMcpResourceTransport(fixture.db, fixture.origin, [contentImageBinding(fixture.db, storage)]);
     try {
-      async function preview(source: object, node_id: string) {
+      async function preview(source: object, node_id: string, view?: "playback") {
         const endpoint = `${fixture.origin}/mcp/connections/${connectionId}`;
         const response = await imageTransport.fetch(new Request(endpoint, {
           method: "POST", headers: { Authorization: credential.authorization, "Content-Type": "application/json",
             Accept: "application/json, text/event-stream" },
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
-            params: { name: "get_content_image", arguments: { source, node_id } } }),
+            params: { name: "get_content_image", arguments: { source, node_id, view } } }),
         }));
         const text = await response!.text();
         return JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text).result;
@@ -246,6 +256,9 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
       expect(publishedImage.structuredContent).toMatchObject({ width: 16, height: 8, source: imagePublication });
       expect(publishedImage.content[1].data).toBe(output.content[1].data);
       expect((await preview(demoSource, screenId)).structuredContent).toMatchObject({ width: 16, height: 8 });
+      expect((await preview(demoSource, screenId, "playback")).structuredContent).toMatchObject({
+        width: 16, height: 8, renderer: "layout_preview", reader_url: expect.stringContaining("/agent-citations?"),
+      });
       expect((await preview(screenshotSource, asset)).isError).toBe(true);
       expect((await preview(screenshotSource, original)).isError).toBe(true);
       expect((await preview(animatedSource, animatedNode)).isError).toBe(true);

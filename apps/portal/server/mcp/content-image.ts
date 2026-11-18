@@ -10,8 +10,10 @@ import { renderMarkdownScreenshot } from "../document-markdown-image";
 import { readMediaFile, type MediaStorage } from "../media-storage";
 import { withMcpAuthority } from "./access-credentials";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
+import { demoImageOverlay } from "./demo-image-preview";
 import { readMcpContentSource } from "./content-source";
-import { lockMcpImageClaim } from "./media-claim";
+import { lockMcpRenderableImageClaim } from "./media-claim";
+import { privateCitationUrl } from "./private-citations";
 import type { McpResourceRequest } from "./transport";
 
 type Input = ToolInput<"get_content_image">;
@@ -22,7 +24,7 @@ const unavailable = () => new ApiError(404, "This content image is unavailable."
 
 async function selectImage(tx: TransactionSQL, authority: LockedMcpAuthority, input: Input) {
   const snapshot = await readMcpContentSource(tx, authority, "get_content_image", input.source);
-  const claim = await lockMcpImageClaim(tx, snapshot, input.node_id);
+  const claim = await lockMcpRenderableImageClaim(tx, snapshot, input.node_id);
   const [asset] = await tx`SELECT original_key,mime_type,width,height,sha256,byte_size::float8 AS byte_size
     FROM media_assets WHERE id=${claim.assetId} AND project_id=${claim.projectId} FOR UPDATE`;
   if (!asset || !Number.isSafeInteger(asset.byte_size) || asset.byte_size < 1 || asset.byte_size > maxSourceBytes ||
@@ -59,8 +61,10 @@ export function contentImageBinding(db: SQL, storage: MediaStorage) {
         signal.throwIfAborted();
         const colors = await documentExportAnnotationColors(theme, true);
         const deadline = performance.now() + 12_000;
+        const firstFrame = asset.mime_type === "image/gif" && claim.kind === "presentation"
+          ? await sharp(bytes, { page: 0, pages: 1 }).png().toBuffer() : undefined;
         const rendered = await renderMarkdownScreenshot(
-          { id: claim.assetId, mimeType: asset.mime_type, bytes, width: asset.width, height: asset.height },
+          { id: claim.assetId, mimeType: firstFrame ? "image/png" : asset.mime_type, bytes: firstFrame ?? bytes, width: asset.width, height: asset.height },
           { crop: claim.node.crop, annotations: claim.kind === "document" ? claim.node.annotations : [] },
           colors,
           maxSourceBytes,
@@ -74,6 +78,13 @@ export function contentImageBinding(db: SQL, storage: MediaStorage) {
         try { image = await scaler.toBuffer({ resolveWithObject: true }); }
         finally { scaler.destroy(); }
         signal.throwIfAborted();
+        const preview = input.view === "playback" && claim.kind === "demo"
+          ? demoImageOverlay(claim.node, image.info, colors, input.active_overlay_id) : undefined;
+        if (preview) {
+          const composite = sharp(image.data).composite([{ input: preview.svg }]).png();
+          try { image = await composite.toBuffer({ resolveWithObject: true }); }
+          finally { composite.destroy(); }
+        }
         if (performance.now() > deadline || image.data.byteLength > maxImageBytes) {
           throw new ApiError(422, "This image preview exceeds the response limit. Request smaller dimensions.");
         }
@@ -84,7 +95,9 @@ export function contentImageBinding(db: SQL, storage: MediaStorage) {
         const result = {
           source: input.source, node_id: input.node_id, image_format: "png",
           width: image.info.width, height: image.info.height, alt_text: claim.node.altText,
-          ...(allowReuse && { media_reuse: { source: input.source, node_id: input.node_id } }),
+          ...(preview && { view: "playback", renderer: "layout_preview", warnings: preview.warnings,
+            reader_url: privateCitationUrl(request.origin, { projectId: claim.projectId, source: input.source, nodeId: input.node_id }).href }),
+          ...(allowReuse && claim.kind !== "presentation" && { media_reuse: { source: input.source, node_id: input.node_id } }),
         };
         return { structuredContent: result, content: [
           { type: "text", text: JSON.stringify(result) },

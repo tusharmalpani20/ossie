@@ -1,8 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { TransactionSQL } from "bun";
 import type { ToolInput } from "@ossie/mcp/contracts";
+import { mcpScreenshotMaxBytes } from "@ossie/mcp/contracts";
+import { permitsProjectTool } from "@ossie/mcp/policy";
 import { ApiError } from "../core";
-import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
+import { effectiveMcpPolicy, mcpProjectAccess, type LockedMcpAuthority } from "./authority";
 
 function stamp(secret: string, value: string) {
   return createHmac("sha256", secret).update(value).digest();
@@ -60,7 +62,7 @@ export async function mcpListProjects(
   };
 }
 
-export async function mcpConnectionInfo(tx: TransactionSQL, authority: LockedMcpAuthority) {
+export async function mcpConnectionInfo(tx: TransactionSQL, authority: LockedMcpAuthority, projectId?: string) {
   const policy = effectiveMcpPolicy(authority);
   if (!policy.tools.includes("get_connection_info") || !policy.capabilities.includes("connection:read")) {
     throw new ApiError(403, "This connection cannot read its configuration.");
@@ -73,7 +75,14 @@ export async function mcpConnectionInfo(tx: TransactionSQL, authority: LockedMcp
     WHERE c.id=${authority.connectionId} AND c.owner_id=${authority.userId}`;
   if (!entry) throw new ApiError(404, "This Agent Connection is unavailable.");
   await authority.assertCurrent(tx);
+  const project = projectId ? await mcpProjectAccess(tx, authority, "get_connection_info", projectId, []) : undefined;
+  const projectTools = project && policy.tools.filter(tool => permitsProjectTool(policy, tool, {
+    projectId: project.id, organizationId: project.organizationId, canManage: project.role !== "member",
+  }));
   return {
+    ...(project && { project: { id: project.id, role: project.role, tools: projectTools } }),
+    limits: { inlineScreenshotBytes: mcpScreenshotMaxBytes },
+    editPrerequisites: { tool: "fetch", capability: "draft:read" },
     id: authority.connectionId, name: String(entry.name), displayName: String(entry.display_name),
     resource: authority.resource, deployment: new URL(authority.resource).origin,
     method: authority.lineage.kind, policyVersion: Number(entry.policy_version),

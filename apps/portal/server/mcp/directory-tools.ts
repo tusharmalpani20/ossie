@@ -22,11 +22,11 @@ export function directoryToolBindings(db: SQL, cursorSecret: string) {
   return [
     bindTool<McpResourceRequest, "get_connection_info">("get_connection_info", {
       authorize: principal => authorize(principal, "get_connection_info"),
-      run: async principal => {
-        const result = await withMcpAuthority(db, principal, mcpConnectionInfo);
+      run: async (principal, input) => {
+        const result = await withMcpAuthority(db, principal, (tx, authority) => mcpConnectionInfo(tx, authority, input.project_id));
         principal.guardOutput(async (tx, authority) => {
           await tx`SELECT id FROM organizations WHERE id=${authority.configured.organizationId} FOR UPDATE`;
-          const current = await mcpConnectionInfo(tx, authority);
+          const current = await mcpConnectionInfo(tx, authority, input.project_id);
           if (JSON.stringify(current) !== JSON.stringify(result)) throw new ApiError(403, "This request is unavailable.");
         });
         return asToolResult(result);

@@ -42,30 +42,31 @@ function readCursor(secret: string, scope: string, value: string | undefined) {
 
 /** Match the portal's authored fields; never traverse source URLs, link attributes, media or hidden records. */
 function visibleFields(draft: Draft) {
-  const fields = [draft.title, draft.summary];
-  const body = (value: unknown) => {
+  const fields: { text: string; nodeId?: string }[] = [{ text: draft.title }, { text: draft.summary }];
+  const append = (text: string, nodeId: string) => fields.push({ text, nodeId });
+  const body = (value: unknown, nodeId: string) => {
     if (!value || typeof value !== "object") return;
     const node = value as { type?: string; text?: unknown; content?: unknown[] };
-    if ((node.type === "text" || node.type === "markdown") && typeof node.text === "string") fields.push(node.text);
-    else if (Array.isArray(node.content)) node.content.forEach(body);
+    if ((node.type === "text" || node.type === "markdown") && typeof node.text === "string") append(node.text, nodeId);
+    else if (Array.isArray(node.content)) for (const child of node.content) body(child, nodeId);
   };
   if (draft.kind === "document") for (const section of draft.sections) {
-    fields.push(section.title);
+    append(section.title, section.id);
     for (const block of section.blocks) {
-      if ("title" in block) fields.push(block.title);
-      if ("body" in block) body(block.body);
+      if ("title" in block) append(block.title, block.id);
+      if ("body" in block) body(block.body, block.id);
     }
   } else for (const chapter of draft.chapters) {
-    fields.push(chapter.title);
+    append(chapter.title, chapter.id);
     for (const screen of chapter.screens) {
-      fields.push(screen.title);
-      if ("body" in screen) body(screen.body);
+      append(screen.title, screen.id);
+      if ("body" in screen) body(screen.body, screen.id);
       for (const overlay of screen.overlays) {
-        fields.push(overlay.title);
-        if (overlay.type === "guide") fields.push(overlay.body);
-        if (overlay.type === "text") body(overlay.body);
-        if (overlay.type === "highlight") fields.push(overlay.tooltip);
-        if ("accessibleText" in overlay) fields.push(overlay.accessibleText);
+        append(overlay.title, overlay.id);
+        if (overlay.type === "guide") append(overlay.body, overlay.id);
+        if (overlay.type === "text") body(overlay.body, overlay.id);
+        if (overlay.type === "highlight") append(overlay.tooltip, overlay.id);
+        if ("accessibleText" in overlay) append(overlay.accessibleText, overlay.id);
       }
     }
   }
@@ -96,7 +97,7 @@ export async function mcpSearchSources(
 ) {
   const parsed = toolInputs.search.safeParse(value);
   if (!parsed.success) throw new ApiError(422, "Choose a valid content search.");
-  const input = parsed.data, query = input.query.trim(), mode = input.source ?? "publication", limit = input.limit ?? 25;
+  const input = parsed.data, query = input.query?.trim() ?? "", mode = input.source ?? "publication", limit = input.limit ?? 25;
   const { policy, role } = await searchAuthority(tx, authority, mode, input.project_id);
   const scope = JSON.stringify(["search", authority.userId, authority.connectionId, authority.lineage.authorizationId,
     policy, role, mode, query, input.project_id ?? null, input.kind ?? null, limit]);
@@ -144,9 +145,10 @@ export async function mcpSearchSources(
       : await readMcpContentSource(tx, authority, "search", sourceRef.parse({ kind: "publication", content_id: row.content_id, publication_id: row.publication_id }));
     const fields = visibleFields(snapshot.draft);
     const matchedFields = row.field === 0 ? fields.slice(0, 1) : row.field === 1 ? fields.slice(1, 2) : fields.slice(2);
-    if (content.kind !== row.kind || snapshot.fence.generation !== row.generation || snapshot.fence.revision !== row.revision ||
-        !matchedFields.some(text => createHash("sha256").update(text).digest("hex") === row.field_digest)) throw corrupt();
+    const matched = matchedFields.find(field => createHash("sha256").update(field.text).digest("hex") === row.field_digest);
+    if (content.kind !== row.kind || snapshot.fence.generation !== row.generation || snapshot.fence.revision !== row.revision || !matched) throw corrupt();
     const result = { id: mcpSourceLocator(snapshot.source), source: snapshot.source, kind: row.kind,
+      ...(matched.nodeId ? { matchedNodeId: matched.nodeId } : {}),
       title: snapshot.draft.title, project: { id: row.project_id, name: row.project_name }, sourceLabel: mode === "draft" ? "Saved Draft" : "Publication",
       version: snapshot.fence, savedAt: snapshot.savedAt, matchedField: row.field === 0 ? "title" : row.field === 1 ? "summary" : "body",
       excerpt: row.excerpt, excerptOffset: row.excerpt_start, excerptContinuesBefore: row.excerpt_before, excerptContinuesAfter: row.excerpt_after };

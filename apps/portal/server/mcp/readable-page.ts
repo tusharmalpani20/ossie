@@ -3,8 +3,8 @@ import type { TransactionSQL } from "bun";
 import type { ToolInput } from "@ossie/mcp/contracts";
 import { ApiError } from "../core";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
-import { mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator, type McpContentSnapshot } from "./content-source";
-import { mcpEditGuard } from "./edit-guards";
+import { lockMcpContent, readLockedMcpDraft, mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator, type McpContentSnapshot } from "./content-source";
+import { mcpEditGuard, mcpScreenshotWriteArgs } from "./edit-guards";
 import { lockMcpImageClaim } from "./media-claim";
 import { mcpReadableContent } from "./readable-content";
 
@@ -28,9 +28,9 @@ function readCursor(cursor: string, scope: string, secret: string) {
 
 export function mcpReadablePage(
   snapshot: McpContentSnapshot, authority: LockedMcpAuthority,
-  input: { nodeId?: string; cursor?: string }, cursorSecret: string,
+  input: { nodeId?: string; cursor?: string; layout?: boolean }, cursorSecret: string,
 ) {
-  const { nodes, ...metadata } = mcpReadableContent(snapshot.draft);
+  const { nodes, ...metadata } = mcpReadableContent(snapshot.draft, input.layout);
   const { nodeId, cursor } = input;
   const subtree = new Set(nodeId ? [nodeId] : []);
   if (nodeId && !nodes.some(node => node.id === nodeId)) throw new ApiError(404, "This content node is unavailable.");
@@ -42,18 +42,19 @@ export function mcpReadablePage(
   const policy = effectiveMcpPolicy(authority);
   const scope = JSON.stringify([
     authority.userId, authority.connectionId, authority.lineage.authorizationId, id, snapshot.fence, nodeId ?? null,
-    policy,
+    policy, !!input.layout,
   ]);
   let { index, offset } = cursor ? readCursor(cursor, scope, cursorSecret) : { index: 0, offset: 0 };
   type ViewNode = (typeof visible)[number] & {
     markdownOffset?: number; markdownContinues?: boolean; edit_guard?: ReturnType<typeof mcpEditGuard>;
+    screenshot_write_args?: ReturnType<typeof mcpScreenshotWriteArgs>;
   };
   const page: ViewNode[] = [];
-  const header = { id, ...metadata, projectId: snapshot.content.projectId, source: snapshot.source, version: snapshot.fence, savedAt: snapshot.savedAt };
+  const header = { id, ...metadata, ...(metadata.cover && { cover: { ...metadata.cover, node_id: snapshot.content.id } }), projectId: snapshot.content.projectId, source: snapshot.source, version: snapshot.fence, savedAt: snapshot.savedAt };
   let bytes = Buffer.byteLength(JSON.stringify({ ...header, nodes: [], nextCursor: "0".repeat(60) }));
   // Media locators added below can repeat the exact source fence per image.
   const mayReuse = policy.capabilities.includes("media:reuse");
-  const mediaBytes = mayReuse ? Buffer.byteLength(JSON.stringify(snapshot.source)) + 80 : 0;
+  const mediaBytes = (mayReuse ? Buffer.byteLength(JSON.stringify(snapshot.source)) + 80 : 0) + (input.layout ? 180 : 0);
   while (index < visible.length && page.length < maxNodes) {
     const node = visible[index];
     const markdown = node.markdown;
@@ -65,7 +66,8 @@ export function mcpReadablePage(
       ? { ...node, markdown: markdown.slice(offset, end), markdownOffset: offset, markdownContinues: end < markdown.length }
       : node;
     const guard = offset === 0 ? mcpEditGuard(snapshot, policy, node.id) : undefined;
-    const view = guard ? { ...excerpt, edit_guard: guard } : excerpt;
+    const screenshotArgs = offset === 0 ? mcpScreenshotWriteArgs(snapshot, policy, node.id) : undefined;
+    const view = { ...excerpt, ...(guard && { edit_guard: guard }), ...(screenshotArgs && { screenshot_write_args: screenshotArgs }) };
     const size = Buffer.byteLength(JSON.stringify(view)) + 1 + (node.hasImage ? mediaBytes : 0);
     if (bytes + size > pageBytes) {
       if (!page.length) throw new ApiError(503, "This content node exceeds the response size limit.");
@@ -84,10 +86,12 @@ export function mcpReadablePage(
 export async function readMcpFetchedPage(
   tx: TransactionSQL, authority: LockedMcpAuthority, input: ToolInput<"fetch">, cursorSecret: string,
 ) {
-  const source = "source" in input ? input.source : sourceFromMcpLocator(input.id);
-  const snapshot = await readMcpContentSource(tx, authority, "fetch", source);
-  const page = mcpReadablePage(snapshot, authority, { nodeId: input.node_id, cursor: input.cursor }, cursorSecret);
-  if (!effectiveMcpPolicy(authority).capabilities.includes("media:reuse")) return page;
+  const snapshot = await fetchSnapshot(tx, authority, input);
+  const { source } = snapshot;
+  const page = mcpReadablePage(snapshot, authority, { nodeId: input.node_id, cursor: input.cursor, layout: input.layout }, cursorSecret);
+  const policy = effectiveMcpPolicy(authority);
+  const mayReuse = policy.capabilities.includes("media:reuse");
+  if (!mayReuse && !input.layout) return page;
   const nodes = [];
   for (const node of page.nodes) {
     if (!node.hasImage || (node.kind !== "step" && node.kind !== "screen")) {
@@ -95,12 +99,32 @@ export async function readMcpFetchedPage(
       continue;
     }
     try {
-      await lockMcpImageClaim(tx, snapshot, node.id);
-      nodes.push({ ...node, media_reuse: { source, node_id: node.id } });
+      const claim = await lockMcpImageClaim(tx, snapshot, node.id);
+      const [image] = input.layout ? await tx`SELECT width,height,mime_type,source_type='derivative' AS redacted
+        FROM media_assets WHERE id=${claim.assetId} AND project_id=${claim.projectId}` : [];
+      nodes.push({ ...node, ...(mayReuse && { media_reuse: { source, node_id: node.id } }), ...(image && {
+        image: { width: image.width, height: image.height, mimeType: image.mime_type, redacted: image.redacted },
+      }) });
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 404) throw error;
       nodes.push(node);
     }
   }
   return { ...page, nodes };
+}
+
+async function fetchSnapshot(tx: TransactionSQL, authority: LockedMcpAuthority, input: ToolInput<"fetch">) {
+  if (!("version" in input)) {
+    return readMcpContentSource(tx, authority, "fetch", "source" in input ? input.source : sourceFromMcpLocator(input.id));
+  }
+  if (input.version === "current_draft") {
+    const content = await lockMcpContent(tx, authority, "fetch", input.content_id, ["draft:read"]);
+    return readLockedMcpDraft(tx, content);
+  }
+  const content = await lockMcpContent(tx, authority, "fetch", input.content_id, ["content:read"]);
+  const table = content.kind === "document" ? "document_publications" : "demo_publications";
+  const [latest] = await tx.unsafe(`SELECT id::text FROM ${table} WHERE content_id=$1 AND project_id=$2
+    ORDER BY published_at DESC,id DESC LIMIT 1`, [content.id, content.projectId]);
+  if (!latest) throw new ApiError(404, "This Publication is unavailable.");
+  return readMcpContentSource(tx, authority, "fetch", { kind: "publication", content_id: content.id, publication_id: latest.id });
 }

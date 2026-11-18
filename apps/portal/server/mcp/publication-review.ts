@@ -13,6 +13,24 @@ import type { McpResourceRequest } from "./transport";
 
 const issueLimit = 100;
 
+function repairSuggestion(code: string, kind: "document" | "demo") {
+  if (code === "title-required") return { tool: "edit_draft_structure", action: "details", message: "Give this Draft a title." };
+  if (code === "content-required" || code === "missing-start") return {
+    tool: "edit_draft_structure", action: "insert", message: "Add readable content or a starting screen.",
+  };
+  if (code === "guide-outside-crop") return {
+    tool: "update_demo_screen", action: "guide", message: "Move the Guide hotspot inside the saved crop.",
+  };
+  if (code.includes("media") || code.includes("dimensions") || code.includes("presentation") || code.includes("crop")) return {
+    tool: "edit_draft_screenshot", message: "Check the selected image and crop. Replace any image whose original is unavailable.",
+  };
+  if (code.includes("required") || kind === "demo") return {
+    tool: "update_demo_screen", message: code.includes("required")
+      ? "Provide the missing title or accessibility text." : "Check this destination and give the branch a reachable Finish.",
+  };
+  return { tool: "fetch", message: "Inspect the saved location before publishing." };
+}
+
 export async function mcpValidatePublication(
   tx: TransactionSQL, authority: LockedMcpAuthority,
   input: ToolInput<"validate_publication">, storage?: MediaStorage,
@@ -34,7 +52,7 @@ export async function mcpValidatePublication(
   return {
     source, projectId: content.projectId, contentKind: draft.kind,
     ready: blockers.length === 0, counts: readiness.counts, issueCount: blockers.length,
-    issues: blockers.slice(0, issueLimit).map(issue => ({ code: issue.code, location: issue.location })),
+    issues: blockers.slice(0, issueLimit).map(issue => ({ code: issue.code, location: issue.location, repair: repairSuggestion(issue.code, draft.kind) })),
     issuesOmitted: Math.max(0, blockers.length - issueLimit), editorUrl: editor.href,
   };
 }
