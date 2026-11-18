@@ -226,6 +226,22 @@ test("MCP image creation preserves selected protected pixels/presentation and re
     if (copied.type !== "step") throw new Error("Expected a screenshot Step.");
     expect(copied.annotations[0].id).not.toBe(mark.id);
     expect(copied.id).not.toBe(stepId);
+    const nestedCrop = { x: 0.15, y: 0.15, width: 0.6, height: 0.6 };
+    const marked = committed(await f.create({
+      ...input, operation_id: crypto.randomUUID(), icon: "🐙",
+      initial_content: { sections: [{ title: "Initial annotations", blocks: [
+        { type: "step", title: "Inspect the field", body: "Use this view.", image, crop: nestedCrop,
+          annotations: [{ type: "arrow", x: 0.3, y: 0.3, endX: 0.4, endY: 0.4, label: "Arrow target" }] },
+      ] }] },
+    }));
+    expect(decodeDraft(await f.state(marked.content_id))).toMatchObject({ icon: "🐙", sections: [{ blocks: [
+      { crop: nestedCrop, annotations: [{ type: "highlight", label: mark.label }, { type: "arrow", label: "Arrow target" }] },
+    ] }] });
+    await expect(f.create({ ...input, operation_id: crypto.randomUUID(), initial_content: { sections: [
+      { title: "Unsafe expansion", blocks: [
+        { type: "step", title: "Full image", body: "", image, crop: { x: 0, y: 0, width: 1, height: 1 } },
+      ] },
+    ] } })).rejects.toMatchObject({ status: 422 });
     const claims = await f.fixture.db`SELECT reference_kind,reference_id::text FROM media_references WHERE asset_id=${asset.id}
       AND reference_id IN (${receipt.content_id},${receipt.history_id}) ORDER BY reference_kind`;
     expect([...claims]).toEqual([

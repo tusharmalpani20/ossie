@@ -15,7 +15,7 @@ export const createDraftReceiptGuard: OperationReceiptGuard = (tx, authority, re
   throw new ApiError(503, "This saved creation outcome is unavailable.");
 };
 
-export function draftCreationBinding(db: SQL, options: { origin: string; storage?: MediaStorage }) {
+export function draftCreationBinding(db: SQL, options: { origin: string; storage?: MediaStorage; secret?: string }) {
   return bindTool<McpResourceRequest, "create_draft">("create_draft", {
     async authorize(request, input) {
       try {

@@ -3,9 +3,11 @@ import * as Y from "yjs";
 import { toolInputs, type ToolInput } from "@ossie/mcp/contracts";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import {
-  canonicalDemoHighlightSaveProposal, createId, draftBodyToMarkdown, editDraftHighlightSave, editDraftLabel,
-  getDemoBody, getDraftHighlightSave, prepareDemoGuideBodies,
-  type DemoHighlight, type DemoHighlightSave, type DemoOverlay, type DemoScreen, type DemoTextNote,
+  canonicalDemoHighlightSaveProposal, createId, deleteDemoGuide, draftBodyToMarkdown, editDraftCtaSave,
+  editDraftGuideAppearance, editDraftGuideDestination, editDraftGuidePoint, editDraftHighlightSave, editDraftLabel,
+  editDraftTextNoteSave, getDemoBody, getDraftCtaSave, getDraftHighlightSave, prepareDemoGuideBodies,
+  removeDemoCta, removeDemoHighlight, removeDemoTextNote, validateDemoGuideDestination,
+  type DemoDraft, type DemoGuideDestination, type DemoHighlightSave, type DemoOverlay, type DemoScreen,
 } from "@ossie/shared";
 import type { createCollaboration } from "../collaboration";
 import { assertRawDraftRecords } from "../collaboration-records";
@@ -16,14 +18,18 @@ import { extensionDigest } from "../extension-protocol";
 import { withMcpAuthority } from "./access-credentials";
 import type { LockedMcpAuthority } from "./authority";
 import { lockMcpContent } from "./content-source";
-import { createMcpDemoHighlight, createMcpDemoTextCallout } from "./demo-overlay-create";
+import {
+  createMcpDemoCta, createMcpDemoGuide, createMcpDemoHighlight, createMcpDemoTextCallout,
+  requireVisiblePoint, requireVisibleRect,
+} from "./demo-overlay-create";
 import { digestMcpEditTarget } from "./edit-guards";
 import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
 
 type Input = ToolInput<"update_demo_screen">;
 type Rooms = Pick<Awaited<ReturnType<typeof createCollaboration>>, "mutateMcpSavedDraft">;
 type HighlightChange = { id: string; before: DemoHighlightSave; after: DemoHighlightSave };
-type PatchResult = { changed: string[]; highlight?: HighlightChange; addedOverlay?: DemoHighlight | DemoTextNote };
+type PatchResult = { changed: string[]; highlight?: HighlightChange; semantic?: "add" | "remove" | "change"; overlayId?: string };
+type Destination = NonNullable<Extract<Input["patch"], { type: "guide" }>["destination"]>;
 const invalid = () => new ApiError(422, "This Demo edit is invalid.");
 const stale = () => new ApiError(409, "This saved Demo changed. Fetch its current edit guards before editing.");
 const unavailable = () => new ApiError(404, "This Demo target is unavailable.");
@@ -66,41 +72,75 @@ function editBody(doc: Y.Doc, id: string, before: string, value: string) {
 }
 
 function resolveTarget(screen: DemoScreen, patch: Input["patch"]): DemoScreen | DemoOverlay {
-  if (patch.type === "add_highlight" || patch.type === "add_text_callout") {
+  if (patch.type === "add_highlight" || patch.type === "add_text_callout" || patch.type === "add_guide" || patch.type === "add_cta") {
     if ("cardKind" in screen) throw invalid();
     return screen;
   }
   if ("overlay_id" in patch) {
     const target = screen.overlays.find(overlay => overlay.id === patch.overlay_id);
     if (!target) throw unavailable();
-    if (target.type !== patch.type) throw invalid();
+    if (patch.type === "remove_overlay" ? "cardKind" in screen : target.type !== patch.type) throw invalid();
     return target;
   }
   if (patch.type !== ("cardKind" in screen ? screen.cardKind : "screen")) throw invalid();
   return screen;
 }
 
-function patchTarget(doc: Y.Doc, screen: DemoScreen, target: DemoScreen | DemoOverlay, patch: Input["patch"]): PatchResult {
+function resolveDestination(draft: DemoDraft, input: Destination): DemoGuideDestination {
+  if (input.type === "screen") {
+    if (!draft.chapters.some(chapter => chapter.screens.some(screen => screen.id === input.screen_id))) throw unavailable();
+    return { type: "screen", screenId: input.screen_id };
+  }
+  if (input.type === "chapter") {
+    if (!draft.chapters.some(chapter => chapter.id === input.chapter_id)) throw unavailable();
+    return { type: "chapter", chapterId: input.chapter_id };
+  }
+  return validateDemoGuideDestination(input);
+}
+
+function patchTarget(doc: Y.Doc, draft: DemoDraft, screen: DemoScreen, target: DemoScreen | DemoOverlay, patch: Input["patch"]): PatchResult {
   const changed: string[] = [], origin = {};
-  if (patch.type === "add_highlight" || patch.type === "add_text_callout") {
+  if (patch.type === "add_highlight" || patch.type === "add_text_callout" || patch.type === "add_guide" || patch.type === "add_cta") {
     if ("cardKind" in screen) throw invalid();
     const id = createId(), placement = { screenId: screen.id, previousOverlayId: screen.overlays.at(-1)?.id ?? null, nextOverlayId: null };
-    const addedOverlay = patch.type === "add_highlight"
-      ? createMcpDemoHighlight(doc, id, patch, placement, origin, screen.crop)
-      : createMcpDemoTextCallout(doc, id, patch, placement, origin, screen.crop);
-    return { changed: ["overlays"], addedOverlay };
+    switch (patch.type) {
+      case "add_guide": createMcpDemoGuide(doc, id, patch, resolveDestination(draft, patch.destination), placement, origin, screen.crop); break;
+      case "add_cta": createMcpDemoCta(doc, id, patch, resolveDestination(draft, patch.destination), placement, origin, screen.crop); break;
+      case "add_highlight": createMcpDemoHighlight(doc, id, patch, placement, origin, screen.crop); break;
+      case "add_text_callout": createMcpDemoTextCallout(doc, id, patch, placement, origin, screen.crop); break;
+    }
+    return { changed: ["overlays"], semantic: "add", overlayId: id };
   }
-  let highlight: HighlightChange | undefined;
+  if (patch.type === "remove_overlay") {
+    if ("cardKind" in screen || !("type" in target)) throw invalid();
+    const index = screen.overlays.findIndex(overlay => overlay.id === target.id);
+    const previous = screen.overlays[index - 1]?.id ?? null, next = screen.overlays[index + 1]?.id ?? null;
+    const placement = { screenId: screen.id, previousOverlayId: previous, nextOverlayId: next };
+    switch (target.type) {
+      case "guide": deleteDemoGuide(doc, target.id, { screenId: screen.id, previousGuideId: previous, nextGuideId: next }, origin); break;
+      case "cta": removeDemoCta(doc, target.id, placement, origin); break;
+      case "text": removeDemoTextNote(doc, target.id, placement, origin); break;
+      case "highlight": removeDemoHighlight(doc, target.id, placement, origin); break;
+    }
+    return { changed: ["overlays"], semantic: "remove", overlayId: target.id };
+  }
   if (patch.type === "highlight") {
     const before = getDraftHighlightSave(doc, patch.overlay_id);
-    const after = { ...before, title: patch.title ?? before.title, tooltip: patch.tooltip ?? before.tooltip };
+    if (patch.rect && !("cardKind" in screen)) requireVisibleRect(patch.rect, screen.crop);
+    const after = {
+      title: patch.title ?? before.title, tooltip: patch.tooltip ?? before.tooltip,
+      rect: patch.rect ?? before.rect, style: patch.style ?? before.style,
+      intensity: patch.intensity ?? before.intensity, color: patch.color ?? before.color,
+    };
     if (editDraftHighlightSave(doc, patch.overlay_id, after, origin)) {
-      if (after.title !== before.title) changed.push("title");
-      if (after.tooltip !== before.tooltip) changed.push("tooltip");
-      highlight = { id: patch.overlay_id, before, after };
+      for (const field of Object.keys(after) as (keyof typeof after)[]) {
+        if (JSON.stringify(after[field]) !== JSON.stringify(before[field])) changed.push(field);
+      }
+      return { changed, highlight: { id: patch.overlay_id, before, after }, semantic: "change", overlayId: patch.overlay_id };
     }
-    return { changed, highlight };
+    return { changed };
   }
+  let semantic = false;
   doc.transact(() => {
     if (patch.type === "screen" || patch.type === "welcome" || patch.type === "finish") {
       if (patch.title !== undefined && editDraftLabel(doc, { type: "screen", id: screen.id, field: "title" }, patch.title, origin)) changed.push("title");
@@ -112,16 +152,48 @@ function patchTarget(doc: Y.Doc, screen: DemoScreen, target: DemoScreen | DemoOv
       }
     } else if (patch.type === "text") {
       if (!("type" in target) || target.type !== "text") throw invalid();
-      if (editBody(doc, target.id, draftBodyToMarkdown(target.body), patch.body)) changed.push("body");
+      if (patch.title !== undefined && editDraftLabel(doc, { type: "text-note", id: target.id, field: "title" }, patch.title, origin)) changed.push("title");
+      if (patch.body !== undefined && editBody(doc, target.id, draftBodyToMarkdown(target.body), patch.body)) changed.push("body");
+      if (patch.rect) {
+        if ("cardKind" in screen) throw invalid();
+        requireVisibleRect(patch.rect, screen.crop);
+        if (editDraftTextNoteSave(doc, target.id, { rect: patch.rect }, origin)) { changed.push("rect"); semantic = true; }
+      }
     } else if (patch.type === "guide" || patch.type === "cta") {
       if (patch.title !== undefined && editDraftLabel(doc, { type: patch.type, id: patch.overlay_id, field: "title" }, patch.title, origin)) changed.push("title");
       if (patch.accessibility_label !== undefined &&
           editDraftLabel(doc, { type: patch.type, id: patch.overlay_id, field: "accessibleText" }, patch.accessibility_label, origin)) changed.push("accessibility_label");
       if (patch.type === "guide" && patch.instructions !== undefined &&
           editDraftLabel(doc, { type: "guide", id: patch.overlay_id, field: "body" }, patch.instructions, origin)) changed.push("instructions");
+      if (patch.type === "guide") {
+        if ("cardKind" in screen) throw invalid();
+        if (patch.point) {
+          requireVisiblePoint(patch.point, screen.crop);
+          if (editDraftGuidePoint(doc, patch.overlay_id, patch.point, origin)) { changed.push("point"); semantic = true; }
+        }
+        if (patch.appearance && editDraftGuideAppearance(doc, patch.overlay_id, {
+          placement: patch.appearance.placement, pointerVisible: patch.appearance.pointer_visible,
+        }, origin)) { changed.push("appearance"); semantic = true; }
+        if (patch.destination && editDraftGuideDestination(doc, patch.overlay_id, resolveDestination(draft, patch.destination), origin)) {
+          changed.push("destination"); semantic = true;
+        }
+      } else if (patch.rect || patch.style || patch.destination) {
+        if ("cardKind" in screen && (patch.rect || screen.cardKind === "finish" && patch.destination?.type !== undefined &&
+            patch.destination.type !== "finish")) throw invalid();
+        if (patch.rect && !("cardKind" in screen)) requireVisibleRect(patch.rect, screen.crop);
+        const before = getDraftCtaSave(doc, patch.overlay_id);
+        const after = { rect: patch.rect ?? before.rect, style: patch.style ?? before.style,
+          destination: patch.destination ? resolveDestination(draft, patch.destination) : before.destination };
+        if (editDraftCtaSave(doc, patch.overlay_id, after, origin)) {
+          for (const field of Object.keys(after) as (keyof typeof after)[]) {
+            if (JSON.stringify(after[field]) !== JSON.stringify(before[field])) changed.push(field);
+          }
+          semantic = true;
+        }
+      }
     } else throw invalid();
   }, origin);
-  return { changed, highlight };
+  return { changed, ...(semantic && "overlay_id" in patch ? { semantic: "change" as const, overlayId: patch.overlay_id } : {}) };
 }
 
 async function recordHighlightSave(
@@ -189,48 +261,64 @@ export async function mcpUpdateDemoScreen(
           // as the portal room loader; clients still cannot replace body roots.
           if (prepareDemoGuideBodies(doc)) {
             const prepared = collaborationScratch(Y.encodeStateAsUpdate(doc));
-            if (JSON.stringify(prepared.draft) !== JSON.stringify(previous.draft)) throw invalid();
+            if (prepared.draft.kind !== "demo" || JSON.stringify(prepared.draft) !== JSON.stringify(previous.draft)) throw invalid();
             previous = prepared;
           }
+          if (previous.draft.kind !== "demo") throw invalid();
           let patch: ReturnType<typeof patchTarget>;
-          try { patch = patchTarget(doc, screen, target, input.patch); }
+          try { patch = patchTarget(doc, previous.draft, screen, target, input.patch); }
           catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
           const current = collaborationScratch(Y.encodeStateAsUpdate(doc));
-          if (patch.highlight || patch.addedOverlay) {
+          if (patch.semantic) {
             // Trusted semantic commands can change fields and ownership that
             // raw collaboration clients are never allowed to change.
             const expected = structuredClone(previous.draft);
             if (expected.kind !== "demo") throw invalid();
             const expectedScreen = expected.chapters.flatMap(chapter => chapter.screens).find(candidate => candidate.id === screen.id);
             if (!expectedScreen) throw invalid();
-            if (patch.addedOverlay) {
+            if (current.draft.kind !== "demo") throw invalid();
+            const savedScreen = current.draft.chapters.flatMap(chapter => chapter.screens).find(candidate => candidate.id === screen.id);
+            const savedOverlay = savedScreen?.overlays.find(overlay => overlay.id === patch.overlayId);
+            if (patch.semantic === "add") {
               if ("cardKind" in expectedScreen) throw invalid();
-              expectedScreen.overlays.push(patch.addedOverlay);
-            } else if (patch.highlight) {
-              const edited = expectedScreen.overlays.find(overlay => overlay.id === patch.highlight!.id);
-              if (edited?.type !== "highlight") throw invalid();
-              edited.title = patch.highlight.after.title; edited.tooltip = patch.highlight.after.tooltip;
+              if (!savedOverlay) throw invalid();
+              expectedScreen.overlays.push(savedOverlay);
+            } else {
+              const index = expectedScreen.overlays.findIndex(overlay => overlay.id === patch.overlayId);
+              if (index === -1) throw invalid();
+              if (patch.semantic === "remove") expectedScreen.overlays.splice(index, 1);
+              else if (savedOverlay && savedOverlay.type === expectedScreen.overlays[index]?.type) expectedScreen.overlays[index] = savedOverlay;
+              else throw invalid();
             }
             if (JSON.stringify(expected) !== JSON.stringify(current.draft)) throw invalid();
           } else {
             assertRawDraftRecords(previous, current);
             if (!supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
           }
-          const overlayId = patch.addedOverlay?.id ?? ("overlay_id" in input.patch ? input.patch.overlay_id : undefined);
+          const overlayId = patch.overlayId ?? ("overlay_id" in input.patch ? input.patch.overlay_id : undefined);
           if (patch.changed.length) {
             const saved = await persistCollaborationDraftForActor(tx, authority, content.id, content.generation, row, previous, current,
-              "content.draft.edited", { source: "mcp", connectionId: authority.connectionId, operationId: input.operation_id,
+              "content.draft.edited", { source: "mcp", connectionId: authority.connectionId, operationId: input.operation_id, change: input.patch.type,
                 screenId: screen.id, ...(overlayId ? { overlayId } : {}), fields: patch.changed });
             revision = saved.revision;
             if (patch.highlight) await recordHighlightSave(tx, authority, input, content.projectId, revision, patch.highlight);
             update = Y.encodeStateAsUpdate(doc, vector);
           }
           await assertOwner();
+          if (current.draft.kind !== "demo") throw invalid();
+          const nextScreen = current.draft.chapters.flatMap(chapter => chapter.screens).find(candidate => candidate.id === screen.id);
+          if (!nextScreen) throw invalid();
+          const nextOverlay = nextScreen.overlays.find(candidate => candidate.id === overlayId);
+          const draftDigest = extensionDigest(JSON.stringify(current.draft));
+          const nextArgs = { content_id: content.id, screen_id: screen.id, generation: content.generation,
+            revision, draft_digest: draftDigest };
           return { state: patch.changed.length ? "committed" as const : "no-op" as const, result: {
             operation_id: input.operation_id, proposal_digest: identity.proposalDigest, content_id: content.id, screen_id: screen.id,
             ...(overlayId ? { overlay_id: overlayId } : {}), changed_fields: patch.changed,
             source: { kind: "draft", content_id: content.id, generation: content.generation, revision,
-              draft_digest: extensionDigest(JSON.stringify(current.draft)) },
+              draft_digest: draftDigest },
+            screen_write_args: { ...nextArgs, target_digest: digestMcpEditTarget(nextScreen) },
+            ...(nextOverlay && { overlay_write_args: { ...nextArgs, target_digest: digestMcpEditTarget(nextOverlay) } }),
           } };
         } finally { doc.destroy(); }
       }, (result, policy) => authorizeMcpDemoEditResult(tx, authority, result, policy));

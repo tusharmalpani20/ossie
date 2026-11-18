@@ -6,12 +6,12 @@ import { join } from "node:path";
 import sharp from "sharp";
 import * as Y from "yjs";
 import { HocuspocusProvider, HocuspocusProviderWebsocket } from "@hocuspocus/provider";
-import type { ToolInput } from "@ossie/mcp/contracts";
+import { toolInputs, type ToolInput } from "@ossie/mcp/contracts";
 import { defaultConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import {
   ActorDraftUndo, buildCaptureDraft, createDemoCardScreen, createDemoCta, createDemoHighlight, createDemoTextNote,
   createId, decodeDraft, editDraftGuideDestination, editDraftHighlightSave, getDemoBody, getDraftHighlightSave,
-  getDraftLabel, type DemoDraft,
+  getDraftLabel, type DemoDraft, type DemoOverlay,
 } from "@ossie/shared";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { createCollaboration } from "../collaboration";
@@ -206,7 +206,7 @@ test("MCP edits every native Demo prose target cold while preserving presentatio
     const overlay = await f.input(f.ids.guide, { type: "guide", overlay_id: f.ids.guide, title: "Rejected" });
     await expect(f.edit({ ...overlay, operation_id: crypto.randomUUID(), screen_id: f.ids.finish })).rejects.toMatchObject({ status: 404 });
     await expect(f.edit({ ...valid, operation_id: crypto.randomUUID(), patch: { type: "finish", title: "Wrong kind" } })).rejects.toMatchObject({ status: 422 });
-    await expect(f.edit({ ...overlay, operation_id: crypto.randomUUID(), patch: { ...overlay.patch, point: { x: 0.1, y: 0.1 } } } as unknown as Input)).rejects.toMatchObject({ status: 422 });
+    await expect(f.edit({ ...overlay, operation_id: crypto.randomUUID(), patch: { ...overlay.patch, point: { x: 0, y: 0 } } } as Input)).rejects.toMatchObject({ status: 422 });
     const denied = await f.credential({ ...defaultConnectionPolicy(f.organizationId), capabilities: ["draft:read"] });
     await expect(f.edit(valid, denied)).rejects.toMatchObject({ status: 404 });
     await expect(f.edit(first!, await f.credential())).rejects.toMatchObject({ status: 404 });
@@ -283,6 +283,29 @@ test("MCP appends native overlays to a fenced screenshot without changing other 
       await expect(commitCollaborationUpdate(f.fixture.db, f.auth, f.contentId, 1, Y.encodeStateAsUpdate(native, vector), current.revision))
         .rejects.toMatchObject({ status: 422 });
     } finally { native.destroy(); }
+    const insertedGuide = await f.edit(await f.input(f.ids.screen, { type: "add_guide", title: "New branch",
+      instructions: "Choose this path.", point: { x: 0.4, y: 0.5 }, destination: { type: "screen", screen_id: f.ids.finish } }));
+    const guideId = String(insertedGuide.result?.overlay_id);
+    const insertedCta = await f.edit(await f.input(f.ids.screen, { type: "add_cta", title: "Finish now", rect, destination: { type: "finish" } }));
+    const ctaId = String(insertedCta.result?.overlay_id);
+    const edited = await f.edit(await f.input(guideId, { type: "guide", overlay_id: guideId, point: { x: 0.6, y: 0.5 },
+      appearance: { placement: "right", pointer_visible: false }, destination: { type: "finish" } }));
+    expect(edited.state).toBe("committed");
+    const moved = await f.edit(await f.input(ctaId, { type: "cta", overlay_id: ctaId, style: "neutral",
+      rect: { ...rect, x: 0.3 }, destination: { type: "screen", screen_id: f.ids.finish } }));
+    expect(moved.state).toBe("committed");
+    const changedOverlays = (await f.state()).draft.chapters[0].screens[1].overlays as DemoOverlay[];
+    expect(changedOverlays.find(overlay => overlay.id === guideId)).toMatchObject({ point: { x: 0.6, y: 0.5 },
+      destination: { type: "finish" }, appearance: { placement: "right", pointerVisible: false } });
+    expect(changedOverlays.find(overlay => overlay.id === ctaId)).toMatchObject({ style: "neutral",
+      rect: { ...rect, x: 0.3 }, destination: { type: "screen", screenId: f.ids.finish } });
+    const remove = toolInputs.update_demo_screen.parse({
+      ...(moved.result?.overlay_write_args as Record<string, unknown>), operation_id: crypto.randomUUID(),
+      patch: { type: "remove_overlay", overlay_id: ctaId },
+    });
+    expect((await f.edit(remove)).state).toBe("committed");
+    expect((await f.edit(remove)).state).toBe("committed");
+    expect(((await f.state()).draft.chapters[0].screens[1].overlays as DemoOverlay[]).some(overlay => overlay.id === ctaId)).toBe(false);
   } finally { await f.close(); }
 }, 30_000);
 

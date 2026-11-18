@@ -145,6 +145,10 @@ test("MCP creates playable native card Demos once and retains independent Markdo
     ] } })).rejects.toMatchObject({ status: 422 });
     expect((await f.fixture.db`SELECT count(*)::int AS n FROM mcp_operation_ledger WHERE operation_id=${invalidId}::uuid`)[0].n).toBe(0);
     expect((await f.fixture.db`SELECT count(*)::int AS n FROM contents WHERE project_id=${f.projectId}`)[0].n).toBe(2);
+    const incomplete = committed(await f.create({ ...input, allow_incomplete: true, operation_id: invalidId, initial_content: { chapters: [
+      { title: "Incomplete", screens: [{ type: "welcome", title: "No next screen", body: "", action: "next" }] },
+    ] } }));
+    expect(demoPublicationReadiness(decodeDraft(await f.state(incomplete.content_id)) as DemoDraft).ready).toBe(false);
     await expect(f.create({ ...input, operation_id: crypto.randomUUID(), initial_content: { chapters: [
       { title: "Duplicate aliases", alias: "same", screens: [{ type: "finish", title: "Done", body: "", action: "finish", alias: "same" }] },
     ] } })).rejects.toMatchObject({ status: 422 });
@@ -193,10 +197,13 @@ test("MCP creates guided screenshot Demos with native overlays and preserves sco
     const input = (selected = image): McpDemoCreateInput => ({ operation_id: crypto.randomUUID(), kind: "demo", project_id: f.projectId,
       title: "A guided screenshot", initial_content: { chapters: [{ title: "Workflow", alias: "chapter", screens: [
         { type: "screenshot", alias: "screen", title: "Choose the field", image: selected, guides: [
-          { alias: "guide", title: "Click the field", instructions, x: 0.5, y: 0.5, action: "next" },
-        ], highlights: [{ alias: "target", title: "Field outline", rect: { ...rect } }],
+          { alias: "guide", title: "Click the field", instructions, x: 0.5, y: 0.5,
+            destination: { type: "screen", screen_alias: "finish" }, appearance: { placement: "top", pointer_visible: false } },
+        ], ctas: [{ alias: "shortcut", title: "Skip to the end", rect, destination: { type: "chapter", chapter_alias: "wrap" } }],
+          highlights: [{ alias: "target", title: "Field outline", rect: { ...rect } }],
           text_callouts: [{ alias: "note", title: "What this field means", body, rect: { ...rect } }] },
-        { type: "finish", title: "Complete", body: "Finished.", action: "finish" },
+      ] }, { title: "Wrap up", alias: "wrap", screens: [
+        { type: "finish", alias: "finish", title: "Complete", body: "Finished.", action: "finish" },
       ] }] } });
     const proposal = input();
     const receipt = committed(await f.create(proposal));
@@ -204,13 +211,16 @@ test("MCP creates guided screenshot Demos with native overlays and preserves sco
     const screenshot = draft.chapters[0].screens[0];
     expect(screenshot).toMatchObject({ id: receipt.chapters[0].screens[0].id, assetId: asset.id, altText: "The visible field",
       width: 16, height: 12, crop, overlays: [{ id: receipt.chapters[0].screens[0].overlays[0].id, type: "guide",
-        title: "Click the field", body: instructions, point: { x: 0.5, y: 0.5 }, destination: { type: "next" } },
-      { id: receipt.chapters[0].screens[0].overlays[1].id, type: "highlight", title: "Field outline", tooltip: "", rect,
+        title: "Click the field", body: instructions, point: { x: 0.5, y: 0.5 },
+        destination: { type: "screen", screenId: receipt.chapters[1].screens[0].id }, appearance: { placement: "top", pointerVisible: false } },
+      { id: receipt.chapters[0].screens[0].overlays[1].id, type: "cta", title: "Skip to the end", rect,
+        destination: { type: "chapter", chapterId: receipt.chapters[1].id } },
+      { id: receipt.chapters[0].screens[0].overlays[2].id, type: "highlight", title: "Field outline", tooltip: "", rect,
         style: "outline", intensity: "medium", color: "highlight", enabled: true },
-      { id: receipt.chapters[0].screens[0].overlays[2].id, type: "text", title: "What this field means", rect, enabled: true,
+      { id: receipt.chapters[0].screens[0].overlays[3].id, type: "text", title: "What this field means", rect, enabled: true,
         body: { type: "doc", content: [{ type: "markdown", text: body }] } }] });
     expect(receipt.chapters[0].screens[0].overlays.map(overlay => [overlay.type, overlay.alias])).toEqual([
-      ["guide", "guide"], ["highlight", "target"], ["text", "note"],
+      ["guide", "guide"], ["cta", "shortcut"], ["highlight", "target"], ["text", "note"],
     ]);
     expect(screenshot.id).not.toBe(image.node_id);
     expect(demoNavigation(draft)).toMatchObject({ startScreenId: screenshot.id, reachableFinish: true, issues: [] });

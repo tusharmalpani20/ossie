@@ -1,7 +1,7 @@
 export const capabilities = [
   "connection:read", "content:read", "draft:read", "history:read", "images:read",
   "analytics:read", "links:read", "draft:write", "publication:write", "links:write",
-  "exports:read", "media:reuse", "projects:write", "screenshots:upload",
+  "exports:read", "media:reuse", "projects:write", "screenshots:upload", "media:library", "screenshots:redact",
 ] as const;
 export type Capability = typeof capabilities[number];
 export const capabilityLabels: Record<Capability, string> = {
@@ -19,6 +19,8 @@ export const capabilityLabels: Record<Capability, string> = {
   "media:reuse": "Reuse source images",
   "projects:write": "Project creation",
   "screenshots:upload": "Screenshot uploads",
+  "media:library": "Project Media Library",
+  "screenshots:redact": "True redaction",
 };
 
 type ToolPolicy = {
@@ -32,6 +34,10 @@ type ToolPolicy = {
 };
 
 export const toolPolicies = {
+  list_project_media: { title: "Find Project media", description: "Browse approved Project media and get references for authoring.", access: "read", require: ["media:library"] },
+  edit_draft_structure: { title: "Edit Draft structure", description: "Edit Draft details or insert, move, duplicate and remove ordered content.", access: "change", require: ["draft:write"] },
+  edit_draft_screenshot: { title: "Edit Draft screenshot", description: "Attach or replace a screenshot, set its crop, or edit Document marks.", access: "change", require: ["draft:write"] },
+  redact_screenshot: { title: "Redact screenshot", description: "Review and remove pixels from a new copy of a Document Step screenshot.", access: "change", require: ["draft:write", "screenshots:redact"] },
   get_connection_info: { title: "Connection info", description: "Read this connection’s identity and enabled capabilities.", access: "read", require: ["connection:read"] },
   list_projects: { title: "List projects", description: "List projects accessible through this connection.", access: "read", require: ["connection:read"] },
   create_project: { title: "Create project", description: "Create a Project in the connection’s Organization. Requires All projects.", access: "change", require: ["projects:write"], organizationScope: true },
@@ -69,8 +75,8 @@ export type ConnectionPolicy = {
 };
 
 export function defaultConnectionPolicy(organizationId: string): ConnectionPolicy {
-  return { organizationId, projects: { mode: "all" }, tools: toolIds.filter(id => id !== "create_project"),
-    capabilities: capabilities.filter(scope => scope !== "projects:write") };
+  return { organizationId, projects: { mode: "all" }, tools: toolIds.filter(id => id !== "create_project" && id !== "redact_screenshot"),
+    capabilities: capabilities.filter(scope => scope !== "projects:write" && scope !== "screenshots:redact") };
 }
 
 export function permitsProjectCreation(policy: ConnectionPolicy): boolean {

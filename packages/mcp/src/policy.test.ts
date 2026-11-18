@@ -5,7 +5,7 @@ const project = { organizationId: "org-a", projectId: "project-a", canManage: tr
 
 test("default policy keeps Project creation unselected and includes accessible future Projects", () => {
   const policy = defaultConnectionPolicy("org-a");
-  expect(policy.tools).toEqual(toolIds.filter(id => id !== "create_project"));
+  expect(policy.tools).toEqual(toolIds.filter(id => id !== "create_project" && id !== "redact_screenshot"));
   expect(permitsProjectTool(policy, "publish_content", { ...project, projectId: "future" })).toBe(true);
   expect(permitsProjectTool(policy, "publish_content", { ...project, organizationId: "org-b" })).toBe(false);
   expect(permitsProjectTool(policy, "publish_content", null)).toBe(false);

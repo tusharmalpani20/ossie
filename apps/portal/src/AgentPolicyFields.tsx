@@ -9,6 +9,10 @@ import { capabilities, capabilityLabels, defaultConnectionPolicy, toolIds, toolP
 
 export type ProjectDirectory = ReturnType<typeof import("./use-agent-projects").useAgentProjects>;
 const toolHelp: Record<ToolId, string> = {
+  list_project_media: "Find approved images in the Project Media Library.",
+  edit_draft_structure: "Change Draft details or organize its sections, steps, chapters and screens.",
+  edit_draft_screenshot: "Attach, replace or crop a screenshot and manage Document marks.",
+  redact_screenshot: "Remove pixels from a new copy of a Document screenshot.",
   get_connection_info: "See what this connection can access.",
   list_projects: "See which Projects are available.",
   create_project: "Create a Project in this Organization. Available with All projects.",

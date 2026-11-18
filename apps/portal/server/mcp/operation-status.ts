@@ -15,7 +15,7 @@ export type OperationReceiptGuard = (
 ) => Promise<Record<string, unknown>>;
 export type OperationReceiptGuards = Partial<Record<OperationIdentity["tool"], OperationReceiptGuard>>;
 
-export function operationStatusIdentity(input: StatusInput): OperationIdentity {
+export function operationStatusIdentity(input: Extract<StatusInput, { proposal: unknown } | { proposal_digest: string }>): OperationIdentity {
   if ("proposal_digest" in input) {
     const { tool, ...target } = input.target;
     return { tool, target, operationId: input.operation_id, proposalDigest: input.proposal_digest };
@@ -32,10 +32,21 @@ export function operationStatusIdentity(input: StatusInput): OperationIdentity {
 
 export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards) {
   const unavailable = () => new ApiError(404, "This operation is unavailable.");
-  async function read(request: McpResourceRequest, identity: OperationIdentity) {
+  async function resolveStatus(tx: TransactionSQL, authority: LockedMcpAuthority, input: StatusInput, pending: () => boolean) {
+    if (!effectiveMcpPolicy(authority).tools.includes("get_operation_status")) throw unavailable();
+    let identity: OperationIdentity;
+    if ("proposal" in input || "proposal_digest" in input) identity = operationStatusIdentity(input);
+    else {
+      const [row] = await tx`SELECT tool,proposal_digest,target FROM mcp_operation_ledger
+        WHERE actor_id=${authority.userId} AND operation_id=${input.operation_id}::uuid
+          AND connection_id=${authority.connectionId} AND authorization_kind=${authority.lineage.kind}`;
+      if (!row?.tool || !row.proposal_digest || !row.target) return { state: pending() ? "running" : "absent" } as const;
+      // The stored identity still goes through exact lineage and current source checks.
+      identity = { tool: row.tool, proposalDigest: row.proposal_digest, target: row.target, operationId: input.operation_id };
+    }
     const guard = receipts[identity.tool];
     if (!guard) throw unavailable();
-    return withMcpAuthority(db, request, (tx, principal) => readStatus(tx, principal, identity, guard, request.hasOtherAdmissions));
+    return readStatus(tx, authority, identity, guard, pending);
   }
   async function readStatus(
     tx: TransactionSQL, authority: LockedMcpAuthority, identity: OperationIdentity, guard: OperationReceiptGuard, pending: () => boolean,
@@ -56,13 +67,11 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
         effectiveMcpPolicy(authority).tools.includes("get_operation_status"));
     },
     async run(request, input) {
-      const identity = operationStatusIdentity(input);
       try {
-        const result = await read(request, identity);
-        const guard = receipts[identity.tool];
-        if ("result" in result && result.result && guard) {
+        const result = await withMcpAuthority(db, request, (tx, authority) => resolveStatus(tx, authority, input, request.hasOtherAdmissions));
+        if ("result" in result && result.result) {
           request.guardOutput(async (tx, authority) => {
-            const current = await readStatus(tx, authority, identity, guard, request.hasOtherAdmissions);
+            const current = await resolveStatus(tx, authority, input, request.hasOtherAdmissions);
             if (JSON.stringify(current) !== JSON.stringify(result)) throw unavailable();
           });
         }

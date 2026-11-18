@@ -1,6 +1,7 @@
 import * as Y from "yjs";
 import {
-  createDemoHighlight, createDemoTextNote, getDemoTextNoteBody, type DemoHighlightInput,
+  createDemoCta, createDemoGuide, createDemoHighlight, createDemoTextNote, editDraftGuideAppearance, editDraftLabel,
+  getDemoTextNoteBody, type DemoCtaInput, type DemoGuideDestination, type DemoGuideInput, type DemoHighlightInput,
   type DemoHighlightPlacement, type DemoTextNoteInput, type DocumentCrop,
 } from "@ossie/shared";
 import { ApiError } from "../core";
@@ -8,11 +9,44 @@ import { ApiError } from "../core";
 type Highlight = Pick<DemoHighlightInput, "title" | "rect"> & Partial<Omit<DemoHighlightInput, "title" | "rect">>;
 type TextCallout = DemoTextNoteInput & { body: string };
 
-function requireVisibleRect(rect: DemoHighlightInput["rect"], crop?: DocumentCrop) {
+export function requireVisibleRect(rect: DemoHighlightInput["rect"], crop?: DocumentCrop) {
   if (crop && (rect.x < crop.x || rect.y < crop.y ||
       rect.x + rect.width > crop.x + crop.width || rect.y + rect.height > crop.y + crop.height)) {
     throw new ApiError(422, "This overlay lies outside the saved screenshot view.");
   }
+}
+
+export function requireVisiblePoint(point: DemoGuideInput["point"], crop?: DocumentCrop) {
+  if (crop && (point.x < crop.x || point.y < crop.y ||
+      point.x > crop.x + crop.width || point.y > crop.y + crop.height)) {
+    throw new ApiError(422, "This Guide point lies outside the saved screenshot view.");
+  }
+}
+
+export function createMcpDemoGuide(
+  doc: Y.Doc, id: string, input: {
+    title: string; accessibility_label?: string; instructions: string; point: DemoGuideInput["point"];
+    appearance?: { placement: "auto" | "top" | "right" | "bottom" | "left"; pointer_visible: boolean };
+  }, destination: DemoGuideDestination, placement: DemoHighlightPlacement, origin: object, crop?: DocumentCrop,
+) {
+  requireVisiblePoint(input.point, crop);
+  const { guide } = createDemoGuide(doc, id, {
+    title: input.title, accessibleText: input.accessibility_label ?? input.title, point: input.point, destination,
+  }, { screenId: placement.screenId, previousGuideId: placement.previousOverlayId, nextGuideId: placement.nextOverlayId }, origin);
+  editDraftLabel(doc, { type: "guide", id, field: "body" }, input.instructions, origin);
+  const appearance = input.appearance && { placement: input.appearance.placement, pointerVisible: input.appearance.pointer_visible };
+  const styled = appearance && editDraftGuideAppearance(doc, id, appearance, origin);
+  return { ...guide, body: input.instructions, ...(styled ? { appearance } : {}) };
+}
+
+export function createMcpDemoCta(
+  doc: Y.Doc, id: string, input: { title: string; accessibility_label?: string; rect: DemoCtaInput["rect"]; style?: DemoCtaInput["style"] },
+  destination: DemoGuideDestination, placement: DemoHighlightPlacement, origin: object, crop?: DocumentCrop,
+) {
+  requireVisibleRect(input.rect, crop);
+  return createDemoCta(doc, id, {
+    title: input.title, accessibleText: input.accessibility_label ?? input.title, rect: input.rect, style: input.style ?? "primary", destination,
+  }, placement, origin).cta;
 }
 
 export function createMcpDemoHighlight(

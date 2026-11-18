@@ -6,7 +6,7 @@ import { ApiError } from "../core";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 
 type WriteTool = Extract<ToolId, "upload_screenshot" | "create_project" | "create_draft" | "update_document_block" | "update_demo_screen" |
-  "publish_content" | "create_link" | "revoke_link" | "export_document">;
+  "edit_draft_structure" | "edit_draft_screenshot" | "redact_screenshot" | "publish_content" | "create_link" | "revoke_link" | "export_document">;
 export type OperationIdentity = {
   operationId: string;
   tool: WriteTool;

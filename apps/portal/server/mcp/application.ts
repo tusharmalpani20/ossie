@@ -20,7 +20,11 @@ import { privateCitationUrl } from "./private-citations";
 import { createProjectReceiptGuard, projectCreationBinding } from "./project-create";
 import { publicationValidationBinding } from "./publication-review";
 import { publicationReceiptGuard, publicationWriteBinding } from "./publication-write";
-import { screenshotUploadBinding, screenshotUploadReceiptGuard } from "./screenshot-upload";
+import { binaryScreenshotUploads, screenshotUploadBinding, screenshotUploadReceiptGuard } from "./screenshot-upload";
+import { projectMediaBinding } from "./project-media";
+import { structureEditBinding, structureEditReceiptGuard } from "./structure-edit";
+import { draftScreenshotBinding, draftScreenshotReceiptGuard } from "./screenshot-edit";
+import { redactScreenshotBinding, redactScreenshotReceiptGuard } from "./screenshot-redaction";
 import { sourceToolBindings, type PrivateCitation } from "./source-tools";
 
 export type McpApplicationOptions = {
@@ -42,7 +46,11 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
     ...sourceToolBindings(db, secret, citation),
     ...distributionToolBindings(db, secret),
     screenshotUploadBinding(db, media),
-    draftCreationBinding(db, { origin, storage: media }),
+    draftCreationBinding(db, { origin, storage: media, secret }),
+    projectMediaBinding(db, secret),
+    structureEditBinding(db, collaboration, media, secret),
+    draftScreenshotBinding(db, collaboration, media, secret),
+    redactScreenshotBinding(db, collaboration, media, secret),
     ...draftEditBindings(db, collaboration),
     publicationValidationBinding(db, media),
     publicationWriteBinding(db, collaboration, media),
@@ -51,6 +59,9 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
       create_project: createProjectReceiptGuard,
       upload_screenshot: screenshotUploadReceiptGuard,
       create_draft: createDraftReceiptGuard,
+      edit_draft_structure: structureEditReceiptGuard,
+      edit_draft_screenshot: draftScreenshotReceiptGuard,
+      redact_screenshot: redactScreenshotReceiptGuard,
       update_document_block: authorizeMcpDocumentEditResult,
       update_demo_screen: authorizeMcpDemoEditResult,
       publish_content: publicationReceiptGuard,
@@ -65,5 +76,5 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
   if (bindings.length !== toolIds.length || toolIds.some(tool => !mounted.has(tool))) {
     throw new Error("The MCP release requires the complete tool catalogue.");
   }
-  return createMcpHttpRoutes(db, providerDb, origin, secret, bindings, undefined, exportStorage);
+  return createMcpHttpRoutes(db, providerDb, origin, secret, bindings, undefined, exportStorage, binaryScreenshotUploads(db, media, origin));
 }

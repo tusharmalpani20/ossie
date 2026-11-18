@@ -31,7 +31,7 @@ test("an unknown create outcome can be checked using the original proposal", () 
     arguments: { kind: "document", project_id: content, operation_id, title: "Guide" },
   };
   expect(toolInputs.get_operation_status.safeParse({ proposal }).success).toBe(true);
-  expect(toolInputs.get_operation_status.safeParse({ operation_id }).success).toBe(false);
+  expect(toolInputs.get_operation_status.safeParse({ operation_id }).success).toBe(true);
 });
 
 test("history cannot be substituted into export and reuse requires a saved source locator", () => {

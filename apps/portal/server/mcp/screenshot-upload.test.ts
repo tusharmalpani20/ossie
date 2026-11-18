@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { defaultConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import sharp from "sharp";
 import { createMountedMcpFixture } from "./mounted-test-fixture";
@@ -46,7 +46,7 @@ test("MCP uploads an image to the native library and attaches it only using an a
         const reply = JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text);
         return reply.error ? { isError: true } : reply.result;
       };
-      return { call, connectionId };
+      return { call, connectionId, secret };
     }
     const main = await connection("Screenshot authoring", policy);
     const other = await connection("Other connection", policy);
@@ -85,6 +85,22 @@ test("MCP uploads an image to the native library and attaches it only using an a
     const status = { operation_id: original.operation_id, proposal_digest, target: { tool: "upload_screenshot", project_id: projectId } };
     expect((await main.call("get_operation_status", status)).structuredContent).toEqual(uploaded);
     expect((await other.call("get_operation_status", status)).isError).toBe(true);
+    expect((await main.call("get_operation_status", { operation_id: original.operation_id })).structuredContent).toEqual(uploaded);
+    expect((await other.call("get_operation_status", { operation_id: original.operation_id })).structuredContent).toEqual({ state: "absent" });
+    const binaryId = crypto.randomUUID();
+    const handoff = (await main.call("upload_screenshot", {
+      operation_id: binaryId, project_id: projectId, filename: "binary.png", mime_type: "image/png", transfer: "binary",
+    })).structuredContent;
+    const binary = async (token: string) => fetch(handoff.upload_url, {
+      method: handoff.method, headers: { Authorization: "Bearer " + token, "Content-Type": handoff.mime_type },
+      body: new Uint8Array(screenshot),
+    });
+    expect((await binary(other.secret)).status).toBe(401);
+    const transferred = await binary(main.secret);
+    expect(transferred.status).toBe(200);
+    const binaryReceipt = await transferred.json();
+    expect(binaryReceipt).toMatchObject({ state: "committed", result: { asset_id, duplicate: true, sha256 } });
+    expect((await main.call("get_operation_status", { operation_id: binaryId })).structuredContent).toEqual(binaryReceipt);
 
     const attach = {
       operation_id: crypto.randomUUID(), kind: "demo", project_id: projectId, title: "Uploaded Screenshot",
@@ -109,6 +125,12 @@ test("MCP uploads an image to the native library and attaches it only using an a
     });
     expect(document).toMatchObject({ structuredContent: { state: "committed" } });
     const screenId = approved.result.chapters[0].screens[0].id;
+    const browse = (await main.call("search", { project_id: projectId, source: "draft" })).structuredContent;
+    expect(browse.results.some((item: { source: { content_id: string } }) => item.source.content_id === approved.result.content_id)).toBe(true);
+    const layout = (await main.call("fetch", { content_id: approved.result.content_id, version: "current_draft",
+      node_id: screenId, layout: true })).structuredContent;
+    expect(layout.nodes[0]).toMatchObject({ image: { width: 144, height: 90, redacted: false } });
+    expect(layout.nodes[1]).toMatchObject({ kind: "guide", point: { x: 0.5, y: 0.5 } });
     const preview = await main.call("get_content_image", { source: approved.result.source, node_id: screenId });
     expect(preview.structuredContent).toMatchObject({ width: 144, height: 90, alt_text: "A purple dashboard" });
     expect(preview.content.some((item: { type: string }) => item.type === "image")).toBe(true);
@@ -121,6 +143,21 @@ test("MCP uploads an image to the native library and attaches it only using an a
     expect((await fetch(library)).status).toBe(401);
     const audits = await native.db`SELECT id FROM audit_events WHERE project_id=${projectId} AND operation='media.uploaded'`;
     expect(audits).toHaveLength(1);
+
+    const large = await sharp(randomBytes(600 * 600 * 3), { raw: { width: 600, height: 600, channels: 3 } }).png().toBuffer();
+    expect(large.length).toBeGreaterThan(700 * 1024);
+    const largeId = crypto.randomUUID();
+    const largeTransfer = (await main.call("upload_screenshot", {
+      operation_id: largeId, project_id: projectId, filename: "large.png", mime_type: "image/png", transfer: "binary",
+    })).structuredContent;
+    const send = (bytes: Uint8Array) => fetch(largeTransfer.upload_url, {
+      method: "PUT", headers: { Authorization: "Bearer " + main.secret, "Content-Type": "image/png" }, body: new Uint8Array(bytes),
+    });
+    expect((await send(large.subarray(0, 100))).status).toBe(422);
+    expect((await main.call("get_operation_status", { operation_id: largeId })).structuredContent).toEqual({ state: "absent" });
+    const complete = await send(large);
+    expect(complete.status).toBe(200);
+    expect(await complete.json()).toMatchObject({ state: "committed", result: { byte_size: large.length } });
 
     await account(root, { action: "set-policy", connectionId: main.connectionId, revision: 1, applyToAllActive: true, policy: {
       ...policy, capabilities: policy.capabilities.filter(capability => capability !== "screenshots:upload"),

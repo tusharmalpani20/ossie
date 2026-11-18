@@ -22,6 +22,7 @@ export function createMcpHttpRoutes(
   bindings: readonly ToolBinding<McpResourceRequest>[],
   fetchClientMetadataResource?: Parameters<typeof createMcpOAuthRoutes>[4],
   exportStorage?: McpExportStorage,
+  binaryUpload?: (request: Request) => Promise<Response | null>,
 ) {
   const admission = createMcpManagementAdmission();
   const oauth = createMcpOAuthRoutes(db, providerDb, origin, secret, fetchClientMetadataResource);
@@ -44,6 +45,7 @@ export function createMcpHttpRoutes(
       try {
         if (pathname === privateCitationReadPath) return await readPrivateCitation(db, request, origin);
         return mcpDiscovery(request, origin) ??
+          await binaryUpload?.(request) ??
           await transport.fetch(request) ??
           await oauth(request) ??
           await downloads?.(request) ??
