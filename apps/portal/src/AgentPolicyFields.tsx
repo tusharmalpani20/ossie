@@ -1,12 +1,32 @@
 import { useId } from "react";
+import { Image, Link2 } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { Checkbox } from "@ossie/ui/components/checkbox";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
 import type { Project } from "./projects-api";
-import { capabilities, capabilityLabels, defaultConnectionPolicy, toolIds, toolPolicies, permitsProjectTool, type ConnectionPolicy } from "@ossie/mcp/policy";
+import { capabilities, capabilityLabels, defaultConnectionPolicy, toolIds, toolPolicies, permitsProjectTool, type ConnectionPolicy, type ToolId } from "@ossie/mcp/policy";
 
 export type ProjectDirectory = ReturnType<typeof import("./use-agent-projects").useAgentProjects>;
-const accessLabels = { read: "Read", change: "Change", share: "Public sharing" };
+const toolHelp: Record<ToolId, string> = {
+  get_connection_info: "See what this connection can access.",
+  list_projects: "See which Projects are available.",
+  search: "Find text in saved Drafts and Publications.",
+  fetch: "Open a specific Draft, Publication, or History snapshot.",
+  list_publications: "See the published versions of a Document or Demo.",
+  list_links: "See Shared Links and whether they still work.",
+  get_analytics: "View reports for Projects, content, or Links.",
+  create_draft: "Start a Document or Demo Draft.",
+  update_document_block: "Edit text or accessibility details in a Document Draft.",
+  update_demo_screen: "Edit text or accessibility details on a Demo Screen.",
+  validate_publication: "See what needs fixing before a Draft can be published.",
+  publish_content: "Publish a saved version of a Document or Demo.",
+  create_link: "Give anyone with the link access to a published version.",
+  revoke_link: "Turn off an existing public Link.",
+  get_operation_status: "Check whether a previous action finished.",
+  export_document: "Download a Draft or Publication as PDF, HTML, or Markdown.",
+  get_history: "View earlier saved versions.",
+  get_content_image: "Get an image preview from a saved version.",
+};
 const toggled = <T,>(list: readonly T[], item: T, enabled: boolean) =>
   enabled ? [...list.filter(value => value !== item), item] : list.filter(value => value !== item);
 
@@ -41,18 +61,21 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
 }) {
   const group = useId();
   const selected = value.projects.mode === "selected" ? value.projects.projectIds : null;
+  const fullAccess = defaultConnectionPolicy(value.organizationId);
+  const publicLinks = value.tools.includes("create_link") && value.capabilities.includes("links:write");
+  const originalImages = value.tools.includes("export_document") && value.capabilities.includes("exports:read");
   return <>
-    <fieldset className="agent-policy-group" disabled={disabled}>
-      <legend>Projects</legend>
-      <RadioGroup aria-label="Project selection" value={value.projects.mode} disabled={disabled}
+    <fieldset className="agent-project-scope" disabled={disabled}>
+      <legend className="agent-policy-label">Projects</legend>
+      <RadioGroup className="agent-scope-grid" aria-label="Project selection" value={value.projects.mode} disabled={disabled}
         onValueChange={mode => onChange({ ...value, projects: mode === "all" ? { mode: "all" } : { mode: "selected", projectIds: [] } })}>
-        <label className="agent-choice" htmlFor={`${group}-all`}>
-          <RadioGroupItem id={`${group}-all`} value="all" aria-label="All projects" />
-          <span><strong>All projects</strong><small>Includes current and future Projects you can access in this Organization.</small></span>
+        <label className="agent-choice agent-scope-choice" data-selected={selected === null} htmlFor={`${group}-all`}>
+          <RadioGroupItem id={`${group}-all`} value="all" aria-label="All projects" aria-describedby={`${group}-all-description`} />
+          <span><strong>All projects</strong><small id={`${group}-all-description`}>Current and future projects you can access</small></span>
         </label>
-        <label className="agent-choice" htmlFor={`${group}-selected`}>
+        <label className="agent-choice agent-scope-choice" data-selected={selected !== null} htmlFor={`${group}-selected`}>
           <RadioGroupItem id={`${group}-selected`} value="selected" aria-label="Selected projects" />
-          <span><strong>Selected projects</strong><small>Only the Projects you choose here.</small></span>
+          <span><strong>Selected projects</strong></span>
         </label>
       </RadioGroup>
       {selected && <>
@@ -68,38 +91,43 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
         <AgentProjectStatus directory={directory} />
       </>}
     </fieldset>
-    <details className="agent-policy-group">
-      <summary>Permission presets</summary>
-      <p>Applying a preset replaces the selected tools and capabilities. Review the selections before saving.</p>
-      <div className="agent-actions">{presets.map(preset => <Button key={preset.label} type="button" variant="neutral" disabled={disabled}
-        onClick={() => {
-          const access = preset.access ?? defaultConnectionPolicy(value.organizationId);
-          onChange({ ...value, tools: access.tools, capabilities: access.capabilities });
-        }}>{preset.label}</Button>)}</div>
-    </details>
+    <section className="agent-access-presets" aria-label="Permission presets">
+      <h3 className="agent-policy-label">Permissions</h3>
+      <div className="agent-actions">{presets.map(preset => {
+        const access = preset.access ?? fullAccess;
+        const active = value.tools.length === access.tools.length && access.tools.every(tool => value.tools.includes(tool))
+          && value.capabilities.length === access.capabilities.length && access.capabilities.every(scope => value.capabilities.includes(scope));
+        return <Button key={preset.label} type="button" size="sm" variant={active ? "default" : "neutral"} aria-pressed={active}
+          disabled={disabled} onClick={() => onChange({ ...value, tools: access.tools, capabilities: access.capabilities })}>{preset.label}</Button>;
+      })}</div>
+    </section>
     <details className="agent-policy-group">
       <summary>Choose tools ({value.tools.length} of {toolIds.length})</summary>
-      <p>Project roles still apply. Publishing and public Link management require an Organization Admin or Project Owner.</p>
       <ul className="agent-choice-list">
         {toolIds.map(id => {
           const tool = toolPolicies[id];
-          const needs = tool.require.map(scope => capabilityLabels[scope]).join(", ");
-          const sources = "anySource" in tool ? tool.anySource.map(scope => capabilityLabels[scope]).join(", ") : "";
+          const enabled = value.tools.includes(id);
+          const missing = tool.require.filter(scope => !value.capabilities.includes(scope)).map(scope => capabilityLabels[scope]);
+          const sources = "anySource" in tool && !tool.anySource.some(scope => value.capabilities.includes(scope))
+            ? tool.anySource.map(scope => capabilityLabels[scope]).join(", ") : "";
+          const hasMissingAccess = enabled && (missing.length > 0 || !!sources);
+          const helpId = `${group}-${id}-help`;
           return <li key={id}><label className="agent-choice">
-            <Checkbox aria-label={tool.title} checked={value.tools.includes(id)} disabled={disabled}
+            <Checkbox aria-label={tool.title} aria-describedby={helpId} checked={enabled} disabled={disabled}
               onCheckedChange={checked => onChange({ ...value, tools: toggled(value.tools, id, checked) })} />
-            <span><strong>{tool.title}</strong><small>{accessLabels[tool.access]} · {tool.description}</small>
-              {needs && <small>Requires {needs}.</small>}
-              {sources && <small>Also needs access to the requested source among {sources}.</small>}
-              {"managesProject" in tool && <small>Organization Admin or Project Owner.</small>}
+            <span><strong>{tool.title}</strong>
+              <small id={helpId}>{toolHelp[id]}
+                {hasMissingAccess && <> {missing.length > 0 && <>Needs {missing.join(", ")}.</>} {sources && <>Needs one of {sources}.</>}</>}
+                {"managesProject" in tool && <> For Organization Admins and Project Owners.</>}
+              </small>
             </span>
           </label></li>;
         })}
       </ul>
+      <small className="agent-tool-note">Project roles still apply.</small>
     </details>
     <details className="agent-policy-group">
-      <summary>Content and permissions ({value.capabilities.length} of {capabilities.length})</summary>
-      <p>Tools can only use the sources and capabilities selected here.</p>
+      <summary>Data access ({value.capabilities.length} of {capabilities.length})</summary>
       <ul className="agent-choice-list agent-capabilities">
         {capabilities.map(scope => <li key={scope}><label className="agent-choice">
           <Checkbox checked={value.capabilities.includes(scope)} disabled={disabled}
@@ -108,9 +136,10 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
         </label></li>)}
       </ul>
     </details>
-    <p>Use Check operation status to recover changes after a lost reply. Editing requires the current Draft from Fetch content. Publishing requires Validate publication and saved Draft access.</p>
-    {value.tools.includes("create_link") && value.capabilities.includes("links:write") && <p>Anyone with a public Shared Link can open its Publication.</p>}
-    {value.tools.includes("export_document") && value.capabilities.includes("exports:read") && <p>Packaged exports can contain original image bytes.</p>}
+    {(publicLinks || originalImages) && <ul className="agent-access-notes">
+      {publicLinks && <li><Link2 aria-hidden="true" /><span>Anyone with a public Link can view its Publication.</span></li>}
+      {originalImages && <li><Image aria-hidden="true" /><span>Exports can include original images.</span></li>}
+    </ul>}
   </>;
 }
 

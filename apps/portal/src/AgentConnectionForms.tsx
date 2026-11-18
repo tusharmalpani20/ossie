@@ -44,7 +44,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
   const [error, setError] = useState("");
   const nameId = useId();
   const focus = useRef<HTMLInputElement>(null);
-  const policyTitle = useRef<HTMLParagraphElement>(null);
+  const policyTitle = useRef<HTMLHeadingElement>(null);
   const directory = useAgentProjects(policy.organizationId, review && policy.projects.mode === "selected");
   useEffect(() => { if (review) policyTitle.current?.focus(); }, [review]);
   const target = organizations.find(item => item.id === policy.organizationId);
@@ -76,10 +76,10 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
         <AgentSelect label="Organization" options={organizations.map(org => ({ value: org.id, label: org.name }))} value={policy.organizationId}
           disabled={disabled} onChange={id => setPolicy(previous => ({ ...previous, organizationId: id, projects: { mode: "all" } }))} />
       </> : <>
-        <p ref={policyTitle} tabIndex={-1}>{target ? <>Access for <strong>{target.name}</strong></> : "The Organization is unavailable."}</p>
+        <h3 className="agent-policy-title" ref={policyTitle} tabIndex={-1}>{target ? <>Access for {target.name}</> : "Organization unavailable"}</h3>
         {(connection?.unavailableProjects ?? 0) > 0 && <p role="status">Some previously selected Projects are unavailable. Saving this policy drops those selections.</p>}
         <AgentPolicyFields value={policy} directory={directory} disabled={locked} onChange={setPolicy} />
-        {connection && <p>Reductions apply to existing credentials immediately. To use added permissions, reconnect using OAuth or issue a new token.</p>}
+        {connection && <p>Removing access takes effect immediately. Added access requires reconnecting or issuing a new token.</p>}
       </>}
       {feedback}
     </div>
