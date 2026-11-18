@@ -1,8 +1,10 @@
 import type { TransactionSQL } from "bun";
-import type { SourceRef } from "@ossie/mcp/contracts";
+import type { DraftImageReference, SourceRef } from "@ossie/mcp/contracts";
 import { ApiError } from "../core";
 import { readMcpContentSource, type McpContentSnapshot } from "./content-source";
-import type { LockedMcpAuthority } from "./authority";
+import { mcpProjectAccess, type LockedMcpAuthority } from "./authority";
+import { readMcpOperation } from "./operation-ledger";
+import { screenshotUploadReceiptGuard } from "./screenshot-upload";
 
 function visibleImageNode(snapshot: McpContentSnapshot, nodeId: string) {
   const { draft } = snapshot;
@@ -34,9 +36,33 @@ export async function lockMcpImageClaim(tx: TransactionSQL, snapshot: McpContent
   return { ...image, projectId: content.projectId };
 }
 
-export async function readMcpImageReuse(
+async function readMcpImageReuse(
   tx: TransactionSQL, authority: LockedMcpAuthority, source: SourceRef, nodeId: string,
 ) {
   const snapshot = await readMcpContentSource(tx, authority, "create_draft", source, ["media:reuse"]);
   return lockMcpImageClaim(tx, snapshot, nodeId);
+}
+
+export async function readMcpDraftImage(
+  tx: TransactionSQL, authority: LockedMcpAuthority, projectId: string, image: DraftImageReference,
+) {
+  const unavailable = () => new ApiError(404, "This content image is unavailable.");
+  if ("source" in image) {
+    // Reject another Project before acquiring its source locks.
+    const [scope] = await tx`SELECT id FROM contents WHERE id=${image.source.content_id}
+      AND project_id=${projectId} AND organization_id=${authority.configured.organizationId}`;
+    if (!scope) throw unavailable();
+    return readMcpImageReuse(tx, authority, image.source, image.node_id);
+  }
+  await mcpProjectAccess(tx, authority, "upload_screenshot", projectId, []);
+  const receipt = await readMcpOperation(tx, authority, {
+    tool: "upload_screenshot", operationId: image.upload_operation_id,
+    proposalDigest: image.proposal_digest, target: { project_id: projectId },
+  }, (result, policy) => screenshotUploadReceiptGuard(tx, authority, result, policy), () => false);
+  if (receipt.state !== "committed" || typeof receipt.result.asset_id !== "string" ||
+    typeof receipt.result.width !== "number" || typeof receipt.result.height !== "number") throw unavailable();
+  return {
+    kind: "upload" as const, assetId: receipt.result.asset_id, projectId,
+    node: { altText: "", crop: undefined, width: receipt.result.width, height: receipt.result.height },
+  };
 }

@@ -3,9 +3,9 @@ import * as Y from "yjs";
 import { toolInputs, type ToolInput } from "@ossie/mcp/contracts";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import {
-  canonicalDemoHighlightSaveProposal, draftBodyToMarkdown, editDraftHighlightSave, editDraftLabel,
+  canonicalDemoHighlightSaveProposal, createId, draftBodyToMarkdown, editDraftHighlightSave, editDraftLabel,
   getDemoBody, getDraftHighlightSave, prepareDemoGuideBodies,
-  type DemoHighlightSave, type DemoOverlay, type DemoScreen,
+  type DemoHighlight, type DemoHighlightSave, type DemoOverlay, type DemoScreen, type DemoTextNote,
 } from "@ossie/shared";
 import type { createCollaboration } from "../collaboration";
 import { assertRawDraftRecords } from "../collaboration-records";
@@ -16,13 +16,15 @@ import { extensionDigest } from "../extension-protocol";
 import { withMcpAuthority } from "./access-credentials";
 import type { LockedMcpAuthority } from "./authority";
 import { lockMcpContent } from "./content-source";
+import { createMcpDemoHighlight, createMcpDemoTextCallout } from "./demo-overlay-create";
 import { digestMcpEditTarget } from "./edit-guards";
 import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
 
 type Input = ToolInput<"update_demo_screen">;
 type Rooms = Pick<Awaited<ReturnType<typeof createCollaboration>>, "mutateMcpSavedDraft">;
 type HighlightChange = { id: string; before: DemoHighlightSave; after: DemoHighlightSave };
-const invalid = () => new ApiError(422, "This Demo prose edit is invalid.");
+type PatchResult = { changed: string[]; highlight?: HighlightChange; addedOverlay?: DemoHighlight | DemoTextNote };
+const invalid = () => new ApiError(422, "This Demo edit is invalid.");
 const stale = () => new ApiError(409, "This saved Demo changed. Fetch its current edit guards before editing.");
 const unavailable = () => new ApiError(404, "This Demo target is unavailable.");
 
@@ -64,6 +66,10 @@ function editBody(doc: Y.Doc, id: string, before: string, value: string) {
 }
 
 function resolveTarget(screen: DemoScreen, patch: Input["patch"]): DemoScreen | DemoOverlay {
+  if (patch.type === "add_highlight" || patch.type === "add_text_callout") {
+    if ("cardKind" in screen) throw invalid();
+    return screen;
+  }
   if ("overlay_id" in patch) {
     const target = screen.overlays.find(overlay => overlay.id === patch.overlay_id);
     if (!target) throw unavailable();
@@ -74,8 +80,16 @@ function resolveTarget(screen: DemoScreen, patch: Input["patch"]): DemoScreen | 
   return screen;
 }
 
-function patchTarget(doc: Y.Doc, screen: DemoScreen, target: DemoScreen | DemoOverlay, patch: Input["patch"]) {
+function patchTarget(doc: Y.Doc, screen: DemoScreen, target: DemoScreen | DemoOverlay, patch: Input["patch"]): PatchResult {
   const changed: string[] = [], origin = {};
+  if (patch.type === "add_highlight" || patch.type === "add_text_callout") {
+    if ("cardKind" in screen) throw invalid();
+    const id = createId(), placement = { screenId: screen.id, previousOverlayId: screen.overlays.at(-1)?.id ?? null, nextOverlayId: null };
+    const addedOverlay = patch.type === "add_highlight"
+      ? createMcpDemoHighlight(doc, id, patch, placement, origin, screen.crop)
+      : createMcpDemoTextCallout(doc, id, patch, placement, origin, screen.crop);
+    return { changed: ["overlays"], addedOverlay };
+  }
   let highlight: HighlightChange | undefined;
   if (patch.type === "highlight") {
     const before = getDraftHighlightSave(doc, patch.overlay_id);
@@ -182,24 +196,31 @@ export async function mcpUpdateDemoScreen(
           try { patch = patchTarget(doc, screen, target, input.patch); }
           catch (error) { if (error instanceof ApiError) throw error; throw invalid(); }
           const current = collaborationScratch(Y.encodeStateAsUpdate(doc));
-          if (patch.highlight) {
-            // The trusted Save helper owns frozen Highlight fields. Conserve all
-            // other canonical fields instead of weakening raw client validation.
+          if (patch.highlight || patch.addedOverlay) {
+            // Trusted semantic commands can change fields and ownership that
+            // raw collaboration clients are never allowed to change.
             const expected = structuredClone(previous.draft);
             if (expected.kind !== "demo") throw invalid();
-            const highlight = expected.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays)
-              .find(overlay => overlay.id === patch.highlight!.id);
-            if (highlight?.type !== "highlight") throw invalid();
-            highlight.title = patch.highlight.after.title; highlight.tooltip = patch.highlight.after.tooltip;
+            const expectedScreen = expected.chapters.flatMap(chapter => chapter.screens).find(candidate => candidate.id === screen.id);
+            if (!expectedScreen) throw invalid();
+            if (patch.addedOverlay) {
+              if ("cardKind" in expectedScreen) throw invalid();
+              expectedScreen.overlays.push(patch.addedOverlay);
+            } else if (patch.highlight) {
+              const edited = expectedScreen.overlays.find(overlay => overlay.id === patch.highlight!.id);
+              if (edited?.type !== "highlight") throw invalid();
+              edited.title = patch.highlight.after.title; edited.tooltip = patch.highlight.after.tooltip;
+            }
             if (JSON.stringify(expected) !== JSON.stringify(current.draft)) throw invalid();
           } else {
             assertRawDraftRecords(previous, current);
             if (!supportedCollaborationChange(previous.draft, current.draft)) throw invalid();
           }
+          const overlayId = patch.addedOverlay?.id ?? ("overlay_id" in input.patch ? input.patch.overlay_id : undefined);
           if (patch.changed.length) {
             const saved = await persistCollaborationDraftForActor(tx, authority, content.id, content.generation, row, previous, current,
               "content.draft.edited", { source: "mcp", connectionId: authority.connectionId, operationId: input.operation_id,
-                screenId: screen.id, ...( "overlay_id" in input.patch ? { overlayId: input.patch.overlay_id } : {}), fields: patch.changed });
+                screenId: screen.id, ...(overlayId ? { overlayId } : {}), fields: patch.changed });
             revision = saved.revision;
             if (patch.highlight) await recordHighlightSave(tx, authority, input, content.projectId, revision, patch.highlight);
             update = Y.encodeStateAsUpdate(doc, vector);
@@ -207,7 +228,7 @@ export async function mcpUpdateDemoScreen(
           await assertOwner();
           return { state: patch.changed.length ? "committed" as const : "no-op" as const, result: {
             operation_id: input.operation_id, proposal_digest: identity.proposalDigest, content_id: content.id, screen_id: screen.id,
-            ...("overlay_id" in input.patch ? { overlay_id: input.patch.overlay_id } : {}), changed_fields: patch.changed,
+            ...(overlayId ? { overlay_id: overlayId } : {}), changed_fields: patch.changed,
             source: { kind: "draft", content_id: content.id, generation: content.generation, revision,
               draft_digest: extensionDigest(JSON.stringify(current.draft)) },
           } };

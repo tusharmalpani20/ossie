@@ -15,7 +15,7 @@ import { extensionDigest } from "../extension-protocol";
 import type { MediaStorage } from "../media-storage";
 import { mcpProjectAccess, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent } from "./content-source";
-import { readMcpImageReuse } from "./media-claim";
+import { readMcpDraftImage } from "./media-claim";
 import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
 
 export type McpDocumentCreateInput = Extract<ToolInput<"create_draft">, { kind: "document" }>;
@@ -45,19 +45,19 @@ async function resolveImages(
   const locators = new Map<string, ImageInput>();
   for (const section of input.initial_content?.sections ?? []) {
     for (const block of section.blocks) {
-      if (block.type === "step" && block.image) locators.set(mcpProposalDigest(block.image), block.image);
+      if (block.type !== "step" || !block.image) continue;
+      if ("upload_operation_id" in block.image && !block.alt_text?.trim()) {
+        throw new ApiError(422, "Describe the uploaded screenshot in alt_text.");
+      }
+      locators.set(mcpProposalDigest(block.image), block.image);
     }
   }
   const images = new Map<string, ImagePresentation>();
   if (locators.size && !storage) throw new ApiError(503, "Original media verification is temporarily unavailable.");
   for (const [key, image] of [...locators].sort(([left], [right]) => left.localeCompare(right))) {
-    // Reject another Project before the source helper can acquire its tenant locks.
-    const [scope] = await tx`SELECT id FROM contents WHERE id=${image.source.content_id}
-      AND project_id=${input.project_id} AND organization_id=${authority.configured.organizationId}`;
-    if (!scope) throw new ApiError(404, "This content image is unavailable.");
-    const claim = await readMcpImageReuse(tx, authority, image.source, image.node_id);
+    const claim = await readMcpDraftImage(tx, authority, input.project_id, image);
     const asset = await verifiedLibraryScreenshot(tx, storage!, input.project_id, claim.assetId);
-    if (claim.kind === "demo" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) {
+    if (claim.kind !== "document" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) {
       throw new ApiError(409, "This image no longer matches its saved dimensions.");
     }
     images.set(key, {

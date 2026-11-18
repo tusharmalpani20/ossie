@@ -22,7 +22,7 @@ export function operationStatusIdentity(input: StatusInput): OperationIdentity {
   }
   const proposal = input.proposal;
   const target: OperationIdentity["target"] = proposal.tool === "create_project" ? {}
-    : proposal.tool === "create_draft" ? { project_id: proposal.arguments.project_id }
+    : (proposal.tool === "create_draft" || proposal.tool === "upload_screenshot") ? { project_id: proposal.arguments.project_id }
     : { content_id: "source" in proposal.arguments ? proposal.arguments.source.content_id : proposal.arguments.content_id };
   return {
     tool: proposal.tool, target, operationId: proposal.arguments.operation_id,
@@ -43,7 +43,7 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
     if (!effectiveMcpPolicy(authority).tools.includes("get_operation_status")) throw unavailable();
     if (identity.tool === "create_project") {
       await mcpProjectCreationAccess(tx, authority);
-    } else if (identity.tool === "create_draft") {
+    } else if (identity.tool === "create_draft" || identity.tool === "upload_screenshot") {
       await mcpProjectAccess(tx, authority, identity.tool, identity.target.project_id, []);
     } else {
       await lockMcpContent(tx, authority, identity.tool, identity.target.content_id, []);

@@ -155,7 +155,7 @@ test("MCP creates playable native card Demos once and retains independent Markdo
   } finally { await f.fixture.teardown(); }
 }, 30_000);
 
-test("MCP creates guided screenshot Demos from exact scoped media and refuses discarded annotation/crop presentation", async () => {
+test("MCP creates guided screenshot Demos with native overlays and preserves scoped image presentation", async () => {
   const directory = await mkdtemp(join(tmpdir(), "ossie-mcp-demo-"));
   const storage = { storageRoot: directory, maxFileBytes: 1024 * 1024 };
   const f = await setup(storage);
@@ -188,11 +188,15 @@ test("MCP creates guided screenshot Demos from exact scoped media and refuses di
     }
     const image = await imageSource("demo");
     const instructions = "  **Click here**\n\nKeep literal Markdown.\n";
+    const rect = { x: 0.2, y: 0.2, width: 0.2, height: 0.3 };
+    const body = "Read **this detail** before moving on. 🐙";
     const input = (selected = image): McpDemoCreateInput => ({ operation_id: crypto.randomUUID(), kind: "demo", project_id: f.projectId,
       title: "A guided screenshot", initial_content: { chapters: [{ title: "Workflow", alias: "chapter", screens: [
         { type: "screenshot", alias: "screen", title: "Choose the field", image: selected, guides: [
           { alias: "guide", title: "Click the field", instructions, x: 0.5, y: 0.5, action: "next" },
-        ] }, { type: "finish", title: "Complete", body: "Finished.", action: "finish" },
+        ], highlights: [{ alias: "target", title: "Field outline", rect: { ...rect } }],
+          text_callouts: [{ alias: "note", title: "What this field means", body, rect: { ...rect } }] },
+        { type: "finish", title: "Complete", body: "Finished.", action: "finish" },
       ] }] } });
     const proposal = input();
     const receipt = committed(await f.create(proposal));
@@ -200,8 +204,14 @@ test("MCP creates guided screenshot Demos from exact scoped media and refuses di
     const screenshot = draft.chapters[0].screens[0];
     expect(screenshot).toMatchObject({ id: receipt.chapters[0].screens[0].id, assetId: asset.id, altText: "The visible field",
       width: 16, height: 12, crop, overlays: [{ id: receipt.chapters[0].screens[0].overlays[0].id, type: "guide",
-        title: "Click the field", body: instructions, point: { x: 0.5, y: 0.5 }, destination: { type: "next" } }] });
-    expect(receipt.chapters[0].screens[0].overlays[0].alias).toBe("guide");
+        title: "Click the field", body: instructions, point: { x: 0.5, y: 0.5 }, destination: { type: "next" } },
+      { id: receipt.chapters[0].screens[0].overlays[1].id, type: "highlight", title: "Field outline", tooltip: "", rect,
+        style: "outline", intensity: "medium", color: "highlight", enabled: true },
+      { id: receipt.chapters[0].screens[0].overlays[2].id, type: "text", title: "What this field means", rect, enabled: true,
+        body: { type: "doc", content: [{ type: "markdown", text: body }] } }] });
+    expect(receipt.chapters[0].screens[0].overlays.map(overlay => [overlay.type, overlay.alias])).toEqual([
+      ["guide", "guide"], ["highlight", "target"], ["text", "note"],
+    ]);
     expect(screenshot.id).not.toBe(image.node_id);
     expect(demoNavigation(draft)).toMatchObject({ startScreenId: screenshot.id, reachableFinish: true, issues: [] });
     expect(demoPublicationReadiness(draft).ready).toBe(true);
@@ -229,6 +239,12 @@ test("MCP creates guided screenshot Demos from exact scoped media and refuses di
     if (first.type !== "screenshot") throw new Error("Expected a screenshot proposal.");
     first.guides[0].x = 0;
     await expect(f.create(excluded)).rejects.toMatchObject({ status: 422 });
+    first.guides[0].x = 0.5;
+    first.highlights![0].rect.x = 0;
+    await expect(f.create(excluded)).rejects.toThrow("outside the saved screenshot");
+    first.highlights![0].rect.x = rect.x;
+    first.text_callouts![0].alias = "target";
+    await expect(f.create(excluded)).rejects.toThrow("aliases must be unique");
     expect((await f.fixture.db`SELECT count(*)::int AS n FROM mcp_operation_ledger
       WHERE operation_id IN (${excluded.operation_id}::uuid,${stale.operation_id}::uuid)`)[0].n).toBe(0);
     await expect(f.create(input(await imageSource("document", true)))).rejects.toThrow("annotations that cannot be preserved");

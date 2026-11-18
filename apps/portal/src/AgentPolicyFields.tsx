@@ -17,9 +17,10 @@ const toolHelp: Record<ToolId, string> = {
   list_publications: "See the published versions of a Document or Demo.",
   list_links: "See Shared Links and whether they still work.",
   get_analytics: "View reports for Projects, content, or Links.",
+  upload_screenshot: "Save a screenshot in the Project Media Library for use in a new Draft.",
   create_draft: "Start a Document or Demo Draft.",
   update_document_block: "Edit text or accessibility details in a Document Draft.",
-  update_demo_screen: "Edit text or accessibility details on a Demo Screen.",
+  update_demo_screen: "Edit Screen text or accessibility details, or add highlights and text callouts.",
   validate_publication: "See what needs fixing before a Draft can be published.",
   publish_content: "Publish a saved version of a Document or Demo.",
   create_link: "Give anyone with the link access to a published version.",
@@ -37,8 +38,8 @@ const presets: { label: string; access?: Pick<ConnectionPolicy, "tools" | "capab
   { label: "Default access" },
   { label: "Read guides", access: { tools: guideTools, capabilities: ["connection:read", "content:read"] } },
   { label: "Draft authoring", access: {
-    tools: [...guideTools, "create_draft", "update_document_block", "update_demo_screen", "get_operation_status"],
-    capabilities: ["connection:read", "content:read", "draft:read", "draft:write"],
+    tools: [...guideTools, "upload_screenshot", "create_draft", "update_document_block", "update_demo_screen", "get_operation_status"],
+    capabilities: ["connection:read", "content:read", "draft:read", "draft:write", "screenshots:upload"],
   } },
 ];
 

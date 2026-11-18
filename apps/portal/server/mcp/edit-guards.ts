@@ -43,6 +43,7 @@ export function mcpEditGuard(snapshot: McpContentSnapshot, policy: ConnectionPol
           return {
             ...base, target_kind: card ? screen.cardKind : "screen", target_id: screen.id,
             target_digest: digestMcpEditTarget(screen), patch_fields: card ? ["title", "body"] : ["title", "alt_text"],
+            ...(!card ? { patch_types: ["screen", "add_highlight", "add_text_callout"] as const } : {}),
           };
         }
         const overlay = screen.overlays.find(node => node.id === nodeId);

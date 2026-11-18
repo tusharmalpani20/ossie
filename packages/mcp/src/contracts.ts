@@ -36,7 +36,11 @@ const historySource = z.strictObject({ kind: z.literal("history"), content_id: i
 export const sourceRef = z.discriminatedUnion("kind", [draftSource, publicationSource, historySource]);
 export type SourceRef = z.infer<typeof sourceRef>;
 const exportSource = z.discriminatedUnion("kind", [draftSource, publicationSource]);
-const media = z.strictObject({ source: sourceRef, node_id: id });
+export const mcpScreenshotMaxBytes = 700 * 1024;
+const uploadReference = z.strictObject({ upload_operation_id: uuid, proposal_digest: digest })
+  .describe("Copy the image reference returned by upload_screenshot.");
+const media = z.union([z.strictObject({ source: sourceRef, node_id: id }), uploadReference]);
+export type DraftImageReference = z.infer<typeof media>;
 const alias = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const operation = { operation_id: uuid };
 const content = { content_id: id };
@@ -60,10 +64,27 @@ const guide = z.strictObject({
   x: z.number().min(0).max(1), y: z.number().min(0).max(1),
   action: z.enum(["next", "finish"]),
 });
+const sourceRect = z.strictObject({
+  x: z.number().min(0).max(1), y: z.number().min(0).max(1),
+  width: z.number().min(0.01).max(1), height: z.number().min(0.01).max(1),
+}).refine(({ x, y, width, height }) => x + width <= 1 && y + height <= 1)
+  .describe("Rectangle normalized to the original screenshot (0–1), measured from the top left.");
+const highlightFields = {
+  title: label, tooltip: text(4000).optional(), rect: sourceRect,
+  style: z.enum(["outline", "scrim"]).optional(),
+  intensity: z.enum(["low", "medium", "high"]).optional(),
+  color: z.enum(["primary", "highlight"]).optional(),
+};
+const textCalloutFields = { title: label, body: markdown, rect: sourceRect };
 const screen = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("welcome"), alias: alias.optional(), title: label, body: markdown, action: z.literal("next") }),
   z.strictObject({ type: z.literal("finish"), alias: alias.optional(), title: label, body: markdown, action: z.literal("finish") }),
-  z.strictObject({ type: z.literal("screenshot"), alias: alias.optional(), title: label, alt_text: alt.optional(), image: media, guides: z.array(guide).max(8) }),
+  z.strictObject({
+    type: z.literal("screenshot"), alias: alias.optional(), title: label, alt_text: alt.optional(), image: media,
+    guides: z.array(guide).max(8),
+    highlights: z.array(z.strictObject({ alias: alias.optional(), ...highlightFields })).max(8).optional(),
+    text_callouts: z.array(z.strictObject({ alias: alias.optional(), ...textCalloutFields })).max(8).optional(),
+  }),
 ]);
 const create = { ...operation, project_id: id, title: requiredText(255), summary: text(2000).optional() };
 
@@ -79,6 +100,8 @@ const demoPatch = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("text"), overlay_id: id, body: markdown }),
   z.strictObject({ type: z.literal("cta"), overlay_id: id, title: label.optional(), accessibility_label: alt.optional() }),
   z.strictObject({ type: z.literal("highlight"), overlay_id: id, title: label.optional(), tooltip: alt.optional() }),
+  z.strictObject({ type: z.literal("add_highlight"), ...highlightFields }),
+  z.strictObject({ type: z.literal("add_text_callout"), ...textCalloutFields }),
 ]).refine(patch => Object.keys(patch).some(field => field !== "type" && field !== "overlay_id"));
 
 const historyFields = { ...content, ...paging, kind: z.string().min(1).max(80).optional() };
@@ -89,6 +112,14 @@ const history = z.strictObject({
 }).refine(input => input.history_id !== undefined || (!input.node_id && (!input.detail || input.detail === "metadata")));
 
 const writeInputs = {
+  upload_screenshot: z.strictObject({
+    ...operation, project_id: id,
+    filename: z.string().min(1).max(255).refine(value => value.trim() === value && value !== "." && value !== ".." &&
+      !/[\\/\x00-\x1f\x7f\uD800-\uDFFF]/u.test(value)).describe("A filename without directory components."),
+    mime_type: z.enum(["image/png", "image/jpeg", "image/webp"]),
+    data_base64: z.base64().min(4).max(4 * Math.ceil(mcpScreenshotMaxBytes / 3))
+      .describe("Standard padded base64 of the screenshot bytes, without a data URL prefix."),
+  }),
   create_project: z.strictObject({
     ...operation, name: requiredText(120), slug: z.string().min(2).max(63).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     description: text(2000).optional(),
@@ -127,7 +158,7 @@ const writeInputs = {
 
 const operationTarget = z.discriminatedUnion("tool", [
   z.strictObject({ tool: z.literal("create_project") }),
-  z.strictObject({ tool: z.literal("create_draft"), project_id: id }),
+  z.strictObject({ tool: z.enum(["create_draft", "upload_screenshot"]), project_id: id }),
   z.strictObject({
     tool: z.enum(["update_document_block", "update_demo_screen", "publish_content", "create_link", "revoke_link", "export_document"]),
     ...content,
@@ -135,6 +166,7 @@ const operationTarget = z.discriminatedUnion("tool", [
 ]);
 const originalOperation = z.discriminatedUnion("tool", [
   z.strictObject({ tool: z.literal("create_project"), arguments: writeInputs.create_project }),
+  z.strictObject({ tool: z.literal("upload_screenshot"), arguments: writeInputs.upload_screenshot }),
   z.strictObject({ tool: z.literal("create_draft"), arguments: writeInputs.create_draft }),
   z.strictObject({ tool: z.literal("update_document_block"), arguments: writeInputs.update_document_block }),
   z.strictObject({ tool: z.literal("update_demo_screen"), arguments: writeInputs.update_demo_screen }),
@@ -148,6 +180,7 @@ export const toolInputs = {
   get_connection_info: z.strictObject({}),
   list_projects: z.strictObject({ ...paging, query: requiredText(120).optional() }),
   create_project: writeInputs.create_project,
+  upload_screenshot: writeInputs.upload_screenshot,
   search: z.strictObject({
     ...paging, query: requiredText(200), project_id: id.optional(), kind: kind.optional(),
     source: z.enum(["draft", "publication"]).optional(),

@@ -14,7 +14,8 @@ import { extensionDigest } from "../extension-protocol";
 import type { MediaStorage } from "../media-storage";
 import { mcpProjectAccess, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent } from "./content-source";
-import { readMcpImageReuse } from "./media-claim";
+import { createMcpDemoHighlight, createMcpDemoTextCallout } from "./demo-overlay-create";
+import { readMcpDraftImage } from "./media-claim";
 import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
 
 export type McpDemoCreateInput = Extract<ToolInput<"create_draft">, { kind: "demo" }>;
@@ -29,8 +30,10 @@ function validateInitialUnits(input: McpDemoCreateInput) {
   for (const chapter of input.initial_content?.chapters ?? []) {
     if (chapter.title.length > 255) throw invalid();
     screens += chapter.screens.length;
-    const units = [chapter, ...chapter.screens, ...chapter.screens.flatMap(screen => screen.type === "screenshot" ? screen.guides : [])];
-    overlays += chapter.screens.reduce((count, screen) => count + (screen.type === "screenshot" ? screen.guides.length : 1), 0);
+    const screenshotOverlays = chapter.screens.flatMap(screen => screen.type === "screenshot"
+      ? [...screen.guides, ...(screen.highlights ?? []), ...(screen.text_callouts ?? [])] : []);
+    const units = [chapter, ...chapter.screens, ...screenshotOverlays];
+    overlays += screenshotOverlays.length + chapter.screens.filter(screen => screen.type !== "screenshot").length;
     for (const unit of units) {
       if (unit.alias === undefined) continue;
       if (aliases.has(unit.alias)) throw new ApiError(422, "Demo aliases must be unique within the proposal.");
@@ -46,24 +49,24 @@ async function resolveImages(
   const locators = new Map<string, ImageInput>();
   for (const chapter of input.initial_content?.chapters ?? []) {
     for (const screen of chapter.screens) {
-      if (screen.type === "screenshot") locators.set(mcpProposalDigest(screen.image), screen.image);
+      if (screen.type !== "screenshot") continue;
+      if ("upload_operation_id" in screen.image && !screen.alt_text?.trim()) {
+        throw new ApiError(422, "Describe the uploaded screenshot in alt_text.");
+      }
+      locators.set(mcpProposalDigest(screen.image), screen.image);
     }
   }
   const images = new Map<string, ReusedImage>();
   if (locators.size && !storage) throw new ApiError(503, "Original media verification is temporarily unavailable.");
   for (const [key, image] of [...locators].sort(([left], [right]) => left.localeCompare(right))) {
-    // The target Project is already locked. Never enter a foreign tenant's lock order.
-    const [scope] = await tx`SELECT id FROM contents WHERE id=${image.source.content_id}
-      AND project_id=${input.project_id} AND organization_id=${authority.configured.organizationId}`;
-    if (!scope) throw new ApiError(404, "This content image is unavailable.");
-    const claim = await readMcpImageReuse(tx, authority, image.source, image.node_id);
+    const claim = await readMcpDraftImage(tx, authority, input.project_id, image);
     if (claim.kind === "document" && claim.node.annotations.length) {
       // Demo screenshots have no Document annotation container. Dropping marks
       // could also remove a visible Blur; cross-kind flattening needs its own renderer.
       throw new ApiError(422, "This Document image has annotations that cannot be preserved in a Demo. Choose an image without annotations.");
     }
     const asset = await verifiedLibraryScreenshot(tx, storage!, input.project_id, claim.assetId);
-    if (claim.kind === "demo" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) {
+    if (claim.kind !== "document" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) {
       throw new ApiError(409, "This image no longer matches its saved dimensions.");
     }
     images.set(key, { assetId: claim.assetId, altText: claim.node.altText, width: asset.width, height: asset.height,
@@ -76,7 +79,7 @@ function buildDemo(input: McpDemoCreateInput, images: ReadonlyMap<string, Reused
   const bootstrap = buildBlankDraft("demo", input.title, input.summary ?? "");
   if (bootstrap.canonical.kind !== "demo") throw invalid();
   const chapters: { id: string; alias?: string; screens: {
-    id: string; type: InitialScreen["type"]; alias?: string; overlays: { id: string; type: "guide" | "cta"; alias?: string }[];
+    id: string; type: InitialScreen["type"]; alias?: string; overlays: { id: string; type: "guide" | "cta" | "highlight" | "text"; alias?: string }[];
   }[] }[] = [];
   const doc = new Y.Doc();
   try {
@@ -110,6 +113,17 @@ function buildDemo(input: McpDemoCreateInput, images: ReadonlyMap<string, Reused
             editDraftLabel(doc, { type: "guide", id: guideId, field: "body" }, guide.instructions, origin);
             overlays.push({ id: guideId, type: "guide", ...(guide.alias === undefined ? {} : { alias: guide.alias }) });
             previousGuideId = guideId;
+          }
+          const overlayPlacement = () => ({ screenId, previousOverlayId: overlays.at(-1)?.id ?? null, nextOverlayId: null });
+          for (const highlight of screen.highlights ?? []) {
+            const id = createId();
+            createMcpDemoHighlight(doc, id, highlight, overlayPlacement(), origin, image.crop);
+            overlays.push({ id, type: "highlight", ...(highlight.alias === undefined ? {} : { alias: highlight.alias }) });
+          }
+          for (const note of screen.text_callouts ?? []) {
+            const id = createId();
+            createMcpDemoTextCallout(doc, id, note, overlayPlacement(), origin, image.crop);
+            overlays.push({ id, type: "text", ...(note.alias === undefined ? {} : { alias: note.alias }) });
           }
         } else {
           const actionId = createId(), actionTitle = screen.action === "next" ? "Next" : "Finish";

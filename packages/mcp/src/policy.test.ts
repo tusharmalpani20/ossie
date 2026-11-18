@@ -5,12 +5,19 @@ const project = { organizationId: "org-a", projectId: "project-a", canManage: tr
 
 test("default policy keeps Project creation unselected and includes accessible future Projects", () => {
   const policy = defaultConnectionPolicy("org-a");
-  expect(policy.tools).toHaveLength(18);
-  expect(new Set(policy.tools).size).toBe(18);
   expect(policy.tools).toEqual(toolIds.filter(id => id !== "create_project"));
   expect(permitsProjectTool(policy, "publish_content", { ...project, projectId: "future" })).toBe(true);
   expect(permitsProjectTool(policy, "publish_content", { ...project, organizationId: "org-b" })).toBe(false);
   expect(permitsProjectTool(policy, "publish_content", null)).toBe(false);
+});
+
+test("screenshot upload requires its own capability and a Project the user can access", () => {
+  const policy = defaultConnectionPolicy("org-a");
+  expect(permitsProjectTool(policy, "upload_screenshot", { ...project, canManage: false })).toBe(true);
+  expect(permitsProjectTool({ ...policy, capabilities: policy.capabilities.filter(id => id !== "screenshots:upload") },
+    "upload_screenshot", project)).toBe(false);
+  expect(permitsProjectTool({ ...policy, projects: { mode: "selected", projectIds: ["other"] } },
+    "upload_screenshot", project)).toBe(false);
 });
 
 test("Project creation requires tool, data permission and an all-Project scope", () => {

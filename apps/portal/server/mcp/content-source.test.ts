@@ -19,7 +19,7 @@ import { withMcpAuthority } from "./access-credentials";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
 import { contentImageBinding } from "./content-image";
 import { mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator } from "./content-source";
-import { readMcpImageReuse } from "./media-claim";
+import { readMcpDraftImage } from "./media-claim";
 import { migrateMcp } from "./migrate";
 import { createMcpPersonalTokens } from "./personal-tokens";
 import { mcpListProjects } from "./project-directory";
@@ -195,7 +195,7 @@ test("MCP reads exact canonical Draft, Publication and History data within the s
       crypto.randomUUID(), { generation: 1, revision: 1, draftDigest: screenshotSource.draft_digest });
     const imagePublication = { kind: "publication", content_id: screenshotSource.content_id, publication_id: savedImage.operation.publication.id };
     const reuse = (nodeId: string) => withMcpAuthority(fixture.db, credential,
-      (tx, principal) => readMcpImageReuse(tx, principal, screenshotSource, nodeId));
+      (tx, principal) => readMcpDraftImage(tx, principal, selected, { source: screenshotSource, node_id: nodeId }));
     const readImageNode = () => withMcpAuthority(fixture.db, credential,
       (tx, principal) => readMcpFetchedPage(tx, principal, { source: screenshotSource, node_id: stepId }, "page-key"));
     expect(await reuse(stepId)).toMatchObject({ kind: "document", projectId: selected, assetId: asset,

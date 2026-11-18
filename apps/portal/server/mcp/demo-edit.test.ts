@@ -236,6 +236,56 @@ test("MCP edits every native Demo prose target cold while preserving presentatio
   } finally { await f.close(); }
 }, 30_000);
 
+test("MCP appends native overlays to a fenced screenshot without changing other content", async () => {
+  const f = await setup();
+  try {
+    const initial = await f.state(), before = await f.counts();
+    const rect = { x: 0.25, y: 0.3, width: 0.2, height: 0.1 };
+    const highlightPatch = { type: "add_highlight", title: "New outline", tooltip: "Highlights the field.", rect } satisfies Input["patch"];
+    const highlight = await f.input(f.ids.screen, highlightPatch);
+    const denied = await f.credential({ ...defaultConnectionPolicy(f.organizationId), capabilities: ["draft:read"] });
+    await expect(f.edit(highlight, denied)).rejects.toMatchObject({ status: 404 });
+    await expect(f.edit({ ...highlight, target_digest: "0".repeat(64) })).rejects.toMatchObject({ status: 409 });
+    const wrongKind = await f.input(f.ids.finish, highlightPatch);
+    await expect(f.edit(wrongKind)).rejects.toMatchObject({ status: 422 });
+    const cropped = await f.input(f.ids.screen, { ...highlightPatch, rect: { ...rect, x: 0 } });
+    await expect(f.edit(cropped)).rejects.toThrow("outside the saved screenshot");
+    expect(await f.counts()).toEqual(before);
+
+    const inserted = await f.edit(highlight);
+    expect(inserted.state).toBe("committed");
+    const highlightId = inserted.result?.overlay_id;
+    expect(typeof highlightId).toBe("string");
+    expect((await f.edit(highlight)).result).toEqual(inserted.result);
+    await expect(f.edit({ ...highlight, operation_id: crypto.randomUUID() })).rejects.toMatchObject({ status: 409 });
+    const body = "**A callout** provides context.";
+    const note = await f.edit(await f.input(f.ids.screen, { type: "add_text_callout", title: "Callout", rect, body }));
+    expect(note.state).toBe("committed");
+    const expected = structuredClone(initial.draft);
+    expected.chapters[0].screens[1].overlays.push(
+      { id: String(highlightId), type: "highlight", title: "New outline", tooltip: "Highlights the field.", rect,
+        style: "outline", intensity: "medium", color: "highlight", enabled: true },
+      { id: String(note.result?.overlay_id), type: "text", title: "Callout", body: { type: "doc", content: [{ type: "markdown", text: body }] },
+        rect, enabled: true },
+    );
+    const current = await f.state();
+    expect(current.revision).toBe(initial.revision + 2);
+    expect(current.draft).toEqual(expected);
+    expect(await f.counts()).toEqual({ history: before.history + 2, audit: before.audit + 2, ledger: before.ledger + 2 });
+    const [publication] = await f.fixture.db`SELECT canonical_text FROM demo_publications WHERE content_id=${f.contentId}`;
+    expect(JSON.parse(publication.canonical_text).chapters[0].screens[1].overlays).toEqual(initial.draft.chapters[0].screens[1].overlays);
+    const native = new Y.Doc();
+    try {
+      Y.applyUpdate(native, current.state);
+      const vector = Y.encodeStateVector(native);
+      createDemoTextNote(native, createId(), { title: "Raw insertion is forbidden", rect },
+        { screenId: f.ids.screen, previousOverlayId: String(note.result?.overlay_id), nextOverlayId: null }, {});
+      await expect(commitCollaborationUpdate(f.fixture.db, f.auth, f.contentId, 1, Y.encodeStateAsUpdate(native, vector), current.revision))
+        .rejects.toMatchObject({ status: 422 });
+    } finally { native.destroy(); }
+  } finally { await f.close(); }
+}, 30_000);
+
 async function waitFor(check: () => boolean, label: string) {
   const end = Date.now() + 5_000;
   while (!check()) { if (Date.now() > end) throw new Error(`Timed out: ${label}`); await Bun.sleep(10); }
@@ -282,6 +332,13 @@ test("MCP Demo edits fan out to a human room, preserve Undo and fence stale High
       highlightId: f.ids.highlight, before: after, after: before, expectedRevision: null,
       sourceOperationId: humanOperation, expectedOperationId: humanOperation })).rejects.toMatchObject({ status: 409 });
     expect(getDraftHighlightSave(doc, f.ids.highlight).title).toBe(after.title);
+    const note = await f.edit(await f.input(f.ids.screen, { type: "add_text_callout", title: "Live callout", body: "Visible to a peer.",
+      rect: { x: 0.25, y: 0.3, width: 0.2, height: 0.1 } }));
+    expect(note.state).toBe("committed");
+    await waitFor(() => {
+      const draft = decodeDraft(Y.encodeStateAsUpdate(doc));
+      return draft.kind === "demo" && draft.chapters[0].screens[1].overlays.some(overlay => overlay.id === note.result?.overlay_id);
+    }, "native Text note insertion fanout");
     const pending = await f.input(f.ids.screen, { type: "screen", title: "Revoked while queued" });
     holding = service.mutateMcpSavedDraft(f.contentId, 1, AbortSignal.timeout(10_000), async () => {
       held.resolve(); await release.promise; return { content: { revision: 0 }, update: null };

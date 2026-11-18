@@ -1,7 +1,7 @@
 export const capabilities = [
   "connection:read", "content:read", "draft:read", "history:read", "images:read",
   "analytics:read", "links:read", "draft:write", "publication:write", "links:write",
-  "exports:read", "media:reuse", "projects:write",
+  "exports:read", "media:reuse", "projects:write", "screenshots:upload",
 ] as const;
 export type Capability = typeof capabilities[number];
 export const capabilityLabels: Record<Capability, string> = {
@@ -18,6 +18,7 @@ export const capabilityLabels: Record<Capability, string> = {
   "exports:read": "Private exports",
   "media:reuse": "Reuse source images",
   "projects:write": "Project creation",
+  "screenshots:upload": "Screenshot uploads",
 };
 
 type ToolPolicy = {
@@ -39,9 +40,10 @@ export const toolPolicies = {
   list_publications: { title: "List publications", description: "List immutable Publications for authorized content.", access: "read", require: ["content:read"] },
   list_links: { title: "List links", description: "List authorized Shared Links and their status.", access: "read", require: ["links:read"] },
   get_analytics: { title: "Read analytics", description: "Read existing project, content, or Link reports.", access: "read", require: ["analytics:read"] },
-  create_draft: { title: "Create draft", description: "Create a saved Document or Demo Draft.", access: "change", require: ["draft:write"] },
+  create_draft: { title: "Create draft", description: "Create a saved Document or Demo Draft. Initial screenshot screens accept image references and can include guides, highlights, and text callouts.", access: "change", require: ["draft:write"] },
+  upload_screenshot: { title: "Upload screenshot", description: "Save a PNG, JPEG, or WebP screenshot to a Project Media Library. Supply the file bytes as base64, up to 700 KiB decoded. Use the returned image reference in Create draft.", access: "change", require: ["screenshots:upload"] },
   update_document_block: { title: "Edit document block", description: "Update supported prose and accessibility fields in a saved Draft block.", access: "change", require: ["draft:write"] },
-  update_demo_screen: { title: "Edit demo screen", description: "Update supported prose and accessibility fields on a saved Demo Screen or overlay.", access: "change", require: ["draft:write"] },
+  update_demo_screen: { title: "Edit demo screen", description: "Edit supported Demo Screen or overlay fields, or add a Highlight or Text note to a screenshot Screen using its edit guard.", access: "change", require: ["draft:write"] },
   validate_publication: { title: "Validate publication", description: "Check whether a saved Draft is ready to publish.", access: "read", require: ["draft:read"] },
   publish_content: { title: "Publish content", description: "Create an immutable Publication from an exact saved Draft.", access: "change", require: ["publication:write", "draft:read"], managesProject: true },
   create_link: { title: "Create public link", description: "Create a public Shared Link to an existing Publication.", access: "share", require: ["links:write"], managesProject: true },

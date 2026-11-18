@@ -20,6 +20,7 @@ import { privateCitationUrl } from "./private-citations";
 import { createProjectReceiptGuard, projectCreationBinding } from "./project-create";
 import { publicationValidationBinding } from "./publication-review";
 import { publicationReceiptGuard, publicationWriteBinding } from "./publication-write";
+import { screenshotUploadBinding, screenshotUploadReceiptGuard } from "./screenshot-upload";
 import { sourceToolBindings, type PrivateCitation } from "./source-tools";
 
 export type McpApplicationOptions = {
@@ -40,6 +41,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
     projectCreationBinding(db),
     ...sourceToolBindings(db, secret, citation),
     ...distributionToolBindings(db, secret),
+    screenshotUploadBinding(db, media),
     draftCreationBinding(db, { origin, storage: media }),
     ...draftEditBindings(db, collaboration),
     publicationValidationBinding(db, media),
@@ -47,6 +49,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
     ...linkWriteBindings(db),
     operationStatusBinding(db, {
       create_project: createProjectReceiptGuard,
+      upload_screenshot: screenshotUploadReceiptGuard,
       create_draft: createDraftReceiptGuard,
       update_document_block: authorizeMcpDocumentEditResult,
       update_demo_screen: authorizeMcpDemoEditResult,

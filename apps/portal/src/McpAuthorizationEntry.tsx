@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, FolderPlus, Image, Link2, LogOut, RefreshCw, ShieldCheck, Unlink, X } from "lucide-react";
+import { ArrowLeft, Check, FolderPlus, Image, ImagePlus, Link2, LogOut, RefreshCw, ShieldCheck, Unlink, X } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
@@ -72,6 +72,7 @@ function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: 
   const allows = (id: ToolId) => policy.tools.includes(id) &&
     (toolPolicies[id].require as readonly Capability[]).every(capability => policy.capabilities.includes(capability)) &&
     (!("anySource" in toolPolicies[id]) || (toolPolicies[id] as { anySource: readonly Capability[] }).anySource.some(capability => policy.capabilities.includes(capability)));
+  const canUploadScreenshots = allows("upload_screenshot");
   return <>
     <dl className="extension-approval-context">
       <div><dt>Assistant</dt><dd>{details.client.name?.trim() || "Unnamed OAuth client"}</dd></div>
@@ -83,8 +84,9 @@ function ApprovalDetails({ details, user }: { details: McpConsentDetails; user: 
       <div><dt>Your Organization role</dt><dd>{details.organization.role === "admin" ? "Organization Admin" : "Organization Member"}</dd></div>
     </dl>
     <p>The assistant can receive data from the tools you approve. Your Project permissions still apply.</p>
-    {(permitsProjectCreation(policy) || allows("create_link") || allows("revoke_link") || allows("export_document")) && <ul className="agent-access-notes">
+    {(permitsProjectCreation(policy) || canUploadScreenshots || allows("create_link") || allows("revoke_link") || allows("export_document")) && <ul className="agent-access-notes">
       {permitsProjectCreation(policy) && <li><FolderPlus aria-hidden="true" /><span>The assistant can create Projects in this Organization.</span></li>}
+      {canUploadScreenshots && <li><ImagePlus aria-hidden="true" /><span>Uploaded screenshots are saved to the Project Media Library.</span></li>}
       {allows("create_link") && <li><Link2 aria-hidden="true" /><span><strong>Public Links.</strong> Where your role allows it, the assistant can create Links that anyone can use to open the Publication.</span></li>}
       {allows("revoke_link") && <li><Unlink aria-hidden="true" /><span>The assistant can revoke public Links where your role allows it.</span></li>}
       {allows("export_document") && <li><Image aria-hidden="true" /><span>Private exports can include original images.</span></li>}

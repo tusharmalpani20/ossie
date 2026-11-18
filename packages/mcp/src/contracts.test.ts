@@ -45,3 +45,18 @@ test("history cannot be substituted into export and reuse requires a saved sourc
   expect(toolInputs.create_draft.safeParse(create({ asset_id: node })).success).toBe(false);
   expect(toolInputs.create_draft.safeParse(create({ source: draft, node_id: node })).success).toBe(true);
 });
+
+test("screenshot upload is bounded and draft attachment requires an exact receipt", () => {
+  const upload = { operation_id, project_id: content, filename: "screen.png", mime_type: "image/png", data_base64: "AA==" };
+  expect(toolInputs.upload_screenshot?.safeParse(upload).success).toBe(true);
+  expect(toolInputs.upload_screenshot.safeParse({ ...upload, data_base64: "data:image/png;base64,AA==" }).success).toBe(false);
+  expect(toolInputs.upload_screenshot.safeParse({ ...upload, data_base64: "AAAA".repeat(250_000) }).success).toBe(false);
+  expect(toolInputs.upload_screenshot.safeParse({ ...upload, filename: "../screen.png" }).success).toBe(false);
+  expect(toolInputs.get_operation_status.safeParse({ proposal: { tool: "upload_screenshot", arguments: upload } }).success).toBe(true);
+  const create = (image: unknown) => ({
+    operation_id, project_id: content, title: "A Demo", kind: "demo",
+    initial_content: { chapters: [{ title: "Start", screens: [{ type: "screenshot", title: "Open", guides: [], image }] }] },
+  });
+  expect(toolInputs.create_draft.safeParse(create({ upload_operation_id: operation_id })).success).toBe(false);
+  expect(toolInputs.create_draft.safeParse(create({ upload_operation_id: operation_id, proposal_digest: "b".repeat(64) })).success).toBe(true);
+});
