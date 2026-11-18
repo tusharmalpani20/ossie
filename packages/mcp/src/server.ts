@@ -17,6 +17,46 @@ export type ToolBinding<Principal> = {
 };
 export type RegisterMcpResources<Principal> = (server: McpServer, principal: Principal, visibleTools: ReadonlySet<ToolId>) => void;
 
+type ObjectSchemaBranch = {
+  type: "object";
+  properties: Record<string, unknown>;
+  required?: string[];
+  additionalProperties?: boolean;
+};
+
+function objectSchemaBranch(value: unknown): value is ObjectSchemaBranch {
+  if (!value || typeof value !== "object") return false;
+  const branch = value as Partial<ObjectSchemaBranch>;
+  return branch.type === "object" && !!branch.properties && typeof branch.properties === "object";
+}
+
+/** Claude Code drops tools with root unions. Advertise their fields and keep strict union validation on calls. */
+function advertisedToolSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  const { anyOf, oneOf, ...root } = schema;
+  const branches = anyOf ?? oneOf;
+  if (!Array.isArray(branches) || !branches.length || !branches.every(objectSchemaBranch)) {
+    return { ...schema, type: "object" };
+  }
+  const fieldSchemas = new Map<string, Map<string, unknown>>();
+  for (const branch of branches) {
+    for (const [field, value] of Object.entries(branch.properties)) {
+      const choices = fieldSchemas.get(field) ?? new Map<string, unknown>();
+      choices.set(JSON.stringify(value), value);
+      fieldSchemas.set(field, choices);
+    }
+  }
+  const required = (branches[0].required ?? []).filter(field => branches.every(branch => branch.required?.includes(field)));
+  const properties = Object.fromEntries([...fieldSchemas].map(([field, choices]) => {
+    const schemas = [...choices.values()];
+    return [field, schemas.length === 1 ? schemas[0] : { anyOf: schemas }];
+  }));
+  return {
+    ...root, type: "object", properties,
+    ...(required.length && { required }),
+    ...(branches.every(branch => branch.additionalProperties === false) && { additionalProperties: false }),
+  };
+}
+
 /** Bind one validated contract to an owning service and its exact target guard. */
 export function bindTool<Principal, Id extends ToolId>(
   id: Id,
@@ -33,7 +73,7 @@ export function bindTool<Principal, Id extends ToolId>(
           ...standard,
           jsonSchema: {
             ...standard.jsonSchema,
-            input: options => ({ ...standard.jsonSchema.input(options), type: "object" }),
+            input: options => advertisedToolSchema(standard.jsonSchema.input(options)),
           },
         },
       };
