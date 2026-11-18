@@ -1,14 +1,17 @@
 import {useLayoutEffect,useRef,type RefObject} from 'react';
 
 /** Own only initial presentation and explicit Retry; preserve deliberate moves. */
-export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,status}: {
+export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,status,initialNodeId}: {
   scope:string;enabled:boolean;ready:boolean;denied:boolean;
   popup:RefObject<HTMLDivElement|null>;status:RefObject<HTMLParagraphElement|null>;
+  initialNodeId?:string;
 }) {
   const latest=useRef({scope,enabled,ready,denied});latest.current={scope,enabled,ready,denied};
   const deliberateFocus=useRef<HTMLElement|null>(null);
   const live=useRef(false),epoch=useRef(0),frames=useRef<number[]>([]);
   const intent=useRef({scope,eligible:true,origin:null as HTMLElement|null});
+  const target=()=> (initialNodeId ? popup.current?.querySelector<HTMLElement>(`[data-reader-node="${CSS.escape(initialNodeId)}"]`) : null)
+    ??popup.current?.querySelector<HTMLElement>('.document-draft-preview-heading h1')??null;
   function cancelFrames(){for(const frame of frames.current)cancelAnimationFrame(frame);frames.current=[];}
   useLayoutEffect(()=>{
     live.current=true;
@@ -48,16 +51,16 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
       frames.current.push(requestAnimationFrame(()=>{
         if(!current())return;
         intent.current.eligible=false;frames.current=[];
-        const target=popup.current?.querySelector<HTMLElement>('.document-draft-preview-heading h1');
-        if(!target?.isConnected||!target.getClientRects().length)return;
-        target.scrollIntoView({block:'nearest'});
-        const options={preventScroll:true,focusVisible:true};target.focus(options);
+        const destination=target();
+        if(!destination?.isConnected||!destination.getClientRects().length)return;
+        destination.scrollIntoView({block:'nearest'});
+        const options={preventScroll:true,focusVisible:true};destination.focus(options);
       }));
     }));
     return cancelFrames;
-  },[scope,enabled,ready,denied,popup]);
+  },[scope,enabled,ready,denied,popup,initialNodeId]);
   return {
-    initialFocus:()=>ready?popup.current?.querySelector<HTMLElement>('.document-draft-preview-heading h1')??null:status.current,
+    initialFocus:()=>ready?target():status.current,
     retry(action:()=>void,origin:HTMLElement){
       if(!live.current||latest.current.scope!==scope||latest.current.denied)return;
       epoch.current++;cancelFrames();intent.current={scope,eligible:true,origin};action();

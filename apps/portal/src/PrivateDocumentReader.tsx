@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { DocumentDraft, DocumentPublication } from '@ossie/shared';
+import type { AppearanceChoice, DocumentDraft, DocumentPublication } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
 import { DocumentReader } from './DocumentReader';
@@ -12,7 +12,10 @@ import { useDocumentReaderReadyFocus } from './useDocumentReaderReadyFocus';
 
 type Props = DocumentReaderMediaProps & {
   contentId: string; projectId: string; draft: DocumentDraft;
-  context: 'draft-preview' | 'publication'; publication?: DocumentPublication;
+  context: 'draft-preview' | 'publication' | 'history'; publication?: DocumentPublication;
+  initialNodeId?: string;
+  sourceRevision?: number;
+  internalAppearance?: AppearanceChoice | null;
   publicationAppearance: boolean; error: string;
   onClose(): void; onAccessLost(): void; onReview?: () => void;
   returnLabel?: string;
@@ -22,7 +25,7 @@ type Props = DocumentReaderMediaProps & {
 export function PrivateDocumentReader(props: Props) {
   const appearance = usePublicationAppearance({ contentId: props.contentId, projectId: props.projectId,
     kind: 'document', active: props.publicationAppearance, canRead: true, onAccessLost: props.onAccessLost });
-  return <PublicationAppearanceScope choice={appearance.choice}>
+  return <PublicationAppearanceScope choice={appearance.choice ?? props.internalAppearance ?? null}>
     <ReaderDialog {...props} appearance={appearance} />
   </PublicationAppearanceScope>;
 }
@@ -34,11 +37,12 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
   const focus = useDocumentReaderReadyFocus({
     scope: `${props.projectId}:${props.contentId}:${props.context}:${props.publication?.id ?? 'draft'}`,
     enabled: props.publicationAppearance, ready, denied: props.appearance.phase === 'denied', popup, status,
+    initialNodeId: props.initialNodeId,
   });
   return <Dialog open onOpenChange={open => { if (!open) props.onClose(); }}>
     <DialogContent {...scope} ref={popup} className="document-reader-frame" showCloseButton={false}
       initialFocus={focus.initialFocus} finalFocus={props.finalFocus}>
-      <DialogTitle className="sr-only">{props.context === 'draft-preview' ? 'Private Draft preview' : 'Private published copy'}</DialogTitle>
+      <DialogTitle className="sr-only">{props.context === 'draft-preview' ? 'Private Draft preview' : props.context === 'history' ? 'Historical Draft' : 'Private published copy'}</DialogTitle>
       <DialogDescription className="sr-only">Read the complete Document and use Contents to jump to a section or block. Return without changing the Document.</DialogDescription>
       <div className="document-reader-frame-header"><Brand />{!ready && <Button data-reader-pending-back variant="neutral" onClick={props.onClose}>{props.returnLabel ?? 'Back to editor'}</Button>}</div>
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
@@ -60,7 +64,7 @@ function ReaderDialog(props: Props & { appearance: PublicationAppearanceState })
       </>}
       {/* Keep reading position across current-appearance refreshes. Portal dialogs
           also suspend because a hidden DOM ancestor cannot hide their content. */}
-      <div hidden={!ready}><DocumentReader draft={props.draft} context={props.context} publication={props.publication} returnLabel={props.returnLabel}
+      <div hidden={!ready}><DocumentReader draft={props.draft} context={props.context} publication={props.publication} sourceRevision={props.sourceRevision} returnLabel={props.returnLabel}
         mediaUrl={props.mediaUrl} onMediaFailure={props.onMediaFailure} onReview={props.onReview} onBack={props.onClose} presentationAvailable={ready} /></div>
     </DialogContent>
   </Dialog>;

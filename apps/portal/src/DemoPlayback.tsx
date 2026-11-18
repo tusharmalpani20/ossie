@@ -30,6 +30,7 @@ type Props = DemoScreenMediaScope & {
   onFinish?: (screenId: string, guideId: string) => void;
   onComplete?: (complete: boolean) => void;
   initialFocusPreventScroll?: boolean;
+  initialNodeId?: string;
   focusedPreview?: boolean;
   hideIdentity?: boolean;
   navigationMetadata?: ReactNode;
@@ -43,8 +44,16 @@ function Playback(props: Props) {
   const { draft, snapshotKey, verified, onClose, onFailure, historical = false, onLibrary, context, closeLabel, onScreenReady, onFinish } = props;
   const mediaScope: DemoScreenMediaScope = props.publicMediaBase !== undefined ? { publicMediaBase: props.publicMediaBase }
     : props.privatePreviewMediaBase !== undefined ? { privatePreviewMediaBase: props.privatePreviewMediaBase } : { projectId: props.projectId };
-  const [result, setResult] = useState(() => beginDemoPlayback(draft));
-  const [selectedGuide, setSelectedGuide] = useState<string | null>(null);
+  const initialNode = props.initialNodeId;
+  const startChapter = initialNode ? draft.chapters.find(chapter => chapter.id === initialNode) : undefined;
+  const startScreen = startChapter?.screens[0] ?? (initialNode ? draft.chapters.flatMap(chapter => chapter.screens)
+    .find(screen => screen.id === initialNode || screen.overlays.some(overlay => overlay.id === initialNode)) : undefined);
+  const startOverlay = startScreen?.overlays.find(overlay => overlay.id === initialNode);
+  const navigated = useRef(false);
+  const [result, setResult] = useState(() => startScreen
+    ? { state: { screenId: startScreen.id, visited: [startScreen.id], complete: false } }
+    : startChapter ? { state: { screenId: null, visited: [], complete: false } } : beginDemoPlayback(draft));
+  const [selectedGuide, setSelectedGuide] = useState<string | null>(startOverlay?.id ?? null);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideClipped, setGuideClipped] = useState(false);
@@ -89,17 +98,21 @@ function Playback(props: Props) {
     if (!verified) { setGuideOpen(false); setChapterOpen(false); }
   }, [verified]);
   useEffect(() => {
-    setSelectedGuide(null);
+    setSelectedGuide(!navigated.current && result.state.screenId === startScreen?.id ? startOverlay?.id ?? null : null);
     setGuideClipped(false);
     setLoadedScreen(null);
     // Private editor entry already exposes its return header; initial title
     // focus must not scroll that header away. Journey changes still scroll.
     heading.current?.focus({ preventScroll: !focusedInitially.current && !!props.initialFocusPreventScroll });
     focusedInitially.current = true;
-  }, [result.state.screenId, result.state.complete]);
+  }, [result.state.screenId, result.state.complete, startScreen?.id, startOverlay?.id]);
   function act(action: DemoPlaybackAction) {
     if (!verified) return;
     const next = transitionDemoPlayback(draft, result.state, action);
+    if (next.state.screenId !== result.state.screenId || next.state.complete !== result.state.complete || action.type === "restart") {
+      navigated.current = true;
+      setSelectedGuide(null);
+    }
     if (ready && !result.state.complete && next.state.complete && action.type === "guide" && current)
       onFinish?.(current.screen.id, action.guideId);
     // An outbound destination is always an explicit link; hotspot clicks never launch a window.
@@ -147,7 +160,7 @@ function Playback(props: Props) {
         <p>The recorded screenshot is not ready. Saved Screen and Guide values remain retained; this historical Draft is read-only.</p>
         <Button variant="neutral" disabled={!verified} onClick={onLibrary}>Open Project Media Library</Button>
       </div>}
-    </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>No starting Screen</h2><p>{readOnly ? "The first Chapter in this saved copy has no Screen. Return to the review to inspect it." : historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
+    </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{!navigated.current && startChapter ? startChapter.title : "No starting Screen"}</h2><p>{!navigated.current && startChapter ? "This saved Chapter has no Screen." : readOnly ? "The first Chapter in this saved copy has no Screen. Return to the review to inspect it." : historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
     <div className={`demo-preview-navigation${props.chrome ? " viewer-chrome" : ""}`} data-embed-chrome={props.chrome}>
       <div className="demo-preview-actions">{focusedPreview ? <IconButton label="Previous" variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}><BackActionIcon /></IconButton> : <Button variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}>Previous</Button>}
         {!result.state.complete && (focusedPreview

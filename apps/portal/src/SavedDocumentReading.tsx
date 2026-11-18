@@ -71,8 +71,8 @@ export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, o
   return <div className="saved-document-reading" lang={draft.locale}>
     <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>
-      <h2 id={sectionId(contentId, section.id)} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>
-      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }) => <article key={block.id} id={blockId(contentId, block.id)} tabIndex={-1} data-reader-step={block.type === 'step' ? block.id : undefined} className={`saved-document-block saved-document-block-${block.type}`}>
+      <h2 id={sectionId(contentId, section.id)} data-reader-node={section.id} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>
+      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }) => <article key={block.id} id={blockId(contentId, block.id)} tabIndex={-1} data-reader-node={block.id} data-reader-step={block.type === 'step' ? block.id : undefined} className={`saved-document-block saved-document-block-${block.type}`}>
         {(block.type === 'tip' || block.type === 'alert') && <span role="img" aria-label={block.type === 'tip' ? 'Tip' : 'Alert'} className={`saved-document-block-icon saved-document-block-icon-${block.type}`}><DocumentInsertionIcon kind={block.type} /></span>}
         {block.type === 'header' && <h3>{block.title}</h3>}
         {block.type === 'divider' && <DocumentDivider />}

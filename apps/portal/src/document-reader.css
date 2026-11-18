@@ -2,7 +2,8 @@
 .document-reader :is(p,h1,h2,h3,a,button) { overflow-wrap: anywhere; }
 .document-reader-icon { display: inline-block; margin-right: .5rem; }
 .document-reader-actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
-.document-reader-screenshot { display: grid; gap: .75rem; }
+.document-reader-screenshot { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.document-reader-screenshot button { min-width: 0; height: auto; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 .document-reader-source { padding-block: .75rem; }
 .document-reader-source a { text-decoration: underline; }
 .document-reader-media-error { padding: 1rem; border: 2px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); display: grid; gap: .75rem; }
