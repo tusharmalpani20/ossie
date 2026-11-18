@@ -30,9 +30,13 @@ export function operationStatusIdentity(input: Extract<StatusInput, { proposal: 
   };
 }
 
-export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards) {
+export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards,
+  pendingUploadProject?: (authority: LockedMcpAuthority, operationId: string) => string | undefined,
+) {
   const unavailable = () => new ApiError(404, "This operation is unavailable.");
-  async function resolveStatus(tx: TransactionSQL, authority: LockedMcpAuthority, input: StatusInput, pending: () => boolean) {
+  async function resolveStatus(tx: TransactionSQL, authority: LockedMcpAuthority, input: StatusInput, pending: () => boolean,
+    protectUpload?: (projectId: string) => void,
+  ) {
     if (!effectiveMcpPolicy(authority).tools.includes("get_operation_status")) throw unavailable();
     let identity: OperationIdentity;
     if ("proposal" in input || "proposal_digest" in input) identity = operationStatusIdentity(input);
@@ -42,7 +46,15 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
           AND (state='gone' OR (connection_id=${authority.connectionId} AND authorization_kind=${authority.lineage.kind}))`;
       // Expiry keeps only the actor's used UUID, without a connection, target, or receipt.
       if (row?.state === "gone") return { state: "gone" } as const;
-      if (!row?.tool || !row.proposal_digest || !row.target) return { state: pending() ? "running" : "absent" } as const;
+      if (!row?.tool || !row.proposal_digest || !row.target) {
+        const projectId = pendingUploadProject?.(authority, input.operation_id);
+        if (projectId) {
+          await mcpProjectAccess(tx, authority, "upload_screenshot", projectId, []);
+          protectUpload?.(projectId);
+          return { state: "running" } as const;
+        }
+        return { state: pending() ? "running" : "absent" } as const;
+      }
       // The stored identity still goes through exact lineage and current source checks.
       identity = { tool: row.tool, proposalDigest: row.proposal_digest, target: row.target, operationId: input.operation_id };
     }
@@ -70,7 +82,11 @@ export function operationStatusBinding(db: SQL, receipts: OperationReceiptGuards
     },
     async run(request, input) {
       try {
-        const result = await withMcpAuthority(db, request, (tx, authority) => resolveStatus(tx, authority, input, request.hasOtherAdmissions));
+        const result = await withMcpAuthority(db, request, (tx, authority) =>
+          resolveStatus(tx, authority, input, request.hasOtherAdmissions, projectId =>
+            request.guardOutput(async (current, principal) => {
+              await mcpProjectAccess(current, principal, "upload_screenshot", projectId, []);
+            })));
         if ("result" in result && result.result) {
           request.guardOutput(async (tx, authority) => {
             const current = await resolveStatus(tx, authority, input, request.hasOtherAdmissions);

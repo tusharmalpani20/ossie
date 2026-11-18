@@ -34,10 +34,10 @@ test("MCP uploads an image to the native library and attaches it only using an a
       const { secret } = await account(`${root}/${connectionId}/tokens`, {
         action: "issue", label: name, policyVersion: 1,
       });
-      const call = async (name: string, args: object) => {
+      const call = async (name: string, args: object, token = secret) => {
         const response = await fetch(origin + "/mcp/connections/" + connectionId, {
           method: "POST", headers: {
-            Authorization: "Bearer " + secret, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+            Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json, text/event-stream",
           },
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
         });
@@ -91,12 +91,47 @@ test("MCP uploads an image to the native library and attaches it only using an a
     const handoff = (await main.call("upload_screenshot", {
       operation_id: binaryId, project_id: projectId, filename: "binary.png", mime_type: "image/png", transfer: "binary",
     })).structuredContent;
-    const binary = async (token: string) => fetch(handoff.upload_url, {
+    const binary = async (token: string, body: BodyInit) => fetch(handoff.upload_url, {
       method: handoff.method, headers: { Authorization: "Bearer " + token, "Content-Type": handoff.mime_type },
-      body: new Uint8Array(screenshot),
+      body,
     });
-    expect((await binary(other.secret)).status).toBe(401);
-    const transferred = await binary(main.secret);
+    expect((await binary(other.secret, new Uint8Array(screenshot))).status).toBe(401);
+    const { secret: peerToken } = await account(`${root}/${main.connectionId}/tokens`, {
+      action: "issue", label: "Another sign-in", policyVersion: 1,
+    });
+    const release = Promise.withResolvers<void>();
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        controller.enqueue(new Uint8Array(screenshot.subarray(0, 100)));
+        await release.promise;
+        controller.enqueue(new Uint8Array(screenshot.subarray(100)));
+        controller.close();
+      },
+    });
+    const transfer = binary(main.secret, body);
+    const binaryStatus = { operation_id: binaryId };
+    let transferred: Response;
+    try {
+      const deadline = Date.now() + 2_000;
+      let state;
+      do {
+        state = (await main.call("get_operation_status", binaryStatus)).structuredContent;
+        if (state?.state === "running") break;
+        await Bun.sleep(10);
+      } while (Date.now() < deadline);
+      expect(state).toEqual({ state: "running" });
+      expect((await main.call("get_operation_status", binaryStatus, peerToken)).structuredContent).toEqual({ state: "absent" });
+      expect((await other.call("get_operation_status", binaryStatus)).structuredContent).toEqual({ state: "absent" });
+      await account(root, { action: "set-policy", connectionId: main.connectionId, revision: 1, applyToAllActive: true, policy: {
+        ...policy, projects: { mode: "selected", projectIds: [otherProjectId] },
+      } });
+      expect((await main.call("get_operation_status", binaryStatus)).isError).toBe(true);
+      await account(root, { action: "set-policy", connectionId: main.connectionId, revision: 2, applyToAllActive: true, policy });
+      expect((await main.call("get_operation_status", binaryStatus)).structuredContent).toEqual({ state: "running" });
+    } finally {
+      release.resolve();
+      transferred = await transfer;
+    }
     expect(transferred.status).toBe(200);
     const binaryReceipt = await transferred.json();
     expect(binaryReceipt).toMatchObject({ state: "committed", result: { asset_id, duplicate: true, sha256 } });
@@ -159,7 +194,7 @@ test("MCP uploads an image to the native library and attaches it only using an a
     expect(complete.status).toBe(200);
     expect(await complete.json()).toMatchObject({ state: "committed", result: { byte_size: large.length } });
 
-    await account(root, { action: "set-policy", connectionId: main.connectionId, revision: 1, applyToAllActive: true, policy: {
+    await account(root, { action: "set-policy", connectionId: main.connectionId, revision: 3, applyToAllActive: true, policy: {
       ...policy, capabilities: policy.capabilities.filter(capability => capability !== "screenshots:upload"),
     } });
     expect((await main.call("get_operation_status", status)).isError).toBe(true);

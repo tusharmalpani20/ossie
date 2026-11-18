@@ -7,7 +7,7 @@ import { decodeMediaImage } from "../media-image";
 import type { MediaStorage } from "../media-storage";
 import { releaseMediaUploadFiles, reserveMediaUploadFiles, storeMediaUpload } from "../media-upload";
 import { withMcpAuthority } from "./access-credentials";
-import { effectiveMcpPolicy, mcpProjectAccess } from "./authority";
+import { effectiveMcpPolicy, mcpProjectAccess, type LockedMcpAuthority } from "./authority";
 import { commitMcpOperation, mcpProposalDigest } from "./operation-ledger";
 import type { OperationReceiptGuard } from "./operation-status";
 import type { McpResourceRequest } from "./transport";
@@ -113,7 +113,10 @@ async function commitScreenshot(db: SQL, storage: MediaStorage, request: Paramet
 
 export function binaryScreenshotUploads(db: SQL, storage: MediaStorage, origin: string) {
   let active = 0;
-  return async (request: Request): Promise<Response | null> => {
+  const pending = new Set<{ key: string; projectId: string }>();
+  const uploadKey = (authority: LockedMcpAuthority, id: string) =>
+    JSON.stringify([authority.userId, authority.connectionId, authority.lineage.kind, authority.lineage.authorizationId, id.toLowerCase()]);
+  async function receive(request: Request): Promise<Response | null> {
     const url = new URL(request.url);
     const match = /^\/mcp\/connections\/([0-7][0-9A-HJKMNP-TV-Z]{25})\/uploads\/([^/]+)$/.exec(url.pathname);
     if (!match) return null;
@@ -130,11 +133,18 @@ export function binaryScreenshotUploads(db: SQL, storage: MediaStorage, origin: 
     const limit = Math.min(binaryMax, storage.maxFileBytes);
     if (Number(request.headers.get("content-length")) > limit) return reply({ error: "Screenshot exceeds upload limit." }, 413);
     active++;
+    let tracking: { key: string; projectId: string } | undefined;
     try {
-      await withMcpAuthority(db, grant, (tx, authority) => mcpProjectAccess(tx, authority, tool, input.data.project_id, []));
+      const key = await withMcpAuthority(db, grant, async (tx, authority) => {
+        await mcpProjectAccess(tx, authority, tool, input.data.project_id, []);
+        return uploadKey(authority, input.data.operation_id);
+      });
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]);
+      signal.throwIfAborted();
       const reader = request.body?.getReader();
       if (!reader) return reply({ error: "Screenshot body is required." }, 422);
+      tracking = { key, projectId: input.data.project_id };
+      pending.add(tracking);
       const chunks: Uint8Array[] = [];
       let size = 0;
       const cancel = () => { void reader.cancel().catch(() => {}); };
@@ -152,6 +162,16 @@ export function binaryScreenshotUploads(db: SQL, storage: MediaStorage, origin: 
       const image = await decodeMediaImage(Buffer.concat(chunks, size), input.data.mime_type, input.data.filename, true);
       signal.throwIfAborted();
       return reply(await commitScreenshot(db, storage, grant, input.data, image, signal));
-    } finally { active--; }
+    } finally {
+      if (tracking) pending.delete(tracking);
+      active--;
+    }
+  }
+  return {
+    fetch: receive,
+    pendingProjectId(authority: LockedMcpAuthority, operationId: string) {
+      const key = uploadKey(authority, operationId);
+      for (const entry of pending) if (entry.key === key) return entry.projectId;
+    },
   };
 }

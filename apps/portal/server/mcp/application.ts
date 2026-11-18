@@ -40,6 +40,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
   const { origin, secret, media, exportStorage, collaboration } = options;
   const citation: PrivateCitation = locator => privateCitationUrl(origin, locator);
   if (Buffer.byteLength(secret) < 32) throw new Error("The MCP OAuth secret must contain at least 32 bytes.");
+  const uploads = binaryScreenshotUploads(db, media, origin);
   const bindings = [
     ...directoryToolBindings(db, secret),
     projectCreationBinding(db),
@@ -67,7 +68,7 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
       publish_content: publicationReceiptGuard,
       ...linkReceiptGuards,
       export_document: exportReceiptGuard(exportStorage),
-    }),
+    }, uploads.pendingProjectId),
     privateExportBinding(db, media, exportStorage),
     historyReadBinding(db, secret, citation),
     contentImageBinding(db, media),
@@ -76,5 +77,5 @@ export function createMcpApplication(db: SQL, providerDb: Pool, options: McpAppl
   if (bindings.length !== toolIds.length || toolIds.some(tool => !mounted.has(tool))) {
     throw new Error("The MCP release requires the complete tool catalogue.");
   }
-  return createMcpHttpRoutes(db, providerDb, origin, secret, bindings, undefined, exportStorage, binaryScreenshotUploads(db, media, origin));
+  return createMcpHttpRoutes(db, providerDb, origin, secret, bindings, undefined, exportStorage, uploads.fetch);
 }
