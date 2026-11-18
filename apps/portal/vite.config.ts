@@ -11,6 +11,10 @@ export default defineConfig({
     proxy: {
       // Extension verification must discover the same origin as the portal.
       "/.well-known/ossie": "http://127.0.0.1:4000",
+      // Local agents use the Portal origin for both MCP and OAuth discovery.
+      "/.well-known/oauth-protected-resource/mcp": "http://127.0.0.1:4000",
+      "/.well-known/oauth-authorization-server/mcp/oauth": "http://127.0.0.1:4000",
+      "^/mcp(?:/|$)": { target: "http://127.0.0.1:4000", changeOrigin: false },
       "/api": {
         target: "http://127.0.0.1:4000",
         // The live Draft uses an authenticated WebSocket on /api/collaboration.
