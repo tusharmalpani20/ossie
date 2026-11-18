@@ -9,7 +9,13 @@ const identity = { connectionId: id, revision: policyVersion };
 export const connectionProposal = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("create"), name: label, agentLabel: label, policy: connectionPolicy }),
   z.strictObject({ action: z.literal("rename"), ...identity, name: label }),
-  z.strictObject({ action: z.literal("set-policy"), ...identity, policy: connectionPolicy }),
+  z.strictObject({
+    action: z.literal("set-policy"), ...identity, policy: connectionPolicy,
+    removedProjectIds: z.array(id).max(1000).refine(ids => ids.length === new Set(ids).size).optional(),
+    removeUnavailableProjects: z.literal(true).optional(),
+  }).refine(({ policy: { projects }, removedProjectIds, removeUnavailableProjects }) => projects.mode === "selected"
+    ? !removedProjectIds || removedProjectIds.every(id => !projects.projectIds.includes(id))
+    : !removedProjectIds && !removeUnavailableProjects),
   z.strictObject({ action: z.literal("revoke"), ...identity }),
   z.strictObject({ action: z.literal("revoke-oauth"), ...identity, authorizationId: id }),
 ]);

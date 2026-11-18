@@ -139,6 +139,7 @@ function PersonalTokens({ connection, revision, disabled, onAction }: {
     return () => controller.abort();
   }, [connection.id, revision, retry]);
   const active = tokens?.filter(token => !token.revokedAt && Date.parse(token.expiresAt) > Date.now()).length ?? 0;
+  const issuanceBlocked = connection.unavailableProjects > 0;
   return <div className="agent-token-section">
     <p>A token is a secret for clients that use token authentication. If your agent can sign in with Ossie, you can skip this.</p>
     {error ? <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRetry(value => value + 1)}>Retry tokens</Button></div>
@@ -151,7 +152,7 @@ function PersonalTokens({ connection, revision, disabled, onAction }: {
                 {connection.policy && <CredentialPermissions key={state} connectionId={connection.id} authorizationId={token.id} />}
               </div>
               {!connection.revoked && state !== "revoked" && <div className="agent-actions">
-                {connection.policy && <IconButton variant="neutral" disabled={disabled} label={`Replace token ${token.label}`}
+                {connection.policy && <IconButton variant="neutral" disabled={disabled || issuanceBlocked} label={`Replace token ${token.label}`}
                   onClick={() => onAction({ kind: "replace-token", token })}><RefreshCw aria-hidden="true" /></IconButton>}
                 <IconButton variant="neutral" disabled={disabled} label={`Revoke token ${token.label}`}
                   onClick={() => onAction({ kind: "revoke-token", token })}><Unplug aria-hidden="true" /></IconButton>
@@ -160,7 +161,7 @@ function PersonalTokens({ connection, revision, disabled, onAction }: {
           })}
         </ul>}
     {connection.policy && !connection.revoked && <div className="agent-actions">
-      <IconButton label="Create personal token" disabled={disabled || !tokens || !!error || active >= 5}
+      <IconButton label="Create personal token" disabled={disabled || issuanceBlocked || !tokens || !!error || active >= 5}
         onClick={() => onAction({ kind: "issue-token" })}><Plus aria-hidden="true" /></IconButton>
       {active >= 5 && <p>Five active tokens are allowed. Revoke or replace a token to continue.</p>}
     </div>}
@@ -190,6 +191,7 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
         </div>}</div>
         {canSetUp && <>
           <p>{Object.hasOwn(agentSetup, connection.agentLabel) ? agentSetup[connection.agentLabel] : agentSetup.Other}</p>
+          {connection.unavailableProjects > 0 && <p>New sign-ins and tokens require access to all selected Projects. Restore access or remove unavailable selections in Edit permissions.</p>}
           <SetupCopyAction label={example ? commandSetup ? "Copy setup commands" : "Copy setup configuration" : "Copy MCP URL"}
             value={example ?? connection.endpoint} disabled={disabled} snippetLabel={example ? "Client configuration" : undefined} />
         </>}

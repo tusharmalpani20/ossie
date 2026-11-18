@@ -39,14 +39,16 @@ export async function assertPolicyTargets(tx: TransactionSQL, actor: Pick<Sessio
   const [membership] = await tx`SELECT role FROM organization_memberships
     WHERE organization_id=${policy.organizationId} AND user_id=${actor.user_id} FOR UPDATE`;
   if (!membership) throw unavailable();
-  if (policy.projects.mode === "all" || !policy.projects.projectIds.length) return;
+  const role = membership.role as string;
+  if (policy.projects.mode === "all" || !policy.projects.projectIds.length) return role;
   const available = await tx`SELECT p.id FROM projects p
     WHERE p.organization_id=${policy.organizationId} AND p.deleted_at IS NULL
       AND p.id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))
-      AND (${membership.role}='admin' OR EXISTS(SELECT 1 FROM project_memberships pm
+      AND (${role}='admin' OR EXISTS(SELECT 1 FROM project_memberships pm
         WHERE pm.project_id=p.id AND pm.user_id=${actor.user_id}))
     ORDER BY p.id FOR UPDATE OF p`;
   if (available.length !== policy.projects.projectIds.length) throw unavailable();
+  return role;
 }
 
 export async function lockConnection(tx: TransactionSQL, actor: Session, connectionId: string) {
@@ -54,6 +56,35 @@ export async function lockConnection(tx: TransactionSQL, actor: Session, connect
     FROM mcp_connections WHERE id=${connectionId} AND owner_id=${actor.user_id} FOR UPDATE`;
   if (!connection) throw unavailable();
   return connection as ConnectionRow;
+}
+
+async function updatedPolicy(
+  tx: TransactionSQL, actor: Session, current: ConnectionRow, next: Extract<ConnectionProposal, { action: "set-policy" }>,
+): Promise<ConnectionPolicy> {
+  const configured = connectionPolicy.parse(current.policy);
+  const { policy } = next;
+  if (policy.projects.mode === "all" || configured.projects.mode === "all") {
+    await assertPolicyTargets(tx, actor, policy);
+    return policy;
+  }
+  // The portal only receives visible Projects. Apply explicit removals to the
+  // saved selection so access restored while the form is open stays selected.
+  const previous = new Set(configured.projects.projectIds);
+  const requested = new Set(policy.projects.projectIds);
+  const added = [...requested].filter(id => !previous.has(id));
+  const role = await assertPolicyTargets(tx, actor, { ...policy, projects: { mode: "selected", projectIds: added } });
+  let visibleIds: string[] = [];
+  if (!next.removedProjectIds || next.removeUnavailableProjects) {
+    const visibility = await visibleProjectSelection(tx, actor, role, configured);
+    if (visibility.mode === "selected") visibleIds = [...visibility.projectIds];
+  }
+  // Older forms submit a replacement of the visible selection.
+  const excluded = new Set(next.removedProjectIds ?? visibleIds.filter(id => !requested.has(id)));
+  const visible = new Set(visibleIds);
+  const projectIds = [...configured.projects.projectIds.filter(id => !excluded.has(id) &&
+    (!next.removeUnavailableProjects || visible.has(id))), ...added];
+  if (projectIds.length > 1000) throw new ApiError(422, "Select up to 1,000 Projects, including unavailable Projects.");
+  return { ...policy, projects: { mode: "selected", projectIds } };
 }
 
 async function applyProposal(tx: TransactionSQL, actor: Session, next: ConnectionProposal) {
@@ -75,15 +106,15 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Connectio
       break;
     case "set-policy": {
       if (next.policy.organizationId !== current.organization_id) throw unavailable();
-      await assertPolicyTargets(tx, actor, next.policy);
+      const policy = await updatedPolicy(tx, actor, current, next);
       const authorizations = await tx`SELECT id,remaining_policy FROM mcp_authorizations
         WHERE connection_id=${current.id} AND revoked_at IS NULL ORDER BY id FOR UPDATE`;
       for (const grant of authorizations) {
         const remaining = connectionPolicy.parse(grant.remaining_policy);
-        const restricted = narrowConnectionPolicy(remaining, next.policy);
+        const restricted = narrowConnectionPolicy(remaining, policy);
         await tx`UPDATE mcp_authorizations SET remaining_policy=${JSON.stringify(restricted)}::text::jsonb WHERE id=${grant.id}`;
       }
-      await tx`UPDATE mcp_connections SET policy=${JSON.stringify(next.policy)}::text::jsonb,
+      await tx`UPDATE mcp_connections SET policy=${JSON.stringify(policy)}::text::jsonb,
         policy_version=policy_version+1,revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
       break;
     }
@@ -197,7 +228,9 @@ async function pageConnections(tx: TransactionSQL, actor: Session, origin: strin
     total: result.total, totalAll: result.totalAll, page: result.page, pageSize: query.pageSize };
 }
 
-async function visibleProjectSelection(tx: TransactionSQL, actor: Session, role: string, policy: ConnectionPolicy) {
+async function visibleProjectSelection(
+  tx: TransactionSQL, actor: Session, role: string, policy: ConnectionPolicy,
+): Promise<ConnectionPolicy["projects"]> {
   if (policy.projects.mode === "all") return policy.projects;
   const accessible = await tx`SELECT p.id::text FROM projects p WHERE p.organization_id=${policy.organizationId}
     AND p.deleted_at IS NULL AND p.id::text IN (SELECT jsonb_array_elements_text(${JSON.stringify(policy.projects.projectIds)}::text::jsonb))

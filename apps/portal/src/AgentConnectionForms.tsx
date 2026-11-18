@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { Checkbox } from "@ossie/ui/components/checkbox";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
 import { DialogDescription } from "@ossie/ui/components/dialog";
@@ -42,6 +43,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
   const [policy, setPolicy] = useState<ConnectionPolicy>(() => connection?.policy ?? defaultConnectionPolicy(initialOrganization ?? organizations[0]?.id ?? ""));
   const [review, setReview] = useState(!!connection);
   const [error, setError] = useState("");
+  const [removeUnavailableProjects, setRemoveUnavailableProjects] = useState(false);
   const nameId = useId();
   const focus = useRef<HTMLInputElement>(null);
   const policyTitle = useRef<HTMLHeadingElement>(null);
@@ -49,6 +51,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
   useEffect(() => { if (review) policyTitle.current?.focus(); }, [review]);
   const target = organizations.find(item => item.id === policy.organizationId);
   const locked = disabled || !target;
+  const hasUnavailableSelection = (connection?.unavailableProjects ?? 0) > 0 && policy.projects.mode === "selected";
   function submit(event: FormEvent) {
     event.preventDefault();
     if (locked) return;
@@ -59,11 +62,18 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
       setReview(true);
       return;
     }
-    onSubmit(connection ? { action: "set-policy", connectionId: connection.id, revision: connection.revision,
-      policy: { ...policy, tools: [...policy.tools], capabilities: [...policy.capabilities],
-        projects: policy.projects.mode === "all" ? policy.projects : { mode: "selected", projectIds: [...policy.projects.projectIds] } } }
-      : { action: "create", name: name.trim(), agentLabel: agent, policy: { ...policy, tools: [...policy.tools], capabilities: [...policy.capabilities],
-        projects: policy.projects.mode === "all" ? policy.projects : { mode: "selected", projectIds: [...policy.projects.projectIds] } } });
+    const selected = policy.projects.mode === "selected" ? policy.projects.projectIds : null;
+    const proposalPolicy = { ...policy, tools: [...policy.tools], capabilities: [...policy.capabilities],
+      projects: selected ? { mode: "selected" as const, projectIds: [...selected] } : { mode: "all" as const } };
+    if (connection) {
+      const previous = connection.policy?.projects;
+      const removedProjectIds = previous?.mode === "selected" && selected
+        ? previous.projectIds.filter(id => !selected.includes(id))
+        : undefined;
+      onSubmit({ action: "set-policy", connectionId: connection.id, revision: connection.revision, policy: proposalPolicy,
+        ...(removedProjectIds ? { removedProjectIds } : {}),
+        ...(hasUnavailableSelection && removeUnavailableProjects ? { removeUnavailableProjects: true as const } : {}) });
+    } else onSubmit({ action: "create", name: name.trim(), agentLabel: agent, policy: proposalPolicy });
   }
   return <form className="agent-dialog-form" onSubmit={submit} noValidate>
     <div className="agent-dialog-body">
@@ -77,7 +87,14 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
           disabled={disabled} onChange={id => setPolicy(previous => ({ ...previous, organizationId: id, projects: { mode: "all" } }))} />
       </> : <>
         <h3 className="agent-policy-title" ref={policyTitle} tabIndex={-1}>{target ? <>Access for {target.name}</> : "Organization unavailable"}</h3>
-        {(connection?.unavailableProjects ?? 0) > 0 && <p role="status">Some previously selected Projects are unavailable. Saving this policy drops those selections.</p>}
+        {hasUnavailableSelection && <>
+          <p>Unavailable Projects stay selected and become accessible again if your Project access returns.</p>
+          <label className="agent-choice">
+            <Checkbox aria-label="Remove unavailable project selections" checked={removeUnavailableProjects}
+              disabled={locked} onCheckedChange={setRemoveUnavailableProjects} />
+            <span>Remove unavailable project selections</span>
+          </label>
+        </>}
         <AgentPolicyFields value={policy} directory={directory} disabled={locked} onChange={setPolicy} />
         {connection && <p>Removing access takes effect immediately. Added access requires reconnecting or issuing a new token.</p>}
       </>}
