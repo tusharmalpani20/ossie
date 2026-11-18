@@ -182,6 +182,34 @@ test("browser OAuth uses existing login and exact consent, and lost global sign-
     expect(await page.getByRole("heading", { name: "Agent sign-ins", exact: true })
       .evaluate(element => element === document.activeElement)).toBe(true);
 
+    const signInRow = page.locator("li.agent-management-row").filter({ has: revokeGrant });
+    const permissions = signInRow.getByText("Credential permissions", { exact: true });
+    const history = signInRow.getByText("Access when first approved", { exact: true });
+    const tools = signInRow.getByRole("list", { name: "Tools", exact: true });
+    await permissions.click();
+    await tools.getByText("List projects", { exact: true }).waitFor();
+    expect(await tools.count()).toBe(1);
+    expect(await history.count()).toBe(0);
+    await signInRow.screenshot({ path: join(evidence, "current-credential-permissions.png") });
+
+    const changed = await post("/api/account/agent-connections", {
+      operationId: crypto.randomUUID(),
+      proposal: { action: "set-policy", connectionId: connection, revision: 1, applyToAllActive: true,
+        policy: { ...base, projects: { mode: "selected", projectIds: [projectResult.project.id] },
+          tools: base.tools.filter(tool => tool !== "list_projects") } },
+    });
+    expect(changed.status).toBe(200);
+    await page.reload();
+    await older.press("Enter");
+    await permissions.click();
+    await history.waitFor();
+    expect(await tools.getByText("List projects", { exact: true }).count()).toBe(0);
+    const originallyListed = history.locator("..").getByText("List projects", { exact: true });
+    expect(await originallyListed.isVisible()).toBe(false);
+    await signInRow.screenshot({ path: join(evidence, "changed-credential-permissions.png") });
+    await history.click();
+    expect(await originallyListed.isVisible()).toBe(true);
+
     await page.goto(origin + "/?tab=profile");
     await page.getByRole("button", { name: "Sign out everywhere", exact: true }).click();
     await page.getByRole("dialog", { name: "Sign out everywhere?", exact: true }).screenshot({ path: join(evidence, "sign-out-confirmation.png") });

@@ -150,7 +150,7 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const endpoint = await connectionUrl.textContent() ?? "";
     expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
     const commands = await configuration.textContent() ?? "";
-    expect(commands).toContain(`--url "${endpoint}"`);
+    expect(commands).toBe(`codex mcp add ossie-${endpoint.split("/").at(-1)?.toLowerCase()} --url "${endpoint}"`);
     expect(await button(page, "Copy setup commands").count()).toBe(1);
     await browser.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
     await button(page, "Copy setup commands").click();

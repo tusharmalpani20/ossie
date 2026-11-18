@@ -3,7 +3,7 @@ import { IconButton } from "@ossie/ui/components/icon-button";
 import { Check, ChevronDown, Copy, KeyRound, LogIn, Pencil, Plus, RefreshCw, RotateCw, ShieldCheck, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
-import type { ConnectionPolicy } from "@ossie/mcp/policy";
+import { sameConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import { api } from "./api";
 import { agentConnectionsApi, agentSignInReference, type AgentConnection, type AgentSignInPage, type PersonalToken } from "./agent-connections-api";
 import { AgentPolicySummary, AgentProjectAccess, AgentProjectStatus, projectIncluded, selectedProjectLabel } from "./AgentPolicyFields";
@@ -12,7 +12,7 @@ import { useAgentProjects } from "./use-agent-projects";
 const agentSetup: Record<string, string> = {
   "Claude web": "Add this URL as a custom connector in Claude, then select Connect.",
   "Claude Code": "Run the command in your terminal, then use /mcp in Claude Code to sign in.",
-  Codex: "Run the commands in your terminal and sign in to Ossie.",
+  Codex: "Run this command and approve the Ossie sign-in when prompted.",
   Cursor: "Add this entry to mcp.json, then sign in to Ossie.",
   Antigravity: "Add this entry to mcp_config.json, then follow the sign-in prompt.",
   "VS Code / Copilot": "Run MCP: Add Server, choose HTTP, and enter this URL.",
@@ -24,7 +24,7 @@ function setupExample(connection: AgentConnection) {
   const url = connection.endpoint;
   switch (connection.agentLabel) {
     case "Claude Code": return `claude mcp add --transport http --scope user ${name} "${url}"`;
-    case "Codex": return `codex mcp add ${name} --url "${url}"\ncodex mcp login ${name}`;
+    case "Codex": return `codex mcp add ${name} --url "${url}"`;
     case "Cursor": return JSON.stringify({ mcpServers: { [name]: { url } } }, null, 2);
     case "Antigravity": return JSON.stringify({ mcpServers: { [name]: { serverUrl: url } } }, null, 2);
     case "VS Code / Copilot": return JSON.stringify({ servers: { [name]: { type: "http", url } } }, null, 2);
@@ -108,18 +108,23 @@ function CredentialPermissionContent({ connectionId, authorizationId }: { connec
   </p>;
   if (!result) return <p role="status">Loading credential permissions…</p>;
   if (!result.issued) return <p>Organization access is unavailable.</p>;
+  const { issued } = result;
+  const missingProjects = issued.projects.mode === "selected" && issued.selectedCount !== null &&
+    issued.selectedCount > issued.projects.projectIds.length;
+  const showHistory = !effective || missingProjects || !sameConnectionPolicy(issued, effective);
   return <div className="agent-credential-access">
-    <h3>Approved when issued</h3>
-    <AgentPolicySummary policy={result.issued} />
-    {result.issued.selectedCount !== null && result.issued.projects.mode === "selected" &&
-      result.issued.selectedCount > result.issued.projects.projectIds.length && <p>Some originally approved Projects are unavailable now.</p>}
-    <h3>Effective access now</h3>
     {effective ? <>
+      <h3>Current access</h3>
       <AgentPolicySummary policy={effective} />
       <p>Current Project roles limit which tools the credential can use.</p>
       <AgentProjectAccess policy={effective} projects={directory.projects} />
       <AgentProjectStatus directory={directory} />
     </> : <p>This credential has no current access.</p>}
+    {showHistory && <details className="agent-policy-group">
+      <summary>Access when first approved</summary>
+      <AgentPolicySummary policy={issued} />
+      {missingProjects && <p>Some originally approved Projects are unavailable now.</p>}
+    </details>}
   </div>;
 }
 
