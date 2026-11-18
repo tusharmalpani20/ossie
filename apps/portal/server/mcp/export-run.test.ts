@@ -56,10 +56,13 @@ test("MCP exports render real native HTML, Markdown and sandboxed PDF into exact
     const manage = createMcpConnectionManagement(fixture.db, fixture.origin, admission);
     const tokens = createMcpPersonalTokens(fixture.db, fixture.origin, admission);
     const managementPath = "/api/account/agent-connections";
-    const issue = async (policy: ConnectionPolicy = defaultConnectionPolicy(organizationId)) => {
+    const createConnection = async (policy: ConnectionPolicy) => {
       const connection = await (await manage(browser(managementPath, { operationId: crypto.randomUUID(),
         proposal: { action: "create", name: "Native export test", agentLabel: "Other", policy } })))!.json();
-      const connectionId = connection.receipt.connectionId as string;
+      return connection.receipt.connectionId as string;
+    };
+    const issue = async (policy: ConnectionPolicy = defaultConnectionPolicy(organizationId)) => {
+      const connectionId = await createConnection(policy);
       const token = await (await tokens(browser(`${managementPath}/${connectionId}/tokens`, { operationId: crypto.randomUUID(),
         proposal: { action: "issue", policyVersion: 1, label: "Native exports" } })))!.json();
       expect(typeof token.secret).toBe("string");
@@ -227,6 +230,57 @@ test("MCP exports render real native HTML, Markdown and sandboxed PDF into exact
     await expect(downloadReader.read()).rejects.toThrow("This private export is unavailable.");
     await expect(run(failedInput)).rejects.toMatchObject({ status: 404 });
     await expect(run(htmlInput)).rejects.toMatchObject({ status: 404 });
+
+    // The portal has its own session, but a download also requires an OAuth
+    // family that can still use an access token or refresh its authorization.
+    const oauthPolicy = defaultConnectionPolicy(organizationId);
+    const oauthConnection = await createConnection(oauthPolicy);
+    const oauthAccess = randomBytes(32).toString("base64url");
+    const oauthDigest = checksum(oauthAccess);
+    const resource = `${fixture.origin}/mcp/connections/${oauthConnection}`;
+    const clientId = "export-fixture-client";
+    const subjectId = "export-fixture-subject";
+    const familyId = crypto.randomUUID();
+    const refreshId = crypto.randomUUID();
+    const accessId = crypto.randomUUID();
+    await fixture.db.begin(async tx => {
+      await tx`INSERT INTO mcp_oauth_users(id,name,email,"emailVerified")
+        VALUES (${subjectId},'Export fixture','export-fixture@example.test',true)`;
+      await tx`INSERT INTO mcp_oauth_subject_bindings(subject_id,connection_id,owner_id)
+        VALUES (${subjectId},${oauthConnection},${owner.userId})`;
+      await tx`INSERT INTO mcp_oauth_clients(id,"clientId","redirectUris")
+        VALUES (${clientId},${clientId},'["https://agent.example.test/callback"]'::jsonb)`;
+      await tx`INSERT INTO mcp_oauth_refresh_tokens
+        (id,token,"clientId","userId","authorizationCodeId",resources,"expiresAt","createdAt",scopes)
+        VALUES (${refreshId},${checksum(refreshId)},${clientId},${subjectId},${familyId},jsonb_build_array(${resource}::text),
+          clock_timestamp()+interval '30 days',clock_timestamp(),'["mcp"]'::jsonb)`;
+      await tx`INSERT INTO mcp_oauth_access_tokens
+        (id,token,"clientId","userId","authorizationCodeId","refreshId",resources,"expiresAt","createdAt",scopes)
+        VALUES (${accessId},${oauthDigest},${clientId},${subjectId},${familyId},${refreshId},jsonb_build_array(${resource}::text),
+          clock_timestamp()+interval '15 minutes',clock_timestamp(),'["mcp"]'::jsonb)`;
+      const policy = JSON.stringify(oauthPolicy);
+      const [grant] = await tx`INSERT INTO mcp_authorizations
+        (connection_id,owner_id,kind,resource,oauth_client_id,oauth_family_id,issued_policy,remaining_policy,issued_policy_version,expires_at)
+        VALUES (${oauthConnection},${owner.userId},'oauth',${resource},${clientId},${familyId},
+          ${policy}::text::jsonb,${policy}::text::jsonb,1,clock_timestamp()+interval '90 days') RETURNING id::text`;
+      await tx`INSERT INTO mcp_access_credentials
+        (authorization_id,connection_id,owner_id,kind,credential_digest,expires_at,oauth_provider_token_id)
+        VALUES (${grant.id},${oauthConnection},${owner.userId},'oauth',${oauthDigest},
+          clock_timestamp()+interval '15 minutes',${accessId})`;
+    });
+    const oauth = { origin: fixture.origin, connectionId: oauthConnection, authorization: `Bearer ${oauthAccess}` };
+    const oauthExport = await run({ ...htmlInput, operation_id: crypto.randomUUID() }, oauth);
+    if (oauthExport.state !== "committed") throw new Error("The OAuth export did not complete.");
+    const oauthDownloadPath = `/api/account/private-exports/${oauthExport.result.artifact_id}`;
+    await fixture.db`UPDATE mcp_oauth_access_tokens SET "expiresAt"=clock_timestamp()-interval '1 second' WHERE id=${accessId}`;
+    const renewableDownload = await portalDownloads(browser(oauthDownloadPath));
+    const renewableReader = renewableDownload!.body!.getReader();
+    const firstChunk = await renewableReader.read();
+    expect(firstChunk.value?.byteLength).toBe(maxArtifactChunk);
+    expect(Number(oauthExport.result.bytes)).toBeGreaterThan(maxArtifactChunk);
+    await fixture.db`UPDATE mcp_oauth_refresh_tokens SET "expiresAt"=clock_timestamp()-interval '1 second' WHERE id=${refreshId}`;
+    await expect(renewableReader.read()).rejects.toThrow("This private export is unavailable.");
+    await expect(portalDownloads(browser(oauthDownloadPath))).rejects.toMatchObject({ status: 404 });
   } finally {
     await fixture.teardown();
     await rm(root, { recursive: true, force: true });

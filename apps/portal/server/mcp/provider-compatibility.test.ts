@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Pool } from "pg";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
 import { migrateMcp } from "./migrate";
@@ -10,6 +13,7 @@ import { testDatabaseEnvironment } from "../../../../scripts/test";
 
 import { directoryToolBindings } from "./directory-tools";
 import { createMcpHttpRoutes } from "./http-routes";
+import { maintainMcpState } from "./artifact-maintenance";
 
 const hash = (value: string) => createHash("sha256").update(value);
 const random = () => randomBytes(32).toString("base64url");
@@ -132,6 +136,34 @@ describe("MCP OAuth provider compatibility", () => {
 
       const [first, second] = await Promise.all(resources.map(resource => authorize(resource)));
       expect(first.access_token).not.toBe(second.access_token);
+      const expiredInteractions = await fixture.db`INSERT INTO mcp_oauth_interactions
+        (owner_id,connection_id,portal_session_id,client_id,policy_version,resource,signed_query,query_digest,expires_at)
+        SELECT owner_id,connection_id,portal_session_id,client_id,policy_version,resource,signed_query,
+          lpad(to_hex(n),64,'0'),statement_timestamp()-interval '1 second'
+        FROM (SELECT * FROM mcp_oauth_interactions LIMIT 1) AS template CROSS JOIN generate_series(1,101) n
+        RETURNING id`;
+      const expiredApprovals = await fixture.db`INSERT INTO mcp_oauth_code_approvals
+        (code_digest,connection_id,owner_id,portal_session_id,provider_subject_id,client_id,resource,policy,policy_version,expires_at)
+        SELECT lpad(to_hex(n),64,'0'),connection_id,owner_id,portal_session_id,provider_subject_id,client_id,resource,
+          policy,policy_version,statement_timestamp()-interval '1 second'
+        FROM (SELECT * FROM mcp_oauth_code_approvals LIMIT 1) AS template CROSS JOIN generate_series(1,101) n
+        RETURNING code_digest`;
+      expect(expiredInteractions).toHaveLength(101);
+      expect(expiredApprovals).toHaveLength(101);
+      const storageRoot = await mkdtemp(join(tmpdir(), "ossie-mcp-oauth-maintenance-"));
+      try {
+        const storage = { storageRoot, budgetBytes: 1024 };
+        await maintainMcpState(fixture.db, storage);
+        expect(await fixture.db`SELECT id FROM mcp_oauth_interactions`).toHaveLength(3);
+        expect(await fixture.db`SELECT code_digest FROM mcp_oauth_code_approvals`).toHaveLength(3);
+        await maintainMcpState(fixture.db, storage);
+        expect(await fixture.db`SELECT id FROM mcp_oauth_interactions WHERE expires_at>statement_timestamp()`).toHaveLength(2);
+        expect(await fixture.db`SELECT code_digest FROM mcp_oauth_code_approvals WHERE expires_at>statement_timestamp()`).toHaveLength(2);
+        expect(await fixture.db`SELECT id FROM mcp_oauth_interactions WHERE expires_at<=statement_timestamp()`).toHaveLength(0);
+        expect(await fixture.db`SELECT code_digest FROM mcp_oauth_code_approvals WHERE expires_at<=statement_timestamp()`).toHaveLength(0);
+      } finally {
+        await rm(storageRoot, { recursive: true, force: true });
+      }
       const verify = (connectionId: string, token: string) => withMcpAuthority(fixture.db, {
         origin, connectionId, authorization: `Bearer ${token}`,
       }, async (_tx, principal) => principal.resource);

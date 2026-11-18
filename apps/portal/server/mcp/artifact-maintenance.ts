@@ -40,6 +40,16 @@ export async function cleanupMcpExportFiles(db: SQL, storage: McpExportStorage) 
 }
 
 export async function maintainMcpState(db: SQL, storage: McpExportStorage) {
+  // Keep active consent and provider replay state. Only the expired portal
+  // interaction and one-use code approval records can be removed here.
+  await db`WITH expired AS (
+    SELECT id FROM mcp_oauth_interactions WHERE expires_at<=statement_timestamp()
+    ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED
+  ) DELETE FROM mcp_oauth_interactions i USING expired e WHERE i.id=e.id`;
+  await db`WITH expired AS (
+    SELECT code_digest FROM mcp_oauth_code_approvals WHERE expires_at<=statement_timestamp()
+    ORDER BY expires_at LIMIT 100 FOR UPDATE SKIP LOCKED
+  ) DELETE FROM mcp_oauth_code_approvals a USING expired e WHERE a.code_digest=e.code_digest`;
   await cleanupMcpExportFiles(db, storage);
   await pruneMcpConnectionReceipts(db);
   await pruneMcpOperationReceipts(db);

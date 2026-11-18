@@ -8,6 +8,7 @@ import { lockAccountPassword } from "../account-password";
 import { ApiError, assertCurrentSession, audit, jsonBody, type Session } from "../core";
 import { readPortalSession } from "../portal-session";
 import { mcpConnectionResource } from "./access-credentials";
+import { authorizationState } from "./authorization-state";
 
 const id = z.string().regex(/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
 const operationId = z.uuid();
@@ -132,18 +133,6 @@ async function changeConnection(tx: TransactionSQL, actor: Session, input: z.inf
 type ListedConnection = ConnectionRow & {
   role: string | null; organization_name: string | null; authorization_state: string | null;
 };
-
-// Access may still work while a refresh token expires, and refresh may remain
-// available after the short-lived access token expires.
-const authorizationState = `CASE WHEN a.revoked_at IS NOT NULL THEN 'revoked'
-  WHEN a.expires_at<=clock_timestamp() OR (a.kind='oauth' AND NOT (
-    EXISTS(SELECT 1 FROM mcp_access_credentials ac
-      LEFT JOIN mcp_oauth_access_tokens provider_access ON provider_access.id=ac.oauth_provider_token_id
-      WHERE ac.authorization_id=a.id AND ac.revoked_at IS NULL AND ac.expires_at>clock_timestamp()
-      AND (ac.oauth_provider_token_id IS NULL OR (provider_access.revoked IS NULL AND provider_access."expiresAt">clock_timestamp())))
-    OR EXISTS(SELECT 1 FROM mcp_oauth_refresh_tokens r WHERE r."authorizationCodeId"=a.oauth_family_id
-      AND r."clientId"=a.oauth_client_id AND r.revoked IS NULL AND r."expiresAt">clock_timestamp())
-  )) THEN 'expired' ELSE 'authorized' END`;
 
 const ownedConnections = `SELECT c.id::text,c.name,c.agent_label,c.organization_id::text,
     c.revision,c.policy_version,c.revoked_at,c.updated_at,om.role,o.name AS organization_name,auth_summary.state AS authorization_state

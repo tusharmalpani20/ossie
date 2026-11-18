@@ -5,6 +5,7 @@ import { readPortalSession } from "../portal-session";
 import { mcpConnectionResource } from "./access-credentials";
 import { assertSameArtifact, maxArtifactChunk, readArtifactBytes } from "./artifact-io";
 import { readMcpArtifactState } from "./artifact-lifecycle";
+import { authorizationState } from "./authorization-state";
 import type { LockedMcpAuthority } from "./authority";
 import { withPortalAuthority } from "./connection-management";
 import type { McpExportStorage } from "./export-run";
@@ -48,8 +49,9 @@ async function withDownloadAuthority<T>(
     const assertCurrent = async (current: TransactionSQL) => {
       if (current !== tx) throw unavailable();
       await assertCurrentSession(tx, actor);
-      const [fresh] = await tx`SELECT id FROM mcp_authorizations WHERE id=${candidate.id} AND owner_id=${actor.user_id}
-        AND connection_id=${connectionId} AND revoked_at IS NULL AND expires_at>clock_timestamp()`;
+      const [fresh] = await tx.unsafe(`SELECT a.id FROM mcp_authorizations a
+        WHERE a.id=$1::ulid AND a.owner_id=$2::ulid AND a.connection_id=$3::ulid AND (${authorizationState})='authorized'`,
+      [candidate.id, actor.user_id, connectionId]);
       if (!fresh) throw unavailable();
       if (lineage.kind === "pat") {
         const [credential] = await tx`SELECT id FROM mcp_access_credentials WHERE id=${lineage.credentialId}
