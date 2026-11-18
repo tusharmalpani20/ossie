@@ -1,4 +1,4 @@
-import { createMcpHandler, McpServer, type AuthInfo, type CallToolResult, type ToolAnnotations, type ServerContext, type StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { createMcpHandler, McpServer, type AuthInfo, type CallToolResult, type McpServerFactory, type ToolAnnotations, type ServerContext, type StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { toolInputs, type ToolInput } from "./contracts";
 import { toolPolicies, type ToolId } from "./policy";
 
@@ -79,26 +79,47 @@ export function createAuthorizedMcpRouter<Principal>(
   if (new Set(bindings.map(binding => binding.id)).size !== bindings.length) {
     throw new Error("Duplicate MCP tool binding.");
   }
-  const admissions = new WeakMap<AuthInfo, AdmittedRequest<Principal>>();
-  const handler = createMcpHandler(({ authInfo }) => {
+  const admissions = new WeakMap<AuthInfo, AdmittedRequest<Principal> & { legacyServer?: McpServer }>();
+  const factory: McpServerFactory = ({ authInfo, era }) => {
     const admitted = authInfo && admissions.get(authInfo);
     if (!admitted) throw new Error("MCP request was not admitted.");
-    const server = new McpServer({ name: "ossie", version: "0.1.0" });
+    const server = new McpServer({ name: "ossie", version: "0.1.0" }, { capabilities: { tools: { listChanged: true } } });
+    if (era === "legacy") admitted.legacyServer = server;
     for (const binding of bindings) {
       if (admitted.visibleTools.has(binding.id)) binding.register(server, admitted.principal);
     }
     registerResources?.(server, admitted.principal, admitted.visibleTools);
     return server;
-  }, { legacy: "stateless", maxRequestBodySize: 1024 * 1024 });
+  };
+  const maxRequestBodySize = 1024 * 1024;
+  const handler = createMcpHandler(factory, { legacy: "stateless", maxRequestBodySize });
+
+  async function fetchAdmitted(request: Request, admitted: AdmittedRequest<Principal>, target = handler) {
+    if (admissions.has(admitted.authInfo)) throw new Error("MCP request is already in progress.");
+    const context: AdmittedRequest<Principal> & { legacyServer?: McpServer } = { ...admitted };
+    admissions.set(admitted.authInfo, context);
+    try {
+      const response = await target.fetch(request, { authInfo: admitted.authInfo });
+      return { response, initialized: !!context.legacyServer?.server.getClientVersion() };
+    } finally {
+      admissions.delete(admitted.authInfo);
+    }
+  }
 
   return {
-    async fetch(request: Request, admitted: AdmittedRequest<Principal>): Promise<Response> {
-      if (admissions.has(admitted.authInfo)) throw new Error("MCP request is already in progress.");
-      admissions.set(admitted.authInfo, admitted);
+    async fetch(request: Request, admitted: AdmittedRequest<Principal>) {
+      return (await fetchAdmitted(request, admitted)).response;
+    },
+    fetchWithInitialization: fetchAdmitted,
+    async openToolListSubscription(request: Request, admitted: AdmittedRequest<Principal>) {
+      // A dedicated SDK bus keeps this credential's events off other streams.
+      const subscription = createMcpHandler(factory, { legacy: "reject", maxRequestBodySize, keepAliveMs: 4_000 });
       try {
-        return await handler.fetch(request, { authInfo: admitted.authInfo });
-      } finally {
-        admissions.delete(admitted.authInfo);
+        const { response } = await fetchAdmitted(request, admitted, subscription);
+        return { response, notify: () => subscription.notify.toolsChanged(), close: subscription.close };
+      } catch (error) {
+        await subscription.close();
+        throw error;
       }
     },
     close: handler.close,

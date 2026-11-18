@@ -93,3 +93,121 @@ test("the portal starts MCP behind TLS and retains scoped authority after restor
     await fixture.close();
   }
 }, 45_000);
+
+test("tool catalogue changes notify only the affected authenticated streams", async () => {
+  const fixture = await createMountedMcpFixture();
+  const streams = new AbortController();
+  try {
+    const { native, origin } = fixture;
+    const owner = await native.signup("mcp-refresh-owner");
+    const org = await native.organization(owner.client, "mcp-refresh");
+    await fixture.start();
+    const root = `${origin}/api/account/agent-connections`;
+    const policy = defaultConnectionPolicy(org);
+    async function command(proposal: object, url = root) {
+      const response = await fetch(url, {
+        method: "POST", headers: { origin, cookie: owner.client.cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ operationId: crypto.randomUUID(), proposal }),
+      });
+      expect(response.status).toBe(200);
+      return response.json();
+    }
+    async function connection(name: string) {
+      const { receipt: { connectionId } } = await command({ action: "create", name, agentLabel: "Other", policy });
+      const { secret, receipt: { tokenId } } = await command(
+        { action: "issue", label: name, policyVersion: 1 }, `${root}/${connectionId}/tokens`,
+      );
+      return { connectionId, tokenId, endpoint: `${origin}/mcp/connections/${connectionId}`, secret };
+    }
+    const main = await connection("Refresh test");
+    const unrelated = await connection("Unaffected");
+    const authorization = (secret: string) => ({ Authorization: `Bearer ${secret}` });
+    const initialized = await fetch(main.endpoint, { method: "POST", headers: {
+      ...authorization(main.secret), "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
+      protocolVersion: "2025-06-18", clientInfo: { name: "legacy test", version: "1" }, capabilities: {},
+    } }) });
+    const session = initialized.headers.get("Mcp-Session-Id");
+    expect(session).toBeTruthy();
+    expect(await initialized.text()).toContain('"listChanged":true');
+    async function open(target: typeof main, modern = false, sessionId?: string) {
+      const response = await fetch(target.endpoint, {
+        signal: streams.signal,
+        headers: { ...authorization(target.secret), Accept: "text/event-stream",
+          ...(sessionId && { "Mcp-Session-Id": sessionId }), ...(modern ? {
+          "Content-Type": "application/json", "Mcp-Method": "subscriptions/listen",
+          "MCP-Protocol-Version": "2026-07-28",
+        } : {}) },
+        ...(modern ? { method: "POST", body: JSON.stringify({
+          jsonrpc: "2.0", id: "watch", method: "subscriptions/listen",
+          params: { notifications: { toolsListChanged: true }, _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { name: "Ossie test", version: "1" },
+            "io.modelcontextprotocol/clientCapabilities": {},
+          } },
+        }) } : {}),
+      });
+      if (!response.ok) throw new Error(`MCP notification stream failed: ${response.status} ${await response.text()}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toContain("text/event-stream");
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      async function nextFrame(): Promise<string | null> {
+        while (!buffer.includes("\n\n")) {
+          const next = await reader.read();
+          if (next.done) return null;
+          buffer += next.value;
+        }
+        const end = buffer.indexOf("\n\n");
+        const frame = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        return frame;
+      }
+      expect(await nextFrame()).toContain(modern ? "notifications/subscriptions/acknowledged" : ": connected");
+      return async () => {
+        for (;;) {
+          const frame = await nextFrame();
+          if (frame === null || !frame.startsWith(":")) return frame;
+        }
+      };
+    }
+    expect((await fetch(main.endpoint, { headers: { ...authorization(unrelated.secret), Accept: "text/event-stream" } })).status).toBe(401);
+    expect((await fetch(unrelated.endpoint, { headers: {
+      ...authorization(unrelated.secret), Accept: "text/event-stream", "Mcp-Session-Id": session!,
+    } })).status).toBe(404);
+    const [legacyEvent, modernEvent, unrelatedEvent] = await Promise.all([open(main, false, session!), open(main, true), open(unrelated)]);
+    const legacyChanged = legacyEvent();
+    const modernChanged = modernEvent();
+    const unaffected = unrelatedEvent().catch(() => null);
+    const settled = (event: Promise<string | null>) => Promise.race([event, Bun.sleep(2400).then(() => "pending")]);
+
+    await command({ action: "rename", connectionId: main.connectionId, revision: 1, name: "Renamed" });
+    expect(await settled(legacyChanged)).toBe("pending");
+    await command({ action: "set-policy", connectionId: main.connectionId, revision: 2, applyToAllActive: true,
+      policy: { ...policy, tools: policy.tools.filter(tool => tool !== "list_projects") } });
+    expect(await Promise.race([legacyChanged, Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
+    const refreshed = await Promise.race([modernChanged, Bun.sleep(5000)]);
+    expect(refreshed).toContain("notifications/tools/list_changed");
+    expect(refreshed).toContain('"io.modelcontextprotocol/subscriptionId":"watch"');
+    expect(await settled(unaffected)).toBe("pending");
+    const tools = await fetch(main.endpoint, { method: "POST", headers: {
+      ...authorization(main.secret), "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+    }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+    expect(tools.status).toBe(200);
+    expect(await tools.text()).not.toContain('"name":"list_projects"');
+
+    await command({ action: "set-policy", connectionId: main.connectionId, revision: 3, policy, applyToAllActive: true });
+    expect(await Promise.race([legacyEvent(), Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
+    expect(await Promise.race([modernEvent(), Bun.sleep(5000)])).toContain("notifications/tools/list_changed");
+    const closed = await fetch(main.endpoint, { method: "DELETE", headers: {
+      ...authorization(main.secret), "Mcp-Session-Id": session!,
+    } });
+    expect(closed.status).toBe(204);
+    expect(await Promise.race([legacyEvent(), Bun.sleep(5000)])).toBeNull();
+    await command({ action: "revoke", tokenId: main.tokenId }, `${root}/${main.connectionId}/tokens`);
+    expect(await Promise.race([modernEvent(), Bun.sleep(5000)])).toBeNull();
+  } finally {
+    streams.abort();
+    await fixture.close();
+  }
+}, 30_000);

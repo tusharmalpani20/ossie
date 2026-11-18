@@ -5,6 +5,7 @@ import { ApiError } from "../core";
 import { withMcpAuthority } from "./access-credentials";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 import { mcpBearerChallenge } from "./discovery";
+import { legacyToolListStream, legacyToolSessions, monitorToolList } from "./tool-list-updates";
 
 const resourcePath = /^\/mcp\/connections\/([0-7][0-9A-HJKMNP-TV-Z]{25})$/;
 const outputChunkSize = 64 * 1024;
@@ -68,8 +69,13 @@ export function createMcpResourceTransport(
   const { origin } = canonical;
   const sdk = createAuthorizedMcpRouter(bindings, registerResources);
   const admissions = new Map<string, number>();
+  const watches = new Map<string, number>();
+  const legacySessions = legacyToolSessions();
+  const registeredTools = new Set(bindings.map(binding => binding.id));
   const shutdown = new AbortController();
   let requests = 0;
+  let watchCount = 0;
+  const catalogueKey = (tools: Set<ToolId>) => [...tools].filter(id => registeredTools.has(id)).sort().join(",");
 
   return {
     async fetch(request: Request): Promise<Response | null> {
@@ -83,6 +89,11 @@ export function createMcpResourceTransport(
       const source = request.headers.get("origin");
       if (source !== null && source !== origin) return new Response(null, { status: 403, headers: privateHeaders });
       if (shutdown.signal.aborted || requests >= maxConcurrent) return new Response(null, { status: 503, headers: privateHeaders });
+      const acceptsEvents = request.headers.get("accept")?.split(",").some(type => type.trim() === "text/event-stream");
+      const legacyWatch = request.method === "GET" && acceptsEvents &&
+        (request.headers.get("mcp-protocol-version") ?? "2025-03-26") < "2026-07-28";
+      const legacySessionId = request.headers.get("mcp-session-id");
+      const modernWatch = request.method === "POST" && request.headers.get("mcp-method") === "subscriptions/listen";
 
       requests++;
       let ownerId: string | undefined;
@@ -110,6 +121,49 @@ export function createMcpResourceTransport(
           userId: authority.userId, policy: effectiveMcpPolicy(authority), lineage: authority.lineage,
           visibleTools: await listVisibleTools(tx, authority),
         }));
+        const admitted = { principal, visibleTools,
+          authInfo: { token: "verified", clientId: lineage.kind === "oauth" ? lineage.clientId : lineage.credentialId, scopes: ["mcp"] },
+        };
+        const refreshSession = () => legacySessionId
+          ? legacySessions.get(legacySessionId, connectionId, lineage.authorizationId) : undefined;
+        const sessionSignal = refreshSession();
+        if (legacySessionId !== null && !sessionSignal) return new Response(null, { status: 404, headers: privateHeaders });
+        if (legacySessionId && request.method === "DELETE") {
+          legacySessions.remove(legacySessionId);
+          return new Response(null, { status: 204, headers: privateHeaders });
+        }
+        if (legacyWatch || modernWatch) {
+          if (watchCount >= maxConcurrent) return new Response(null, { status: 503, headers: privateHeaders });
+          const own = watches.get(userId) ?? 0;
+          if (own >= maxPerAccount) return new Response(null, { status: 429, headers: privateHeaders });
+          watchCount++;
+          watches.set(userId, own + 1);
+          const releaseWatch = () => {
+            watchCount--;
+            const remaining = (watches.get(userId) ?? 1) - 1;
+            if (remaining) watches.set(userId, remaining);
+            else watches.delete(userId);
+          };
+          const deadline = new AbortController();
+          const signal = AbortSignal.any([request.signal, shutdown.signal, deadline.signal, ...(sessionSignal ? [sessionSignal] : [])]);
+          const timer = setTimeout(() => deadline.abort(), 10_000);
+          const input = withRequestDeadline(request, signal);
+          try {
+            const stream = legacyWatch ? legacyToolListStream() : await sdk.openToolListSubscription(input.request, admitted);
+            return await monitorToolList(stream, catalogueKey(visibleTools), () =>
+              withMcpAuthority(db, principal, async (tx, authority) => {
+                refreshSession();
+                return catalogueKey(await listVisibleTools(tx, authority));
+              }),
+            signal, releaseWatch);
+          } catch (error) {
+            releaseWatch();
+            throw error;
+          } finally {
+            clearTimeout(timer);
+            input.cancel();
+          }
+        }
         const active = admissions.get(userId) ?? 0;
         if (active >= maxPerAccount) return new Response(null, { status: 429, headers: privateHeaders });
         ownerId = userId;
@@ -117,15 +171,17 @@ export function createMcpResourceTransport(
         const signal = AbortSignal.any([request.signal, shutdown.signal, AbortSignal.timeout(deadlineMs)]);
         const input = withRequestDeadline(request, signal);
         let response: Response;
+        let initialized: boolean;
         try {
-          response = await sdk.fetch(input.request, {
-            principal, visibleTools,
-            authInfo: { token: "verified", clientId: lineage.kind === "oauth" ? lineage.clientId : lineage.credentialId, scopes: ["mcp"] },
-          });
+          ({ response, initialized } = await sdk.fetchWithInitialization(input.request, admitted));
         } finally {
           input.cancel();
         }
         const headers = new Headers(response.headers);
+        if (response.ok && initialized && !legacySessionId) {
+          const id = legacySessions.issue(userId, connectionId, lineage.authorizationId);
+          if (id) headers.set("Mcp-Session-Id", id);
+        }
         headers.set("Cache-Control", privateHeaders["Cache-Control"]);
         if (!response.body) return new Response(null, { status: response.status, headers });
         headers.delete("Content-Length");
@@ -187,6 +243,7 @@ export function createMcpResourceTransport(
     },
     close() {
       shutdown.abort();
+      legacySessions.close();
       return sdk.close();
     },
   };
