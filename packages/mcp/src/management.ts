@@ -6,6 +6,7 @@ const operationId = z.uuid();
 const label = z.string().trim().min(1).max(120).refine(value => !/[\u0000-\u001f\uD800-\uDFFF]/u.test(value));
 const policyVersion = z.number().int().min(1).max(2_147_483_647);
 const identity = { connectionId: id, revision: policyVersion };
+export const maxApprovedCredentials = 1000;
 export const connectionProposal = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("create"), name: label, agentLabel: label, policy: connectionPolicy }),
   z.strictObject({ action: z.literal("rename"), ...identity, name: label }),
@@ -13,7 +14,7 @@ export const connectionProposal = z.discriminatedUnion("action", [
     action: z.literal("set-policy"), ...identity, policy: connectionPolicy,
     removedProjectIds: z.array(id).max(1000).refine(ids => ids.length === new Set(ids).size).optional(),
     removeUnavailableProjects: z.literal(true).optional(),
-    approvedAuthorizationIds: z.array(id).max(1000).refine(ids => ids.length === new Set(ids).size).optional(),
+    approvedAuthorizationIds: z.array(id).max(maxApprovedCredentials).refine(ids => ids.length === new Set(ids).size).optional(),
   }).refine(({ policy: { projects }, removedProjectIds, removeUnavailableProjects }) => projects.mode === "selected"
     ? !removedProjectIds || removedProjectIds.every(id => !projects.projectIds.includes(id))
     : !removedProjectIds && !removeUnavailableProjects),

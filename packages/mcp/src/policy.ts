@@ -67,6 +67,20 @@ export function defaultConnectionPolicy(organizationId: string): ConnectionPolic
   return { organizationId, projects: { mode: "all" }, tools: [...toolIds], capabilities: [...capabilities] };
 }
 
+function sameSelections(left: readonly string[], right: readonly string[]): boolean {
+  const actual = new Set(left);
+  const expected = new Set(right);
+  return actual.size === expected.size && [...actual].every(id => expected.has(id));
+}
+
+export function sameConnectionPolicy(left: ConnectionPolicy, right: ConnectionPolicy): boolean {
+  return left.organizationId === right.organizationId
+    && sameSelections(left.tools, right.tools)
+    && sameSelections(left.capabilities, right.capabilities)
+    && (left.projects.mode === "all" ? right.projects.mode === "all"
+      : right.projects.mode === "selected" && sameSelections(left.projects.projectIds, right.projects.projectIds));
+}
+
 function intersectProjects(left: ProjectSelection, right: ProjectSelection): ProjectSelection {
   if (left.mode === "all" && right.mode === "all") return { mode: "all" };
   if (left.mode === "all") return intersectProjects(right, left);

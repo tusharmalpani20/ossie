@@ -2,7 +2,7 @@ import type { SQL, TransactionSQL } from "bun";
 import { createHash } from "node:crypto";
 import { connectionPolicy } from "@ossie/mcp/contracts";
 import { connectionCommand, serializeConnectionProposal, type ConnectionProposal } from "@ossie/mcp/management";
-import { narrowConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
+import { narrowConnectionPolicy, sameConnectionPolicy, type ConnectionPolicy } from "@ossie/mcp/policy";
 import { z } from "zod";
 import { lockAccountPassword } from "../account-password";
 import { ApiError, assertCurrentSession, audit, jsonBody, type Session } from "../core";
@@ -92,7 +92,7 @@ async function updatedPolicy(
   return { ...policy, projects: { mode: "selected", projectIds } };
 }
 
-async function applyProposal(tx: TransactionSQL, actor: Session, next: ConnectionProposal) {
+async function applyProposal(tx: TransactionSQL, actor: Session, origin: string, next: ConnectionProposal) {
   if (next.action === "create") {
     await assertPolicyTargets(tx, actor, next.policy);
     const [connection] = await tx`INSERT INTO mcp_connections(owner_id,organization_id,name,agent_label,policy)
@@ -102,7 +102,10 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Connectio
   }
   const current = await lockConnection(tx, actor, next.connectionId);
   if (current.revoked_at) throw unavailable();
-  if (current.revision !== next.revision) throw new ApiError(409, "Refresh the Agent Connection before changing it.");
+  if (current.revision !== next.revision) {
+    throw new ApiError(409, "Refresh the Agent Connection before changing it.", undefined,
+      next.action === "set-policy" ? { code: "approval_policy_changed" } : undefined);
+  }
   const revision = current.revision + 1;
 
   switch (next.action) {
@@ -111,16 +114,22 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Connectio
       break;
     case "set-policy": {
       if (next.policy.organizationId !== current.organization_id) throw unavailable();
-      const policy = await updatedPolicy(tx, actor, current, next);
+      const proposal = await updatedPolicy(tx, actor, current, next);
+      const configured = connectionPolicy.parse(current.policy);
+      const policyChanged = !sameConnectionPolicy(configured, proposal);
+      const policy = policyChanged ? proposal : configured;
       const approvedIds = new Set(next.approvedAuthorizationIds);
       const policyJson = JSON.stringify(policy);
-      const policyVersion = current.policy_version + 1;
+      // Pending OAuth consent binds the configured policy version, not changes
+      // to the individual credentials already issued under that policy.
+      const policyVersion = current.policy_version + Number(policyChanged);
       if (approvedIds.size) {
         // A hidden or newly restored Project must be reviewed before approval.
         if (policy.projects.mode === "selected" && next.policy.projects.mode === "selected") {
           const reviewed = new Set(next.policy.projects.projectIds);
           if (policy.projects.projectIds.some(id => !reviewed.has(id))) {
-            throw new ApiError(409, "Refresh the connection and review all selected Projects before approving access.");
+            throw new ApiError(409, "Refresh the connection and review all selected Projects before approving access.",
+              undefined, { code: "approval_policy_changed" });
           }
         }
         await assertPolicyTargets(tx, actor, policy);
@@ -128,19 +137,22 @@ async function applyProposal(tx: TransactionSQL, actor: Session, next: Connectio
           SET portal_approved_policy=$4::text::jsonb,portal_approved_policy_version=$5,remaining_policy=$4::text::jsonb
           WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.id IN (
             SELECT value::ulid FROM jsonb_array_elements_text($3::text::jsonb)
-          ) AND ${eligibleForApproval} RETURNING a.id::text`,
-        [current.id, actor.user_id, JSON.stringify([...approvedIds]), policyJson, policyVersion]);
+          ) AND a.resource=$6 AND ${eligibleForApproval} RETURNING a.id::text`,
+        [current.id, actor.user_id, JSON.stringify([...approvedIds]), policyJson, policyVersion, mcpConnectionResource(origin, current.id)]);
         if (approved.length !== approvedIds.size) {
-          throw new ApiError(409, "One or more selected credentials are no longer available. Refresh and review your selection.");
+          throw new ApiError(409, "One or more selected credentials are no longer available. Refresh and review your selection.",
+            undefined, { code: "approval_credentials_changed" });
         }
       }
-      const authorizations = await tx`SELECT id,remaining_policy FROM mcp_authorizations
-        WHERE connection_id=${current.id} AND revoked_at IS NULL ORDER BY id FOR UPDATE`;
-      for (const grant of authorizations) {
-        if (approvedIds.has(String(grant.id))) continue;
-        const remaining = connectionPolicy.parse(grant.remaining_policy);
-        const restricted = narrowConnectionPolicy(remaining, policy);
-        await tx`UPDATE mcp_authorizations SET remaining_policy=${JSON.stringify(restricted)}::text::jsonb WHERE id=${grant.id}`;
+      if (policyChanged) {
+        const authorizations = await tx`SELECT id,remaining_policy FROM mcp_authorizations
+          WHERE connection_id=${current.id} AND revoked_at IS NULL ORDER BY id FOR UPDATE`;
+        for (const grant of authorizations) {
+          if (approvedIds.has(String(grant.id))) continue;
+          const remaining = connectionPolicy.parse(grant.remaining_policy);
+          const restricted = narrowConnectionPolicy(remaining, policy);
+          await tx`UPDATE mcp_authorizations SET remaining_policy=${JSON.stringify(restricted)}::text::jsonb WHERE id=${grant.id}`;
+        }
       }
       await tx`UPDATE mcp_connections SET policy=${policyJson}::text::jsonb,
         policy_version=${policyVersion},revision=${revision},updated_at=clock_timestamp() WHERE id=${current.id}`;
@@ -175,7 +187,7 @@ export async function readReceipt(tx: TransactionSQL, actor: Session, operation:
   } as const;
 }
 
-async function changeConnection(tx: TransactionSQL, actor: Session, input: z.infer<typeof connectionCommand>) {
+async function changeConnection(tx: TransactionSQL, actor: Session, origin: string, input: z.infer<typeof connectionCommand>) {
   const digest = createHash("sha256").update(serializeConnectionProposal(input.proposal)).digest("hex");
   const existing = await readReceipt(tx, actor, input.operationId);
   if (existing.status === "gone") throw new ApiError(410, "This operation’s recovery period has ended.");
@@ -183,7 +195,7 @@ async function changeConnection(tx: TransactionSQL, actor: Session, input: z.inf
     if (existing.proposalDigest !== digest) throw new ApiError(409, "This operation ID belongs to another change.");
     return existing;
   }
-  const receipt = await applyProposal(tx, actor, input.proposal);
+  const receipt = await applyProposal(tx, actor, origin, input.proposal);
   await tx`INSERT INTO mcp_connection_operations(owner_id,operation_id,proposal_digest,receipt,completed_at)
     VALUES (${actor.user_id},${input.operationId}::uuid,${digest},${JSON.stringify(receipt)}::text::jsonb,clock_timestamp())`;
   await audit(tx, actor.user_id, null, receipt.connectionId, `mcp.connection.${receipt.action}`, {
@@ -307,7 +319,7 @@ async function oauthSignIns(tx: TransactionSQL, actor: Session, connectionId: st
   return { authorizations: rows.slice(0, 100), authorizationCursor: rows.length > 100 ? rows[99].id as string : null };
 }
 
-async function approvalCredentials(tx: TransactionSQL, actor: Session, connectionId: string, cursor: string | null) {
+async function approvalCredentials(tx: TransactionSQL, actor: Session, origin: string, connectionId: string, cursor: string | null) {
   const connection = await lockConnection(tx, actor, connectionId);
   if (connection.revoked_at) throw unavailable();
   await assertPolicyTargets(tx, actor, { ...connectionPolicy.parse(connection.policy), projects: { mode: "all" } });
@@ -317,9 +329,9 @@ async function approvalCredentials(tx: TransactionSQL, actor: Session, connectio
     FROM mcp_authorizations a
     LEFT JOIN mcp_oauth_clients client ON client."clientId"=a.oauth_client_id
     LEFT JOIN mcp_personal_tokens p ON p.authorization_id=a.id
-    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND ${eligibleForApproval}
+    WHERE a.connection_id=$1::ulid AND a.owner_id=$2::ulid AND a.resource=$4 AND ${eligibleForApproval}
       AND ($3::ulid IS NULL OR a.id<$3::ulid)
-    ORDER BY a.id DESC LIMIT 101`, [connectionId, actor.user_id, cursor]);
+    ORDER BY a.id DESC LIMIT 101`, [connectionId, actor.user_id, cursor, mcpConnectionResource(origin, connectionId)]);
   return { credentials: rows.slice(0, 100), nextCursor: rows.length > 100 ? rows[99].id as string : null };
 }
 
@@ -388,7 +400,7 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
       if (approvals) {
         const connectionId = id.safeParse(approvals[1]), cursor = id.nullable().safeParse(url.searchParams.get("cursor"));
         if (!connectionId.success || !cursor.success) throw unavailable();
-        return respond(await withPortalAuthority(db, actor, tx => approvalCredentials(tx, actor, connectionId.data, cursor.data)));
+        return respond(await withPortalAuthority(db, actor, tx => approvalCredentials(tx, actor, origin, connectionId.data, cursor.data)));
       }
       if (signIns) {
         const connectionId = id.safeParse(signIns[1]), cursor = id.safeParse(url.searchParams.get("cursor"));
@@ -429,7 +441,7 @@ export function createMcpConnectionManagement(db: SQL, origin: string, admission
       // The policy can carry separate lists of selected Projects, removals and approvals.
       const parsed = connectionCommand.safeParse(await jsonBody(request, origin, 96 * 1024));
       if (!parsed.success) throw new ApiError(422, "Check the Agent Connection settings and try again.");
-      return respond(await withPortalAuthority(db, actor, tx => changeConnection(tx, actor, parsed.data)));
+      return respond(await withPortalAuthority(db, actor, tx => changeConnection(tx, actor, origin, parsed.data)));
     });
   };
 }

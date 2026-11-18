@@ -350,17 +350,36 @@ describe("MCP OAuth provider compatibility", () => {
       expect(await approvingDetail()).toMatchObject({ revision: 2, policy: originalPolicy });
       const stale = await portalPost(management, change(1, originalPolicy, [oauthId]));
       expect(stale.status).toBe(409);
+      expect(await stale.json()).toMatchObject({ code: "approval_policy_changed" });
       expect(await canList(originalOAuth.access_token)).toBe(false);
 
-      const approval = change(2, originalPolicy, [selectedPat.receipt.tokenId, oauthId]);
+      const priorResource = "https://previous-ossie.example.test/mcp/connections/" + approvedConnection;
+      await fixture.db`UPDATE mcp_authorizations SET resource=${priorResource} WHERE id=${unselectedPat.receipt.tokenId}`;
+      expect((await (await ownerRead(approvalUrl)).json()).credentials).not.toContainEqual(
+        expect.objectContaining({ id: unselectedPat.receipt.tokenId }),
+      );
+      const otherOrigin = await portalPost(management, change(2, originalPolicy, [oauthId, unselectedPat.receipt.tokenId]));
+      expect(otherOrigin.status).toBe(409);
+      expect(await otherOrigin.json()).toMatchObject({ code: "approval_credentials_changed" });
+      expect(await canList(originalOAuth.access_token)).toBe(false);
+      await fixture.db`UPDATE mcp_authorizations SET resource=${approvalResource} WHERE id=${unselectedPat.receipt.tokenId}`;
+
+      const pendingConsent = await fetch(authorizationUrl(approvalResource, client_id, random()),
+        { redirect: "manual", headers: { cookie: portal.cookie } });
+      const interaction = new URL(pendingConsent.headers.get("location")!, origin).searchParams.get("interaction");
+      expect(interaction).toBeTruthy();
+      const pendingConsentDetails = `${management}/consent/${interaction}`;
+      expect((await ownerRead(pendingConsentDetails)).status).toBe(200);
+      const approval = change(2, { ...originalPolicy, tools: [...originalPolicy.tools].reverse() }, [selectedPat.receipt.tokenId, oauthId]);
       const applied = await portalPost(management, approval);
       expect(applied.status).toBe(200);
       const approved = await applied.json();
       expect(approved.receipt).toMatchObject({
-        revision: 3, policyVersion: expect.any(Number),
+        revision: 3, policyVersion: 2,
         approvedAuthorizationIds: expect.arrayContaining([selectedPat.receipt.tokenId, oauthId]),
       });
       expect(await (await portalPost(management, approval)).json()).toEqual(approved);
+      expect((await ownerRead(pendingConsentDetails)).status).toBe(200);
       expect(await canList(originalOAuth.access_token)).toBe(true);
       expect(await canList(selectedPat.secret)).toBe(true);
       expect(await canList(unselectedPat.secret)).toBe(false);
@@ -374,6 +393,7 @@ describe("MCP OAuth provider compatibility", () => {
 
       const removed = await portalPost(management, change(3, limitedPolicy));
       expect(removed.status).toBe(200);
+      expect((await ownerRead(pendingConsentDetails)).status).toBe(404);
       expect(await canList(refreshedBearer)).toBe(false);
       expect(await canList(selectedPat.secret)).toBe(false);
       const revokedPat = await portalPost(`${management}/${approvedConnection}/tokens`, {
