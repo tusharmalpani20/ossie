@@ -325,18 +325,22 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     for (const bearer of [secret, secondSecret]) {
       expect(await discoverTools(bearer)).not.toMatch(/"name"\s*:\s*"create_link"/);
     }
-    const permissionNotice = form.getByText("Saving adds or removes access immediately for all active MCP sign-ins and tokens on this connection.",
-      { exact: true });
-    await permissionNotice.scrollIntoViewIfNeeded();
-    expect(await permissionNotice.isVisible()).toBe(true);
+    const savePermissions = form.getByRole("button", { name: "Save permissions", exact: true });
+    const permissionNote = "Saving updates all active MCP logins and tokens.";
+    const permissionNotice = form.getByText(permissionNote, { exact: true });
+    async function verifyPermissionFooter() {
+      await verifyWidth(page);
+      expect(await savePermissions.getAttribute("aria-describedby")).toBe(await permissionNotice.getAttribute("id"));
+      const [notice, save] = await Promise.all([permissionNotice.boundingBox(), savePermissions.boundingBox()]);
+      expect(notice && save && notice.y + notice.height).toBeLessThanOrEqual(save?.y ?? -1);
+    }
     expect(await form.getByText("Approve access for existing credentials", { exact: true }).count()).toBe(0);
-    await verifyWidth(page);
+    await verifyPermissionFooter();
     await page.screenshot({ path: join(evidence, "permissions-save-320.png") });
     await page.setViewportSize({ width: 1280, height: 844 });
-    await permissionNotice.scrollIntoViewIfNeeded();
-    await verifyWidth(page);
+    await verifyPermissionFooter();
     await page.screenshot({ path: join(evidence, "permissions-save-desktop.png") });
-    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
+    await savePermissions.press("Enter");
     await form.waitFor({ state: "hidden" });
     await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
     for (const bearer of [secret, secondSecret]) {

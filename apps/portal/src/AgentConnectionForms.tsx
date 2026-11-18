@@ -47,6 +47,7 @@ export function ConnectionForm({
   const [error, setError] = useState("");
   const [removeUnavailableProjects, setRemoveUnavailableProjects] = useState(false);
   const nameId = useId();
+  const permissionNoteId = useId();
   const focus = useRef<HTMLInputElement>(null);
   const policyTitle = useRef<HTMLHeadingElement>(null);
   const directory = useAgentProjects(policy.organizationId, review && policy.projects.mode === "selected");
@@ -100,15 +101,16 @@ export function ConnectionForm({
           </label>
         </>}
         <AgentPolicyFields value={policy} directory={directory} disabled={saveBlocked} onChange={setPolicy} />
-        {connection && <p>Saving adds or removes access immediately for all active MCP sign-ins and tokens on this connection.</p>}
       </>}
       {feedback}
     </div>
     {connection ? <Actions>
+      <p className="agent-dialog-note" id={permissionNoteId}>Saving updates all active MCP logins and tokens.</p>
       {!disabled && <IconButton label="Cancel" variant="neutral" type="button" onClick={onCancel}>
         <ArrowLeft aria-hidden="true" />
       </IconButton>}
-      <IconButton label={disabled ? "Waiting for result…" : "Save permissions"} type="submit" disabled={saveBlocked}>
+      <IconButton label={disabled ? "Waiting for result…" : "Save permissions"} type="submit" disabled={saveBlocked}
+        aria-describedby={permissionNoteId}>
         {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
       </IconButton>
     </Actions> : <Actions>
