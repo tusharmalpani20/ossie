@@ -1,8 +1,85 @@
 .agent-connections {
   display: grid;
   gap: 20px;
-  max-width: 1000px;
   min-width: 0;
+  container: agent-connections / inline-size;
+}
+.agent-connections-index {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 124px - var(--workspace-bottom-clearance, 0px));
+}
+.agent-collection { display: flex; flex-direction: column; flex: 1; }
+.agent-collection-results { margin-top: 16px; }
+.agent-collection > .collection-pagination { margin-top: auto; padding-top: 16px; }
+.agent-collection > [role="status"], .agent-collection > [role="alert"] { margin-top: 16px; }
+.agent-collection-list { margin: 0; padding: 0; list-style: none; }
+.project-row.agent-collection-row, .project-row-labels.agent-collection-row {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+.agent-collection-row .role-badge { justify-self: start; max-width: 100%; }
+.agent-collection-name { display: flex; align-items: center; gap: 10px; }
+.agent-collection-meta { min-width: 0; overflow-wrap: anywhere; }
+.agent-collection-name .project-name:hover { text-decoration: underline; }
+.agent-collection-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  block-size: 34px;
+  border-radius: var(--radius-base);
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.agent-collection-icon svg { width: 18px; height: 18px; }
+.agent-detail-layout { display: grid; align-items: start; gap: 16px; min-width: 0; }
+.agent-setup-action, .agent-project-details { display: grid; gap: 8px; min-width: 0; }
+.agent-setup-action button { justify-self: start; white-space: normal; }
+.agent-setup-action span { font-size: .875rem; color: var(--muted-ink); }
+.workspace-card.agent-setup-card { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.workspace-card.agent-permissions-card { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.workspace-card.agent-signins-card { background: color-mix(in srgb, var(--highlight) 11%, var(--surface)); }
+.agent-detail-card h2 { display: flex; align-items: center; gap: 10px; }
+.agent-detail-card h2 svg {
+  flex: 0 0 34px;
+  block-size: 34px;
+  padding: 8px;
+  border-radius: var(--radius-base);
+  background: var(--accent);
+  color: var(--foreground);
+}
+.agent-setup-card h2 svg { background: var(--main); color: var(--main-foreground); }
+.agent-signins-card h2 svg { background: var(--highlight); color: var(--highlight-foreground); }
+.agent-access-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-access-tags > li {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--secondary-background);
+  font-size: .8125rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.agent-data-tags > li { background: var(--surface); }
+.agent-project-summary { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.agent-project-summary .project-role-badge { font-weight: 500; }
+@container agent-connections (min-width: 900px) {
+  .project-search-controls.collection-toolbar.agent-collection-filters {
+    grid-template-columns: minmax(0, 1.65fr) repeat(4, minmax(0, 1fr)) auto;
+  }
+  .project-search-controls.agent-collection-filters > .project-search { grid-column: auto; }
+}
+@container agent-connections (max-width: 619px) {
+  .project-row-labels.agent-collection-row { display: none; }
+  .project-row.agent-collection-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; }
+  .project-row.agent-collection-row > .agent-collection-name { grid-column: 1 / -1; }
+  .project-search-controls.collection-toolbar.agent-collection-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .agent-section, .agent-token-section {
   display: grid;
@@ -35,15 +112,24 @@
 .agent-management-row .workspace-page-title { min-width: 0; overflow-wrap: anywhere; }
 .agent-copy-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .agent-copy-field .ossie-field { min-width: 0; }
-.agent-setup-code {
-  font-family: ui-monospace, monospace;
-  field-sizing: content;
-  max-height: 12rem;
+.agent-setup-snippet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+}
+.agent-setup-snippet pre {
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  font: .875rem/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.agent-definition { display: grid; gap: 4px; margin: 10px 0 0; font-size: .875rem; }
-.agent-definition dt { font-weight: 700; }
-.agent-definition dd { margin: 0; overflow-wrap: anywhere; }
 .agent-summary-list, .agent-choice-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
 .agent-summary-list > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
 .agent-summary-list > li:last-child { border-bottom: 0; }

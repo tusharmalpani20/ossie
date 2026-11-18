@@ -13,7 +13,7 @@ import type { AgentConnection, PersonalToken } from "./agent-connections-api";
 import { AgentPolicyFields, AgentPolicySummary } from "./AgentPolicyFields";
 import { useAgentProjects } from "./use-agent-projects";
 
-const agents = ["Claude web", "Claude Code", "Codex", "Cursor", "Antigravity", "VS Code / Copilot", "Other"];
+export const agentLabels = ["Claude web", "Claude Code", "Codex", "Cursor", "Antigravity", "VS Code / Copilot", "Other"];
 const nameError = (value: string) => !value.trim() ? "Enter a name." :
   /[\u0000-\u001f\uD800-\uDFFF]/u.test(value) ? "Use text without control characters." : "";
 
@@ -72,7 +72,7 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
           <Input ref={focus} id={nameId} disabled={disabled} value={name} maxLength={120}
             onChange={event => { setName(event.target.value); setError(""); }} aria-invalid={!!error} aria-describedby={fieldDescription(nameId, undefined, error)} />
         </Field>
-        <AgentSelect label="Agent" options={agents.map(label => ({ value: label, label }))} value={agent} disabled={disabled} onChange={setAgent} />
+        <AgentSelect label="Agent" options={agentLabels.map(label => ({ value: label, label }))} value={agent} disabled={disabled} onChange={setAgent} />
         <AgentSelect label="Organization" options={organizations.map(org => ({ value: org.id, label: org.name }))} value={policy.organizationId}
           disabled={disabled} onChange={id => setPolicy(previous => ({ ...previous, organizationId: id, projects: { mode: "all" } }))} />
       </> : <>

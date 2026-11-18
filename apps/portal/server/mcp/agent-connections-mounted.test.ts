@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { appearancePresetIds } from "@ossie/shared";
+import { defaultConnectionPolicy } from "@ossie/mcp/policy";
 import { createMountedMcpFixture } from "./mounted-test-fixture";
 
 const connectionsPath = "/account/agent-connections";
@@ -108,16 +109,62 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await heading(page, "Customer onboarding assistant").waitFor();
     expect(creations).toBe(1);
     const detail = new URL(page.url()).pathname + new URL(page.url()).search;
-    const endpoint = await page.getByLabel("Connection URL").inputValue();
-    expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
     const setup = page.getByText("Setup details", { exact: true });
+    const connectionUrl = page.getByLabel("Connection URL");
     const configuration = page.getByLabel("Client configuration");
-    expect(await configuration.isVisible()).toBe(false);
+    expect(await configuration.isVisible()).toBe(true);
+    expect(await connectionUrl.isVisible()).toBe(false);
+    expect(await button(page, "Copy setup commands").isVisible()).toBe(true);
     await setup.click();
-    expect(await configuration.inputValue()).toContain(`--url "${endpoint}"`);
-    expect(await button(page, "Copy configuration").isVisible()).toBe(true);
+    const endpoint = await connectionUrl.inputValue();
+    expect(endpoint.startsWith(origin + "/mcp/connections/")).toBe(true);
+    const commands = await configuration.textContent() ?? "";
+    expect(commands).toContain(`--url "${endpoint}"`);
+    expect(await button(page, "Copy setup commands").count()).toBe(1);
+    await browser.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+    await button(page, "Copy setup commands").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(commands);
     await verifyWidth(page);
     await setup.click();
+    const extraPolicy = JSON.stringify(defaultConnectionPolicy(organization));
+    await native.db`INSERT INTO mcp_connections(owner_id, organization_id, name, agent_label, policy)
+      SELECT ${owner.userId}::ulid, ${organization}::ulid, 'Example ' || n, 'Other', ${extraPolicy}::text::jsonb
+      FROM generate_series(1, 26) n`;
+    await native.db`INSERT INTO mcp_connections(owner_id, organization_id, name, agent_label, policy, revoked_at)
+      VALUES (${owner.userId}, ${organization}, 'Revoked sample', 'Cursor', ${extraPolicy}::text::jsonb, clock_timestamp())`;
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await button(page, "Back to Agent Connections").click();
+    await page.getByText("Showing 1–25 of 28", { exact: true }).waitFor();
+    const pages = page.getByRole("navigation", { name: "Connection pages" });
+    await pages.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByText("Showing 26–28 of 28", { exact: true }).waitFor();
+    await page.getByRole("combobox", { name: "Per page", exact: true }).click();
+    await page.getByRole("option", { name: "50", exact: true }).click();
+    await page.getByText("Showing 1–28 of 28", { exact: true }).waitFor();
+    await page.getByRole("combobox", { name: "Sort", exact: true }).click();
+    await page.getByRole("option", { name: "Name", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector(".agent-collection-list li button")?.textContent?.trim() === "Customer onboarding assistant");
+    await page.getByRole("combobox", { name: "Status", exact: true }).click();
+    await page.getByRole("option", { name: "Revoked", exact: true }).click();
+    await page.getByText("Showing 1–1 of 1", { exact: true }).waitFor();
+    expect(await button(page, "Revoked sample").count()).toBe(1);
+    await button(page, "Clear filters").click();
+    await page.getByRole("combobox", { name: "Organization", exact: true }).click();
+    await page.getByRole("option", { name: "mcp-theme-org", exact: true }).click();
+    await page.getByText("Showing 1–25 of 28", { exact: true }).waitFor();
+    await page.getByRole("combobox", { name: "Agent", exact: true }).click();
+    await page.getByRole("option", { name: "Codex", exact: true }).click();
+    await page.getByText("Showing 1–1 of 1", { exact: true }).waitFor();
+    const search = page.getByRole("searchbox", { name: "Search connections" });
+    await search.fill("Absent example");
+    await search.press("Enter");
+    await heading(page, "No matching connections").waitFor();
+    await search.fill("Customer onboarding");
+    await search.press("Enter");
+    await button(page, "Customer onboarding assistant").focus();
+    await page.keyboard.press("Enter");
+    await heading(page, "Customer onboarding assistant").waitFor();
+    await page.setViewportSize({ width: 320, height: 844 });
     const colors = new Set<string>();
     const detailApi = "**" + apiPath + "/" + new URL(endpoint).pathname.split("/").at(-1);
     const resume = Promise.withResolvers<void>();
@@ -137,10 +184,19 @@ test("live Agent Connections retains workspace styling and permissions at six sa
 
     for (const theme of appearancePresetIds) {
       await native.db`UPDATE organizations SET internal_theme=${theme},internal_font_pair=${theme} WHERE id=${organization}`;
+      await page.goto(origin + connectionsPath);
+      await heading(page, "Agent Connections").waitFor();
+      await page.getByText("Showing 1–25 of 28", { exact: true }).waitFor();
+      expect(await page.locator("html").getAttribute("data-ossie-theme")).toBe(theme);
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await verifyWidth(page);
+        await page.screenshot({ path: join(evidence, `${theme}-connections-${width}.png`) });
+      }
       await page.goto(origin + detail);
       await heading(page, "Customer onboarding assistant").waitFor();
       expect(await page.locator("html").getAttribute("data-ossie-theme")).toBe(theme);
-      colors.add(await page.getByRole("region", { name: "Connection", exact: true }).evaluate(element => getComputedStyle(element).borderColor));
+      colors.add(await page.getByRole("region", { name: "Connection", exact: true }).evaluate(element => getComputedStyle(element).backgroundColor));
       for (const width of [1280, 390, 320]) {
         await page.setViewportSize({ width, height: 844 });
         await verifyWidth(page);

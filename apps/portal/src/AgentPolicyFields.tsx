@@ -147,8 +147,14 @@ export function AgentPolicyFields({ value, directory, disabled, onChange }: {
 export function AgentPolicySummary({ policy, showProjects = true }: { policy: ConnectionPolicy; showProjects?: boolean }) {
   return <>
     {showProjects && <p>{policy.projects.mode === "all" ? "All current and future accessible Projects" : selectedProjectLabel(policy.projects.projectIds.length)}</p>}
-    <h3>Tools</h3><p>{policy.tools.map(tool => toolPolicies[tool].title).join(", ") || "No tools selected."}</p>
-    <h3>Data access</h3><p>{policy.capabilities.map(scope => capabilityLabels[scope]).join(", ") || "No data access selected."}</p>
+    <h3>Tools</h3>
+    {policy.tools.length ? <ul className="agent-access-tags" aria-label="Tools">
+      {policy.tools.map(tool => <li key={tool}>{toolPolicies[tool].title}</li>)}
+    </ul> : <p>No tools selected.</p>}
+    <h3>Data access</h3>
+    {policy.capabilities.length ? <ul className="agent-access-tags agent-data-tags" aria-label="Data access">
+      {policy.capabilities.map(scope => <li key={scope}>{capabilityLabels[scope]}</li>)}
+    </ul> : <p>No data access selected.</p>}
   </>;
 }
 
@@ -161,11 +167,17 @@ export function AgentProjectAccess({ policy, projects }: { policy: ConnectionPol
       const blockedByRole = project.role === "member" ? policy.tools.filter(tool => "managesProject" in toolPolicies[tool]) : [];
       return <li key={project.id}>
         <details>
-          <summary>{project.name} · {usable.length} enabled</summary>
-          <p>{projectRole(project.role)}</p>
-          {!!usable.length && <p>Available through the configured policy: {usable.map(tool => toolPolicies[tool].title).join(", ")}.</p>}
-          {!usable.length && <p>No selected tools meet the current role and capability requirements on this Project.</p>}
-          {!!blockedByRole.length && <p>Requires Project Owner or Organization Admin: {blockedByRole.map(tool => toolPolicies[tool].title).join(", ")}.</p>}
+          <summary><span className="agent-project-summary"><strong>{project.name}</strong>
+            <span className="project-role-badge">{usable.length} available</span></span></summary>
+          <div className="agent-project-details">
+            <p>{projectRole(project.role)}</p>
+            {!usable.length ? <p>No selected tools are available here.</p>
+              : usable.length === policy.tools.length ? <p>All selected tools are available.</p>
+              : <ul className="agent-access-tags" aria-label="Available tools">
+                {usable.map(tool => <li key={tool}>{toolPolicies[tool].title}</li>)}
+              </ul>}
+            {!!blockedByRole.length && <p>Admin or Owner only: {blockedByRole.map(tool => toolPolicies[tool].title).join(", ")}.</p>}
+          </div>
         </details>
       </li>;
     })}

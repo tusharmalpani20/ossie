@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
+import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowLeft, Bot, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, type Organization } from "./api";
@@ -11,10 +12,11 @@ import {
 } from "./agent-connections-api";
 import { ConnectionForm, PersonalTokenForm, RenameConnectionForm } from "./AgentConnectionForms";
 import { AgentConnectionDetail, AgentCopyField, authorizationLabel, type AgentAction } from "./AgentConnectionDetail";
+import { AgentConnectionFilters, connectionFilters, type ConnectionFilters } from "./AgentConnectionFilters";
 import { beforeNavigateEvent, navigate, useBrowserLocation } from "./navigation";
 import "./agent-connections.css";
 
-type Page = { connections: ListedAgentConnection[]; nextCursor: string | null };
+type Page = { connections: ListedAgentConnection[]; total: number; totalAll: number; page: number; pageSize: number };
 
 export function AgentConnections({ actorId, organizations, activeOrganizationId }: {
   actorId: string; organizations: Organization[]; activeOrganizationId?: string;
@@ -22,6 +24,7 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
   const route = useBrowserLocation();
   const selected = new URLSearchParams(route.split("?")[1]).get("connection");
   const connectionId = selected && /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(selected) ? selected : null;
+  const [filters, setFilters] = useState(connectionFilters);
   const [result, setResult] = useState<Page | null>(null);
   const [detail, setDetail] = useState<AgentConnection | null>(null);
   const [action, setAction] = useState<AgentAction | null>(null);
@@ -63,11 +66,12 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     if (connectionId) setDetail(null);
     const work = connectionId ? api<AgentConnection>(`${agentConnectionsApi}/${connectionId}`, undefined, controller.signal)
       .then(value => { if (!controller.signal.aborted) setDetail(value); })
-      : api<Page>(agentConnectionsApi, undefined, controller.signal).then(value => { if (!controller.signal.aborted) setResult(value); });
+      : api<Page>(`${agentConnectionsApi}?${new URLSearchParams(Object.entries(filters).map(([key, value]) => [key, String(value)]))}`,
+        undefined, controller.signal).then(value => { if (!controller.signal.aborted) setResult(value); });
     void work.catch(cause => { if (!controller.signal.aborted) setError(cause.message); })
       .finally(() => { if (!controller.signal.aborted) setPendingRead(false); });
     return () => controller.abort();
-  }, [connectionId, revision, organizationFingerprint]);
+  }, [connectionId, revision, organizationFingerprint, filters]);
 
   useEffect(() => {
     const block = (event: Event) => {
@@ -95,16 +99,10 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     }
   }, [connectionId, pendingRead, action, revision]);
 
-  async function loadMore() {
-    const cursor = result?.nextCursor;
-    if (!cursor || pendingRead) return;
+  function updateFilters(patch: Partial<ConnectionFilters>) {
+    setResult(null);
     setPendingRead(true);
-    setError("");
-    try {
-      const next = await api<Page>(`${agentConnectionsApi}?cursor=${encodeURIComponent(cursor)}`);
-      setResult(previous => ({ ...next, connections: [...(previous?.connections ?? []), ...next.connections] }));
-    } catch (cause) { setError((cause as Error).message); }
-    finally { setPendingRead(false); }
+    setFilters(previous => ({ ...previous, ...patch }));
   }
   function openDetail(id: string) {
     focusAfterChange.current = true;
@@ -158,7 +156,7 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
       </div></>;
   }
 
-  return <section className="agent-connections" aria-label="Agent Connections">
+  return <section className={selected ? "agent-connections" : "agent-connections agent-connections-index"} aria-label="Agent Connections">
     <header className="agent-management-row">
       <div className="agent-title-group">
         {selected && <IconButton label="Back to Agent Connections" variant="neutral" disabled={!canOpen} onClick={() => {
@@ -172,31 +170,47 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
     </header>
     {notice && <p role="status">{notice}</p>}
     {!action && feedback}
-    {pendingRead && (!result || selected) && <div className="workspace-card" role="status">Loading {selected ? "connection" : "Agent Connections"}…</div>}
-    {error && <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRevision(value => value + 1)}>Retry</Button></div>}
+    {selected && pendingRead && <div className="workspace-card" role="status">Loading connection…</div>}
+    {selected && error && <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRevision(value => value + 1)}>Retry</Button></div>}
     {selected ? connection ? <AgentConnectionDetail key={connection.id} connection={connection} disabled={locked} tokenRevision={tokenRevision} onAction={choose} />
       : !connectionId && <div className="workspace-card collection-state"><EmptyStateIllustration kind="permission" /><h2>This connection is unavailable</h2></div>
-      : result && !error && <section className="workspace-card agent-section">
-        {!!result.connections.length ? <ul className="agent-summary-list">
+      : <section className="collection-card agent-collection" aria-label="Connections" aria-busy={pendingRead}>
+        <AgentConnectionFilters filters={filters} organizations={organizations} disabled={!canOpen} update={updateFilters} />
+        {error ? <div className="ossie-alert" role="alert"><p>{error}</p>
+          <Button variant="neutral" onClick={() => setRevision(value => value + 1)}>Retry</Button>
+        </div> : !result ? <p role="status">Loading Agent Connections…</p> : <>
+        {!!result.connections.length ? <div className="agent-collection-results">
+          <div className="project-row-labels agent-collection-row" aria-hidden="true">
+            <span>Connection</span><span>Agent</span><span>Organization</span><span>Status</span>
+          </div>
+          <ul className="agent-collection-list">
           {result.connections.map(item => {
             const state = item.revoked ? "Revoked" : !item.organization ? "Organization unavailable"
               : item.authorizationState ? authorizationLabel[item.authorizationState] : "Awaiting setup";
-            return <li key={item.id} className="agent-management-row">
-              <div><strong>{item.name}</strong><p>{item.agentLabel} · {item.organization?.name ?? "Organization unavailable"}</p></div>
-              <div className="agent-actions"><span className="role-badge">{state}</span>
-                <IconButton variant="neutral" disabled={!canOpen} label={`Open connection ${item.name}`} onClick={() => openDetail(item.id)}>
-                  <ArrowRight aria-hidden="true" />
-                </IconButton>
+            return <li key={item.id} className="project-row agent-collection-row">
+              <div className="agent-collection-name">
+                <span className="agent-collection-icon"><Bot aria-hidden="true" /></span>
+                <button type="button" className="project-name" title={item.name} disabled={!canOpen} onClick={() => openDetail(item.id)}>
+                  {item.name}
+                </button>
               </div>
+              <span className="agent-collection-meta">{item.agentLabel}</span>
+              <span className="agent-collection-meta">{item.organization?.name ?? "Organization unavailable"}</span>
+              <span className="role-badge">{state}</span>
             </li>;
           })}
-        </ul> : <div className="collection-state">
+          </ul>
+        </div> : <div className="collection-state">
           <EmptyStateIllustration kind={organizations.length ? "agent-connections" : "permission"} />
-          <h2>No agent connections yet</h2>
-          <p>{organizations.length ? "Create a named connection and choose the Projects and tools an agent can use."
-            : "Join or create an Organization before setting up a connection."}</p>
+          <h2>{result.totalAll ? "No matching connections" : "No agent connections yet"}</h2>
+          <p>{result.totalAll ? "Try a different search or clear the filters."
+            : organizations.length ? "Create a named connection and choose the Projects and tools an agent can use."
+              : "Join or create an Organization before setting up a connection."}</p>
         </div>}
-        {!!result.nextCursor && <div className="agent-actions"><Button variant="neutral" disabled={pendingRead || !canOpen} onClick={() => void loadMore()}>Load more connections</Button></div>}
+        {!!result.total && <CollectionPagination total={result.total} page={result.page} pageSize={result.pageSize}
+          onPage={page => updateFilters({ page })} onPageSize={pageSize => updateFilters({ page: 1, pageSize })}
+          disabled={pendingRead || !canOpen} ariaLabel="Connection pages" />}
+        </>}
       </section>}
     <Dialog open={!!dialog} onOpenChange={open => { if (!open) closeAction(); }}>
       <DialogContent className="agent-dialog" showCloseButton={!locked} finalFocus={() => dialogFinalFocus.current ?? heading.current}>

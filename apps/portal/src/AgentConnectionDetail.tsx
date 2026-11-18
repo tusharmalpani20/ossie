@@ -1,10 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { Check, Copy, KeyRound, Pencil, Plus, RefreshCw, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
+import { Check, Copy, KeyRound, LogIn, Pencil, Plus, RefreshCw, ShieldCheck, SlidersHorizontal, Terminal, Unplug } from "lucide-react";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { Input } from "@ossie/ui/components/input";
-import { Textarea } from "@ossie/ui/components/textarea";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
 import { api } from "./api";
 import { agentConnectionsApi, type AgentConnection, type PersonalToken } from "./agent-connections-api";
@@ -34,8 +33,24 @@ function setupExample(connection: AgentConnection) {
   }
 }
 
-export function AgentCopyField({ label, value, buttonLabel, multiline = false }: {
-  label: string; value: string; buttonLabel: string; multiline?: boolean;
+function SetupCopyAction({ label, value, disabled, snippet = false }: { label: string; value: string; disabled: boolean; snippet?: boolean }) {
+  const [feedback, setFeedback] = useState("");
+  async function copy() {
+    try { await navigator.clipboard.writeText(value); setFeedback("Copied."); }
+    catch { setFeedback(snippet ? "Select the code to copy it manually." : "Open Setup details to copy manually."); }
+  }
+  const icon = feedback === "Copied." ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />;
+  return <div className="agent-setup-action">
+    {snippet ? <div className="agent-setup-snippet">
+      <pre aria-label="Client configuration"><code>{value}</code></pre>
+      <IconButton label={label} variant="neutral" type="button" disabled={disabled} onClick={copy}>{icon}</IconButton>
+    </div> : <Button type="button" disabled={disabled} onClick={copy}>{icon}{label}</Button>}
+    {feedback && <span role="status">{feedback}</span>}
+  </div>;
+}
+
+export function AgentCopyField({ label, value, buttonLabel }: {
+  label: string; value: string; buttonLabel: string;
 }) {
   const id = useId();
   const [notice, setNotice] = useState("");
@@ -43,9 +58,7 @@ export function AgentCopyField({ label, value, buttonLabel, multiline = false }:
   const help = copied ? undefined : notice || undefined;
   return <div className="agent-copy-field">
     <Field id={id} label={label} help={help}>
-      {multiline ? <Textarea className="agent-setup-code" id={id} value={value} rows={Math.max(2, value.split("\n").length)} aria-describedby={fieldDescription(id, help)}
-        readOnly onFocus={event => event.target.select()} />
-        : <Input id={id} value={value} aria-describedby={fieldDescription(id, help)} readOnly onFocus={event => event.target.select()} />}
+      <Input id={id} value={value} aria-describedby={fieldDescription(id, help)} readOnly onFocus={event => event.target.select()} />
     </Field>
     <IconButton label={buttonLabel} variant="neutral" onClick={async () => {
       try { await navigator.clipboard.writeText(value); setNotice("Copied."); }
@@ -127,7 +140,7 @@ function PersonalTokens({ connection, revision, disabled, onAction }: {
   }, [connection.id, revision, retry]);
   const active = tokens?.filter(token => !token.revokedAt && Date.parse(token.expiresAt) > Date.now()).length ?? 0;
   return <div className="agent-token-section">
-    <p>Use a token if your client supports custom authorization headers.</p>
+    <p>A token is a secret for clients that use token authentication. If your agent can sign in with Ossie, you can skip this.</p>
     {error ? <div className="ossie-alert" role="alert"><p>{error}</p><Button variant="neutral" onClick={() => setRetry(value => value + 1)}>Retry tokens</Button></div>
       : !tokens ? <p role="status">Loading personal tokens…</p>
         : !tokens.length ? <p>No personal tokens.</p> : <ul className="agent-summary-list">
@@ -160,63 +173,65 @@ export function AgentConnectionDetail({ connection, disabled, tokenRevision, onA
   const [advanced, setAdvanced] = useState(false);
   const policy = connection.policy;
   const example = setupExample(connection);
+  const canSetUp = !!policy && !connection.revoked;
+  const commandSetup = connection.agentLabel === "Codex" || connection.agentLabel === "Claude Code";
   const directory = useAgentProjects(policy?.organizationId ?? "", !!policy && !connection.revoked);
   const hasProjects = !!policy && directory.projects.some(project => projectIncluded(policy, project.id));
   return <>
     {!policy && <p className="ossie-alert" role="status">Organization access is unavailable. You can still revoke this connection.</p>}
     {connection.revoked && <p role="status">This connection is revoked.</p>}
-    <section className="workspace-card agent-section agent-detail-card" aria-label="Connection">
-      <div className="agent-management-row"><div><h2>Connection</h2>
-        <p>{connection.agentLabel} · {connection.organization?.name ?? "Organization unavailable"}</p>
-      </div>{!connection.revoked && <div className="agent-actions">
-        <IconButton label="Rename" variant="neutral" disabled={disabled} onClick={() => onAction({ kind: "rename" })}><Pencil aria-hidden="true" /></IconButton>
-        <IconButton label="Revoke connection" variant="danger" disabled={disabled} onClick={() => onAction({ kind: "revoke" })}><Unplug aria-hidden="true" /></IconButton>
-      </div>}</div>
-      {!!policy && !connection.revoked && <>
-        <AgentCopyField label="Connection URL" value={connection.endpoint} buttonLabel="Copy URL" />
-        <p>{Object.hasOwn(agentSetup, connection.agentLabel) ? agentSetup[connection.agentLabel] : agentSetup.Other}</p>
-      </>}
-      <details className="agent-policy-group">
-        <summary><Terminal aria-hidden="true" />{example && policy && !connection.revoked ? "Setup details" : "Connection details"}</summary>
-        {example && policy && !connection.revoked && <AgentCopyField label="Client configuration" value={example} buttonLabel="Copy configuration" multiline />}
-        <dl className="agent-definition"><dt>Connection ID</dt><dd>{connection.id}</dd></dl>
-      </details>
-    </section>
-    {policy && <section className="workspace-card agent-section agent-detail-card" aria-label="Permissions">
-      <div className="agent-management-row"><h2>Permissions</h2>
-        {!connection.revoked && <IconButton label="Edit permissions" variant="neutral" disabled={disabled}
-          onClick={() => onAction({ kind: "policy" })}><SlidersHorizontal aria-hidden="true" /></IconButton>}
-      </div>
-      <p>{policy.projects.mode === "all" ? "All current and future accessible Projects" : selectedProjectLabel(policy.projects.projectIds.length)}
-        {" · "}{policy.tools.length} {policy.tools.length === 1 ? "tool" : "tools"}</p>
-      {connection.unavailableProjects > 0 && <p>Some selected Projects are unavailable.</p>}
-      <details className="agent-policy-group"><summary>Tools and data access</summary>
+    <div className="agent-detail-layout">
+      <section className="workspace-card agent-section agent-detail-card agent-setup-card" aria-label="Connection">
+        <div className="agent-management-row"><div><h2><Terminal aria-hidden="true" />Setup</h2>
+          <p>{connection.agentLabel} · {connection.organization?.name ?? "Organization unavailable"}</p>
+        </div>{!connection.revoked && <div className="agent-actions">
+          <IconButton label="Rename" variant="neutral" disabled={disabled} onClick={() => onAction({ kind: "rename" })}><Pencil aria-hidden="true" /></IconButton>
+          <IconButton label="Revoke connection" variant="danger" disabled={disabled} onClick={() => onAction({ kind: "revoke" })}><Unplug aria-hidden="true" /></IconButton>
+        </div>}</div>
+        {canSetUp && <>
+          <p>{Object.hasOwn(agentSetup, connection.agentLabel) ? agentSetup[connection.agentLabel] : agentSetup.Other}</p>
+          <SetupCopyAction label={example ? commandSetup ? "Copy setup commands" : "Copy setup configuration" : "Copy MCP URL"}
+            value={example ?? connection.endpoint} disabled={disabled} snippet={!!example} />
+        </>}
+        {canSetUp && <details className="agent-policy-group">
+          <summary><Terminal aria-hidden="true" />Setup details</summary>
+          <AgentCopyField label="Connection URL" value={connection.endpoint} buttonLabel="Copy URL" />
+        </details>}
+      </section>
+      {policy && <section className="workspace-card agent-section agent-detail-card agent-permissions-card" aria-label="Permissions">
+        <div className="agent-management-row"><h2><ShieldCheck aria-hidden="true" />Permissions</h2>
+          {!connection.revoked && <IconButton label="Edit permissions" variant="neutral" disabled={disabled}
+            onClick={() => onAction({ kind: "policy" })}><SlidersHorizontal aria-hidden="true" /></IconButton>}
+        </div>
+        <p>{policy.projects.mode === "all" ? "All current and future accessible Projects" : selectedProjectLabel(policy.projects.projectIds.length)}
+          {" · "}{policy.tools.length} {policy.tools.length === 1 ? "tool" : "tools"}</p>
+        {connection.unavailableProjects > 0 && <p>Some selected Projects are unavailable.</p>}
         <AgentPolicySummary policy={policy} showProjects={false} />
-      </details>
-      {!connection.revoked && <details className="agent-policy-group"><summary>Access by Project</summary>
-        <p>New credentials use these settings. Existing credentials may have less access.</p>
-        <AgentProjectAccess policy={policy} projects={directory.projects} />
-        {!hasProjects && !directory.loading && !directory.error && !directory.more && <p>No Projects currently match this selection.</p>}
-        <AgentProjectStatus directory={directory} />
-      </details>}
-    </section>}
-    <section className="workspace-card agent-section agent-detail-card" aria-label="Agent sign-ins">
-      <h2>Agent sign-ins</h2>
-      {!connection.authorizations.length ? <p>{connection.revoked ? "No sign-ins." : "Sign in from your agent to connect."}</p>
-        : <ul className="agent-summary-list">{connection.authorizations.map(grant =>
-          <li key={grant.id} className="agent-management-row">
-            <div><strong>{grant.clientName}</strong><p>Client-reported name · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
-              {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Approve again in the client to use added permissions.</p>}
-              {policy && <CredentialPermissions key={grant.state} connectionId={connection.id} authorizationId={grant.id} />}
-            </div>
-            {!connection.revoked && grant.state === "authorized" && <IconButton variant="neutral" disabled={disabled}
-              label={`Revoke OAuth authorization for ${grant.clientName}`}
-              onClick={() => onAction({ kind: "revoke-oauth", id: grant.id, name: grant.clientName })}><Unplug aria-hidden="true" /></IconButton>}
-          </li>)}</ul>}
-      <details className="agent-credential-tokens" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
-        <summary><KeyRound aria-hidden="true" />Personal access tokens</summary>
-        {advanced && <PersonalTokens connection={connection} revision={tokenRevision} disabled={disabled} onAction={onAction} />}
-      </details>
-    </section>
+        {!connection.revoked && <details className="agent-policy-group"><summary>Available tools by Project</summary>
+          <p>Project roles determine which selected tools are available. Existing sign-ins may have less access.</p>
+          <AgentProjectAccess policy={policy} projects={directory.projects} />
+          {!hasProjects && !directory.loading && !directory.error && !directory.more && <p>No Projects currently match this selection.</p>}
+          <AgentProjectStatus directory={directory} />
+        </details>}
+      </section>}
+      <section className="workspace-card agent-section agent-detail-card agent-signins-card" aria-label="Agent sign-ins">
+        <h2><LogIn aria-hidden="true" />Agent sign-ins</h2>
+        {!connection.authorizations.length ? <p>{connection.revoked ? "No sign-ins." : "Sign in from your agent to connect."}</p>
+          : <ul className="agent-summary-list">{connection.authorizations.map(grant =>
+            <li key={grant.id} className="agent-management-row">
+              <div><strong>{grant.clientName}</strong><p>Client-reported name · {authorizationLabel[grant.state]} · Ends by {dateLabel(grant.expiresAt)}</p>
+                {grant.state === "authorized" && grant.policyVersion !== connection.policyVersion && <p>Approve again in the client to use added permissions.</p>}
+                {policy && <CredentialPermissions key={grant.state} connectionId={connection.id} authorizationId={grant.id} />}
+              </div>
+              {!connection.revoked && grant.state === "authorized" && <IconButton variant="neutral" disabled={disabled}
+                label={`Revoke OAuth authorization for ${grant.clientName}`}
+                onClick={() => onAction({ kind: "revoke-oauth", id: grant.id, name: grant.clientName })}><Unplug aria-hidden="true" /></IconButton>}
+            </li>)}</ul>}
+        <details className="agent-credential-tokens" open={advanced} onToggle={event => setAdvanced(event.currentTarget.open)}>
+          <summary><KeyRound aria-hidden="true" />Personal access tokens</summary>
+          {advanced && <PersonalTokens connection={connection} revision={tokenRevision} disabled={disabled} onAction={onAction} />}
+        </details>
+      </section>
+    </div>
   </>;
 }
