@@ -33,6 +33,7 @@ type Locked = { phase: "sending" | "checking" | "unknown"; expected?: Expected; 
 type Settled = { receipt: ManagementReceipt; secret?: string; secretUnavailable: boolean };
 
 const recoveryKey = "ossie.agent-connection-recovery";
+const managementRequestTimeout = 15_000;
 function retain(expected: Expected | null) {
   try {
     if (expected) sessionStorage.setItem(recoveryKey, JSON.stringify(expected));
@@ -110,7 +111,8 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
     retain(expected);
     const path = "connectionId" in value ? `${agentConnectionsApi}/${value.connectionId}/tokens` : agentConnectionsApi;
     try {
-      const result = await api<Result>(path, { operationId: expected.operationId, proposal: value.proposal });
+      const result = await api<Result>(path, { operationId: expected.operationId, proposal: value.proposal },
+        AbortSignal.timeout(managementRequestTimeout));
       if (!mounted.current) return;
       if (result?.status === "committed" && matches(result, expected)) settle(result, expected);
       else transition({ phase: "unknown", expected, message: "The result could not be confirmed. Check status." });
@@ -128,7 +130,8 @@ export function useAgentConnectionOperation(actorId: string, onSettled: (result:
     if (!expected) return;
     transition({ phase: "checking", expected });
     try {
-      const result = await api<Result>(`${agentConnectionsApi}/operations/${expected.operationId}`);
+      const result = await api<Result>(`${agentConnectionsApi}/operations/${expected.operationId}`, undefined,
+        AbortSignal.timeout(managementRequestTimeout));
       if (!mounted.current) return;
       if (result?.status === "committed") {
         // Status responses may recover metadata only. A secret is accepted

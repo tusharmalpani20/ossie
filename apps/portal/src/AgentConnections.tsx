@@ -37,6 +37,7 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
   const secret = reveal?.connectionId === connectionId ? reveal?.value ?? "" : "";
   const heading = useRef<HTMLHeadingElement>(null);
   const focusAfterChange = useRef(false);
+  const recoverPaginationFocus = useRef(false);
   const dialogFinalFocus = useRef<HTMLElement>(null);
   const canRefresh = useRef(true);
   const guard = useRef(false);
@@ -98,9 +99,22 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
       heading.current?.focus();
     }
   }, [connectionId, pendingRead, action, revision]);
+  useEffect(() => {
+    if (pendingRead || !recoverPaginationFocus.current) return;
+    recoverPaginationFocus.current = false;
+    const focus = document.activeElement;
+    if (focus === document.body || focus?.matches(":disabled")) heading.current?.focus();
+  }, [pendingRead]);
 
   function updateFilters(patch: Partial<ConnectionFilters>) {
+    recoverPaginationFocus.current = false;
     setResult(null);
+    setPendingRead(true);
+    setFilters(previous => ({ ...previous, ...patch }));
+  }
+  function updatePagination(patch: Partial<Pick<ConnectionFilters, "page" | "pageSize">>) {
+    if (pendingRead) return;
+    recoverPaginationFocus.current = true;
     setPendingRead(true);
     setFilters(previous => ({ ...previous, ...patch }));
   }
@@ -208,8 +222,8 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
               : "Join or create an Organization before setting up a connection."}</p>
         </div>}
         {!!result.total && <CollectionPagination total={result.total} page={result.page} pageSize={result.pageSize}
-          onPage={page => updateFilters({ page })} onPageSize={pageSize => updateFilters({ page: 1, pageSize })}
-          disabled={pendingRead || !canOpen} ariaLabel="Connection pages" />}
+          onPage={page => updatePagination({ page })} onPageSize={pageSize => updatePagination({ page: 1, pageSize })}
+          disabled={!canOpen} ariaLabel="Connection pages" />}
         </>}
       </section>}
     <Dialog open={!!dialog} onOpenChange={open => { if (!open) closeAction(); }}>

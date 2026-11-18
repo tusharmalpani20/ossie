@@ -44,6 +44,12 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const { status } = await native.request(`/api/organizations/${organization}/projects`, projectOwner.client,
       { name: "Onboarding Project", slug: "onboarding" });
     expect(status).toBe(201);
+    await native.db`WITH added AS (
+      INSERT INTO projects(organization_id,owner_id,name,slug)
+      SELECT ${organization}::ulid,${projectOwner.userId}::ulid,'Z Project ' || n,'sample-' || n
+      FROM generate_series(1,100) n RETURNING id,organization_id,owner_id
+    ) INSERT INTO project_memberships(project_id,organization_id,user_id,role)
+      SELECT id,organization_id,owner_id,'owner' FROM added`;
     await fixture.start();
 
     browser = await chromium.launchPersistentContext(profile, {
@@ -87,6 +93,25 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await form.getByRole("button", { name: "Review access", exact: true }).click();
     expect(await form.getByRole("radio", { name: /All projects/ }).getAttribute("aria-checked")).toBe("true");
     await form.getByRole("radio", { name: /Selected projects/ }).click();
+    const projectPageTwo = (url: URL) => url.pathname === `/api/organizations/${organization}/projects` && url.searchParams.get("page") === "2";
+    const pageRequested = Promise.withResolvers<void>();
+    const releasePage = Promise.withResolvers<void>();
+    await page.route(projectPageTwo, async route => {
+      pageRequested.resolve();
+      await releasePage.promise;
+      try { await route.continue(); } catch { /* The old directory request was cancelled. */ }
+    }, { times: 1 });
+    try {
+      const requestCancelled = page.waitForEvent("requestfailed", { predicate: request => projectPageTwo(new URL(request.url())) });
+      await form.getByRole("button", { name: "Load more Projects", exact: true }).click();
+      await pageRequested.promise;
+      await form.getByRole("radio", { name: /All projects/ }).click();
+      await form.getByRole("radio", { name: /Selected projects/ }).click();
+      await form.getByRole("checkbox", { name: /Onboarding Project/ }).waitFor();
+      releasePage.resolve();
+      await requestCancelled;
+      expect(await form.getByRole("button", { name: "Load more Projects", exact: true }).isEnabled()).toBe(true);
+    } finally { releasePage.resolve(); }
     await form.getByRole("checkbox", { name: /Onboarding Project/ }).check();
     await form.getByText("Choose tools (18 of 18)", { exact: true }).click();
     await form.getByRole("checkbox", { name: /Create public link/i }).uncheck();
@@ -95,17 +120,23 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     // The mutation commits while the browser loses the reply. Check uses the
     // original operation identifier and reveals the intentional single result.
     let creations = 0;
+    const releaseCreateReply = Promise.withResolvers<void>();
     const loseCreate = async (route: import("playwright-core").Route) => {
       if (route.request().method() !== "POST") return route.continue();
       const result = await route.fetch();
       expect(result.ok()).toBe(true);
       creations++;
-      await route.abort("failed");
+      await releaseCreateReply.promise;
+      try { await route.abort("failed"); } catch { /* The browser deadline already elapsed. */ }
     };
     await page.route("**" + apiPath, loseCreate);
-    await form.getByRole("button", { name: "Create connection", exact: true }).click();
-    await form.getByRole("button", { name: "Check status", exact: true }).click();
-    await page.unroute("**" + apiPath, loseCreate);
+    try {
+      await form.getByRole("button", { name: "Create connection", exact: true }).click();
+      await form.getByRole("button", { name: "Check status", exact: true }).click({ timeout: 22_000 });
+    } finally {
+      releaseCreateReply.resolve();
+      await page.unroute("**" + apiPath, loseCreate);
+    }
     await heading(page, "Customer onboarding assistant").waitFor();
     expect(creations).toBe(1);
     const detail = new URL(page.url()).pathname + new URL(page.url()).search;
@@ -140,6 +171,7 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     const pages = page.getByRole("navigation", { name: "Connection pages" });
     await pages.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByText("Showing 26–28 of 28", { exact: true }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Agent Connections");
     await page.getByRole("combobox", { name: "Per page", exact: true }).click();
     await page.getByRole("option", { name: "50", exact: true }).click();
     await page.getByText("Showing 1–28 of 28", { exact: true }).waitFor();
