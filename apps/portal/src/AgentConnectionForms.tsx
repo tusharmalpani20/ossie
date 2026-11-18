@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { Checkbox } from "@ossie/ui/components/checkbox";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
@@ -101,8 +100,12 @@ export function ConnectionForm({ organizations, initialOrganization, connection,
       {feedback}
     </div>
     {connection ? <Actions>
-      {!disabled && <Button variant="neutral" type="button" onClick={onCancel}>Cancel</Button>}
-      <Button type="submit" disabled={locked}>{disabled ? "Waiting for result…" : "Save permissions"}</Button>
+      {!disabled && <IconButton label="Cancel" variant="neutral" type="button" onClick={onCancel}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>}
+      <IconButton label={disabled ? "Waiting for result…" : "Save permissions"} type="submit" disabled={locked}>
+        {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+      </IconButton>
     </Actions> : <Actions>
       {!disabled && <IconButton label={review ? "Back" : "Cancel"} variant="neutral" type="button" onClick={review ? () => setReview(false) : onCancel}>
         <ArrowLeft aria-hidden="true" />
@@ -134,8 +137,13 @@ export function RenameConnectionForm({ name, disabled, onSave, onCancel, feedbac
         onChange={event => { setValue(event.target.value); setError(""); }} /></Field>
       {feedback}
     </div>
-    <Actions>{!disabled && <Button variant="neutral" onClick={onCancel}>Cancel</Button>}
-      <Button type="submit" disabled={disabled || value.trim() === name}>{disabled ? "Waiting for result…" : "Save name"}</Button>
+    <Actions>
+      {!disabled && <IconButton label="Cancel" variant="neutral" type="button" onClick={onCancel}>
+        <ArrowLeft aria-hidden="true" />
+      </IconButton>}
+      <IconButton label={disabled ? "Waiting for result…" : "Save name"} type="submit" disabled={disabled || value.trim() === name}>
+        {disabled ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
+      </IconButton>
     </Actions>
   </form>;
 }

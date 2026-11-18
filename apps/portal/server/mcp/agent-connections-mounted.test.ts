@@ -290,6 +290,22 @@ test("live Agent Connections retains workspace styling and permissions at six sa
     await page.goto("chrome://settings/appearance");
     await page.getByRole("combobox", { name: "Page zoom", exact: true }).selectOption("1");
     await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(origin + detail);
+    await button(page, "Rename").click();
+    const rename = dialog(page, "Rename connection");
+    const saveName = rename.getByRole("button", { name: "Save name", exact: true });
+    expect(await saveName.isEnabled()).toBe(false);
+    await rename.getByLabel("Connection name").fill("Renamed onboarding assistant");
+    await saveName.press("Enter");
+    await heading(page, "Renamed onboarding assistant").waitFor();
+
+    await button(page, "Edit permissions").click();
+    form = dialog(page, "Edit permissions");
+    await form.getByText("Choose tools (17 of 18)", { exact: true }).click();
+    await form.getByRole("checkbox", { name: /Create public link/i }).check();
+    await form.getByRole("button", { name: "Save permissions", exact: true }).press("Enter");
+    await form.waitFor({ state: "hidden" });
+    await page.getByText("1 selected Project · 18 tools", { exact: true }).waitFor();
 
     // Current organization loss keeps ownership and the ability to revoke.
     const removal = await native.request(`/api/organizations/${organization}/members/${owner.userId}/remove`, projectOwner.client, {});

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Bot, Plus } from "lucide-react";
+import { ArrowLeft, Bot, Check, LoaderCircle, Plus, Unplug } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { api, type Organization } from "./api";
@@ -159,14 +159,18 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
         : action.kind === "revoke-token" ? `The token ${action.token.label} will stop working immediately.` : "";
     dialog = <><div className="agent-dialog-body"><DialogDescription>{description}</DialogDescription>{feedback}</div>
       <div className="agent-dialog-actions">
-        {!locked && <Button variant="neutral" onClick={closeAction}>Cancel</Button>}
-        <Button variant="danger" disabled={locked} onClick={() => {
+        {!locked && <IconButton label="Cancel" type="button" variant="neutral" onClick={closeAction}>
+          <ArrowLeft aria-hidden="true" />
+        </IconButton>}
+        <IconButton label={locked ? "Waiting for result…" : "Revoke"} type="button" variant="danger" disabled={locked} onClick={() => {
           if (action.kind === "revoke-token") void operation.submit({ connectionId: connection.id, proposal: { action: "revoke", tokenId: action.token.id } });
           else if (action.kind === "revoke-oauth") void operation.submit({
             proposal: { action: "revoke-oauth", connectionId: connection.id, revision: connection.revision, authorizationId: action.id },
           });
           else void operation.submit({ proposal: { action: "revoke", connectionId: connection.id, revision: connection.revision } });
-        }}>{locked ? "Waiting for result…" : "Revoke"}</Button>
+        }}>
+          {locked ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <Unplug aria-hidden="true" />}
+        </IconButton>
       </div></>;
   }
 
@@ -239,7 +243,9 @@ export function AgentConnections({ actorId, organizations, activeOrganizationId 
         <div className="agent-dialog-body"><AgentCopyField label="Personal access token" value={secret} buttonLabel="Copy token" />
           <p>In clients that support custom headers, set the Authorization header to Bearer followed by this token.</p>
         </div>
-        <div className="agent-dialog-actions"><Button onClick={() => setReveal(null)}>Done</Button></div>
+        <div className="agent-dialog-actions">
+          <IconButton label="Done" type="button" onClick={() => setReveal(null)}><Check aria-hidden="true" /></IconButton>
+        </div>
       </DialogContent>}
     </Dialog>
   </section>;
