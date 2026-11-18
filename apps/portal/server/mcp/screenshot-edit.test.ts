@@ -55,6 +55,35 @@ test("MCP media references are scoped and Document screenshot edits and reviewed
     const fetched = await main("fetch", { source, node_id });
     const target_digest = fetched.structuredContent.nodes[0].edit_guard.target_digest;
     const initialFence = { content_id, node_id, generation: source.generation, revision: source.revision, draft_digest: source.draft_digest, target_digest };
+    const sourceCrop = { x: .25, y: .25, width: .5, height: .5 };
+    const sourceBlur = { type: "blur", x: .35, y: .35, width: .15, height: .15, label: "Private region" };
+    const croppedDocument = await main("create_draft", { operation_id: crypto.randomUUID(), project_id: projectId,
+      kind: "document", title: "Cropped source",
+      initial_content: { sections: [{ title: "Instructions", blocks: [{ type: "step", title: "Private screenshot",
+        body: "Review the visible area.", alt_text: "Private image", image: library.image, crop: sourceCrop, annotations: [sourceBlur] }] }] },
+    });
+    expect(croppedDocument.structuredContent?.state).toBe("committed");
+    const documentImage = croppedDocument.structuredContent.result;
+    const exactImage = { source: documentImage.source, node_id: documentImage.sections[0].blocks[0].id };
+    const sourceLayout = await main("fetch", { source: exactImage.source, layout: true });
+    const originalMark = sourceLayout.structuredContent.nodes.find((item: { kind: string }) => item.kind === "annotation");
+    const destination = await main("create_draft", { operation_id: crypto.randomUUID(), project_id: projectId,
+      kind: "document", title: "Reused screenshot",
+      initial_content: { sections: [{ title: "Instructions", blocks: [{ type: "step", title: "Reused screenshot", body: "Review this." }] }] },
+    });
+    const destinationDraft = destination.structuredContent.result;
+    const destinationNode = destinationDraft.sections[0].blocks[0].id;
+    const destinationFetch = await main("fetch", { source: destinationDraft.source, node_id: destinationNode });
+    const reuse = await main("edit_draft_screenshot", {
+      ...destinationFetch.structuredContent.nodes[0].screenshot_write_args, operation_id: crypto.randomUUID(),
+      patch: { type: "attach", alt_text: "Copy of the cropped screenshot", image: exactImage },
+    });
+    expect(reuse.structuredContent?.state).toBe("committed");
+    const reused = await main("fetch", { source: reuse.structuredContent.result.source, layout: true });
+    expect(reused.structuredContent.nodes.find((item: { id: string }) => item.id === destinationNode)).toMatchObject({ crop: sourceCrop });
+    const reusedMark = reused.structuredContent.nodes.find((item: { kind: string }) => item.kind === "annotation");
+    expect(reusedMark.mark).toMatchObject(sourceBlur);
+    expect(reusedMark.id).not.toBe(originalMark.id);
     const attachment = { ...initialFence, operation_id: crypto.randomUUID(), patch: { type: "attach", alt_text: "Private image", image: library.image } };
     expect((await other("edit_draft_screenshot", attachment)).isError).toBe(true);
     const attached = await main("edit_draft_screenshot", attachment);
@@ -109,6 +138,11 @@ test("MCP media references are scoped and Document screenshot edits and reviewed
     const demoFetched = await main("fetch", { source: created.source, node_id: screen.id });
     const demoFence = { content_id: created.content_id, node_id: screen.id, generation: created.source.generation,
       revision: created.source.revision, draft_digest: created.source.draft_digest, target_digest: demoFetched.structuredContent.nodes[0].edit_guard.target_digest };
+    const incompatible = await main("edit_draft_screenshot", { ...demoFence, operation_id: crypto.randomUUID(),
+      patch: { type: "replace", image: exactImage, alt_text: "Would discard the Document blur" } });
+    expect(incompatible.structuredContent?.error).toContain("Document annotations");
+    const unchanged = await main("fetch", { source: created.source, node_id: screen.id });
+    expect(unchanged.structuredContent).toEqual(demoFetched.structuredContent);
     const crop = { type: "crop", rect: { x: .25, y: .25, width: .5, height: .5 } };
     const cropReview = await main("edit_draft_screenshot", { ...demoFence, operation_id: crypto.randomUUID(), patch: { ...crop, review: true } });
     const affected = cropReview.structuredContent.result.remove_overlay_ids;
@@ -116,5 +150,21 @@ test("MCP media references are scoped and Document screenshot edits and reviewed
     expect((await main("edit_draft_screenshot", { ...demoFence, operation_id: crypto.randomUUID(), patch: crop })).isError).toBe(true);
     const cropped = await main("edit_draft_screenshot", { ...demoFence, operation_id: crypto.randomUUID(), patch: { ...crop, remove_overlay_ids: affected } });
     expect(cropped.structuredContent).toMatchObject({ state: "committed", result: { removed_overlay_ids: affected } });
+    const secondPicture = await sharp({ create: { width: 160, height: 100, channels: 3, background: "#00aaff" } }).png().toBuffer();
+    const secondUpload = await main("upload_screenshot", { operation_id: crypto.randomUUID(), project_id: projectId,
+      filename: "second-screenshot.png", mime_type: "image/png", data_base64: secondPicture.toString("base64") });
+    const destinationDemo = await main("create_draft", { operation_id: crypto.randomUUID(), project_id: projectId, kind: "demo", title: "Reused image",
+      initial_content: { chapters: [{ title: "Demo", screens: [{ type: "screenshot", title: "Screen", alt_text: "Target screenshot",
+        image: secondUpload.structuredContent.result.image, guides: [{ title: "Finish", instructions: "Complete the Demo", x: .5, y: .5, action: "finish" }] }] }] },
+    });
+    const destinationScreen = destinationDemo.structuredContent.result.chapters[0].screens[0];
+    const destinationDemoFetch = await main("fetch", { source: destinationDemo.structuredContent.result.source, node_id: destinationScreen.id });
+    const replaced = await main("edit_draft_screenshot", {
+      ...destinationDemoFetch.structuredContent.nodes[0].screenshot_write_args, operation_id: crypto.randomUUID(),
+      patch: { type: "replace", alt_text: "Copy of the cropped Demo screenshot", image: { source: cropped.structuredContent.result.source, node_id: screen.id } },
+    });
+    expect(replaced.structuredContent?.state).toBe("committed");
+    const replacedLayout = await main("fetch", { source: replaced.structuredContent.result.source, layout: true });
+    expect(replacedLayout.structuredContent.nodes.find((item: { id: string }) => item.id === destinationScreen.id)).toMatchObject({ crop: crop.rect });
   } finally { await fixture.close(); }
 }, 40_000);

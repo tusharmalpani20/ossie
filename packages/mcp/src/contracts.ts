@@ -107,7 +107,6 @@ const sourceRect = z.strictObject({
   .describe("Rectangle normalized to the original screenshot (0–1), measured from the top left.");
 
 const imageMime = z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]);
-const newScreenshot = z.union([uploadReference, libraryReference]);
 const imageRegion = z.strictObject({
   x: unitPosition, y: unitPosition, width: z.number().positive().max(1), height: z.number().positive().max(1),
 }).refine(({ x, y, width, height }) => x < 1 && y < 1 && x + width <= 1 && y + height <= 1)
@@ -134,7 +133,7 @@ export const listProjectMediaInput = z.strictObject({
 export const editDraftScreenshotInput = z.strictObject({
   ...operation, ...content, ...fenceFields, node_id: id, target_digest: digest,
   patch: z.discriminatedUnion("type", [
-    z.strictObject({ type: z.enum(["attach", "replace"]), image: newScreenshot, alt_text: alt,
+    z.strictObject({ type: z.enum(["attach", "replace"]), image: media, alt_text: alt,
       decorative: z.boolean().optional(), keep_overlays: z.boolean().optional() }),
     z.strictObject({ type: z.literal("remove") }),
     z.strictObject({ type: z.literal("crop"), rect: imageRegion.nullable(), remove_overlay_ids: z.array(id).max(200).optional(), review: z.boolean().optional() }),

@@ -112,14 +112,26 @@ async function applyPatch(tx: TransactionSQL, authority: LockedMcpAuthority, sto
   if (patch.type === "attach" || patch.type === "replace") {
     const claim = await readMcpDraftImage(tx, authority, row.project_id, patch.image, secret, "edit_draft_screenshot");
     const asset = await verifiedLibraryScreenshot(tx, storage, row.project_id, claim.assetId);
+    if (claim.kind !== "document" && (asset.width !== claim.node.width || asset.height !== claim.node.height)) throw unavailable();
+    const crop = claim.node.crop;
+    if (crop && !documentCropProjection(asset, crop)) throw invalid();
     if (patch.type === "attach" ? node.assetId !== null : node.assetId === null) throw invalid();
     if (target.kind === "demo") {
       if (patch.decorative) throw invalid();
-      replaceDemoScreenImage(doc, node.id, target.node, { assetId: asset.id, altText: patch.alt_text, width: asset.width,
-        height: asset.height, fit: "contain", keepGuides: patch.keep_overlays ?? true }, {});
+      if (claim.kind === "document" && claim.node.annotations.length) {
+        throw new ApiError(422, "Choose a screenshot without Document annotations for this Demo Screen.");
+      }
+      const origin = {}, keepGuides = patch.keep_overlays ?? true;
+      if (crop && keepGuides && demoCropAffectedOverlays(target.node, crop).length) {
+        throw new ApiError(422, "The source crop would cut off existing overlays. Choose a different image or set keep_overlays to false.");
+      }
+      const replacement = replaceDemoScreenImage(doc, node.id, target.node, { assetId: asset.id, altText: patch.alt_text, width: asset.width,
+        height: asset.height, fit: "contain", keepGuides }, origin);
+      if (crop && !equal(crop, replacement.after.crop)) setDemoScreenCrop(doc, node.id, replacement.after, crop, origin, []);
     } else {
       if (patch.keep_overlays !== undefined || asset.id === target.node.assetId) throw invalid();
-      setDocumentScreenshot(doc, target.node, { assetId: asset.id, altText: patch.alt_text, decorative: patch.decorative === true, marks: [] });
+      const marks = claim.kind === "document" ? claim.node.annotations.map(mark => ({ ...mark, id: createId() })) : [];
+      setDocumentScreenshot(doc, target.node, { assetId: asset.id, altText: patch.alt_text, decorative: patch.decorative === true, marks, crop });
     }
     return { change: patch.type, width: asset.width, height: asset.height };
   }
