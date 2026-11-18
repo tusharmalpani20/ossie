@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, RefreshCw as CaptureRefreshCwIcon, ExternalLink as CaptureExternalLinkIcon, Trash2 as CaptureTrash2Icon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, RefreshCw as CaptureRefreshCwIcon, ExternalLink as CaptureExternalLinkIcon, Trash2 as CaptureTrash2Icon, Upload as CaptureUploadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from '@ossie/ui/components/dialog';
 import { StepScreenshotCaptureClient, type StepScreenshotAction } from './step-screenshot-capture-client';
@@ -55,37 +55,38 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
       <strong>{connection.instance.label} · {connection.project.name}</strong>
       <span>{connection.organization.name}</span>
       <strong>{unavailable?'Previous empty Step in Ossie':'Original empty Step in Ossie'}</strong>
-      <span>{unavailable?'This previous target does not authorize a screenshot.':'Return to the original Document to review and Attach.'}</span>
     </div>}
     {view.error&&<p role="alert" className="field-error">{view.error}</p>}
     {view.loading&&<p role="status">Checking the original screenshot…</p>}
-    {phase==='empty'&&<p>Choose Capture in an empty Document Step, then check its target here.</p>}
+    {phase==='empty'&&<p>In an empty Document Step, choose Capture, then check the target here.</p>}
     {prepared&&!unavailable&&<>
-      <p>Switch to the browser tab you want to capture and open Ossie there.</p>
-      <div className="step-screenshot-warning"><strong>Screenshot uploads immediately</strong><p>Visible pixels are saved to this Project before attachment review. Check the page for sensitive content first.</p></div>
-      <p>One image only. No workflow recording. After confirmation, review the description and explicitly Attach in Ossie.</p>
+      <p>Open Ossie on the tab you want to capture.</p>
+      <div className="step-screenshot-warning"><strong>Screenshot uploads immediately</strong><p>Check the page for sensitive content first.</p></div>
     </>}
-    {unavailable&&<p>Return to Ossie and review the current empty Step before choosing Capture again.</p>}
+    {unavailable&&<p>Return to the empty Step and choose Capture again.</p>}
     {recovery&&<>
-      <div className="step-screenshot-warning"><strong>Save outcome needs checking</strong><p>{phase==='attempted'?'No local pending image is available. Check the original operation; this attempt cannot take another screenshot.':'The original pending image is retained. Check the same operation before retrying.'}</p></div>
-      <p>The Step has not been attached by this extension.</p>
+      <div className="step-screenshot-warning">{phase==='attempted'
+        ? 'Check whether the screenshot saved. There’s no local copy to retry.'
+        : 'Check whether the screenshot saved before retrying the same image.'}</div>
     </>}
-    {confirmed&&<><div className="step-screenshot-target"><strong>Saved to Project Media Library</strong><span>No image is attached automatically.</span></div><p>Review the screenshot’s description and purpose, then explicitly Attach in Ossie.</p></>}
+    {confirmed&&<p>Saved to Project Media Library. Review and attach it in the Document editor.</p>}
     {workflowBlocked&&(phase==='empty'||prepared)&&<p>Finish or discard the current workflow capture before taking a screenshot.</p>}
     <div className="step-screenshot-actions">
+      {hasRecord&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={event=>{trigger.current=event.currentTarget;setDiscard(true);}} label={recovery?'Discard screenshot recovery':'Clear target'}><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
       {phase==='empty'&&<IconButton disabled={!available||view.loading||workflowBlocked||scopeUnavailable} onClick={()=>void act('prepare')} label="Check empty Step from editor"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
       {prepared&&!unavailable&&<IconButton disabled={!available||view.loading||workflowBlocked||scopeUnavailable} onClick={()=>void act('take')} label="Take screenshot"><CaptureCameraIcon aria-hidden="true" /></IconButton>}
-      {recovery&&<><IconButton disabled={!available||view.loading} onClick={()=>void act('check')} label="Check screenshot outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton><IconButton variant="neutral" disabled={!available||view.loading||phase!=='retry-ready'} onClick={()=>void act('retry')} label="Retry same screenshot"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton></>}
+      {recovery&&<><IconButton disabled={!available||view.loading} onClick={()=>void act('check')} label="Check screenshot outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton><IconButton variant="neutral" disabled={!available||view.loading||phase!=='retry-ready'} onClick={()=>void act('retry')} label="Retry same screenshot"><CaptureUploadIcon aria-hidden="true" /></IconButton></>}
       {confirmed&&<IconButton disabled={!available||view.loading} onClick={()=>void act('return')} label="Review attachment in Ossie"><CaptureExternalLinkIcon aria-hidden="true" /></IconButton>}
-      {hasRecord&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={event=>{trigger.current=event.currentTarget;setDiscard(true);}} label={recovery?'Discard screenshot recovery':'Clear target'}><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
       {view.error&&phase==='empty'&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={()=>void act('state')} label="Check screenshot status"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
     </div>
-    {confirmed&&<p className="step-screenshot-help">Clearing the target keeps the saved asset.</p>}
     {discard&&hasRecord&&<Dialog open onOpenChange={open=>{if(!view.loading)setDiscard(open);}}>
       <DialogContent className="extension-dialog" initialFocus={()=>document.querySelector<HTMLButtonElement>("[aria-label='Cancel']")} finalFocus={()=>trigger.current?.isConnected?trigger.current:heading.current} showCloseButton={!view.loading}>
         <DialogTitle>{recovery?'Discard screenshot recovery?':'Clear screenshot target?'}</DialogTitle>
-        <DialogDescription>{recovery?'This removes the local recovery image and its target. You cannot retry that image afterward. An image already saved, or saved despite an unknown response, remains in the Project Media Library.':'This clears the local target and receipt. A confirmed screenshot stays in the Project Media Library. No Step is attached or deleted.'}</DialogDescription>
-        <DialogFooter><IconButton variant={recovery?'danger':'default'} disabled={view.loading} onClick={()=>void act(confirmed||recovery?'discard':'clear')} label={recovery?'Discard recovery':'Clear target'}><CaptureTrash2Icon aria-hidden="true" /></IconButton><IconButton variant="neutral" disabled={view.loading} onClick={()=>setDiscard(false)} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton></DialogFooter>
+        <DialogDescription>{recovery?'This removes the local image and ends retry. Any uploaded image stays in the Project Media Library.':'This clears the local target. Any saved screenshot stays in the Project Media Library.'}</DialogDescription>
+        <DialogFooter>
+          <IconButton variant="neutral" disabled={view.loading} onClick={()=>setDiscard(false)} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+          <IconButton variant={recovery?'danger':'default'} disabled={view.loading} onClick={()=>void act(confirmed||recovery?'discard':'clear')} label={recovery?'Discard recovery':'Clear target'}><CaptureTrash2Icon aria-hidden="true" /></IconButton>
+        </DialogFooter>
       </DialogContent>
     </Dialog>}
   </section>;
