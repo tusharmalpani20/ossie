@@ -1,13 +1,20 @@
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
 import * as Y from "yjs";
 import type { ToolInput } from "@ossie/mcp/contracts";
 import type { ConnectionPolicy } from "@ossie/mcp/policy";
-import { buildBlankDraft, createDemoCardScreen, createDocumentText, createId, decodeDraft, editDraftLabel,
+import { buildBlankDraft, buildCaptureDraft, createDemoCardScreen, createDocumentText, createId, decodeDraft, editDraftLabel,
   getDemoBody, getDocumentBody, insertDocumentText, type DocumentDraft } from "@ossie/shared";
 import { testDatabaseEnvironment } from "../../../../scripts/test";
 import { commitCollaborationUpdate } from "../collaboration-store";
 import { createContent } from "../content-store";
+import { commitDocumentAnnotations, reviewDocumentAnnotations } from "../document-annotations";
 import { createHttpFixture } from "../http-test-fixture";
+import { newStorageKey, writeMediaFile } from "../media-storage";
 import { readPortalSession } from "../portal-session";
 import { withMcpAuthority } from "./access-credentials";
 import { createMcpConnectionManagement, createMcpManagementAdmission } from "./connection-management";
@@ -16,6 +23,7 @@ import { mcpCreateDocument } from "./document-create";
 import { mcpGetHistory, historyReadBinding } from "./history-read";
 import { migrateMcp } from "./migrate";
 import { createMcpPersonalTokens } from "./personal-tokens";
+import { privateCitationReadPath, privateCitationUrl, readPrivateCitation } from "./private-citations";
 import { createMcpResourceTransport } from "./transport";
 
 type Input = ToolInput<"get_history">;
@@ -192,6 +200,53 @@ test("MCP History lists metadata and pages exact Document/Demo snapshots/compari
       expect(portal.data.items[0].summary).toBe("Created through an agent connection.");
     }
   } finally { await f.close(); }
+}, 30_000);
+
+test("MCP History compares a removed Document annotation and preserves an exact native reader citation", async () => {
+  const f = await setup();
+  const directory = await mkdtemp(join(tmpdir(), "ossie-history-annotation-"));
+  try {
+    const mark = { id: createId(), type: "box" as const, x: .1, y: .2, width: .3, height: .4, label: "Review this control" };
+    const storage = { storageRoot: directory, maxFileBytes: 1024 ** 2 };
+    const bytes = await sharp({ create: { width: 80, height: 60, channels: 3, background: "purple" } }).png().toBuffer();
+    const key = newStorageKey();
+    await writeMediaFile(storage, key, bytes);
+    const [asset] = await f.fixture.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,
+      byte_size,sha256,original_key,thumbnail_key) VALUES (${f.projectId},${f.owner.userId},'history.png','History image',
+      'image/png',80,60,${bytes.byteLength},${createHash("sha256").update(bytes).digest("hex")},${key},${newStorageKey()}) RETURNING id::text`;
+    const seed = buildCaptureDraft("document", "History screenshot", "Exact saved marks", [{
+      assetId: asset.id, width: 80, height: 60, instruction: "Open settings", altText: "Settings pane", sourceUrl: null,
+      click: { x: .3, y: .4 }, annotations: [mark],
+    }]);
+    const created = await f.fixture.db.begin(tx => createContent(tx, f.ownerAuth,
+      { id: f.projectId, organizationId: f.organizationId }, seed, "capture", [asset.id]));
+    if (created.draft.kind !== "document") throw new Error("Expected a Document fixture.");
+    const contentId = String(created.content.id), stepId = created.draft.sections[0].blocks[0].id;
+    const assertRoomOwner = async () => {};
+    const reviewed = await reviewDocumentAnnotations(f.fixture.db, storage, f.ownerAuth, contentId, stepId, 1, assertRoomOwner);
+    await commitDocumentAnnotations(f.fixture.db, storage, f.ownerAuth, contentId, crypto.randomUUID(), {
+      generation: 1, stepId, assetId: asset.id, annotations: [], altText: "Settings pane", decorative: false,
+      baselineDigest: reviewed.baselineDigest,
+    }, 1, assertRoomOwner);
+    const [later] = await f.fixture.db`SELECT id::text FROM content_history WHERE content_id=${contentId} AND revision=2`;
+    const input = { content_id: contentId, history_id: later.id, detail: "comparison" as const, node_id: mark.id, layout: true };
+    const before = (await f.call(input)).structuredContent as HistoryPage;
+    expect(before).toMatchObject({ side: "before", node_present: true, page: { nodes: [{ id: mark.id, kind: "annotation", parentId: stepId, mark }] } });
+    expect(await f.read({ ...input, cursor: before.nextCursor! })).toMatchObject({ side: "after", node_present: false, page: null });
+    const source = { kind: "history" as const, content_id: contentId, history_id: created.historyId };
+    const selected = { content_id: contentId, history_id: source.history_id, layout: true };
+    expect(await f.read({ ...selected, node_id: mark.id })).toMatchObject({ node: { id: mark.id, kind: "annotation", parentId: stepId } });
+    const withImage = await f.read({ ...selected, detail: "snapshot", node_id: stepId });
+    expect(withImage.page?.nodes[0]).toMatchObject({ id: stepId, image: { width: 80, height: 60, mimeType: "image/png", redacted: false } });
+    expect(JSON.stringify(withImage)).not.toContain(asset.id);
+    const citation = privateCitationUrl(f.fixture.origin, { projectId: f.projectId, source, nodeId: mark.id });
+    citation.pathname = privateCitationReadPath;
+    citation.searchParams.set("actor", f.owner.userId);
+    const response = await readPrivateCitation(f.fixture.db, new Request(citation, {
+      headers: { cookie: f.owner.client.cookie },
+    }), f.fixture.origin);
+    expect(await response.json()).toMatchObject({ source, nodeId: stepId });
+  } finally { await f.close(); await rm(directory, { recursive: true, force: true }); }
 }, 30_000);
 
 test("MCP History scopes sources/cursors and validates exact predecessor chronology without blocking independent selected snapshots", async () => {

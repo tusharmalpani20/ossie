@@ -5,7 +5,7 @@ import sharp from "sharp";
 import * as Y from "yjs";
 import type { SourceRef } from "@ossie/mcp/contracts";
 import { defaultConnectionPolicy } from "@ossie/mcp/policy";
-import { appearancePresetIds, buildCaptureDraft, editDraftLabel } from "@ossie/shared";
+import { appearancePresetIds, buildCaptureDraft, createId, editDraftLabel } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { commitCollaborationUpdate } from "../collaboration-store";
 import { createContent } from "../content-store";
@@ -59,10 +59,12 @@ nativeTest("private citations open and reload the exact native Document or Demo 
     const [asset] = await native.db`INSERT INTO media_assets(project_id,creator_id,filename,title,mime_type,width,height,
       byte_size,sha256,original_key,thumbnail_key) VALUES (${projectId},${owner.userId},'step.png','Step capture',
       'image/png',80,60,${bytes.length},${createHash("sha256").update(bytes).digest("hex")},${key},${thumbnail}) RETURNING id::text`;
+    const mark = { id: createId(), type: "box" as const, x: .1, y: .2, width: .3, height: .4, label: "Save control" };
     async function sources(kind: "document" | "demo") {
       const seed = buildCaptureDraft(kind, `Published ${kind} exact copy`, "Saved instructions", [
         { assetId: asset.id, width: 80, height: 60, instruction: "Open settings", altText: "Settings pane", sourceUrl: null, click: { x: 0.3, y: 0.4 } },
-        { assetId: asset.id, width: 80, height: 60, instruction: "Save settings", altText: "Save action", sourceUrl: null, click: { x: 0.6, y: 0.5 } },
+        { assetId: asset.id, width: 80, height: 60, instruction: "Save settings", altText: "Save action", sourceUrl: null, click: { x: 0.6, y: 0.5 },
+          ...(kind === "document" && { annotations: [mark] }) },
       ]);
       const created = await native.db.begin(tx => createContent(tx, auth!, { id: projectId, organizationId }, seed, "capture", [asset.id]));
       const id = String(created.content.id);
@@ -109,6 +111,8 @@ nativeTest("private citations open and reload the exact native Document or Demo 
       return result.structuredContent;
     }
     const documentUrl = (await tool("fetch", { source: document.published, node_id: document.node })).url as string;
+    const annotation = await tool("fetch", { source: document.published, node_id: mark.id, layout: true });
+    expect(annotation.nodes).toMatchObject([{ id: mark.id, kind: "annotation", parentId: document.node }]);
     const demoUrl = (await tool("fetch", { source: demo.published, node_id: demo.node })).url as string;
     const versions = await tool("list_publications", { content_id: demo.id });
     expect(versions.publications[0].url).toBe(privateCitationUrl(origin, { projectId, source: demo.published }).href);
@@ -139,6 +143,9 @@ nativeTest("private citations open and reload the exact native Document or Demo 
     await browser("wait", "--fn", `document.activeElement?.dataset.readerNode===${JSON.stringify(document.node)}`);
     expect(await browser("snapshot")).not.toContain("Later document Draft");
     await browser("screenshot", `/tmp/${browserSession}-document.png`);
+    await browser("open", annotation.url);
+    await browser("wait", "--fn", `document.activeElement?.dataset.readerNode===${JSON.stringify(document.node)}`);
+    expect(await evaluate("location.href")).toBe(JSON.stringify(annotation.url));
     await browser("open", demoUrl);
     await browser("set", "viewport", "390", "844");
     await browser("wait", "--text", "Screen 2 of 2");

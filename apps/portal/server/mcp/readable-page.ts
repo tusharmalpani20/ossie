@@ -1,11 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { TransactionSQL } from "bun";
-import type { ToolInput } from "@ossie/mcp/contracts";
+import type { SourceRef, ToolInput } from "@ossie/mcp/contracts";
 import { ApiError } from "../core";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent, readLockedMcpDraft, mcpSourceLocator, readMcpContentSource, sourceFromMcpLocator, type McpContentSnapshot } from "./content-source";
 import { mcpEditGuard, mcpScreenshotWriteArgs } from "./edit-guards";
-import { lockMcpImageClaim } from "./media-claim";
+import { lockMcpImageClaim, lockMcpRenderableImageClaim } from "./media-claim";
 import { mcpReadableContent } from "./readable-content";
 
 const pageBytes = 32 * 1024;
@@ -52,6 +52,7 @@ export function mcpReadablePage(
   const page: ViewNode[] = [];
   const header = { id, ...metadata, ...(metadata.cover && { cover: { ...metadata.cover, node_id: snapshot.content.id } }), projectId: snapshot.content.projectId, source: snapshot.source, version: snapshot.fence, savedAt: snapshot.savedAt };
   let bytes = Buffer.byteLength(JSON.stringify({ ...header, nodes: [], nextCursor: "0".repeat(60) }));
+  if (header.cover) bytes += 180;
   // Media locators added below can repeat the exact source fence per image.
   const mayReuse = policy.capabilities.includes("media:reuse");
   const mediaBytes = (mayReuse ? Buffer.byteLength(JSON.stringify(snapshot.source)) + 80 : 0) + (input.layout ? 180 : 0);
@@ -87,30 +88,48 @@ export async function readMcpFetchedPage(
   tx: TransactionSQL, authority: LockedMcpAuthority, input: ToolInput<"fetch">, cursorSecret: string,
 ) {
   const snapshot = await fetchSnapshot(tx, authority, input);
-  const { source } = snapshot;
   const page = mcpReadablePage(snapshot, authority, { nodeId: input.node_id, cursor: input.cursor, layout: input.layout }, cursorSecret);
-  const policy = effectiveMcpPolicy(authority);
-  const mayReuse = policy.capabilities.includes("media:reuse");
-  if (!mayReuse && !input.layout) return page;
-  const nodes = [];
-  for (const node of page.nodes) {
-    if (!node.hasImage || (node.kind !== "step" && node.kind !== "screen")) {
-      nodes.push(node);
-      continue;
-    }
+  return enrichMcpReadableImages(tx, snapshot, page, {
+    layout: input.layout, offerReuse: effectiveMcpPolicy(authority).capabilities.includes("media:reuse"),
+  });
+}
+
+type ReadablePage = ReturnType<typeof mcpReadablePage>;
+type ReadableImageFields = {
+  media_reuse?: { source: SourceRef; node_id: string };
+  image?: { width: number; height: number; mimeType: string; redacted: boolean };
+};
+
+/** An exact saved reference is required before returning any image metadata. */
+export async function enrichMcpReadableImages(
+  tx: TransactionSQL, snapshot: McpContentSnapshot, page: ReadablePage,
+  { layout, offerReuse = false }: { layout?: boolean; offerReuse?: boolean },
+) {
+  if (!layout && !offerReuse) return page;
+  async function imageDetails(nodeId: string, reusable: boolean): Promise<ReadableImageFields> {
     try {
-      const claim = await lockMcpImageClaim(tx, snapshot, node.id);
-      const [image] = input.layout ? await tx`SELECT width,height,mime_type,source_type='derivative' AS redacted
+      const claim = reusable ? await lockMcpImageClaim(tx, snapshot, nodeId)
+        : await lockMcpRenderableImageClaim(tx, snapshot, nodeId);
+      const [image] = layout ? await tx`SELECT width,height,mime_type,source_type='derivative' AS redacted
         FROM media_assets WHERE id=${claim.assetId} AND project_id=${claim.projectId}` : [];
-      nodes.push({ ...node, ...(mayReuse && { media_reuse: { source, node_id: node.id } }), ...(image && {
-        image: { width: image.width, height: image.height, mimeType: image.mime_type, redacted: image.redacted },
-      }) });
+      return {
+        ...(reusable && offerReuse && { media_reuse: { source: snapshot.source, node_id: nodeId } }),
+        ...(image && { image: { width: image.width, height: image.height, mimeType: image.mime_type, redacted: image.redacted } }),
+      };
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 404) throw error;
-      nodes.push(node);
+      return {};
     }
   }
-  return { ...page, nodes };
+  const nodes: (ReadablePage["nodes"][number] & ReadableImageFields)[] = [];
+  for (const node of page.nodes) {
+    const reusable = node.kind === "step" || node.kind === "screen";
+    nodes.push(node.hasImage && (layout || reusable)
+      ? { ...node, ...(await imageDetails(node.id, reusable)) } : node);
+  }
+  const cover = layout && page.cover
+    ? { ...page.cover, ...(await imageDetails(snapshot.content.id, false)) } : undefined;
+  return { ...page, ...(cover && { cover }), nodes };
 }
 
 async function fetchSnapshot(tx: TransactionSQL, authority: LockedMcpAuthority, input: ToolInput<"fetch">) {

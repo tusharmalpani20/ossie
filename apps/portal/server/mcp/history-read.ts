@@ -11,7 +11,7 @@ import { withMcpAuthority } from "./access-credentials";
 import { effectiveMcpPolicy, type LockedMcpAuthority } from "./authority";
 import { lockMcpContent, mcpSourceLocator, type McpContentSnapshot } from "./content-source";
 import { mcpReadableContent } from "./readable-content";
-import { mcpReadablePage } from "./readable-page";
+import { enrichMcpReadableImages, mcpReadablePage } from "./readable-page";
 import { mcpCitationUrl, type PrivateCitation } from "./source-tools";
 import type { McpResourceRequest } from "./transport";
 
@@ -50,8 +50,8 @@ function snapshot(content: Awaited<ReturnType<typeof lockMcpContent>>, point: Po
   return { content, source: historySource(content.id, point.event.id), draft: point.draft, savedAt: point.event.createdAt,
     fence: { generation: point.event.generation, revision: point.event.revision, draftDigest: extensionDigest(JSON.stringify(point.draft)) } };
 }
-function hasNode(point: Point, nodeId?: string) {
-  return !nodeId || mcpReadableContent(point.draft).nodes.some(node => node.id === nodeId);
+function hasNode(point: Point, nodeId?: string, layout?: boolean) {
+  return !nodeId || mcpReadableContent(point.draft, layout).nodes.some(node => node.id === nodeId);
 }
 function bounded<Result extends Record<string, unknown>>(result: Result, bytes = selectedBytes) {
   if (Buffer.byteLength(JSON.stringify(result)) > bytes) throw new ApiError(503, "This history response exceeds its bounded page limit.");
@@ -72,8 +72,13 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   }
   const type = input.kind ?? "all", filters = content.kind === "document" ? DOCUMENT_HISTORY_FILTERS : DEMO_HISTORY_FILTERS;
   if (!filters.some(filter => filter.value === type)) throw new ApiError(422, "Choose an existing history change kind.");
+  const { layout, node_id: nodeId } = input;
+  async function readLayout(point: McpContentSnapshot, cursor?: string) {
+    const page = mcpReadablePage(point, authority, { nodeId, layout, cursor }, cursorSecret);
+    return enrichMcpReadableImages(tx, point, page, { layout });
+  }
   const scope = [authority.userId, authority.connectionId, authority.lineage.authorizationId, effectiveMcpPolicy(authority),
-    content.id, type, input.node_id ?? null, !!input.layout];
+    content.id, type, nodeId ?? null, !!layout];
   if (!input.history_id) {
     const limit = input.limit ?? 25, binding = JSON.stringify([...scope, "list", limit]);
     const cursor = input.cursor ? readCursor(input.cursor, binding, cursorSecret) : undefined;
@@ -105,11 +110,11 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const selected = comparison?.selected ?? await readContentHistoryPoint(tx, content, input.history_id, content.kind);
   if (type !== "all" && selected.event.type !== type) throw unavailable();
   const selectedSnapshot = snapshot(content, selected);
-  const selectedDescriptor = descriptor(selected.event, hasNode(selected, input.node_id) ? input.node_id : undefined);
+  const selectedDescriptor = descriptor(selected.event, hasNode(selected, nodeId, layout) ? nodeId : undefined);
   if (detail === "metadata") {
     if (input.cursor) throw invalidCursor();
-    const node = input.node_id ? mcpReadableContent(selected.draft).nodes.find(node => node.id === input.node_id) : undefined;
-    if (input.node_id && !node) throw unavailable();
+    const node = nodeId ? mcpReadableContent(selected.draft, layout).nodes.find(node => node.id === nodeId) : undefined;
+    if (nodeId && !node) throw unavailable();
     const nodeMetadata = node && { id: node.id, kind: node.kind, ...(node.parentId ? { parentId: node.parentId } : {}),
       ...(node.title === undefined ? {} : { title: node.title }), ...(node.hasImage ? { hasImage: true } : {}) };
     await authority.assertCurrent(tx);
@@ -120,25 +125,23 @@ export async function mcpGetHistory(tx: TransactionSQL, authority: LockedMcpAuth
   const cursor = input.cursor ? readCursor(input.cursor, binding, cursorSecret) : undefined;
   if (cursor && cursor.mode !== detail) throw invalidCursor();
   if (detail === "snapshot") {
-    const page = mcpReadablePage(selectedSnapshot, authority,
-      { nodeId: input.node_id, layout: input.layout, cursor: cursor?.mode === "snapshot" ? cursor.page : undefined }, cursorSecret);
+    const page = await readLayout(selectedSnapshot, cursor?.mode === "snapshot" ? cursor.page : undefined);
     const nextCursor = page.nextCursor ? signCursor({ mode: "snapshot", page: page.nextCursor }, binding, cursorSecret) : null;
     await authority.assertCurrent(tx);
     return bounded({ detail, ...selectedDescriptor, page, nextCursor });
   }
   const preceding = comparison!.preceding;
-  const beforePresent = !!preceding && hasNode(preceding, input.node_id), afterPresent = hasNode(selected, input.node_id);
-  if (input.node_id && !beforePresent && !afterPresent) throw unavailable();
+  const beforePresent = !!preceding && hasNode(preceding, nodeId, layout), afterPresent = hasNode(selected, nodeId, layout);
+  if (nodeId && !beforePresent && !afterPresent) throw unavailable();
   const side = cursor?.mode === "comparison" ? cursor.side : preceding ? "before" : "after";
   if (side === "before" && !preceding) throw invalidCursor();
   const point = side === "before" ? preceding! : selected;
   const nodePresent = side === "before" ? beforePresent : afterPresent;
-  const page = nodePresent ? mcpReadablePage(snapshot(content, point), authority,
-    { nodeId: input.node_id, layout: input.layout, cursor: cursor?.mode === "comparison" ? cursor.page : undefined }, cursorSecret) : null;
+  const page = nodePresent ? await readLayout(snapshot(content, point), cursor?.mode === "comparison" ? cursor.page : undefined) : null;
   const nextCursor = page?.nextCursor ? signCursor({ mode: "comparison", side, page: page.nextCursor }, binding, cursorSecret)
     : side === "before" ? signCursor({ mode: "comparison", side: "after" }, binding, cursorSecret) : null;
   await authority.assertCurrent(tx);
-  return bounded({ detail, comparison: { before: preceding ? descriptor(preceding.event, beforePresent ? input.node_id : undefined) : null, after: selectedDescriptor },
+  return bounded({ detail, comparison: { before: preceding ? descriptor(preceding.event, beforePresent ? nodeId : undefined) : null, after: selectedDescriptor },
     side, node_present: nodePresent, page, nextCursor });
 }
 

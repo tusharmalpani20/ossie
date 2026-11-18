@@ -78,12 +78,14 @@ export async function readPrivateCitation(db: SQL, request: Request, origin: str
       copy = await readContentHistoryPoint(tx, content, source.history_id, content.kind);
     }
     const { draft } = copy;
-    if (nodeId && !mcpReadableContent(draft).nodes.some(node => node.id === nodeId)) throw unavailable();
+    const node = nodeId ? mcpReadableContent(draft, true).nodes.find(item => item.id === nodeId) : undefined;
+    if (nodeId && !node) throw unavailable();
     const [appearance] = await tx`SELECT internal_theme AS preset, internal_font_pair AS "fontPair"
       FROM organizations WHERE id=${content.organizationId}`;
     await assertCurrentSession(tx, auth);
     return {
-      actor, projectId, source, nodeId, draft, internalAppearance: validateAppearanceChoice(appearance),
+      actor, projectId, source, nodeId: node?.kind === "annotation" ? node.parentId : nodeId,
+      draft, internalAppearance: validateAppearanceChoice(appearance),
       ...("publication" in copy ? { publication: copy.publication } : {}),
       ...("event" in copy ? { event: copy.event } : {}),
     };
