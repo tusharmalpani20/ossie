@@ -42,10 +42,10 @@ test("injected collector is self-contained and only sends trusted generic metada
   page.click(false); expect(page.sent).toHaveLength(0);
   page.click(true); await flush();
   expect(page.sent).toHaveLength(1);
-  expect(page.sent[0]).toMatchObject({ action: "captureEvent", nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", event: "click", metadata: { instruction: "Click input", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 }, target: { tag: "input", role: "button" } } });
+  expect(page.sent[0]).toMatchObject({ action: "captureEvent", nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", event: "click", metadata: { instruction: "Focus the field", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 }, target: { tag: "input", role: "button" } } });
   expect(JSON.stringify(page.sent)).not.toContain("private"); expect(JSON.stringify(page.sent)).not.toContain("password");
 });
-test("a section link preserves the pre-jump click and then follows the fragment", async () => {
+test("a section link preserves the pre-jump click, names the rendered control, and then follows the fragment", async () => {
   let finish!: (result: unknown) => void;
   const page = environment(() => new Promise(resolve => { finish = resolve; }));
   const anchor = new class extends ElementFake {
@@ -57,12 +57,14 @@ test("a section link preserves the pre-jump click and then follows the fragment"
       return super.getAttribute(key);
     }
     hasAttribute() { return false; }
+    getClientRects() { return [{}]; }
+    override get innerText() { return "  Cities\n "; }
   }();
   let deferred = false;
   page.click(true, anchor, { cancelable: true, preventDefault: () => { deferred = true; } });
   expect(deferred).toBe(true);
   expect(page.location.href.endsWith("#secret")).toBe(true);
-  expect(page.sent[0]).toMatchObject({ metadata: { sourceUrl: "https://example.test/path", click: { x: .5, y: .25 } } });
+  expect(page.sent[0]).toMatchObject({ metadata: { instruction: "Jump to Cities", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 } } });
   finish({ ok: true }); await flush();
   expect(page.location.href.endsWith("#Cities")).toBe(true);
   const canceled = environment();

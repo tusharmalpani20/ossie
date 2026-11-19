@@ -78,8 +78,8 @@ export function collectPage(nonce: string, enabled = false) {
     const control = target?.matches(labelSelector) ? target : target?.closest(labelSelector);
     const allowedTags = ["a", "button", "input", "select", "textarea", "label", "summary", "div", "span", "img"];
     const allowedRoles = ["button", "link", "checkbox", "radio", "menuitem", "tab", "textbox", "combobox", "option", "switch", "slider"];
-    // Tag/role only: do not inspect DOM text, values, names, attributes carrying
-    // values, innerHTML, password types, cookies or page networking state.
+    // Record only the action and bounded rendered labels of the clicked control.
+    // Never read input values, accessible-name attributes or arbitrary page text.
     const tag = target?.tagName.toLowerCase() || "other";
     const role = target?.getAttribute("role") || null;
     let current: PageSnapshot;
@@ -107,7 +107,18 @@ export function collectPage(nonce: string, enabled = false) {
       sectionClicks.add(event);
       return;
     }
-    const metadata: CaptureMetadata = { instruction: safeTag === "other" ? "Click page element" : `Click ${safeTag}`, pageTitle: current.title, sourceUrl: current.href,
+    const label = control && !control.closest("[contenteditable],input,textarea,select") &&
+      control.getClientRects().length && "innerText" in control && typeof control.innerText === "string"
+      ? control.innerText.replace(/[\s\0]+/g, " ").trim().slice(0, 80)
+      : "";
+    const verb = section ? "Jump to" : controlTag === "a" || safeRole === "link" ? "Open" : "Select";
+    const instruction = label ? `${verb} ${label}` :
+      section ? "Jump to a section" :
+      controlTag === "a" || safeRole === "link" ? "Open the link" :
+      ["input", "textarea"].includes(tag) ? "Focus the field" :
+      tag === "select" ? "Choose an option" :
+      controlTag === "button" || safeRole === "button" ? "Press the button" : "Select a point on the page";
+    const metadata: CaptureMetadata = { instruction, pageTitle: current.title, sourceUrl: current.href,
       viewport: current.viewport, click: { x: event.clientX / width, y: event.clientY / height }, target: { tag: safeTag, role: safeRole }, capturedAt: new Date().toISOString() };
     // Hold native section scrolling until the screenshot of the clicked link is safe.
     if (section) event.preventDefault();
