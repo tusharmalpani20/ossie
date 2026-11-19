@@ -33,6 +33,7 @@ const pngDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
 let binding!: PageBinding;
 let screenshots = 0, binds = 0;
 const enabled: boolean[] = [];
+const released: PageBinding[] = [];
 let pixels: (() => Promise<string>) | null = null;
 let tabRead: (() => Promise<void>) | null = null;
 const browser = {
@@ -44,6 +45,11 @@ const browser = {
     return { binding, snapshot: structuredClone(snapshot) };
   },
   setCapturePageEnabled: async (_binding: PageBinding, value: boolean) => { enabled.push(value); },
+  releaseCapturePage: async (page: PageBinding) => {
+    const record = await storage.read();
+    assert(!record || record.saved, "Retire the indicator only after durable Save or Discard");
+    released.push(page);
+  },
   capturePagePixels: async (_binding: PageBinding, _snapshot: PageSnapshot, current: () => boolean) => {
     screenshots++; assert.equal(current(), true);
     return pixels ? pixels() : pngDataUrl;
@@ -253,6 +259,19 @@ if (scenario.startsWith('retake-')) {
   assert(calls[offset]?.path.endsWith('/finish-operations/'+restarted.finish.operationId));
   assert.deepEqual(calls.slice(offset).find(call=>call.path.endsWith('/finish')&&call.body)?.body,restarted.finish.proposal);
   assert.equal((await controller.state())?.status,'saved');
+} else if (scenario === "save-removes-badge") {
+  await controller.event(event(), sender());
+  await controller.review();
+  assert.equal(enabled.at(-1), false);
+  assert.equal(released.length, 0);
+  await controller.finish({ title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page" }] });
+  assert.equal((await controller.state())?.status, "saved");
+  assert.deepEqual(released, [binding]);
+} else if (scenario === "discard-removes-badge") {
+  server = { ...server, state: "expired" };
+  await controller.discard();
+  assert.equal(await controller.state(), null);
+  assert.deepEqual(released, [binding]);
 } else if (scenario === "finish") {
   await controller.event(event(), sender()); await controller.review();
   finish = async () => { throw new CaptureError("Synthetic lost Finish acknowledgement"); };
@@ -268,6 +287,7 @@ if (scenario.startsWith('retake-')) {
   assert.deepEqual((await storage.read())?.finish, retained);
   await assert.rejects(() => controller.finish({ ...proposal, title: "Changed" }), /pending/);
   await assert.rejects(() => controller.discard(), /Finish result/);
+  assert.equal(released.length, 0);
   finish = null;
   const offset = calls.length; await controller.checkFinish();
   assert.equal(calls[offset]?.path.endsWith('/finish-operations/' + retained.operationId), true);
@@ -276,6 +296,7 @@ if (scenario.startsWith('retake-')) {
   assert.equal((await controller.state())?.status, "saved");
   assert.equal((await storage.read())?.finish, null);
   assert.equal((await controller.state())?.saved?.id, ids.content);
+  assert.deepEqual(released, [binding]);
 } else if (["finish-409", "finish-422", "finish-retry-rejected", "finish-status-unavailable"].includes(scenario)) {
   await controller.event(event(), sender()); await controller.review();
   const proposal = { title: "Reviewed", summary: "", actions: [{ actionId: ids.action, instruction: "Click button", altText: "Synthetic page" }] };

@@ -146,6 +146,7 @@ export function collectPage(nonce: string, enabled = false) {
   isolated.__ossieCapture = { nonce, enabled, snapshot, enable, hideBadge, cleanup: () => {
     recording = false; clearInterval(watchdog); document.removeEventListener("click", captureClick, true); window.removeEventListener("click", finishSectionClick); pause.removeEventListener("click", pauseClick);
     window.removeEventListener("pagehide", leaving); window.removeEventListener("popstate", navigated); host.remove();
+    if (isolated.__ossieCapture?.nonce === nonce) delete isolated.__ossieCapture;
   } };
   enable(enabled);
   return snapshot();
@@ -214,6 +215,17 @@ export async function setCapturePageEnabled(binding: PageBinding, enabled: boole
     state.enable(value); return state.enabled === value;
   }, args: [binding.nonce, enabled] });
   if (results.length !== 1 || results[0]?.documentId !== binding.documentId || results[0].frameId !== 0 || results[0].result !== true) throw new CapturePageError("The original page no longer has capture access.");
+}
+export async function releaseCapturePage(binding: PageBinding): Promise<void> {
+  await chrome.scripting.executeScript({
+    target: { tabId: binding.tabId, documentIds: [binding.documentId] },
+    world: "ISOLATED",
+    func: (nonce: string) => {
+      const state = (window as unknown as { __ossieCapture?: CapturePageState }).__ossieCapture;
+      if (state?.nonce === nonce) state.cleanup();
+    },
+    args: [binding.nonce],
+  });
 }
 async function hideCaptureBadge(binding: PageBinding, hidden: boolean) {
   const results = await chrome.scripting.executeScript({

@@ -4,15 +4,16 @@ import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, Ca
 import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
-import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage } from './capture-page';
+import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage, releaseCapturePage } from './capture-page';
 type Driver = {
     currentTab: typeof currentTab;
     bindCapturePage: typeof bindCapturePage;
     setCapturePageEnabled: typeof setCapturePageEnabled;
     capturePagePixels: typeof capturePagePixels;
     readCapturePage?: typeof readCapturePage;
+    releaseCapturePage?: typeof releaseCapturePage;
 };
-const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage };
+const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage, releaseCapturePage };
 function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
@@ -78,6 +79,13 @@ export class CaptureController {
         this.epoch++;
         if (this.binding)
             void this.browser.setCapturePageEnabled(this.binding, false).catch(() => { });
+    }
+    private async releasePage() {
+        const binding = this.binding;
+        this.binding = null;
+        this.target = null;
+        if (binding)
+            await this.browser.releaseCapturePage?.(binding).catch(() => { /* The original page may have closed. */ });
     }
     /** A broker result may lose authority after arm has enabled the page. Retire only that exact live epoch. */
     retakeRecordingRetirement(createOperationId: string, sessionId: string, operationId: string): () => void {
@@ -622,7 +630,7 @@ export class CaptureController {
             catch (error) { await this.redactionError(value, error); throw error; }
         });
     }
-    private acceptFinish(value: CaptureRecord, response: {
+    private async acceptFinish(value: CaptureRecord, response: {
         content: {
             id: string;
             projectId: string;
@@ -636,8 +644,9 @@ export class CaptureController {
             throw new CaptureError('The finished Draft could not be confirmed.');
         if (value.scope.destination?.type === 'existing' && content.id !== value.scope.destination.contentId)
             throw new CaptureError('The Finish result does not belong to the original Draft.');
-        return this.patch(value.createOperationId, record => { if (response.captureSession)
+        await this.patch(value.createOperationId, record => { if (response.captureSession)
             record.serverReceipt = receipt(record, response.captureSession); record.saved = { id: content.id, kind: record.scope.kind, title: content.title, portalPath: `/projects/${record.scope.projectId}?view=${record.scope.kind === 'document' ? 'documents' : 'demos'}&contentId=${content.id}` }; record.finish = null; record.pendingAction = null; delete record.redaction; delete record.retake; record.localState = 'saved'; record.error = null; });
+        await this.releasePage();
     }
     async finish(proposal: CaptureFinishProposal) {
         // Runtime callers cannot revise nested marks while queued reads or device
@@ -785,12 +794,11 @@ export class CaptureController {
                 }
                 catch { /* Local discard is explicit; server staging expires on its original deadline. */ }
             await this.storage.clear(value.createOperationId);
-            this.binding = null;
-            this.target = null;
+            await this.releasePage();
             return null;
         });
     }
     async clearSaved() { return this.queue(async () => { const value = await this.read(); if (!value)
         return null; if (!value.saved)
-        throw new CaptureError('Resolve the current capture first.'); await this.storage.clear(value.createOperationId); this.target = null; this.binding = null; return null; }); }
+        throw new CaptureError('Resolve the current capture first.'); await this.storage.clear(value.createOperationId); await this.releasePage(); return null; }); }
 }

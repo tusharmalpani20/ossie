@@ -20,6 +20,8 @@ const cases = {
   "absent-replay": "authoritative absence is checked before replaying the identical pending operation",
   "pause-pixels": "Pause invalidates a screenshot in progress before persistence or upload",
   finish: "unknown Finish fences changed proposals and discarding until exact recovery succeeds",
+  "save-removes-badge": "confirmed Finish removes the original badge after Review keeps it paused",
+  "discard-removes-badge": "local discard removes the original badge when server discard is unavailable",
   'finish-freeze-queued': 'Finish freezes nested reviewed marks before queued reads and preserves them on restart',
   'finish-freeze-write': 'Finish sends the durable reviewed marks despite caller edits during device persistence',
   "invalid-finish": "invalid review fields remain editable without persisting or sending Finish",

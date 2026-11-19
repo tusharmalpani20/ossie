@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { collectPage, bindCapturePage, capturePagePixels, currentTab, setCapturePageEnabled } from "../src/capture-page";
+import { collectPage, bindCapturePage, capturePagePixels, currentTab, releaseCapturePage, setCapturePageEnabled } from "../src/capture-page";
 import type { PageSnapshot } from "../src/capture-types";
 class ElementFake {
   isConnected = true; style = { cssText: "", visibility: "" }; textContent = ""; hidden = false; type = "";
@@ -84,6 +84,26 @@ test("indicator Pause stops collection synchronously and heartbeat broker loss s
   expect(removed.sent).toHaveLength(1); expect(removed.sent[0]).toMatchObject({ event: "pause" });
   removed.click(); expect(removed.sent).toHaveLength(1);
   const rejected = environment(async () => ({ ok: false })); rejected.click(); await flush(); rejected.click(); expect(rejected.sent).toHaveLength(1);
+});
+test("release removes only the bound document's collector and its badge", async () => {
+  const previous = globalThis.chrome;
+  const page = environment();
+  const binding = { tabId: 1, windowId: 3, documentId: "document-A", nonce: "A".repeat(43), documentUrl: "https://example.test/" };
+  const executeScript = async (request: { target: unknown; world: string; args: [string]; func: (nonce: string) => void }) => {
+    expect(request.target).toEqual({ tabId: 1, documentIds: ["document-A"] });
+    expect(request.world).toBe("ISOLATED");
+    new Function("window", "nonce", `return (${request.func.toString()})(nonce)`)(page.window, request.args[0]);
+    return [];
+  };
+  try {
+    globalThis.chrome = { scripting: { executeScript } } as unknown as typeof chrome;
+    await releaseCapturePage({ ...binding, nonce: "B".repeat(43) });
+    expect(page.nodes[0].isConnected).toBe(true);
+    await releaseCapturePage(binding);
+    expect(page.nodes[0].isConnected).toBe(false);
+    expect(page.window.__ossieCapture).toBeUndefined();
+    expect(page.buttons[0].listeners.has("click")).toBe(false);
+  } finally { globalThis.chrome = previous; }
 });
 function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = false) {
   const snapshot: PageSnapshot = { href: "https://example.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
