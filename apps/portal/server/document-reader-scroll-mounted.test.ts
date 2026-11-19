@@ -21,37 +21,6 @@ async function browser(...args: string[]) {
 }
 async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
 async function wait(code: string) { await browser("wait", "--fn", code); }
-async function focusWindow() {
-  const socket = new WebSocket((await browser("get", "cdp-url")).trim());
-  const pending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
-  let sequence = 0;
-  socket.addEventListener("message", event => {
-    const message = JSON.parse(String(event.data)), request = pending.get(message.id);
-    if (request) { pending.delete(message.id); clearTimeout(request.timer); message.error ? request.reject(Error("Window focus protocol failed")) : request.resolve(message.result); }
-  });
-  const send = (method: string, params = {}, sessionId?: string) => new Promise<any>((resolve, reject) => {
-    const id = ++sequence, timer = setTimeout(() => { pending.delete(id); reject(Error(`Window focus timed out: ${method}`)); }, 5000);
-    pending.set(id, { resolve, reject, timer });
-    socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-  });
-  let connectionTimer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await new Promise<void>((resolve, reject) => {
-      connectionTimer = setTimeout(() => reject(Error("Window focus connection timed out")), 5000);
-      socket.addEventListener("open", () => { clearTimeout(connectionTimer); resolve(); }, { once: true });
-      socket.addEventListener("error", () => { clearTimeout(connectionTimer); reject(Error("Window focus connection failed")); }, { once: true });
-    });
-    const page = (await send("Target.getTargets")).targetInfos.find((target: any) => target.type === "page" && target.url.startsWith(server.url.origin));
-    expect(page).toBeDefined();
-    const { sessionId } = await send("Target.attachToTarget", { targetId: page.targetId, flatten: true });
-    await send("Page.bringToFront", {}, sessionId);
-  } finally {
-    clearTimeout(connectionTimer);
-    for (const request of pending.values()) { clearTimeout(request.timer); request.reject(Error("Window focus connection closed")); }
-    socket.close();
-  }
-  await wait("document.hasFocus()");
-}
 
 beforeAll(async () => {
   if (!enabled) return;
@@ -71,7 +40,7 @@ const draft=${JSON.stringify(draft)};window.originalDraft=JSON.stringify(draft);
 const params=new URLSearchParams(location.search);window.reached=[];
 if(params.has('screenshot'))draft.sections[0].blocks[1].assetId='image';
 function Fixture(){const[available,setAvailable]=React.useState(!params.has('unavailable'));
-return <main className="public-document-page"><header className="public-document-header"><h1>Ossie</h1><button id="test-show" onClick={()=>setAvailable(true)}>Show fixture</button></header><DocumentReader draft={draft} context={params.get('context')||'public-link'} mediaUrl={()=>'/image.svg'} onMediaFailure={async()=>false} presentationAvailable={available} onStepReached={id=>window.reached.push(id)}/></main>}
+return <main className="public-document-page" style={params.has('preview-scroll')?{position:'fixed',inset:0,overflowY:'auto'}:undefined}><header className="public-document-header"><h1>Ossie</h1><button id="test-show" onClick={()=>setAvailable(true)}>Show fixture</button></header><DocumentReader draft={draft} context={params.get('context')||'public-link'} mediaUrl={()=>'/image.svg'} onMediaFailure={async()=>false} presentationAvailable={available} onStepReached={id=>window.reached.push(id)}/></main>}
 createRoot(document.getElementById('root')).render(<Fixture/>);`);
   await Bun.write(`${root}/index.html`, '<html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: "warn", plugins: [react(), tailwindcss()], resolve: { alias: {
@@ -102,29 +71,43 @@ async function jumpSecond(exactFocus = true) {
   await wait(exactFocus ? "document.activeElement?.dataset.readerStep==='second'&&!document.querySelector('[role=dialog]')" : "document.activeElement?.closest('[data-reader-step]')?.dataset.readerStep==='second'&&!document.querySelector('[role=dialog]')");
 }
 native("all Document snapshots use page-flow cards and Contents restores focus at desktop and narrow widths", async () => {
-  for (const context of ['public-link','publication','draft-preview']) for (const width of [1280,390]) {
+  for (const context of ['public-link','publication','draft-preview']) for (const [width, motion] of [
+    [1280, 'no-preference'], [390, 'no-preference'], [390, 'reduced-motion'],
+  ] as const) {
     await browser('set','viewport',String(width),'844');
+    await browser('set','media','light',motion);
     await browser('open',server.url.origin+'?context='+context);
     await wait("!!document.querySelector('[data-reader-step=second]')");
-    await focusWindow();
+    // Keep native key dispatch on the browser's existing connection.
+    await wait("document.hasFocus()");
     expect(await evaluate("!!document.querySelector('.document-reader-scroll,.document-reader-slide,.document-reader-contents,progress,[aria-label=\"Reading mode\"],.document-reader-navigation')")).toBe(false);
     expect(await evaluate("document.querySelectorAll('[data-reader-step]').length")).toBe(2);
     await jumpSecond();
-    expect(await evaluate("window.scrollY>0")).toBe(true);
+    expect(await evaluate("window.scrollY>0&&document.activeElement.getBoundingClientRect().top>=0&&document.activeElement.getBoundingClientRect().bottom<=innerHeight")).toBe(true);
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth+1")).toBe(true);
     expect(await evaluate("JSON.stringify(window.fixtureDraft)===window.originalDraft")).toBe(true);
-    // The same document remains in one flow; no item is swapped out by navigation.
-    // Destination focus can precede the modal backdrop's exit animation and
-    // scroll-lock release. Finish that transition before native page navigation.
-    await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))).then(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))).then(()=>true)');
     await browser('press','Control+Home');
     await wait('window.scrollY===0');
+    expect(await evaluate("document.activeElement?.dataset.readerStep")).toBe('second');
     await openContents();
     await browser('press','Escape');
     await wait("!document.querySelector('[role=dialog]')");
     expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Contents');
   }
 },180_000);
+
+native("Ctrl+Home returns a focused Step to the start of its enclosing preview viewport", async () => {
+  await browser('set','viewport','390','844');
+  await browser('open',server.url.origin+'?context=draft-preview&preview-scroll');
+  await wait("!!document.querySelector('[data-reader-step=second]')&&document.hasFocus()");
+  await jumpSecond();
+  const scrolled = "document.querySelector('.public-document-page').scrollTop";
+  expect(await evaluate(scrolled)).toBeGreaterThan(0);
+  expect(await evaluate("window.scrollY")).toBe(0);
+  await browser('press','Control+Home');
+  await wait(`${scrolled}===0`);
+  expect(await evaluate("document.activeElement?.dataset.readerStep")).toBe('second');
+});
 
 native("Step exposure waits for uninterrupted page visibility and pauses for Contents, zoom and unavailable presentation", async () => {
   await browser('set','viewport','1280','844');

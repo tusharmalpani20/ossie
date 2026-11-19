@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import type { DocumentDraft } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { DocumentContents } from './DocumentContents';
@@ -14,6 +14,27 @@ import './saved-document-reading.css';
 
 const blockId = (contentId: string, id: string) => `saved-document-${contentId}-block-${id}`;
 const sectionId = (contentId: string, id: string) => `saved-document-${contentId}-section-${id}`;
+
+function handleReadingStart(event: KeyboardEvent<HTMLDivElement>) {
+  const target = event.target;
+  if (event.defaultPrevented || event.key !== 'Home' || !event.ctrlKey ||
+    event.altKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing ||
+    !(target instanceof HTMLElement) || !target.matches('[data-reader-node]')) return;
+
+  // Chromium can drop the first native Ctrl+Home on a programmatically focused
+  // reading target. Scroll its existing page or preview viewport without moving focus.
+  const doc = target.ownerDocument;
+  let scroller: Element | null = target.parentElement;
+  while (scroller && scroller !== doc.scrollingElement) {
+    if (scroller.scrollHeight > scroller.clientHeight &&
+      /^(auto|scroll|overlay)$/.test(getComputedStyle(scroller).overflowY)) break;
+    scroller = scroller.parentElement;
+  }
+  scroller ??= doc.scrollingElement;
+  if (!scroller?.scrollTop) return;
+  event.preventDefault();
+  scroller.scrollTo({ top: 0, behavior: 'instant' });
+}
 
 /** Same on-demand Contents control as the editor; selection hands focus to the page. */
 export function SavedDocumentContents({ draft, contentId, presentationAvailable = true, onOpenChange }: {
@@ -68,7 +89,7 @@ export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, o
   onZoomOpenChange?: (id: string, open: boolean) => void; presentationAvailable?: boolean;
 }) {
   const items = documentReaderItems(draft);
-  return <div className="saved-document-reading" lang={draft.locale}>
+  return <div className="saved-document-reading" lang={draft.locale} onKeyDown={handleReadingStart}>
     <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>
       <h2 id={sectionId(contentId, section.id)} data-reader-node={section.id} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>
