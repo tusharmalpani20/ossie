@@ -1,8 +1,8 @@
 # @ossie/brand
 
-Ossie's local workspace brand package. The complete supplied kit is preserved
-unchanged in `assets/`. The original 3D files remain in `docs/brand/` as historical
-references.
+Ossie's workspace brand package provides logos, icons, mascot artwork, and
+React components. The source kit lives in [`assets/`](assets/). Earlier
+3D-style reference images are in [`docs/brand/`](../../docs/brand/).
 
 **Full theme palette is the default across all six Organization themes.** It
 combines the theme's primary body color, deep shading, soft eye details and
@@ -12,14 +12,20 @@ tonal (`current`) and two-color (`accent`) directions remain available alongside
 
 ```tsx
 import { OssieIcon, OssieMascot, BrandFavicon } from '@ossie/brand/components';
-import { getBrandAsset, getBrandSvg, brandStates, brandPalettes } from '@ossie/brand';
+import { getBrandAsset } from '@ossie/brand';
 
-<OssieIcon /> // Full palette; inherits the nearest data-ossie-theme.
-<OssieIcon theme="citrus-field" label="Ossie" size={48} />
-<OssieIcon direction="accent" />
-<OssieMascot state="celebrate" size={180} animated label="All done" />
-<OssieMascot state="resting" direction="current" animated />
-<BrandFavicon /> // Full palette; temporary reader owners restore on close.
+function BrandExample() {
+  return (
+    <>
+      <OssieIcon />
+      <OssieIcon theme="citrus-field" label="Ossie" size={48} />
+      <OssieIcon direction="accent" />
+      <OssieMascot state="celebrate" size={180} animated label="All done" />
+      <OssieMascot state="resting" direction="current" animated />
+      <BrandFavicon />
+    </>
+  );
+}
 
 const wordmark = getBrandAsset({
   theme: 'quiet-current', kind: 'logo', variant: 'wordmark', direction: 'full',
@@ -35,8 +41,8 @@ cannot collide. Semantic application styling stays with `@ossie/ui`.
 Motion is opt-in for all eight states: Curious sway, Welcome arm wave,
 Thinking/Working blinking dots, Celebrate hop/confetti, Wink sparkle, Resting
 breathing/sleep marks and Encourage heartbeat. The React component selects static
-files whenever reduced motion is active, including live changes. These animations
-are packaged for later use; they are not added to new product states by default.
+files whenever reduced motion is active, including live changes. The landing page
+uses the animated Welcome artwork with a static reduced-motion alternative.
 
 `generated/{theme}/` contains the default full-palette outputs. All three
 directions are also exported under `generated/directions/{direction}/{theme}/`.
@@ -74,7 +80,8 @@ three packaged directions, starts with full palette selected, and shows four col
 swatches for each theme. Both are development pages, not product navigation
 destinations or production build entry points.
 
-See `docs/brand-kit.md` for the adoption boundary and verification record.
+See the [brand kit guide](../../docs/brand-kit.md) for source artwork, palettes,
+and preview pages.
 
 The Welcome wave bends one continuous arm, its underside, silhouette clip and
 suction cups together. It uses CSS path interpolation; SVG viewers without that

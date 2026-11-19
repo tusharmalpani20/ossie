@@ -18,14 +18,14 @@ The [portal server](../../apps/portal/server/mcp/application.ts) owns OAuth, cre
 From the repository root:
 
 ```sh
-bun --cwd packages/mcp run typecheck
+bun --cwd=packages/mcp run typecheck
 bun run test:fast packages/mcp/
 ```
 
 To test the server integrations, build the portal and use an ignored test environment file with `OSSIE_TEST_DATABASE_URL` pointing to a dedicated local `ossie_e2e_*` database. See the [testing guide](../../docs/testing.md) for prerequisites.
 
 ```sh
-bun --cwd apps/portal run build
+bun --cwd=apps/portal run build
 bun --env-file=.env.test.local run test:integration apps/portal/server/mcp/
 bun --env-file=.env.test.local run test:browser apps/portal/server/mcp/
 ```

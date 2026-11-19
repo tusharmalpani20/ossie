@@ -17,7 +17,7 @@ The [portal server](../../apps/portal/server/README.md) owns HTTP, database writ
 From the repository root:
 
 ```sh
-bun --cwd packages/shared run typecheck
+bun --cwd=packages/shared run typecheck
 bun run test:fast packages/shared/
 ```
 

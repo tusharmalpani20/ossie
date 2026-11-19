@@ -26,6 +26,6 @@ See the [component atlas](../../docs/component-atlas.md) for control anatomy and
 From the repository root:
 
 ```sh
-bun --cwd packages/ui run typecheck
+bun --cwd=packages/ui run typecheck
 bun run test:fast packages/ui/
 ```
