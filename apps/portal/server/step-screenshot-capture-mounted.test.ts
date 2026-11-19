@@ -259,7 +259,7 @@ async function darkEvidence(phase:string){
     const rgb=value=>{const v=value.match(/^rgba?\\(([^)]+)\\)$/);if(!v)return null;const n=v[1].split(',').map(Number);return n.length===3||n[3]===1?n.slice(0,3):null;};
     const transparent=value=>value==='transparent'||/^rgba\\([^)]*,\\s*0(?:\\.0+)?\\)$/.test(value);
     const lum=c=>c.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
-    const pairs=Array.from(root.querySelectorAll('p,label,button,[role=alert]')).filter(e=>e.getClientRects().length&&e.textContent.trim()).map(e=>{
+    const pairs=Array.from(root.querySelectorAll('p,label,button,[role=alert],.step-screenshot-warning')).filter(e=>e.getClientRects().length&&e.textContent.trim()).map(e=>{
       const style=getComputedStyle(e),fg=rgb(style.color);let bg=null,reason=null;
       for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(Number(s.opacity)!==1||s.filter!=='none'||s.backdropFilter!=='none'){reason='Ancestor opacity/filter not evaluated';break;}}
       for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(Number(s.opacity)!==1||s.backgroundImage!=='none'||s.filter!=='none'||s.backdropFilter!=='none'){reason='Composited/opacity/filter background not evaluated';break;}const candidate=rgb(s.backgroundColor);if(candidate){bg=candidate;break;}if(!transparent(s.backgroundColor)){reason='Partial-alpha or unknown background not composited';break;}}
@@ -268,13 +268,14 @@ async function darkEvidence(phase:string){
       return {text:e.textContent.trim().slice(0,180),color:style.color,ratio,incomplete:reason||(!ratio?'Non-opaque/unresolved color':null)};
     });
     const a=document.activeElement,s=getComputedStyle(a),h=root.querySelector('h1,h2,h3');
-    return {theme:document.documentElement.dataset.ossieTheme,bodyFont:getComputedStyle(document.body).fontFamily,headingFont:h?getComputedStyle(h).fontFamily:null,headingWeight:h?getComputedStyle(h).fontWeight:null,loadedFamilies:Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family),sora:document.fonts.check('16px "Sora Variable"'),manrope:document.fonts.check('16px "Manrope Variable"'),focus:{visible:a.matches(':focus-visible'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow},borders:Array.from(root.querySelectorAll('[data-slot=button],textarea,[role=combobox]')).filter(e=>e.getClientRects().length).map(e=>({tag:e.tagName,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.textContent.trim().slice(0,80),borderTopWidth:getComputedStyle(e).borderTopWidth})),pairs};
+    return {theme:document.documentElement.dataset.ossieTheme,bodyFont:getComputedStyle(document.body).fontFamily,headingFont:h?getComputedStyle(h).fontFamily:null,headingWeight:h?getComputedStyle(h).fontWeight:null,loadedFamilies:Array.from(document.fonts).filter(f=>f.status==='loaded').map(f=>f.family),studioFontReady:document.fonts.check('16px "Instrument Sans Variable"'),focus:{visible:a.matches(':focus-visible'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow},borders:Array.from(root.querySelectorAll('[data-slot=button],textarea,[role=combobox]')).filter(e=>e.getClientRects().length).map(e=>({tag:e.tagName,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.textContent.trim().slice(0,80),borderTopWidth:getComputedStyle(e).borderTopWidth})),pairs};
   })()`);
   await Bun.write(join(evidence,`${phase}-dark.json`),JSON.stringify(result,null,2));
-  expect(result.theme).toBe('midnight-signal');expect(result.bodyFont).toContain('Manrope');
-  expect(result.sora).toBe(true);expect(result.manrope).toBe(true);
-  expect(result.loadedFamilies.some((f:string)=>f.includes('Sora'))).toBe(true);expect(result.loadedFamilies.some((f:string)=>f.includes('Manrope'))).toBe(true);
-  if(result.headingFont)expect(result.headingFont).toContain('Sora');
+  // Moonstone's retained font-pair ID now resolves to Studio typography.
+  expect(result.theme).toBe('midnight-signal');expect(result.bodyFont).toContain('Instrument Sans');
+  expect(result.studioFontReady).toBe(true);
+  expect(result.loadedFamilies).toContain('Instrument Sans Variable');
+  if(result.headingFont)expect(result.headingFont).toContain('Instrument Sans');
   if(phase==='portal-prepare390')expect(result.headingWeight).toBe('800');
   expect(result.pairs.some((pair:any)=>pair.ratio!==null)).toBe(true);
   for(const pair of result.pairs)if(pair.ratio!==null)expect(pair.ratio).toBeGreaterThanOrEqual(4.5);
@@ -301,11 +302,11 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
   await browser('wait','--fn',`!Array.from(document.querySelectorAll('[role=option]')).some(o=>o.getClientRects().length)`);
   expect(await evaluate(`document.activeElement.getAttribute('role')`)).toBe('combobox');
   await darkEvidence('dark-portal-purpose390');await browser('press','Tab');
-  const keyboardFocus=()=>evaluate(`(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),s=getComputedStyle(b),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:b.textContent.trim(),tag:b.tagName,focusVisible:b.matches(':focus-visible'),height:r.height,width:r.width,visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:b===h||b.contains(h),dialog:!!b.closest('[role=dialog]'),outline:s.outline,shadow:s.boxShadow}})()`);
+  const keyboardFocus=()=>evaluate(`(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),s=getComputedStyle(b),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {name:b.getAttribute('aria-label')||b.textContent.trim(),tag:b.tagName,focusVisible:b.matches(':focus-visible'),height:r.height,width:r.width,visible:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:b===h||b.contains(h),dialog:!!b.closest('[role=dialog]'),outline:s.outline,shadow:s.boxShadow}})()`);
   const focused=await keyboardFocus();expect(focused).toMatchObject({name:'Cancel',tag:'BUTTON',focusVisible:true,visible:true,hit:true,dialog:true});
   expect(focused.height).toBeGreaterThanOrEqual(44);expect(focused.width).toBeGreaterThanOrEqual(44);
   await browser('press','Shift+Tab');
-  const baseline=await evaluate(`(()=>{const b=Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Cancel'),s=getComputedStyle(b);return {outline:s.outline,shadow:s.boxShadow}})()`);
+  const baseline=await evaluate(`(()=>{const b=document.querySelector('[role=dialog] button[aria-label="Cancel"]'),s=getComputedStyle(b);return {outline:s.outline,shadow:s.boxShadow}})()`);
   await browser('press','Tab');expect(await keyboardFocus()).toMatchObject({name:'Cancel',tag:'BUTTON',focusVisible:true,visible:true,hit:true,dialog:true});
   expect(focused.outline!==baseline.outline||focused.shadow!==baseline.shadow).toBe(true);
   await Bun.write(join(evidence,'dark-portal-keyboard390-focus.json'),JSON.stringify({focused,baseline,focusContrast:'Not measured; style and native focus visibility evidence only'},null,2));
