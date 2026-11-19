@@ -9,6 +9,9 @@ export const RELOCATED_SOURCE_FILES = [
   "apps/portal/package.json", "apps/portal/tsconfig.json", "apps/portal/vite.config.ts", "apps/portal/index.html",
   "apps/portal/server/index.ts", "apps/portal/dist/index.html", "apps/portal/dist/.vite/manifest.json",
   "apps/extension/package.json", "apps/extension/tsconfig.json", "apps/extension/vite.config.ts", "apps/extension/popup.html", "apps/extension/sidepanel.html",
+  "apps/landing/package.json", "apps/landing/tsconfig.json", "apps/landing/vite.config.ts", "apps/landing/index.html",
+  "packages/brand/package.json", "packages/brand/tsconfig.json",
+  "packages/mcp/package.json", "packages/mcp/tsconfig.json",
   "packages/shared/package.json", "packages/shared/tsconfig.json", "packages/shared/UNICODE-LICENSE.txt", "packages/shared/UNICODE-NOTICE.txt",
   "packages/ui/package.json", "packages/ui/tsconfig.json",
   "docs/self-hosting-spec.md", "docs/local-https-reference.md", "ops/nginx.conf.example", "scripts/migrate.ts",
@@ -16,10 +19,13 @@ export const RELOCATED_SOURCE_FILES = [
 export const RELOCATED_SOURCE_DIRECTORIES = [
   "apps/portal/src", "apps/portal/server", "apps/portal/server/migrations", "apps/portal/public", "apps/portal/dist",
   "apps/extension/src", "apps/extension/public", "packages/shared/src", "packages/shared/build",
-  "packages/ui/src", "packages/ui/build",
+  "apps/landing/src", "apps/landing/build",
+  "packages/ui/src", "packages/ui/build", "packages/brand/src", "packages/brand/assets",
+  "packages/brand/build", "packages/brand/generated", "packages/mcp/src",
 ] as const;
 export const RELOCATED_DEPENDENCY_DIRECTORIES = [
   "node_modules", "apps/portal/node_modules", "apps/extension/node_modules",
+  "apps/landing/node_modules", "packages/brand/node_modules", "packages/mcp/node_modules",
   "packages/shared/node_modules", "packages/ui/node_modules",
 ] as const;
 export type RelocatedSourceReceipt = {
