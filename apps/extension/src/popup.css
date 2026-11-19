@@ -53,6 +53,7 @@ body,
 .extension-content {
   overflow-y: auto;
   overflow-x: hidden;
+  scroll-padding-block: 8px;
   min-height: 0;
   min-width: 0;
   overscroll-behavior: contain;

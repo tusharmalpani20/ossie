@@ -63,6 +63,7 @@ export function Popup() {
   current.current = state;
   const trigger = useRef<HTMLButtonElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const cancelDialog = useRef<HTMLButtonElement>(null);
   const labelTrigger = useRef<HTMLButtonElement>(null);
   const organizationTrigger = useRef<HTMLButtonElement>(null);
@@ -303,6 +304,22 @@ export function Popup() {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [state, busy, unknown, readError, captureBlocked, picker, dialog, showDestinationControls]);
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    // Chromium can retain focus below the scrollport when the popup shrinks.
+    const observer = new ResizeObserver(() => {
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || !content.contains(active)) return;
+      const viewport = content.getBoundingClientRect();
+      const focused = active.getBoundingClientRect();
+      if (focused.top < viewport.top || focused.bottom > viewport.bottom) {
+        active.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
   return (
     <main
       className="extension-popup"
@@ -331,7 +348,7 @@ export function Popup() {
           </div>
         )}
       </header>
-      <div className="extension-content">
+      <div className="extension-content" ref={contentRef}>
         {sidePanelError && signedIn && <p role="alert" className="field-error">{sidePanelError}</p>}
         {notice && <p role="status" className="sr-only">{notice}</p>}
         {readError && (
