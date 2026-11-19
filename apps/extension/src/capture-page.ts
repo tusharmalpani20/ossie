@@ -1,14 +1,28 @@
 import type { CaptureMetadata, PageBinding, PageSnapshot } from "./capture-types";
 
+type CapturePageState = {
+  nonce: string;
+  enabled: boolean;
+  snapshot: () => PageSnapshot;
+  enable: (value: boolean) => void;
+  hideBadge: (hidden: boolean) => Promise<void>;
+  cleanup: () => void;
+};
+
 // Chrome serializes this function into an isolated MAIN-FRAME world. Keep it
 // self-contained: imported helpers are unavailable inside the injected function.
 export function collectPage(nonce: string, enabled = false) {
   const isolated = window as unknown as {
-    __ossieCapture?: { nonce: string; enabled: boolean; snapshot: () => PageSnapshot; enable: (value: boolean) => void; cleanup: () => void };
+    __ossieCapture?: CapturePageState;
   };
   isolated.__ossieCapture?.cleanup();
+  const badgeAttribute = "data-ossie-capture-badge";
+  // Reloading the unpacked extension can leave the previous isolated world's
+  // indicator in the document. Retire it before starting a new binding.
+  document.querySelectorAll(`[${badgeAttribute}]`).forEach(badge => badge.remove());
   let recording = enabled;
   const host = document.createElement("div");
+  host.setAttribute(badgeAttribute, "");
   const shadow = host.attachShadow({ mode: "closed" });
   const status = document.createElement("span");
   const pause = document.createElement("button");
@@ -39,6 +53,14 @@ export function collectPage(nonce: string, enabled = false) {
     void Promise.race([chrome.runtime.sendMessage(message), timeout]).then(reply => {
       if (!reply?.ok || heartbeat && reply.data?.recording !== true) enable(false);
     }).catch(() => enable(false)).finally(() => clearTimeout(timer));
+  };
+  const hideBadge = async (hidden: boolean) => {
+    bar.style.visibility = hidden ? "hidden" : "";
+    // Give Chromium a paint before captureVisibleTab reads the composited frame.
+    if (hidden) await new Promise<void>((resolve, reject) => {
+      const deadline = setTimeout(() => reject(new Error("The recording badge did not repaint.")), 1000);
+      requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(deadline); resolve(); }));
+    });
   };
   const pauseClick = (event: MouseEvent) => {
     if (!event.isTrusted || !recording) return;
@@ -75,7 +97,7 @@ export function collectPage(nonce: string, enabled = false) {
   }, 2000);
   const navigated = () => enable(false);
   window.addEventListener("pagehide", navigated); window.addEventListener("popstate", navigated); window.addEventListener("hashchange", navigated);
-  isolated.__ossieCapture = { nonce, enabled, snapshot, enable, cleanup: () => {
+  isolated.__ossieCapture = { nonce, enabled, snapshot, enable, hideBadge, cleanup: () => {
     recording = false; clearInterval(watchdog); document.removeEventListener("click", click, true); pause.removeEventListener("click", pauseClick);
     window.removeEventListener("pagehide", navigated); window.removeEventListener("popstate", navigated); window.removeEventListener("hashchange", navigated); host.remove();
   } };
@@ -139,14 +161,37 @@ export async function setCapturePageEnabled(binding: PageBinding, enabled: boole
   }, args: [binding.nonce, enabled] });
   if (results.length !== 1 || results[0]?.documentId !== binding.documentId || results[0].frameId !== 0 || results[0].result !== true) throw new CapturePageError("The original page no longer has capture access.");
 }
+async function hideCaptureBadge(binding: PageBinding, hidden: boolean) {
+  const results = await chrome.scripting.executeScript({
+    target: { tabId: binding.tabId, documentIds: [binding.documentId] },
+    world: "ISOLATED",
+    func: async (nonce: string, hidden: boolean) => {
+      const state = (window as unknown as { __ossieCapture?: CapturePageState }).__ossieCapture;
+      if (!state || state.nonce !== nonce) return false;
+      await state.hideBadge(hidden);
+      return true;
+    },
+    args: [binding.nonce, hidden],
+  });
+  const result = results[0];
+  if (results.length !== 1 || result?.documentId !== binding.documentId || result.frameId !== 0 || !result.result)
+    throw new CapturePageError("The recording badge could not be updated.");
+}
 export function sameSnapshot(a: PageSnapshot, b: PageSnapshot) {
   return a.href === b.href && a.title === b.title && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height && a.scroll.x === b.scroll.x && a.scroll.y === b.scroll.y;
 }
 export async function capturePagePixels(binding: PageBinding, expected: PageSnapshot, isCurrentEpoch: () => boolean): Promise<string> {
   const before = await readCapturePage(binding);
   if (!isCurrentEpoch() || !sameSnapshot(before, expected)) throw new CapturePageError("The page moved before its screenshot. Capture is paused.");
-  const pixels = await chrome.tabs.captureVisibleTab(binding.windowId, { format: "png" });
-  const after = await readCapturePage(binding);
-  if (!isCurrentEpoch() || !sameSnapshot(before, after)) throw new CapturePageError("The active page moved while capturing. Its screenshot was discarded.");
-  return pixels;
+  try {
+    await hideCaptureBadge(binding, true);
+    const ready = await readCapturePage(binding);
+    if (!isCurrentEpoch() || !sameSnapshot(before, ready)) throw new CapturePageError("The page moved before its screenshot. Capture is paused.");
+    const pixels = await chrome.tabs.captureVisibleTab(binding.windowId, { format: "png" });
+    const after = await readCapturePage(binding);
+    if (!isCurrentEpoch() || !sameSnapshot(ready, after)) throw new CapturePageError("The active page moved while capturing. Its screenshot was discarded.");
+    return pixels;
+  } finally {
+    await hideCaptureBadge(binding, false).catch(() => { /* Original document may have left. */ });
+  }
 }
