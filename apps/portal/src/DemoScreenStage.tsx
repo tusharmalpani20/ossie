@@ -229,7 +229,14 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   }, [base, attempt, imageRetryKey, projectId, publicMediaBase, privatePreviewMediaBase, screen.assetId, screen.width, screen.height]);
   // These are the authorized saved Screen/crop dimensions, never guessed image
   // metadata. The actual image still needs matching metadata and a load event.
-  const imageStyle = { aspectRatio: `${visibleWidth} / ${visibleHeight}`, ...(editorZoom && availableWidth ? {width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none"} : {maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px`}) };
+  // Fit follows the CSS viewport width immediately, even before ResizeObserver
+  // publishes its next measurement. Explicit zoom still uses original pixels.
+  const imageStyle = {
+    aspectRatio: `${visibleWidth} / ${visibleHeight}`,
+    ...(editorZoom && zoom !== "fit"
+      ? { width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none" }
+      : { maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px` }),
+  };
   const publicPending = publicMediaBase !== undefined && !loaded && !error && !cropUnavailable;
   const fitCopy = {
     adjusted: "Bubble adjusted to fit this Screen.",
