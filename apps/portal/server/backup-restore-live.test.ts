@@ -25,7 +25,7 @@ function target(value: string, kind: 'source' | 'restore') {
   let url: URL;
   try { url = new URL(value); } catch { throw Error('Require exact dedicated local backup acceptance databases.'); }
   if (!new RegExp(`^/ossie_backup_089_${kind}_[a-f0-9]{32}$`).test(url.pathname)
-    || url.hostname !== '127.0.0.1' || url.port !== '5432'
+    || url.hostname !== '127.0.0.1' || !url.port || url.port === '0'
     || !['postgres:', 'postgresql:'].includes(url.protocol) || url.search || url.hash)
     throw Error('Require exact dedicated local backup acceptance databases.');
   return url;

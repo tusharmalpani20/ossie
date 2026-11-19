@@ -77,16 +77,17 @@ rejects that certificate. Its separate disposable Chromium session bypasses
 certificate errors. Browser trust provisioning is therefore not verified.
 
 To rerun the automated proof, provision an **empty**, app-role-owned database
-named `ossie_https_116_<32 lowercase hexadecimal characters>` at local
-PostgreSQL port5432 with the installed `ulid` extension. Store only its URL as
+named `ossie_https_116_<32 lowercase hexadecimal characters>` on a loopback
+PostgreSQL server with the installed `ulid` extension. Specify the isolated test
+port in the URL when it differs from 5432. Store only its URL as
 `OSSIE_HTTPS_TEST_DATABASE_URL` in a 0600 private file, then run:
 
 ```sh
 OSSIE_BROWSER_ACCEPTANCE=1 bun --env-file=/private/operator/https-test.env test apps/portal/server/https-proxy-live.test.ts
 ```
 
-The test refuses other database names, nonlocal targets, other ports, URL query
-options and nonempty public schemas. It starts the actual entry, reuses the
+The test refuses other database names, nonlocal targets, URL query options or
+fragments, and nonempty public schemas. It starts the actual entry, reuses the
 checked nginx template, and cleans up its browser, processes, certificate and
 media directory. The provisioning operator must separately retire the exact
 disposable database and private URL file after confirming no live connections.

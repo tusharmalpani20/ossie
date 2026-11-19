@@ -30,7 +30,7 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
     const database = target.pathname.slice(1);
     if (!/^ossie_https_116_[a-f0-9]{32}$/.test(database)
       || !['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname)
-      || !['postgres:', 'postgresql:'].includes(target.protocol) || (target.port || '5432') !== '5432' || target.search)
+      || !['postgres:', 'postgresql:'].includes(target.protocol) || target.port === '0' || target.search || target.hash)
       throw Error('Use an explicitly provisioned isolated local HTTPS database.');
     if(fresh && Bun.env.OSSIE_BROWSER_ACCEPTANCE !== '1') throw Error('Fresh HTTPS acceptance requires the explicit owned browser phase.');
     const db = new SQL({ url: configured!, max: 1, connectionTimeout: 5 });
@@ -433,14 +433,16 @@ describe.skipIf(!configured)('production entry through an isolated HTTPS nginx p
         await browser('fill', '#password', signupBody.password);
         await browser('click', 'button[type="submit"]');
         await browser('wait', '--text', 'Choose your Organization');
+        const organizationTrigger = 'button[aria-label="Choose Organization: no selection"]';
+        await readyButton('Choose Organization: no selection');
+        await browser('focus', organizationTrigger);
+        await browser('press', 'Enter');
+        await browser('wait', '--fn', `Array.from(document.querySelectorAll('[role="menuitem"]'))
+          .some(item => item.getClientRects().length > 0 && item.textContent.includes('HTTPS workspace'))`);
         await browser('snapshot', '-i');
-        await browser('find', 'role', 'button', 'click', '--name', 'Open Workspace menu', '--exact');
-        await browser('wait', '--text', 'Workspace menu');
-        await browser('snapshot', '-i');
-        await browser('find', 'role', 'combobox', 'click', '--name', 'Organization', '--exact');
-        await browser('snapshot', '-i');
-        await browser('find', 'role', 'option', 'click', '--name', 'HTTPS workspace · Admin', '--exact');
-        await browser('wait', '--text', 'HTTPS workspace');
+        await browser('find', 'role', 'menuitem', 'click', '--name', 'HTTPS workspace');
+        await browser('wait', '--fn', `Array.from(document.querySelectorAll('button[aria-label="Choose Organization: HTTPS workspace"]'))
+          .some(button => button.getClientRects().length > 0)`);
         for (const width of [1280, 390]) {
           await browser('set', 'viewport', String(width), '844');
           expect(JSON.parse(await browser('eval', 'document.documentElement.scrollWidth<=innerWidth'))).toBe(true);
