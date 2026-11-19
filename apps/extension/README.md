@@ -7,7 +7,7 @@ Ossie Capture records browser workflows and saves them as steps in a Document or
 Start Ossie using the [local setup guide](../../README.md#run-ossie-locally). From the repository root, build the extension:
 
 ```sh
-bun --cwd apps/extension run build
+bun --cwd=apps/extension run build
 ```
 
 In Chromium's extension settings, turn on **Developer mode**, choose **Load unpacked**, and select `apps/extension/dist`. Open Ossie Capture from the browser toolbar. Rebuild and reload the extension after changing its code.
@@ -22,11 +22,11 @@ In Chromium's extension settings, turn on **Developer mode**, choose **Load unpa
 
 Choose Document or Demo and select a new draft or an existing one. For an existing draft, review where the new Steps or Screens will go. If you started capture from an editor, **Position from editor** uses the position you selected there.
 
-Start capture in the tab you want to record. Pause when you need to stop recording, then review and reorder the captured actions, edit their instructions and image descriptions, and remove any actions you want to exclude. Choose **Finish new Draft** or **Add Steps** or **Add Screens**, depending on your destination. Open the saved draft in Ossie to continue editing.
+Start capture in the tab you want to record. Pause when you need to stop recording. In **Review**, reorder the captured actions, edit their instructions and image descriptions, and remove any actions you want to exclude. Choose **Finish new Draft** for a new draft. For an existing draft, check the destination again, then choose the button to add the selected Steps or Screens. Confirm to save, then open the draft in Ossie to continue editing.
 
-Screenshots upload during recording and can contain anything visible on the page. Removing a step from the review leaves its uploaded image in the Project's Media Library. **Use redacted copy** selects a separate image with pixels removed from the chosen region.
+Screenshots upload during recording and can contain anything visible on the page. Removing an action from the review leaves its uploaded image in the Project's Media Library. **Use redacted copy** selects a separate image with pixels removed from the chosen region. The original upload is retained separately.
 
-Return to the original tab to resume a paused capture. If the browser worker restarted, you can review and finish the recovered steps or start a new capture. If an upload or Finish needs confirmation, use **Check capture status** or **Check Finish status** before retrying.
+Return to the original tab to resume a paused capture. If the browser worker restarted, review and finish the recovered steps or discard the capture before starting another. If an upload or Finish needs confirmation, use **Check capture status** or **Check Finish status** before retrying.
 
 ## Develop and test
 

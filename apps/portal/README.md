@@ -9,7 +9,7 @@ Follow the [root setup guide](../../README.md#run-ossie-locally), then run `bun 
 The Vite server forwards API requests, authenticated draft WebSockets, extension discovery, and MCP requests to Bun on port 4000. Build the portal to write the files Bun serves to `apps/portal/dist`:
 
 ```sh
-bun --cwd apps/portal run build
+bun --cwd=apps/portal run build
 ```
 
 Run the frontend tests from the repository root:

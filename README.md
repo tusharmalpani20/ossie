@@ -8,11 +8,11 @@ Ossie turns browser workflows into step-by-step **Documents** and interactive **
 
 1. **Capture a workflow.** In the Ossie browser extension, choose a Project and pick Document or Demo. Record the workflow and review the screenshots and steps. You can also start a draft from scratch in Ossie.
 2. **Edit together.** Add instructions, crop or mark up screenshots, and preview the result. Teammates can work on the same draft.
-3. **Share your work.** Publish a version of your guide, then send a public link or embed it on a page. Set an expiry date or revoke access later. See how far viewers get.
+3. **Share your work.** Publish a version of your guide, then send a public link or embed it on a page. You can set an expiry date when creating a link and revoke the link whenever you need to. See how far viewers get.
 
 ## Documents and Demos
 
-**Documents** are written guides with numbered steps and screenshots. Share them online or download them as PDF, HTML, or Markdown.
+**Documents** are written guides with numbered steps and screenshots. Share them online or download them as PDF, HTML, or Markdown. PDF export needs [Chromium on the server](docs/self-hosting-spec.md#implemented-document-export-runtime).
 
 **Demos** let viewers click through screenshots. Add on-screen instructions, highlights, and buttons to guide them along one path or give them a choice of where to go next.
 
@@ -26,7 +26,7 @@ You'll need Bun 1.4 or newer and PostgreSQL with the `pgx_ulid` extension instal
 2. Copy `.env.example` to `.env.local`. Set `DATABASE_URL` for your Ossie database and `PUBLIC_BASE_URL=http://localhost:5173`.
 3. Run `bun run dev` and open [Ossie on localhost](http://localhost:5173). Create an account, then set up an Organization and a Project.
 
-To capture a workflow, run `bun --cwd apps/extension run build`. In Chromium's extension settings, enable Developer mode and load `apps/extension/dist` as an unpacked extension. Open the extension, connect it to your Ossie instance, and approve the connection in Ossie.
+To capture a workflow, [install and connect Ossie Capture in Chromium](apps/extension/README.md#install-in-chromium).
 
 ## Connect an AI assistant
 
