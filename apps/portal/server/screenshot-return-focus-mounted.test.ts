@@ -102,8 +102,21 @@ async function returned(width: number, height: number) {
 const focused = "(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return{name:e.textContent,visible:e.matches(':focus-visible'),hasFocus:document.hasFocus(),inside:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1,rect:r.toJSON(),scrollY}})()";
 native("returned Replace stays visible when late screenshot bytes grow the editor", async () => {
   for (const [width, height] of [[1440, 1000], [1024, 768], [768, 1024]]) {
-    await returned(width, height); release!();
-    await wait("document.querySelector('.content-image img')?.naturalHeight===900"); await browser("wait", "300");
+    await returned(width, height);
+    await evaluate(`(() => {
+      window.replacementLayoutFocus = null;
+      const panel = document.querySelector('.draft-screenshot-panel');
+      const layout = new ResizeObserver(() => {
+        if (panel.querySelector('img')?.naturalHeight !== 900) return;
+        layout.disconnect();
+        requestAnimationFrame(() => { window.replacementLayoutFocus = ${focused}; });
+      });
+      layout.observe(panel);
+      return true;
+    })()`);
+    release!();
+    await wait("window.replacementLayoutFocus!==null");
+    expect(await evaluate("window.replacementLayoutFocus")).toMatchObject({ name: "Replace screenshot", visible: true, hasFocus: true, inside: true });
     expect(await evaluate(focused)).toMatchObject({ name: "Replace screenshot", visible: true, hasFocus: true, inside: true });
     await browser("wait", "700"); expect(await evaluate(focused)).toMatchObject({ name: "Replace screenshot", inside: true });
   }
@@ -114,3 +127,13 @@ native("late screenshot layout does not override a deliberate native Tab destina
   await wait("document.querySelector('.content-image img')?.naturalHeight===900"); await browser("wait", "300");
   const after = await evaluate(focused); expect(after.name).toBe(before.name); expect(after.scrollY).toBe(before.scrollY);
 }, 30_000);
+native("late screenshot layout does not override deliberate wheel scrolling", async () => {
+  await returned(1440, 1000);
+  await browser("mouse", "move", "400", "500");
+  await browser("mouse", "wheel", "600");
+  await wait("window.scrollY===600");
+  release!();
+  await wait("document.querySelector('.content-image img')?.naturalHeight===900");
+  await browser("wait", "300");
+  expect(await evaluate(focused)).toMatchObject({ name: "Replace screenshot", scrollY: 600 });
+}, 35_000);
