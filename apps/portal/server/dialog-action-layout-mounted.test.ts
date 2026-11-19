@@ -51,7 +51,7 @@ import '${resolve("packages/ui/src/styles/globals.css")}';import '${resolve("app
 const mode=new URL(location.href).searchParams.get('mode'),doc=buildBlankDraft('document','Current Document','').canonical,demo=buildBlankDraft('demo','Current Demo','').canonical;
 const source={generation:1,revision:1,draftDigest:'${"a".repeat(64)}'},noop=()=>{};
 const pubReview={content:{id:'${contentId}',projectId:'${projectId}',kind:'demo',title:demo.title,generation:1,revision:1},draft:demo,source,readiness:demoPublicationReadiness(demo),canPublish:true,publications:[],latestPublication:{id:'latest'},changedSincePublication:true};
-function Metadata(){const metadata=useDraftMetadata({getMetadata:()=>({contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}),editMetadata:()=>false});return <><header style={{position:'fixed',top:0,left:0,right:0,height:64,zIndex:20,background:'var(--surface)'}}>Fixed fixture header</header><div style={{height:220}}/><DraftEditorInspector title="Metadata validation" open suspended={false} onOpenChange={()=>{}} trigger={{current:null}}><DraftMetadataEditor saved={metadata.proposal?.review??{contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}} metadata={metadata} disabled={false}/></DraftEditorInspector></>}
+function Metadata(){const metadata=useDraftMetadata({getMetadata:()=>({contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}),editMetadata:()=>false});return <><header style={{position:'fixed',top:0,left:0,right:0,height:64,zIndex:20,background:'var(--surface)'}}>Fixed fixture header</header><div style={{height:220}}/><DraftEditorInspector title="Metadata validation" open suspended={false} onOpenChange={()=>{}} trigger={{current:null}}><DraftMetadataEditor compact={mode?.startsWith("metadata-compact")} saved={metadata.proposal?.review??{contentId:'doc',generation:1,roomIdentity:1,value:{locale:'en',tags:[]},identity:{locale:{client:1,clock:1},tagsField:{client:1,clock:2},tagsContainer:{client:1,clock:2},runs:[]}}} metadata={metadata} disabled={false}/></DraftEditorInspector></>}
 function App(){const [host,setHost]=useState(null),[active,setActive]=useState(true),[open,setOpen]=useState(true);window.fixtureActive=setActive;window.fixtureOpen=setOpen;const requested=structuredClone(mode==='demo-restore'?demo:doc);requested.title='Historical target '.repeat(10);const restore={phase:'ready',review:{content:{id:'content',projectId:'project',title:requested.title,generation:1,revision:1},current:mode==='demo-restore'?demo:doc,requested,event:{id:'event',actor:{name:'Synthetic author'},createdAt:'2026-10-30T00:00:00Z'},media:{required:0,available:0,missing:[]}},outcome:null,error:'',checking:false,historyId:'event'};
 return <main><h1>Dialog action fixture</h1>{mode==='export'?<Dialog open={open}><DialogContent className="document-share-dialog document-share-compact"><div className="document-share-body"><DialogTitle>Export fixture</DialogTitle><DialogDescription>Full settings remain reachable</DialogDescription><DocumentExportPanel contentId="${contentId}" projectId="${projectId}" publications={[]} active={active} busy={false} actionContainer={host} onAccessLost={noop}/></div><footer className="document-share-footer"><div className="document-export-footer" ref={setHost}/><Button id="done" onClick={()=>setOpen(false)}>Done</Button></footer></DialogContent></Dialog>
 :mode==='document-publication'?<DocumentPublicationDialog open view={{phase:'review',review:{content:{id:'${contentId}',projectId:'${projectId}',kind:'document',title:doc.title,generation:1,revision:1},draft:doc,source,readiness:{ready:false,issues:[{code:'content-required',location:{field:'title'}}],counts:{sectionCount:1,blockCount:0,stepCount:0,mediaCount:0}},canPublish:true,latestPublication:{id:'latest'},publications:[],changedSincePublication:true},operation:null,stale:false,publishDenied:false,accessDenied:false,error:''}} preparing={false} online onClose={noop} onReview={noop} onPublish={noop} onCheck={noop} onFix={noop} onPreview={noop} onRead={noop} onShare={noop} finalFocus={()=>null}/>
@@ -113,10 +113,28 @@ native("short-height review and both Restore footers retain all reachable action
 }, 60000);
 
 native("invalid Project and metadata fields keep label/control/error together and preserve focus", async () => {
-  for(const mode of ["project","metadata","metadata-desktop"]) {
-    await browser("set","viewport",mode==="metadata-desktop"?"1280":"640","400"); await fresh(mode);
-    if(mode==='project')await click("Create Project");else{await browser("find","label","Language","fill","not a valid language");await click("Apply metadata");}
-    await browser("wait","[aria-invalid=true]");
+  for(const mode of ["project","metadata","metadata-desktop","metadata-compact","metadata-compact-desktop"]) {
+    await browser("set","viewport",mode.endsWith("-desktop")?"1280":"640","400"); await fresh(mode);
+    if (mode === "project") {
+      await click("Create Project");
+      await browser("wait", "--fn", "document.activeElement?.matches('[aria-invalid=true]')");
+    } else {
+      await browser("find", "label", "Language", "fill", "not a valid language");
+      // The validation message and keyboard focus should update together.
+      await evaluate(`(() => {
+        const field = document.querySelector('input[id$="-locale"]');
+        const observer = new MutationObserver(() => {
+          if (field.getAttribute('aria-invalid') !== 'true') return;
+          window.metadataFocusedOnValidation = document.activeElement === field;
+          observer.disconnect();
+        });
+        observer.observe(field, { attributes: true, attributeFilter: ['aria-invalid'] });
+        return true;
+      })()`);
+      await click(mode.startsWith("metadata-compact") ? "Save details" : "Apply metadata");
+      await browser("wait", "--fn", "typeof window.metadataFocusedOnValidation === 'boolean'");
+      expect(await evaluate("window.metadataFocusedOnValidation")).toBe(true);
+    }
     const context=await evaluate("(()=>{const e=document.activeElement,f=e.closest('.ossie-field'),l=f.querySelector('label').getBoundingClientRect(),r=f.querySelector('.field-error').getBoundingClientRect(),d=e.closest('[role=dialog]')?.getBoundingClientRect();let top=d?.top??64,bottom=d?.bottom??innerHeight;for(let a=e.parentElement;a;a=a.parentElement){if(/auto|scroll|hidden/.test(getComputedStyle(a).overflowY)){let r=a.getBoundingClientRect();top=Math.max(top,r.top);bottom=Math.min(bottom,r.bottom)}}return {invalid:e.getAttribute('aria-invalid'),label:l.top,error:r.bottom,dialogTop:top,dialogBottom:bottom,described:e.getAttribute('aria-describedby')}})()");
     expect(context.invalid).toBe("true"); expect(context.label).toBeGreaterThanOrEqual(context.dialogTop);expect(context.error).toBeLessThanOrEqual(context.dialogBottom);expect(context.described).toContain("error");
   }

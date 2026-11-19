@@ -1,6 +1,6 @@
 import { focusFieldContext } from "@ossie/ui/lib/field-focus";
 import { draftControlReadinessMessage, type DraftControlReadiness } from "./draft-control-readiness";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { SaveChangesActionIcon, CancelChangesActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -17,6 +17,16 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
 }) {
   const id = useId(), language = useRef<HTMLInputElement>(null), tags = useRef<HTMLTextAreaElement>(null), tagInput = useRef<HTMLInputElement>(null);
   const proposal = metadata.proposal;
+  const submittedScope = useRef<typeof metadata.isCurrentScope | null>(null);
+  useLayoutEffect(() => {
+    const isSubmittedScopeCurrent = submittedScope.current;
+    submittedScope.current = null;
+    if (!isSubmittedScopeCurrent?.()) return;
+    // Focus the invalid control in the commit that displays its error.
+    const invalid = proposal?.errors.locale ? language.current
+      : proposal?.errors.tagsText ? tagInput.current ?? tags.current : null;
+    if (invalid?.isConnected && !invalid.disabled) focusFieldContext(invalid);
+  });
   // Reopening a retained proposal focuses its field once, without moving focus
   // back to Language when the author subsequently types in Tags.
   useEffect(() => {
@@ -28,14 +38,10 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
   const generationChanged = !!proposal && proposal.review.generation !== saved.generation;
   const roomChanged = !!proposal && proposal.review.roomIdentity !== saved.roomIdentity;
   const retired = generationChanged || roomChanged;
-  function focusCurrent(element: HTMLInputElement | HTMLTextAreaElement | null, showContext = false) {
-    if (metadata.isCurrentScope() && element?.isConnected && !element.disabled) {
-      if (showContext) focusFieldContext(element); else element.focus();
-    }
-  }
   function discard() {
     if (!metadata.isCurrentScope()) return;
-    metadata.discard(); focusCurrent(language.current);
+    metadata.discard();
+    if (language.current?.isConnected && !language.current.disabled) language.current.focus();
   }
   const locale = proposal?.locale ?? saved.value.locale, tagsText = proposal?.tagsText ?? saved.value.tags.join("\n");
   const localeError = proposal?.errors.locale, tagsError = proposal?.errors.tagsText;
@@ -44,12 +50,7 @@ export function DraftMetadataEditor({ saved, metadata, disabled, focusInitially 
   return <form className="draft-metadata-editor workspace-card" noValidate onSubmit={event => {
     event.preventDefault();
     if (disabled || stale || !proposal || !metadata.isCurrentScope()) return;
-    if (!metadata.apply()) requestAnimationFrame(() => {
-      if (!metadata.isCurrentScope()) return;
-      const invalid = language.current?.getAttribute("aria-invalid") === "true" ? language.current :
-        tagInput.current?.getAttribute("aria-invalid") === "true" ? tagInput.current : tags.current?.getAttribute("aria-invalid") === "true" ? tags.current : language.current;
-      focusCurrent(invalid, true);
-    });
+    if (!metadata.apply()) submittedScope.current = metadata.isCurrentScope;
   }}>
     <h2>{compact ? "Language & tags" : "Document metadata"}</h2>
     {compact ? proposal && <p role="status">Unsaved changes</p> : <p>{proposal ? "Unapplied metadata · Not saved" : "Language and tags in the current Draft"}</p>}
