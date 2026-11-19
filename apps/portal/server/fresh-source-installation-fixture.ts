@@ -7,6 +7,7 @@ import { runFreshSourceProcess } from "./fresh-source-process";
 import { copyRelocatedSourceInstallation, RELOCATED_DEPENDENCY_DIRECTORIES } from "./relocated-source-installation-fixture";
 
 const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const fixturePortalOrigin = "https://portal.ossie.example.invalid";
 async function absent(path: string) {
   try { await lstat(path); return false; }
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return true; throw error; }
@@ -53,7 +54,7 @@ async function generatedInventory(workspace: string): Promise<FreshGeneratedOutp
       files.push({ path, bytes: bytes.length, sha256: digest(bytes) });
     }
   }
-  for (const app of ["portal", "extension"]) await visit(`apps/${app}/dist`);
+  for (const app of ["portal", "extension", "landing"]) await visit(`apps/${app}/dist`);
   return files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 
@@ -70,7 +71,8 @@ export async function prepareFreshSourceInstallation(options: { source: string; 
     throw new Error("Fresh preparation requires an empty owner and separate evidence.");
   const workspace = join(root, "workspace"), cache = join(root, "cache"), temporary = join(root, "temporary");
   const config = join(root, "empty-bunfig.toml");
-  const env = { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, LANG: "C.UTF-8", TMPDIR: temporary };
+  const env = { PATH: `${dirname(process.execPath)}:/usr/bin:/bin`, LANG: "C.UTF-8", TMPDIR: temporary,
+    PUBLIC_BASE_URL: fixturePortalOrigin };
   const dependencyBefore = await Promise.all(RELOCATED_DEPENDENCY_DIRECTORIES.map(path => identity(join(source, path))));
   const commands: { name: string; pid: number; exit: number | null }[] = [];
   async function run(name: string, args: string[], milliseconds: number) {
@@ -86,7 +88,8 @@ export async function prepareFreshSourceInstallation(options: { source: string; 
   await writeFile(config, "", { mode: 0o600 });
   const receipt = await copyRelocatedSourceInstallation(source, workspace, "fresh");
   expect(await readdir(cache)).toEqual([]);
-  for (const path of [...RELOCATED_DEPENDENCY_DIRECTORIES, "apps/portal/dist", "apps/extension/dist"]) expect(await absent(join(workspace, path))).toBe(true);
+  for (const path of [...RELOCATED_DEPENDENCY_DIRECTORIES, "apps/portal/dist", "apps/extension/dist", "apps/landing/dist"])
+    expect(await absent(join(workspace, path))).toBe(true);
   for (const name of [".npmrc", "bunfig.toml", ".bunfig.toml"]) expect(await absent(join(workspace, name))).toBe(true);
   await run("install", ["install", `--config=${config}`, `--cache-dir=${cache}`, "--backend=copyfile", "--registry=https://registry.npmjs.org", "--frozen-lockfile", "--ignore-scripts", "--no-progress"], 300_000);
   expect((await readdir(cache)).length).toBeGreaterThan(0);
@@ -121,13 +124,16 @@ if(info.width!==7||info.height!==5||info.channels!==3||!data.every((v,i)=>v===[3
 console.log(JSON.stringify({sharp:sharp.versions,pngBytes:png.length,width:info.width,height:info.height}));
 `, { mode: 0o600 });
   const sharpProof = JSON.parse(await run("sharp", [probe], 30_000));
-  await run("check", ["run", "check"], 180_000);
+  // The relocated payload excludes repository test files. Build and typecheck
+  // the copied apps through their release command.
+  await run("build", ["run", "build"], 180_000);
   const generatedOutputs = await generatedInventory(workspace);
   const outputs: { path: string; bytes: number; sha256: string }[] = [];
   async function output(path: string) {
     const value = await readFile(join(workspace, path)); expect(value.length).toBeGreaterThan(0);
     outputs.push({ path, bytes: value.length, sha256: digest(value) }); return value;
   }
+  expect((await output("apps/landing/dist/index.html")).toString()).toContain(`href="${fixturePortalOrigin}"`);
   const manifest = JSON.parse((await output("apps/portal/dist/.vite/manifest.json")).toString());
   const files = new Set<string>();
   for (const entry of Object.values(manifest) as { file: string; css?: string[]; assets?: string[] }[]) for (const file of [entry.file, ...entry.css ?? [], ...entry.assets ?? []]) files.add(file);
