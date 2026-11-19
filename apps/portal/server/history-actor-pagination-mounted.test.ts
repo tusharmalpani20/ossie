@@ -121,8 +121,16 @@ for (const kind of ["document", "demo"]) native(`${kind} actor popup hides only 
     await wait("(document.activeElement.ariaLabel||document.activeElement.textContent)==='Next'&&!document.activeElement.disabled&&document.hasFocus()");
     await browser("press", "Enter");
     await wait("document.querySelector('[role=dialog] nav')?.textContent.includes('Showing 26–30 of 30')");
-    await browser("focus", "[role=dialog] nav [data-slot=select-trigger]");
-    await browser("press", "Space"); await browser("press", "ArrowDown"); await browser("press", "Enter");
+    const perPage = '[role=dialog] nav [data-slot=select-trigger]:enabled:not([aria-disabled="true"])';
+    // The new page can render before loading retires and the pager can receive focus.
+    await wait(`!!document.querySelector(${JSON.stringify(perPage)})`);
+    await browser("focus", perPage);
+    await wait(`document.activeElement.matches(${JSON.stringify(perPage)}) && document.hasFocus()`);
+    await browser("press", "Space");
+    await wait("document.activeElement.matches('[role=option][data-highlighted]') && document.activeElement.textContent.trim()==='25'");
+    await browser("press", "ArrowDown");
+    await wait("document.activeElement.matches('[role=option][data-highlighted]') && document.activeElement.textContent.trim()==='50'");
+    await browser("press", "Enter");
     await wait("document.querySelector('[role=dialog] nav')?.textContent.includes('Showing 1–30 of 30')");
     await browser("focus", "#history-actor-search");
     await browser("keyboard", "inserttext", "absent-author"); await browser("press", "Enter");
