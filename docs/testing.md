@@ -7,8 +7,8 @@ integration tests. `bun run test` also selects the fast lane.
 | Command | Scope | Prerequisites |
 | --- | --- | --- |
 | `bun run test:fast` | Portal frontend, extension, shared/UI packages and test tooling | Installed workspace dependencies; local loopback HTTP is used by a few transport tests |
-| `bun run test:integration` | Server tests other than mounted/operator fixtures | `.env.local` with local test PostgreSQL and `pgx_ulid`; built Portal for emitted-artifact checks |
-| `bun run test:browser` | Mounted UI tests and the three native PDF/export files, except operator capacity fixtures | Built Portal, local test PostgreSQL, installed `agent-browser`/Chromium; Poppler for PDF inspection |
+| `bun run test:integration` | Server tests other than mounted/operator fixtures | Dedicated `OSSIE_TEST_DATABASE_URL` with `pgx_ulid`; built Portal for emitted-artifact checks |
+| `bun run test:browser` | Mounted UI tests and native PDF/export tests, except operator capacity fixtures | Built Portal, dedicated `OSSIE_TEST_DATABASE_URL`, installed `agent-browser`/Chromium; Poppler for PDF inspection |
 | `bun run test:system` | Installation, backup/restore, HTTPS, database-outage and filesystem-capacity fixtures | Each file's explicitly provisioned databases, proxy or isolated mounts and opt-in variables |
 | `bun run test:all` | Every discovered test file | All normal integration/browser prerequisites; operator scenarios still require their own configuration |
 

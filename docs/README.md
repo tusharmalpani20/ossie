@@ -13,6 +13,7 @@ Start with the [Ossie README](../README.md) for what the product does and how to
 ## Run and operate Ossie
 
 - [Portal](../apps/portal/README.md) and [application server](../apps/portal/server/README.md) explain how the apps run.
+- [Landing page](../apps/landing/README.md) covers the static site and its portal URL.
 - [Self-hosting](self-hosting-spec.md), the [HTTPS reference](local-https-reference.md), and [email setup](email.md) cover deployment settings.
 - [Testing](testing.md) and the [manual checklist](manual-e2e-checklist.md) explain how to verify behavior with isolated data.
 
@@ -20,4 +21,5 @@ Start with the [Ossie README](../README.md) for what the product does and how to
 
 - [Architecture](architecture.md) describes the app, storage, collaboration, and service boundaries.
 - [Component atlas](component-atlas.md), [themes](themes.md), and [screen inventory](screen-inventory.md) describe the interface and its shared patterns.
+- [Shared UI](../packages/ui/README.md), [shared code](../packages/shared/README.md), [brand](../packages/brand/README.md), and [MCP](../packages/mcp/README.md) explain what each workspace package provides.
 - [Decision traceability](decision-traceability.md) points to accepted decisions. The [plans directory](../plans/README.md) points to engineering records.
