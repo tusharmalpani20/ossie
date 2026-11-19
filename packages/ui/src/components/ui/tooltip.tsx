@@ -46,7 +46,9 @@ function TooltipContent({
   >) {
   return (
     <TooltipPrimitive.Portal>
+      {/* Keep a tooltip's previous coordinates out of page overflow during resize. */}
       <TooltipPrimitive.Positioner
+        positionMethod="fixed"
         align={align}
         alignOffset={alignOffset}
         side={side}
