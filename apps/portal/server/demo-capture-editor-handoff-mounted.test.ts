@@ -626,7 +626,7 @@ native('a real changed Screen gap retires its hint; fresh denial and changed Pro
     await preparation.prepare((await authority()).scope,hint);
     selectedProject=other;
     await browser('set','viewport','320','568');await popup();
-    await browser('wait','--text','Check editor position');
+    await browser('wait','button[aria-label="Check editor position"]');
     await until(async()=>Object.keys(storedPreparation).length===0,'changed-scope preparation cleared');
     await browser('wait','--fn',`!document.body.textContent.includes('Checking the editor position…')&&Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check editor position'&&!b.disabled)`);
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>(b.ariaLabel||b.textContent.trim())==='Start capture')?.disabled`)).toBe(true);

@@ -74,7 +74,7 @@ nativeTest('actual Review retains edited input and requires one explicit screens
    await browser('press','Tab');
    expect(await evaluate("({tag:document.activeElement.tagName,label:document.activeElement.textContent,open:document.activeElement.parentElement.open})")).toEqual({tag:'SUMMARY',label:'Capture details',open:false});
   }
-  for(const name of ['Use retake','Keep original']){
+  for(const name of ['Keep original','Use retake']){
    await browser('press','Tab');
    const focus=await evaluate("(()=>{const b=document.activeElement,r=b.getBoundingClientRect(),parents=[];for(let p=b.parentElement;p;p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowY)){const q=p.getBoundingClientRect();parents.push({top:q.top,bottom:q.bottom});}}return{name:b.getAttribute('aria-label')||b.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,viewport:{width:innerWidth,height:innerHeight},parents}})()");
    expect(focus.name).toBe(name);expect(focus.top).toBeGreaterThanOrEqual(0);expect(focus.bottom).toBeLessThanOrEqual(focus.viewport.height);expect(focus.height).toBeGreaterThanOrEqual(44);expect(focus.left).toBeGreaterThanOrEqual(0);expect(focus.right).toBeLessThanOrEqual(focus.viewport.width);
@@ -136,7 +136,7 @@ nativeTest('capture controls expose only actions relevant to the restored state'
  ] as const){
   await evaluate(`fixture.reset('${mode}')`);
   await browser('wait','--fn',"fixture.log.some(m=>m.action==='captureState')");
-  if(mode==='controls-finalizing')await wait('Finishing your Draft');
+  if(mode==='controls-finalizing')await wait('Saving your Draft');
   for(const name of present)await wait(name);
   const names=await evaluate("[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.textContent)");
   for(const name of present)expect(names).toContain(name);
