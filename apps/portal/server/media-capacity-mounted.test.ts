@@ -193,10 +193,8 @@ native('real bounded ENOSPC retains upload and recovers exactly one asset with t
     await open(`/projects/${project}?view=media`);
     await browser('wait', '--fn', `Array.from(document.querySelectorAll('button')).some(b=>b.getAttribute('aria-label')==='Upload files'&&!b.disabled)`);
     await click('Upload files');
-    const snapshot = await browser('snapshot');
-    const inputRef = snapshot.split('\n').find(line => line.includes('Choose images to upload'))?.match(/\bref=(\w+)/)?.[1];
-    if (!inputRef) throw Error(`Missing native file input: ${snapshot}`);
-    await browser('upload', `@${inputRef}`, input);
+    // The native file input is hidden behind the visible Choose files button.
+    await browser('upload', '[role="dialog"] input[type="file"][aria-label="Choose images to upload"]', input);
     await browser('wait', '--text', 'The result is unconfirmed. Check upload status before retrying.');
     await shot('unknown-1280');
     const failed = transport.find(row => row.method === 'POST' && row.status === 503)!;
@@ -210,7 +208,7 @@ native('real bounded ENOSPC retains upload and recovers exactly one asset with t
     const partial = (await readdir(storage)).filter(key => key !== '.owned-filler153' && !live.includes(key));
     expect(partial.length).toBeLessThanOrEqual(2); expect(partial.every(key => keys.includes(key))).toBe(true);
     await Bun.write(join(evidence, 'failed-reservations.json'), JSON.stringify({ reserved, partial }));
-    expect(await evaluate(`Array.from(document.querySelectorAll('[role=dialog] button')).find(b=>b.textContent.trim()==='Done').disabled`)).toBe(true);
+    expect(await evaluate(`document.querySelector('[role="dialog"] button[aria-label="Done"]')?.disabled`)).toBe(true);
     expect(await evaluate(`Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>b.textContent.trim()==='Retry file')`)).toBe(false);
     await browser('press', 'Escape'); expect(await evaluate(`!!document.querySelector('[role=dialog]')`)).toBe(true);
     await browser('set', 'viewport', '390', '844');
