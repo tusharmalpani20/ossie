@@ -33,7 +33,7 @@ const pngDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
 let binding!: PageBinding;
 let screenshots = 0, binds = 0;
 const enabled: boolean[] = [];
-const released: PageBinding[] = [];
+const released: (PageBinding | null)[] = [];
 let pixels: (() => Promise<string>) | null = null;
 let tabRead: (() => Promise<void>) | null = null;
 const browser = {
@@ -45,7 +45,7 @@ const browser = {
     return { binding, snapshot: structuredClone(snapshot) };
   },
   setCapturePageEnabled: async (_binding: PageBinding, value: boolean) => { enabled.push(value); },
-  releaseCapturePage: async (page: PageBinding) => {
+  releaseCapturePage: async (page: PageBinding | null) => {
     const record = await storage.read();
     assert(!record || record.saved, "Retire the indicator only after durable Save or Discard");
     released.push(page);
@@ -272,6 +272,13 @@ if (scenario.startsWith('retake-')) {
   await controller.discard();
   assert.equal(await controller.state(), null);
   assert.deepEqual(released, [binding]);
+} else if (scenario === "restart-discard-removes-badge") {
+  await controller.pause();
+  const recovered = new CaptureController(new CaptureStorage(adapter), transport, async () => structuredClone(scope), browser);
+  assert.equal(recovered.heartbeat(sender(), binding.nonce).recording, false);
+  await recovered.discard();
+  assert.equal(await recovered.state(), null);
+  assert.deepEqual(released, [null]);
 } else if (scenario === "finish") {
   await controller.event(event(), sender()); await controller.review();
   finish = async () => { throw new CaptureError("Synthetic lost Finish acknowledgement"); };

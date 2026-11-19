@@ -84,8 +84,7 @@ export class CaptureController {
         const binding = this.binding;
         this.binding = null;
         this.target = null;
-        if (binding)
-            await this.browser.releaseCapturePage?.(binding).catch(() => { /* The original page may have closed. */ });
+        await this.browser.releaseCapturePage?.(binding).catch(() => { /* The original page may have closed. */ });
     }
     /** A broker result may lose authority after arm has enabled the page. Retire only that exact live epoch. */
     retakeRecordingRetirement(createOperationId: string, sessionId: string, operationId: string): () => void {

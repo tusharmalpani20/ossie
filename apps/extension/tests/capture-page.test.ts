@@ -121,6 +121,29 @@ function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = f
   } } };
   return { chrome, snapshot, navigation, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; }, focus: (value: boolean, lastId = 3) => { focused = value; lastFocusedId = lastId; }, didCapture: () => captured, badgeHidden: () => hidden };
 }
+test("badge cleanup survives a worker restart using only its document locator", async () => {
+  const previous = globalThis.chrome;
+  const page = driverEnvironment();
+  const storage = new Map<string, unknown>();
+  const session = {
+    set: async (entries: Record<string, unknown>) => { for (const [key, value] of Object.entries(entries)) storage.set(key, value); },
+    get: async (key: string) => ({ [key]: storage.get(key) }),
+    remove: async (key: string) => { storage.delete(key); },
+  };
+  try {
+    globalThis.chrome = { ...page.chrome, storage: { session } } as unknown as typeof chrome;
+    const nonce = "A".repeat(43);
+    await bindCapturePage(1, 3, nonce);
+    expect([...storage.values()]).toEqual([{ tabId: 1, documentId: "document-A", nonce }]);
+    const released: unknown[] = [];
+    globalThis.chrome = { storage: { session }, scripting: { executeScript: async (request: unknown) => { released.push(request); return []; } } } as unknown as typeof chrome;
+    await releaseCapturePage(null);
+    expect(released).toEqual([expect.objectContaining({ target: { tabId: 1, documentIds: ["document-A"] }, args: [nonce] })]);
+    expect(storage.size).toBe(0);
+    await releaseCapturePage(null);
+    expect(released).toHaveLength(1);
+  } finally { globalThis.chrome = previous; }
+});
 test("fragment loading permits pixels only from the bound document", async () => {
   const previous = globalThis.chrome;
   try {

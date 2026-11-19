@@ -8,6 +8,8 @@ type CapturePageState = {
   hideBadge: (hidden: boolean) => Promise<void>;
   cleanup: () => void;
 };
+type BadgeTarget = Pick<PageBinding, "tabId" | "documentId" | "nonce">;
+const badgeTargetKey = "captureBadgeTarget";
 
 // Chrome serializes this function into an isolated MAIN-FRAME world. Keep it
 // self-contained: imported helpers are unavailable inside the injected function.
@@ -191,6 +193,10 @@ export async function bindCapturePage(tabId: number, windowId: number, nonce: st
   const binding = { tabId, windowId, documentId: result.documentId, nonce, documentUrl: tab.url!.split("#", 1)[0]! };
   const snapshot = await readCapturePage(binding, true);
   if (!sameSnapshot(snapshot, result.result)) throw new CapturePageError("The page changed while capture access was being established.");
+  // A paused worker can go idle. Retain only enough to remove its badge, never
+  // enough to restore recording authority.
+  const badgeTarget: BadgeTarget = { tabId, documentId: binding.documentId, nonce };
+  await chrome.storage?.session?.set({ [badgeTargetKey]: badgeTarget }).catch(() => {});
   return { binding, snapshot };
 }
 // The optional startup flag is only for binding from the native action popup.
@@ -216,15 +222,20 @@ export async function setCapturePageEnabled(binding: PageBinding, enabled: boole
   }, args: [binding.nonce, enabled] });
   if (results.length !== 1 || results[0]?.documentId !== binding.documentId || results[0].frameId !== 0 || results[0].result !== true) throw new CapturePageError("The original page no longer has capture access.");
 }
-export async function releaseCapturePage(binding: PageBinding): Promise<void> {
+export async function releaseCapturePage(binding: PageBinding | null): Promise<void> {
+  const session = chrome.storage?.session;
+  const saved = binding ? undefined : await session?.get(badgeTargetKey);
+  const target = binding ?? (saved?.[badgeTargetKey] as BadgeTarget | undefined);
+  await session?.remove(badgeTargetKey).catch(() => {});
+  if (!target) return;
   await chrome.scripting.executeScript({
-    target: { tabId: binding.tabId, documentIds: [binding.documentId] },
+    target: { tabId: target.tabId, documentIds: [target.documentId] },
     world: "ISOLATED",
     func: (nonce: string) => {
       const state = (window as unknown as { __ossieCapture?: CapturePageState }).__ossieCapture;
       if (state?.nonce === nonce) state.cleanup();
     },
-    args: [binding.nonce],
+    args: [target.nonce],
   });
 }
 async function hideCaptureBadge(binding: PageBinding, hidden: boolean) {
