@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
+  'section-navigation': 'a fragment update keeps recording while a different URL still interrupts',
   'retake-choice-candidate': 'using Retake preserves reviewed position and edits, resets old image fields and rejects a repeated choice',
   'retake-choice-original': 'keeping original hides candidate and retains original review fields',
   'retake-lost-ack': 'Retake restart reconciles exact confirmed upload without another screenshot or upload',

@@ -800,7 +800,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
 });
 chrome.tabs?.onActivated?.addListener(info=>capture.tabChanged(info.tabId,info.windowId));
 chrome.tabs?.onUpdated?.addListener((tabId,change,tab)=>{
-  capture.tabUpdated(tabId,change);
+  capture.tabUpdated(tabId,change,tab);
   const url = change.url ?? (change.status === "complete" ? tab?.url : undefined);
   if (typeof url === "string") {
     const job = serial.then(async () => { await ready; await watchApprovalTab(tabId, url); });

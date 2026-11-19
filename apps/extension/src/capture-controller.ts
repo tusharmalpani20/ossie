@@ -4,14 +4,15 @@ import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, Ca
 import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
-import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels } from './capture-page';
+import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage } from './capture-page';
 type Driver = {
     currentTab: typeof currentTab;
     bindCapturePage: typeof bindCapturePage;
     setCapturePageEnabled: typeof setCapturePageEnabled;
     capturePagePixels: typeof capturePagePixels;
+    readCapturePage?: typeof readCapturePage;
 };
-const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels };
+const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage };
 function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
@@ -33,6 +34,7 @@ export class CaptureController {
     private target: {
         tabId: number;
         windowId: number;
+        documentUrl: string;
     } | null = null;
     private flight = false;
     private recording = false;
@@ -100,9 +102,23 @@ export class CaptureController {
     tabUpdated(tabId: number, change: {
         status?: string;
         url?: string;
-    }) {
-        if (this.recording && this.target?.tabId === tabId && (change.status === 'loading' || change.url))
+    }, tab?: Pick<chrome.tabs.Tab, 'url' | 'pendingUrl'>) {
+        if (!this.recording || this.target?.tabId !== tabId || !this.binding)
+            return;
+        const url = change.url ?? tab?.pendingUrl ?? tab?.url;
+        if (url ? url.split('#', 1)[0] !== this.target.documentUrl : change.status === 'loading') {
             void this.interrupt('The page navigated. Reopen Ossie on this tab and Resume after checking access.').catch(() => { });
+            return;
+        }
+        // Chromium reports fragment jumps as updates too. A same-URL reload
+        // still retires the collector on pagehide and fails this document check.
+        if (change.status === 'complete' && this.browser.readCapturePage) {
+            const binding = this.binding, epoch = this.epoch;
+            void this.browser.readCapturePage(binding).catch(() => {
+                if (this.recording && this.epoch === epoch && this.binding === binding)
+                    return this.interrupt('The captured document changed. Reopen Ossie on this tab and Resume after checking access.');
+            }).catch(() => { });
+        }
     }
     tabRemoved(tabId: number) { if (this.target?.tabId === tabId)
         void this.interrupt('The capture tab closed. Review confirmed steps and check any pending action.').catch(() => { }); }
@@ -196,7 +212,7 @@ export class CaptureController {
             const tab = await this.browser.currentTab();
             const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
             this.binding = bound.binding;
-            this.target = { tabId: tab.id, windowId: tab.windowId };
+            this.target = { tabId: tab.id, windowId: tab.windowId, documentUrl: tab.url.split('#', 1)[0]! };
             const value: CaptureRecord = { version: 1, scope, createOperationId: crypto.randomUUID(), serverReceipt: null, localState: 'paused', pendingAction: null, finish: null, saved: null, error: null };
             await this.storage.save(value, null);
             const epoch = this.epoch;
@@ -364,6 +380,7 @@ export class CaptureController {
                 return this.state();
             }
             this.binding = bound.binding;
+            this.target.documentUrl = tab.url.split('#', 1)[0]!;
             try {
                 value = await this.transition(value, 'resume');
                 if (epoch !== this.epoch)

@@ -40,7 +40,7 @@ const browser = {
   bindCapturePage: async (tabId: number, windowId: number, nonce: string) => {
     // The actual page driver requires a cryptographically random32byte nonce.
     assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
-    binds++; binding = { tabId, windowId, documentId: "synthetic-document", nonce };
+    binds++; binding = { tabId, windowId, documentId: "synthetic-document", nonce, documentUrl: snapshot.href };
     return { binding, snapshot: structuredClone(snapshot) };
   },
   setCapturePageEnabled: async (_binding: PageBinding, value: boolean) => { enabled.push(value); },
@@ -338,5 +338,13 @@ if (scenario.startsWith('retake-')) {
       reviewPage=page(wrong);await assert.rejects(()=>controller.actions(1),CaptureError,'Invalid event time must never reach review');
     }
   }
+} else if (scenario === 'section-navigation') {
+  controller.tabUpdated(7, { status: 'loading' }, { url: snapshot.href + '#beginning' });
+  controller.tabUpdated(7, { url: snapshot.href + '#cities' }, { url: snapshot.href + '#cities' });
+  assert.equal((await controller.state())?.status, 'recording');
+  await controller.event(event(), sender());
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+  controller.tabUpdated(7, { url: snapshot.href + '?page=2' });
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
 } else throw new Error("Unknown controller scenario");
 process.stdout.write(JSON.stringify({ passed: true, scenario }));

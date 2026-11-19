@@ -33,6 +33,7 @@ export function collectPage(nonce: string, enabled = false) {
   style.textContent = ":host{font:14px system-ui;color:#fff}div{display:flex;gap:8px;align-items:center;background:#4b2787;border:2px solid #fff;border-radius:8px;padding:8px;box-shadow:2px 3px 0 #171122}button{font:inherit;background:#fff;color:#211137;border:2px solid #211137;border-radius:4px;padding:4px 8px;cursor:pointer}button:focus-visible{outline:3px solid #ffc857;outline-offset:2px}";
   const bar = document.createElement("div"); bar.append(status, pause); shadow.append(style, bar);
   document.documentElement.append(host);
+  const documentUrl = location.href.split("#", 1)[0];
   const snapshot = (): PageSnapshot => {
     if (!host.isConnected) throw new Error("The recording indicator is unavailable.");
     const url = new URL(location.href);
@@ -50,7 +51,7 @@ export function collectPage(nonce: string, enabled = false) {
   const send = (message: Record<string, unknown>, heartbeat = false) => {
     let timer: ReturnType<typeof setTimeout>;
     const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Capture broker unavailable.")), heartbeat ? 2000 : 40000); });
-    void Promise.race([chrome.runtime.sendMessage(message), timeout]).then(reply => {
+    return Promise.race([chrome.runtime.sendMessage(message), timeout]).then(reply => {
       if (!reply?.ok || heartbeat && reply.data?.recording !== true) enable(false);
     }).catch(() => enable(false)).finally(() => clearTimeout(timer));
   };
@@ -68,11 +69,13 @@ export function collectPage(nonce: string, enabled = false) {
     send({ action: "captureEvent", nonce, event: "pause" });
   };
   pause.addEventListener("click", pauseClick);
-  const click = (event: MouseEvent) => {
+  const click = (event: MouseEvent, afterHandlers = false) => {
     if (!recording) return;
     if (!host.isConnected) { enable(false); send({ action: "captureEvent", nonce, event: "pause" }); return; }
     if (!event.isTrusted || event.button !== 0 || event.composedPath().includes(host)) return;
     const target = event.target instanceof Element ? event.target : null;
+    const labelSelector = "a[href],button,summary,h1,h2,h3,h4,h5,h6";
+    const control = target?.matches(labelSelector) ? target : target?.closest(labelSelector);
     const allowedTags = ["a", "button", "input", "select", "textarea", "label", "summary", "div", "span", "img"];
     const allowedRoles = ["button", "link", "checkbox", "radio", "menuitem", "tab", "textbox", "combobox", "option", "switch", "slider"];
     // Tag/role only: do not inspect DOM text, values, names, attributes carrying
@@ -85,21 +88,53 @@ export function collectPage(nonce: string, enabled = false) {
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > 32768 || height > 32768 || !Number.isFinite(event.clientX) || !Number.isFinite(event.clientY) || event.clientX < 0 || event.clientY < 0 || event.clientX > width || event.clientY > height) { enable(false); return; }
     const safeTag = allowedTags.includes(tag) ? tag : "other";
     const safeRole = role && allowedRoles.includes(role) ? role : null;
+    const controlTag = control?.tagName.toLowerCase();
+    const from = location.href;
+    let section: URL | undefined;
+    if (controlTag === "a" && control && event.cancelable && !event.defaultPrevented &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !control.hasAttribute("download")) {
+      const targetWindow = control.getAttribute("target") ?? document.querySelector("base[target]")?.getAttribute("target");
+      const href = control.getAttribute("href");
+      if (href && (!targetWindow || targetWindow.toLowerCase() === "_self")) {
+        try {
+          const destination = new URL(href, document.baseURI);
+          if (destination.hash && destination.href.split("#", 1)[0] === from.split("#", 1)[0]) section = destination;
+        } catch { /* Leave links with invalid destinations to the browser. */ }
+      }
+    }
+    // Let page handlers cancel their own section navigation before we defer it.
+    if (!afterHandlers && section) {
+      sectionClicks.add(event);
+      return;
+    }
     const metadata: CaptureMetadata = { instruction: safeTag === "other" ? "Click page element" : `Click ${safeTag}`, pageTitle: current.title, sourceUrl: current.href,
       viewport: current.viewport, click: { x: event.clientX / width, y: event.clientY / height }, target: { tag: safeTag, role: safeRole }, capturedAt: new Date().toISOString() };
-    send({ action: "captureEvent", nonce, event: "click", metadata, snapshot: current });
+    // Hold native section scrolling until the screenshot of the clicked link is safe.
+    if (section) event.preventDefault();
+    void send({ action: "captureEvent", nonce, event: "click", metadata, snapshot: current }).then(() => {
+      if (section && location.href === from && host.isConnected) location.assign(section.href);
+    });
   };
-  document.addEventListener("click", click, true);
+  const sectionClicks = new WeakSet<MouseEvent>();
+  const captureClick = (event: MouseEvent) => click(event);
+  const finishSectionClick = (event: MouseEvent) => { if (sectionClicks.has(event)) click(event, true); };
+  document.addEventListener("click", captureClick, true);
+  window.addEventListener("click", finishSectionClick);
   const watchdog = setInterval(() => {
     if (!recording) return;
     if (!host.isConnected) { enable(false); send({ action: "captureEvent", nonce, event: "pause" }); return; }
     send({ action: "captureHeartbeat", nonce }, true);
   }, 2000);
-  const navigated = () => enable(false);
-  window.addEventListener("pagehide", navigated); window.addEventListener("popstate", navigated); window.addEventListener("hashchange", navigated);
+  const leaving = () => {
+    if (!recording) return;
+    enable(false);
+    void send({ action: "captureEvent", nonce, event: "pause" });
+  };
+  const navigated = () => { if (location.href.split("#", 1)[0] !== documentUrl) leaving(); };
+  window.addEventListener("pagehide", leaving); window.addEventListener("popstate", navigated);
   isolated.__ossieCapture = { nonce, enabled, snapshot, enable, hideBadge, cleanup: () => {
-    recording = false; clearInterval(watchdog); document.removeEventListener("click", click, true); pause.removeEventListener("click", pauseClick);
-    window.removeEventListener("pagehide", navigated); window.removeEventListener("popstate", navigated); window.removeEventListener("hashchange", navigated); host.remove();
+    recording = false; clearInterval(watchdog); document.removeEventListener("click", captureClick, true); window.removeEventListener("click", finishSectionClick); pause.removeEventListener("click", pauseClick);
+    window.removeEventListener("pagehide", leaving); window.removeEventListener("popstate", navigated); host.remove();
   } };
   enable(enabled);
   return snapshot();
@@ -111,13 +146,21 @@ function supported(url: string) {
     return ["http:", "https:"].includes(value.protocol) && !value.username && !value.password && value.hostname !== "chromewebstore.google.com" && !(value.hostname === "chrome.google.com" && value.pathname.startsWith("/webstore"));
   } catch { return false; }
 }
-async function activeTarget(tabId: number, windowId: number, allowPopupStartup = false) {
+async function activeTarget(tabId: number, windowId: number, allowPopupStartup = false, documentUrl?: string) {
   const [tab, window, active] = await Promise.all([chrome.tabs.get(tabId), chrome.windows.get(windowId), chrome.tabs.query({ active: true, windowId })]);
   // The native action popup can transiently leave every normal Chrome window
   // unfocused. Only startup may accept its original last-focused window; pixel
   // reads continue to require actual focus before and after capture.
   const focused = window.focused || allowPopupStartup && (await chrome.windows.getLastFocused()).id === windowId;
-  if (!focused || tab.id !== tabId || tab.windowId !== windowId || !tab.active || active.length !== 1 || active[0]?.id !== tabId || tab.status === "loading" || tab.discarded || tab.pendingUrl || !tab.url || !supported(tab.url)) throw new CapturePageError("Capture paused because the original active page changed or is unavailable.");
+  // Chrome can mark an active document as loading after a fragment jump. For a
+  // bound read, the script below still has to prove its document ID and nonce.
+  const sameDocumentUrl = documentUrl !== undefined && tab.url?.split("#", 1)[0] === documentUrl;
+  const pendingSection = sameDocumentUrl && tab.pendingUrl && tab.pendingUrl !== tab.url &&
+    tab.pendingUrl.includes("#") && tab.pendingUrl.split("#", 1)[0] === tab.url?.split("#", 1)[0];
+  if (!focused || tab.id !== tabId || tab.windowId !== windowId || !tab.active || active.length !== 1 || active[0]?.id !== tabId ||
+      (documentUrl !== undefined && !sameDocumentUrl) || (tab.status === "loading" && !sameDocumentUrl) ||
+      tab.discarded || (tab.pendingUrl && !pendingSection) ||
+      !tab.url || !supported(tab.url)) throw new CapturePageError("Capture paused because the original active page changed or is unavailable.");
   return tab;
 }
 export async function currentTab(): Promise<{ id: number; windowId: number; url: string; title: string }> {
@@ -129,11 +172,11 @@ export async function currentTab(): Promise<{ id: number; windowId: number; url:
 }
 export async function bindCapturePage(tabId: number, windowId: number, nonce: string): Promise<{ binding: PageBinding; snapshot: PageSnapshot }> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(nonce)) throw new CapturePageError("The capture binding could not be established.");
-  await activeTarget(tabId, windowId, true);
+  const tab = await activeTarget(tabId, windowId, true);
   const results = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: "ISOLATED", func: collectPage, args: [nonce, false] });
   const result = results[0];
   if (results.length !== 1 || result?.frameId !== 0 || !result.documentId || !result.result) throw new CapturePageError("The main page could not grant capture access. Invoke Ossie from the original tab again.");
-  const binding = { tabId, windowId, documentId: result.documentId, nonce };
+  const binding = { tabId, windowId, documentId: result.documentId, nonce, documentUrl: tab.url!.split("#", 1)[0]! };
   const snapshot = await readCapturePage(binding, true);
   if (!sameSnapshot(snapshot, result.result)) throw new CapturePageError("The page changed while capture access was being established.");
   return { binding, snapshot };
@@ -141,7 +184,7 @@ export async function bindCapturePage(tabId: number, windowId: number, nonce: st
 // The optional startup flag is only for binding from the native action popup.
 // Screenshot validation calls omit it and always require actual window focus.
 export async function readCapturePage(binding: PageBinding, allowPopupStartup = false): Promise<PageSnapshot> {
-  await activeTarget(binding.tabId, binding.windowId, allowPopupStartup);
+  await activeTarget(binding.tabId, binding.windowId, allowPopupStartup, allowPopupStartup ? undefined : binding.documentUrl);
   const results = await chrome.scripting.executeScript({ target: { tabId: binding.tabId, documentIds: [binding.documentId] }, world: "ISOLATED", func: (nonce: string) => {
     const state = (window as unknown as { __ossieCapture?: { nonce: string; snapshot: () => PageSnapshot } }).__ossieCapture;
     return state?.nonce === nonce ? state.snapshot() : null;

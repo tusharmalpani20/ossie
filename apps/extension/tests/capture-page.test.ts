@@ -15,17 +15,25 @@ class ElementFake {
   get value() { throw new Error("Typed value read"); }
   get innerHTML() { throw new Error("DOM read"); }
   get innerText() { throw new Error("DOM read"); }
+  matches() { return this.tagName === "A"; }
+  closest() { return null; }
 }
 function environment(reply: (value: unknown) => Promise<unknown> = async () => ({ ok: true, data: { recording: true } })) {
   const listeners = new Map<string, (event: unknown) => void>(); const sent: unknown[] = []; const buttons: ElementFake[] = []; const nodes: ElementFake[] = []; const ticks: (() => void)[] = [];
-  const window: Record<string, unknown> = { addEventListener() {}, removeEventListener() {} };
+  const windowListeners = new Map<string, (event: unknown) => void>();
+  const window: Record<string, unknown> = { addEventListener: (key: string, fn: (event: unknown) => void) => windowListeners.set(key, fn), removeEventListener: (key: string) => windowListeners.delete(key) };
+  const location = { href: "https://user:password@example.test/path?token=private#secret", assign(url: string) { this.href = url; } };
   const previousBadge = new ElementFake("DIV");
-  const document = { title: "Synthetic page", querySelectorAll: (selector: string) => selector === "[data-ossie-capture-badge]" ? [previousBadge] : [], documentElement: new ElementFake("HTML"), createElement: (tag: string) => { const item = new ElementFake(tag.toUpperCase()); nodes.push(item); if (tag === "button") buttons.push(item); return item; }, addEventListener: (key: string, fn: (event: unknown) => void) => listeners.set(key, fn), removeEventListener: (key: string) => listeners.delete(key) };
+  const document = { title: "Synthetic page", baseURI: location.href, querySelector: () => null, querySelectorAll: (selector: string) => selector === "[data-ossie-capture-badge]" ? [previousBadge] : [],
+    documentElement: new ElementFake("HTML"), createElement: (tag: string) => { const item = new ElementFake(tag.toUpperCase()); nodes.push(item); if (tag === "button") buttons.push(item); return item; }, addEventListener: (key: string, fn: (event: unknown) => void) => listeners.set(key, fn), removeEventListener: (key: string) => listeners.delete(key) };
   const chrome = { runtime: { sendMessage: async (message: unknown) => { sent.push(message); return reply(message); } } };
   const run = new Function("window", "document", "location", "innerWidth", "innerHeight", "scrollX", "scrollY", "chrome", "Element", "setInterval", "clearInterval", `return (${collectPage.toString()})("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", true)`);
-  run(window, document, { href: "https://user:password@example.test/path?token=private#secret" }, 800, 600, 0, 0, chrome, ElementFake, (tick: () => void) => { ticks.push(tick); return 1; }, () => {});
-  const click = (isTrusted = true) => listeners.get("click")!({ isTrusted, button: 0, clientX: 400, clientY: 150, target: new ElementFake("INPUT"), composedPath: () => [], preventDefault: () => { throw new Error("Click prevented"); }, stopPropagation: () => { throw new Error("Click changed"); } });
-  return { sent, click, window, buttons, ticks, nodes, previousBadge };
+  run(window, document, location, 800, 600, 0, 0, chrome, ElementFake, (tick: () => void) => { ticks.push(tick); return 1; }, () => {});
+  const click = (isTrusted = true, target = new ElementFake("INPUT"), overrides = {}, pageHandler?: (event: { defaultPrevented: boolean }) => void) => {
+    const event = { isTrusted, button: 0, clientX: 400, clientY: 150, target, defaultPrevented: false, composedPath: () => [target], preventDefault: () => { throw new Error("Click prevented"); }, stopPropagation: () => { throw new Error("Click changed"); }, ...overrides };
+    listeners.get("click")!(event); pageHandler?.(event); windowListeners.get("click")?.(event);
+  };
+  return { sent, click, window, buttons, ticks, nodes, location, previousBadge };
 }
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 test("injected collector is self-contained and only sends trusted generic metadata without DOM/input secrets", async () => {
@@ -36,6 +44,31 @@ test("injected collector is self-contained and only sends trusted generic metada
   expect(page.sent).toHaveLength(1);
   expect(page.sent[0]).toMatchObject({ action: "captureEvent", nonce: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", event: "click", metadata: { instruction: "Click input", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 }, target: { tag: "input", role: "button" } } });
   expect(JSON.stringify(page.sent)).not.toContain("private"); expect(JSON.stringify(page.sent)).not.toContain("password");
+});
+test("a section link preserves the pre-jump click and then follows the fragment", async () => {
+  let finish!: (result: unknown) => void;
+  const page = environment(() => new Promise(resolve => { finish = resolve; }));
+  const anchor = new class extends ElementFake {
+    constructor() { super("A"); }
+    override getAttribute(key: string) {
+      if (key === "href") return "#Cities";
+      if (key === "role") return "link";
+      if (key === "target") return null;
+      return super.getAttribute(key);
+    }
+    hasAttribute() { return false; }
+  }();
+  let deferred = false;
+  page.click(true, anchor, { cancelable: true, preventDefault: () => { deferred = true; } });
+  expect(deferred).toBe(true);
+  expect(page.location.href.endsWith("#secret")).toBe(true);
+  expect(page.sent[0]).toMatchObject({ metadata: { sourceUrl: "https://example.test/path", click: { x: .5, y: .25 } } });
+  finish({ ok: true }); await flush();
+  expect(page.location.href.endsWith("#Cities")).toBe(true);
+  const canceled = environment();
+  canceled.click(true, anchor, { cancelable: true }, event => { event.defaultPrevented = true; });
+  await flush();
+  expect(canceled.location.href.endsWith("#secret")).toBe(true);
 });
 test("indicator Pause stops collection synchronously and heartbeat broker loss stops a restarted binding", async () => {
   const page = environment();
@@ -54,7 +87,8 @@ function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = f
   const snapshot: PageSnapshot = { href: "https://example.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
   let captured = false; let active = true; let documentId = "document-A"; let focused = true; let lastFocusedId = 3;
   let hidden = false;
-  const chrome = { windows: { get: async () => ({ focused }), getLastFocused: async () => ({ id: lastFocusedId }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, status: "complete", url: snapshot.href }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => {
+  const navigation: Pick<chrome.tabs.Tab, "status" | "url" | "pendingUrl"> = { status: "complete", url: snapshot.href };
+  const chrome = { windows: { get: async () => ({ focused }), getLastFocused: async () => ({ id: lastFocusedId }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, ...navigation }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => {
     expect(hidden).toBe(true);
     captured = true;
     if (failScreenshot) throw new Error("Screenshot failed");
@@ -63,8 +97,23 @@ function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = f
     if (args.func.toString().includes("state.hideBadge")) hidden = args.args?.[1] === true;
     return [{ frameId: 0, documentId, result: typeof args.args?.[1] === "boolean" && args.target.documentIds ? true : captured ? { ...snapshot, ...after } : snapshot }];
   } } };
-  return { chrome, snapshot, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; }, focus: (value: boolean, lastId = 3) => { focused = value; lastFocusedId = lastId; }, didCapture: () => captured, badgeHidden: () => hidden };
+  return { chrome, snapshot, navigation, changeTab: () => { active = false; }, changeDocument: () => { documentId = "document-B"; }, focus: (value: boolean, lastId = 3) => { focused = value; lastFocusedId = lastId; }, didCapture: () => captured, badgeHidden: () => hidden };
 }
+test("fragment loading permits pixels only from the bound document", async () => {
+  const previous = globalThis.chrome;
+  try {
+    const page = driverEnvironment(); globalThis.chrome = page.chrome as unknown as typeof chrome;
+    page.navigation.url = "https://example.test/?view=map#Cities";
+    const { binding } = await bindCapturePage(1, 3, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+    page.navigation.status = "loading";
+    expect(await capturePagePixels(binding, page.snapshot, () => true)).toContain("data:image/png");
+    page.navigation.pendingUrl = "https://example.test/?view=other#Cities";
+    await expect(capturePagePixels(binding, page.snapshot, () => true)).rejects.toThrow();
+    page.navigation.pendingUrl = "https://example.test/?view=map#Understand";
+    page.changeDocument();
+    await expect(capturePagePixels(binding, page.snapshot, () => true)).rejects.toThrow("The captured document changed");
+  } finally { globalThis.chrome = previous; }
+});
 test("native popup startup permits only the last focused window while pixel capture requires actual focus", async () => {
   const previous = globalThis.chrome;
   try {

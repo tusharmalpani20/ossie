@@ -174,7 +174,7 @@ async function prepareRuntime(bytes: Uint8Array) {
   controller = new CaptureController(local,network,async()=>{await authority();return {...scope,projectId:selectedProject};},{
     currentTab:async()=>({...target}),
     bindCapturePage:async(tabId,windowId,nonce)=>{
-      binding={tabId,windowId,nonce,documentId:'synthetic-acquisition159'};
+      binding={tabId,windowId,nonce,documentId:'synthetic-acquisition159',documentUrl:target.url};
       return {binding,snapshot:{href:target.url,title:target.title,viewport:{width:240,height:180},scroll:{x:0,y:0}}};
     },setCapturePageEnabled:async()=>{},capturePagePixels:async()=>`data:image/png;base64,${Buffer.from(bytes).toString('base64')}`
   });
