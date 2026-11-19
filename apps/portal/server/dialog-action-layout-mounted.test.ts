@@ -21,6 +21,9 @@ async function browser(...args: string[]) {
 }
 async function evaluate(code: string) { return JSON.parse(await browser("eval", "-b", Buffer.from(code).toString("base64"))); }
 async function click(name: string) { await browser("snapshot", "-i"); await browser("find", "role", "button", "click", "--name", name, "--exact"); }
+async function waitForPdfDownload() {
+  await browser("wait", 'button[aria-label="Download PDF"]:enabled:not([aria-disabled="true"])');
+}
 async function fresh(mode = "export") { await browser("open", `${server.url.href}?mode=${mode}`); await browser("wait", "--text", "Dialog action fixture"); }
 async function visible(selector: string) {
   const geometry = await evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:innerWidth,height:innerHeight}})()`);
@@ -76,16 +79,19 @@ afterAll(async () => { if (!enabled) return; release?.(); try { if (started) awa
 native("ready status and Download share the footer without moving existing focus; settings survive", async () => {
   for (const [width,height] of [[1280,800],[768,1024],[1024,768],[640,400],[384,512]]) {
     await fresh(); await browser("set","viewport",String(width),String(height));
-    await browser("wait","--fn","Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Download PDF'&&!b.disabled)");
+    await waitForPdfDownload();
     await browser('scrollintoview','.document-export-settings > summary');
     await browser('focus','.document-export-settings > summary'); await browser('press','Enter');
     const checked=await evaluate("Array.from(document.querySelectorAll('[role=checkbox]')).find(e=>e.closest('label')?.textContent.includes('Annotation captions')).getAttribute('aria-checked')");
     if(checked==='true'){const snapshot=await browser('snapshot','-i'),ref=snapshot.split('\n').find(l=>l.includes('checkbox "Annotation captions"'))?.match(/ref=(\w+)/)?.[1];expect(ref).toBeDefined();await browser('focus','@'+ref);await browser('press','Space');}
     await browser('wait','--fn',"Array.from(document.querySelectorAll('[role=checkbox]')).find(e=>e.closest('label')?.textContent.includes('Annotation captions')).getAttribute('aria-checked')==='false'");
+    // Changing captions refreshes the source review before Download is actionable.
+    await waitForPdfDownload();
     hold=true; await click("Download PDF"); await browser("wait","--text","Preparing your PDF…");
     await visible('.document-export-action-summary'); await visible('.document-export-action-summary button');
     await browser("focus","#done"); for(let i=0;i<50&&!release;i++)await Bun.sleep(20); expect(release).not.toBeNull(); release?.(); hold=false; release=null;
     await browser("wait","--text","Your PDF file is ready");
+    await waitForPdfDownload();
     await visible('.document-export-action-summary'); await visible('.document-export-action-summary button');
     expect(await evaluate("document.activeElement.id")).toBe("done");
     await browser("focus",".document-export-action-summary button");await browser("press","Tab");expect(await evaluate("document.activeElement.id")).toBe("done");
