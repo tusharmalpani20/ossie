@@ -597,7 +597,8 @@ test('ordinary Callout deletion recovers exact cold and old-generation receipts 
     expect((await request(s.id, op, s.other.client)).status).toBe(404);
 });
 test('Callout deletion rolls back watermark/bytes/receipt on final lease or audit loss and purges snapshots', async () => {
-    const s = await setup('callout-delete-rollback'), a = connect(s.actor.client, s.id);
+    const s = await setup('callout-delete-rollback');
+    let a = connect(s.actor.client, s.id);
     try {
         await a.ready();
         const created = await request(s.id, crypto.randomUUID(), s.actor.client, createProposal(a.doc)), body = deleteProposal(created.data, 2);
@@ -606,14 +607,20 @@ test('Callout deletion rolls back watermark/bytes/receipt on final lease or audi
         await expect(commitDocumentCalloutOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; throw new Error('Synthetic deletion lease loss'); })).rejects.toThrow('Synthetic deletion lease loss');
         expect(reached).toBe(true);
         reached = false;
+        // Expiring the session can also retire its live room. Reopen it before the HTTP fault checks.
+        await a.close();
         await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '500 milliseconds' WHERE id=${s.auth.id}`;
         await expect(commitDocumentCalloutOperation(fixture.db, s.auth, s.id, crypto.randomUUID(), body, 2, async () => { reached = true; await Bun.sleep(600); })).rejects.toBeInstanceOf(ApiError);
         expect(reached).toBe(true);
         await fixture.db `UPDATE sessions SET expires_at=clock_timestamp()+interval '1 day' WHERE id=${s.auth.id}`;
+        a = connect(s.actor.client, s.id);
+        await a.ready();
         await fixture.db.unsafe(`CREATE FUNCTION reject_callout_delete_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.operation='content.draft.tip_deleted' THEN RAISE EXCEPTION 'synthetic rollback'; END IF; RETURN NEW; END $$`);
         await fixture.db.unsafe('CREATE TRIGGER reject_callout_delete_audit BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION reject_callout_delete_audit()');
         try {
-            expect((await request(s.id, crypto.randomUUID(), s.actor.client, body)).status).toBe(503);
+            expect(await request(s.id, crypto.randomUUID(), s.actor.client, body)).toEqual({
+                status: 503, data: { error: "Ossie could not complete this request. Try again." },
+            });
         }
         finally {
             await fixture.db.unsafe('DROP TRIGGER reject_callout_delete_audit ON audit_events');
