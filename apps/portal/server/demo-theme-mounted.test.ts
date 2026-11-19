@@ -224,6 +224,20 @@ async function editorTheme(preset: AppearancePresetId, id: string) {
   await browser('wait', '--text', 'All changes saved');
   await browser('wait', '--fn', "document.querySelector('.demo-screen-image img')?.naturalWidth===800");
   const font = await fonts(preset, 'internal');
+  if (preset === themes[0]) {
+    // A captured page or a reflow can briefly leave a loaded image without
+    // layout bounds. Selecting an overlay must keep the Draft mounted.
+    await evaluate("document.querySelector('.demo-screen-image img').style.display='none'; true");
+    try {
+      expect(await evaluate("document.querySelector('.demo-screen-image img').getBoundingClientRect().width")).toBe(0);
+      await browser('focus', '.demo-screen-image [aria-label="Theme149 CTA"]');
+      await browser('press', 'Enter');
+      expect(await evaluate("!!document.querySelector('.demo-draft-editor [aria-label=\"Move proposed CTA rectangle\"]')")).toBe(true);
+    } finally {
+      await evaluate("const image=document.querySelector('.demo-screen-image img'); if(image)image.style.removeProperty('display'); true");
+    }
+    await browser('press', 'Escape');
+  }
   for (const width of [1280, 390, 320]) {
     await browser('set', 'viewport', String(width), width < 700 ? '844' : '800');
     await responsiveCta(preset,width); await click('Theme149 CTA');

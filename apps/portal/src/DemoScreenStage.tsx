@@ -94,6 +94,12 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const projected = (point: GuidePoint) => projectGuidePoint(point, sourceViewport);
   const pointVisible = (point: GuidePoint) => { const value=projected(point);return value.x>=0&&value.x<=1&&value.y>=0&&value.y<=1; };
   const image = useRef<HTMLImageElement>(null);
+  function imageBounds() {
+    const rect = image.current?.getBoundingClientRect();
+    // Chromium can briefly report a zero-sized box for a loaded image during reflow.
+    if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+    return displayedImageBounds(rect, screen.width, screen.height);
+  }
   const savedHandleFocus = useRef<{ id: string; label: string; plane: HTMLDivElement; settled: boolean } | null>(null);
   const [focusVersion, setFocusVersion] = useState(0);
   async function saveRectangle(id: string, before: DemoCtaRect, after: DemoCtaRect) {
@@ -123,7 +129,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const rectangleDrag = useDemoOverlayDrag({
     resetKey: `${screen.id}:${screen.assetId}:${cropKey}:${zoom}:${availableWidth}:${geometryEpoch}:${JSON.stringify(screen.overlays.filter(item => item.type !== "guide"))}`,
     disabled: !!positionDisabled || !!playback || !loaded || !!rectanglePicking || !!placement || !!ctaPlacement || !!highlightPlacement || !!textNotePlacement,
-    bounds: () => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null,
+    bounds: imageBounds,
     select: id => onSelectGuide?.(id), save: playback || !onMoveOverlay ? undefined : saveRectangle, onGesture: onOverlayGesture,
   });
   const rectangles = screen.overlays.filter((overlay): overlay is Exclude<DemoOverlay, DemoGuide> => overlay.type !== "guide").map(overlay => {
@@ -134,8 +140,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   }).filter(overlay => !!intersectDemoCropRectangle(overlay.rect, screen.crop));
   function fitTextNote(id: string | undefined, rect: DemoCtaRect, before?: DemoCtaRect) {
     const caption = sourcePlane.current?.querySelector<HTMLElement>(`[data-demo-text-note-id="${id}"]`);
-    if (!caption || !image.current) return rect;
-    const bounds = displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height);
+    const bounds = caption ? imageBounds() : null;
+    if (!caption || !bounds) return rect;
     return constrainTextNoteSize(rect, bounds, measureTextNoteMinimum(caption, rect.width * bounds.width, bounds.width), before);
   }
   function originalRectangle(id: string, fallback: DemoCtaRect) {
@@ -286,11 +292,13 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           if (!playback && !placing && !positionDisabled && event.key === 'Escape') { event.stopPropagation(); onDismissGuide?.(); }
         }}
         onPointerDown={event => {
-          if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !event.isPrimary || !image.current || !(event.target as HTMLElement).closest(".demo-guide-placement-capture")) return;
+          if (!placement || ctaPlacement || highlightPlacement || textNotePlacement || !loaded || event.button !== 0 || !event.isPrimary || !(event.target as HTMLElement).closest(".demo-guide-placement-capture")) return;
+          const bounds = imageBounds();
+          if (!bounds) return;
           // The image keeps its full source bounds behind a crop. Converting
           // against those bounds retains the exact source point viewers click.
           event.preventDefault(); event.stopPropagation();
-          placement.onPoint(pointFromPointer(displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height), event.clientX, event.clientY));
+          placement.onPoint(pointFromPointer(bounds, event.clientX, event.clientY));
           placement.onReview();
         }}>
         {/* Rectangles retain their original fitting plane; the viewport clips it. */}
@@ -333,17 +341,17 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           onCommit={rect=>void rectangleDrag.commit(item.id, originalRectangle(item.id,item.rect),item.type === "text" ? fitTextNote(item.id, rect, originalRectangle(item.id,item.rect)) : rect)}
           onGesture={onOverlayGesture} onReview={()=>onInspectGuide?.(item.id)} onCancel={()=>cancelRectangleSelection(item.id)} disabled={positionDisabled}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${JSON.stringify(originalRectangle(item.id,item.rect))}`}
-          bounds={()=>image.current?displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height):null} />)}
+          bounds={imageBounds} />)}
         {loaded && ctaPlacement && !placement && !highlightPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...ctaPlacement}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}`}
-          bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
+          bounds={imageBounds} />}
         {loaded && highlightPlacement && !placement && !ctaPlacement && !textNotePlacement && <DemoCtaPlacementTarget {...highlightPlacement} kind="Highlight"
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}`}
-          bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
+          bounds={imageBounds} />}
         {loaded && textNotePlacement && !placement && !ctaPlacement && !highlightPlacement && <DemoCtaPlacementTarget {...textNotePlacement} kind="Text note"
           onRect={rect => textNotePlacement.onRect(fitTextNote(textNotePlacement.editingNoteId, rect, textNotePlacement.rect))}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${textNotePlacement.editingNoteId ?? "new"}`}
-          bounds={() => image.current ? displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height) : null} />}
+          bounds={imageBounds} />}
         </div>
         {loaded && screen.overlays.filter((guide): guide is DemoGuide => guide.type === "guide").map(guide => {
           const index=screen.overlays.findIndex(overlay=>overlay.id===guide.id);
@@ -374,8 +382,9 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           }}
           onDoubleClick={() => { if (!positionDisabled && !placing) onInspectGuide?.(guide.id); }}
           onPointerDown={event => {
-            if (event.button !== 0 || !image.current) return;
-            const bounds = displayedImageBounds(image.current.getBoundingClientRect(), screen.width, screen.height);
+            if (event.button !== 0) return;
+            const bounds = imageBounds();
+            if (!bounds) return;
             if (position.begin(guide.id, bounds, { x: event.clientX, y: event.clientY }, screen.crop)) {
               guideGesture.current = { x: event.clientX, y: event.clientY, moved: false, selected: selectedGuideId === guide.id };
               event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId);
@@ -409,7 +418,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         </>}
         {loaded && rectanglePicking && <DemoOverlayPlacementCapture picking={rectanglePicking} crop={screen.crop}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${rectanglePicking.kind}`}
-          bounds={()=>image.current?displayedImageBounds(image.current.getBoundingClientRect(),screen.width,screen.height):null} />}
+          bounds={imageBounds} />}
         {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" className="demo-guide-placement-capture"
           aria-label={placement.label ?? "Choose Guide position"} aria-describedby="demo-guide-placement-help"
           style={{position:"absolute",inset:0,zIndex:20,width:"100%",height:"100%",minWidth:0,minHeight:0,padding:0,border:0,borderRadius:0,background:"transparent",boxShadow:"none",transform:"none",translate:"none",cursor:"crosshair",touchAction:"none"}}
