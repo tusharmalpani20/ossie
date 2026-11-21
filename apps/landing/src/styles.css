@@ -84,4 +84,5 @@ h3, h4 { font-weight: 700; }
 @media(prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .btn:hover { translate: none; transform: none; }
+  .btn-primary { transition: none; }
 }

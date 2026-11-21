@@ -51,7 +51,7 @@ export function App() {
             </picture>
             <div className="closing-copy"><h2 id="closing-title">A clearer guide.<br />One less repeat explanation.</h2><p>Give your next “here’s how” a place to live.</p></div>
           </div>
-          <StartLink label="Get started with Ossie" />
+          <StartLink />
         </div>
       </section>
     </main>
@@ -63,6 +63,8 @@ export function App() {
   </>;
 }
 
-function StartLink({ label = 'Get started' }: { label?: string }) {
-  return <Button nativeButton={false} render={<a href={portalUrl} />} role="link" variant="noShadow" className="btn btn-primary">{label} <ArrowIcon /></Button>;
+function StartLink() {
+  return <span className="start-link">
+    <Button nativeButton={false} render={<a href={portalUrl} />} role="link" variant="noShadow" className="btn btn-primary">Get started <ArrowIcon /></Button>
+  </span>;
 }

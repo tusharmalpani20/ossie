@@ -94,9 +94,24 @@ button {
 }
 
 .btn-primary {
+  --press-distance:3px;
   background:var(--color-primary);
   color:#fff;
-  box-shadow:3px 3px 0 var(--color-ink)
+  box-shadow:var(--press-distance) var(--press-distance) 0 var(--color-ink);
+  transition:translate 100ms ease-out,box-shadow 100ms ease-out,filter 100ms ease-out
+}
+
+/* Keep the hover area steady while the button moves. */
+.start-link {
+  display:inline-flex;
+  flex:none
+}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .start-link:hover .btn-primary {
+    translate:var(--press-distance) var(--press-distance);
+    box-shadow:none
+  }
 }
 
 .btn-plain {
