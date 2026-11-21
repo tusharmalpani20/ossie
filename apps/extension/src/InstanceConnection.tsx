@@ -48,6 +48,7 @@ export function InstanceConnection({
   const [failure, setFailure] = useState("");
   const [failureStatus, setFailureStatus] = useState<number>();
   const [normalization, setNormalization] = useState("");
+  const [verificationPhase, setVerificationPhase] = useState<"permission" | "discovery">();
   const [code, setCode] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const instance = state.instance;
@@ -65,12 +66,13 @@ export function InstanceConnection({
     }
     if (normalized.removedPath)
       setNormalization(
-        `Paths, queries and fragments were removed. Verifying ${normalized.origin}.`,
+        `Using ${normalized.origin}.`,
       );
     onBusy(true);
+    setVerificationPhase("permission");
     try {
       // Calling this from the click handler preserves the optional-host-permission gesture.
-      const value = await verifyInstance(normalized.origin);
+      const value = await verifyInstance(normalized.origin, () => setVerificationPhase("discovery"));
       onState(value);
     } catch (reason) {
       const status = connectionStatus(reason);
@@ -82,6 +84,7 @@ export function InstanceConnection({
         : message);
       setFailureStatus(status);
     } finally {
+      setVerificationPhase(undefined);
       onBusy(false);
     }
   }
@@ -128,9 +131,9 @@ export function InstanceConnection({
             />
           </Field>
           {normalization && <p role="status">{normalization}</p>}
-          {busy && (
+          {verificationPhase && (
             <div className="extension-status" role="status">
-              <strong>Verifying instance…</strong>
+              <strong>{verificationPhase === "permission" ? "Allow access in Chrome" : "Verifying instance…"}</strong>
             </div>
           )}
           {failure && (
@@ -148,8 +151,9 @@ export function InstanceConnection({
           {error && !failure && <p className="field-error" role="alert">{error}</p>}
           <div className="extension-actions extension-icon-actions">
             {children}
-            <IconButton type="submit" disabled={busy || !url.trim()} label={busy
-                ? "Verifying…"
+            <IconButton type="submit" disabled={busy || !url.trim()} label={verificationPhase === "permission"
+                ? "Waiting for browser permission"
+                : busy ? "Verifying…"
                 : failure
                   ? "Retry verification"
                   : "Verify instance"}>

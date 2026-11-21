@@ -8,12 +8,13 @@ export async function request<T>(action: string, args: Record<string, unknown> =
   if (!reply?.ok) throw new ConnectionError(reply?.error || "The extension could not confirm this action.", reply?.status, reply?.fields, reply?.state);
   return reply.data as T;
 }
-export async function verifyInstance(input: string, label = ""): Promise<ConnectionState> {
+export async function verifyInstance(input: string, onAccessGranted: () => void): Promise<ConnectionState> {
   const { origin } = normalizeInstanceOrigin(input);
   // Request synchronously from the popup's click handler, before any network await.
   const granted = await chrome.permissions.request({ origins: [instanceHostPermission(origin)] });
   if (!granted) throw new ConnectionError("Allow access to this instance to verify it. Your browsing tabs have not been requested.", 403);
-  return request<ConnectionState>("verify", { origin, label });
+  onAccessGranted();
+  return request<ConnectionState>("verify", { origin });
 }
 export { normalizeInstanceOrigin };
 export async function restoreInstanceAccess(input: string): Promise<ConnectionState> {
