@@ -61,7 +61,7 @@ This is the **single visual/behavior reference for agents building controls**. I
 
 - Capture offers Pause during recording, Resume on the original tab, Continue on this tab to explicitly move a paused capture, and Check for an uncertain save. Finish and Resume are unavailable during finalization. Review, annotation and Retake actions follow their content in normal flow. Foreground capture transitions focus the updated heading, and New capture returns to its start action. Keep screenshot descriptions and short upload disclosures, and omit measurements and coordinates from capture review. New redactions start from the portal's screenshot actions. Native installed-extension permission and persistence acceptance must be reported separately from synthetic component checks.
 
-- After capture adds Screens to an existing Demo, the saved receipt leads with a Preview saved Demo icon. Open saved Draft and New capture remain available beside it. Preview opens the saved Demo's private playback in a portal tab.
+- New captures save private untitled Drafts, with title and summary editing in the portal. Screenshot description is optional during capture review. The Edit Draft in portal icon opens the saved Draft directly in its editor. An appended Demo also offers Preview saved Demo for private playback.
 
 - The footer house icon opens the Ossie workspace. The folder icon beside Recent work opens the Project overview, and a recent row opens that specific Document or Demo. Keep the current list visible during a refresh within the same Project and clear it when access changes.
 

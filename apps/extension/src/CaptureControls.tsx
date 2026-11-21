@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, ExternalLink as CaptureExternalLinkIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FilePenLine, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
@@ -319,8 +319,19 @@ export function CaptureControls({
     !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
   const hiddenSavedReceipt = capture?.status === "saved" && !actorMatches;
   const visibleSavedReceipt = capture?.status === "saved" && actorMatches;
-  const savedDemoAppend = visibleSavedReceipt && capture.saved?.kind === "demo" && capture.scope.destination?.type === "existing"
-    && capture.scope.destination.contentId === capture.saved.id ? capture.saved : null;
+  const canPreviewSavedDemo = visibleSavedReceipt && capture.saved?.kind === "demo" && capture.scope.destination?.type === "existing"
+    && capture.scope.destination.contentId === capture.saved.id;
+  function openSavedDraft(preview = false) {
+    if (!capture?.saved || !visibleSavedReceipt || (preview && !canPreviewSavedDemo)) return;
+    const url = new URL(`/projects/${encodeURIComponent(capture.scope.projectId)}`, capture.scope.origin);
+    url.search = new URLSearchParams({
+      view: capture.saved.kind === "demo" ? "demos" : "documents",
+      contentId: capture.saved.id,
+      contentEdit: "1",
+      ...(preview ? { demoPreview: "1" } : {}),
+    }).toString();
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  }
   useEffect(() => {
     onHasSavedReceipt?.(visibleSavedReceipt);
     if (hiddenSavedReceipt) setError("");
@@ -477,23 +488,10 @@ export function CaptureControls({
               <h2>{capture.saved.title}</h2>
               <p>Private {kind} Draft</p>
               <div className="extension-actions extension-icon-actions">
-                {savedDemoAppend && <IconButton label="Preview saved Demo" disabled={busy || connectionDisabled} onClick={() => {
-                  const path = `/projects/${encodeURIComponent(capture.scope.projectId)}`;
-                  const url = new URL(path, capture.scope.origin);
-                  url.search = new URLSearchParams({ view: "demos", contentId: savedDemoAppend.id, contentEdit: "1", demoPreview: "1" }).toString();
-                  window.open(url.href, "_blank", "noopener,noreferrer");
-                }}><CapturePreviewIcon aria-hidden="true" /></IconButton>}
-                <IconButton variant={savedDemoAppend ? "neutral" : "default"} onClick={() => {
-                      const url = new URL(
-                        capture.saved!.portalPath,
-                        capture.scope.origin,
-                      );
-                      if (
-                        url.origin === capture.scope.origin &&
-                        url.pathname.startsWith("/projects/")
-                      )
-                        window.open(url.href, "_blank", "noopener,noreferrer");
-                  }} label="Open saved Draft"><CaptureExternalLinkIcon aria-hidden="true" /></IconButton>
+                {canPreviewSavedDemo && <IconButton label="Preview saved Demo" disabled={busy || connectionDisabled}
+                  onClick={() => openSavedDraft(true)}><CapturePreviewIcon aria-hidden="true" /></IconButton>}
+                <IconButton variant={canPreviewSavedDemo ? "neutral" : "default"} disabled={busy || connectionDisabled}
+                  onClick={() => openSavedDraft()} label="Edit Draft in portal"><FilePenLine aria-hidden="true" /></IconButton>
                 <IconButton variant="neutral"
                   disabled={busy}
                   onClick={() => void act("captureClearSaved")} label="New capture"><CapturePlusIcon aria-hidden="true" /></IconButton>

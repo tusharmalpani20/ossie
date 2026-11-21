@@ -14,6 +14,10 @@ async function evaluate(code:string){return JSON.parse(await browser('eval','-b'
 async function click(name:string){await browser('snapshot','-i');await browser('find','role','button','click','--name',name,'--exact');}
 async function wait(text:string){await browser('wait','--fn',`document.body.textContent.includes(${JSON.stringify(text)}) || [...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')===${JSON.stringify(text)})`);}
 async function reset(mode='ready'){await evaluate(`fixture.reset('${mode}')`);await wait('Retake Step');}
+async function describeScreenshot(description:string){
+ await browser('find','text','Capture details','click','--exact');
+ await browser('find','label','Screenshot description','fill',description);
+}
 async function readyChoice(){await browser('wait','--fn',"!![...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake'&&!b.disabled)");}
 beforeAll(async()=>{
  if(!enabled)return;
@@ -57,6 +61,7 @@ f.restoreCapture=(status,count,capability)=>{f.state.status=status;f.state.sessi
   f.state.canResume=capability;f.state.pending=false;flushSync(()=>root.render(null));flushSync(()=>root.render(<App/>));};
 f.preparePreviewSwitch=()=>{f.state.session.confirmedCount=2;f.resetReview();};
 f.resetReview=()=>{flushSync(()=>root.render(null));flushSync(()=>root.render(<App/>));};
+f.openNewReview=(kind)=>{f.finish=null;f.state.scope={...scope,kind};f.resetReview();};
 f.openExistingReview=(kind)=>{
   const placement=kind==='demo'?{chapterId:id('B'),nextScreenId:null,previousScreenId:id('C')}
     :{nextBlockId:null,previousBlockId:id('C'),sectionId:id('B')};
@@ -86,7 +91,7 @@ nativeTest('actual Review retains edited input and requires one explicit screens
   await browser('set','viewport',String(width),'844');await reset();
   expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
   await browser('find','label','Instruction','fill','Edited Website redesign instruction');
-  await browser('find','label','Screenshot description','fill','Original screenshot description');
+  await describeScreenshot('Original screenshot description');
   await click('Retake Step');await wait('Start retake');expect(await evaluate("fixture.log.filter(m=>m.action==='captureArmRetake').length")).toBe(0);
   await browser('screenshot',`${evidence}/preflight-${width}.png`);await click('Start retake');await wait('Ready for one retake click');
   expect(await evaluate('fixture.arm.review.actions[0].instruction')).toBe('Edited Website redesign instruction');
@@ -111,18 +116,27 @@ nativeTest('actual Review retains edited input and requires one explicit screens
   expect(await evaluate('fixture.state.retake.review.actions.length')).toBe(1);
  }
 },60000);
-nativeTest('new Document finish does not offer or include a Step source link',async()=>{
- await reset();await browser('find','label','New Document title','fill','Captured Document');
- await browser('find','label','Screenshot description','fill','Captured page screenshot');
- expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
- expect(await evaluate("document.body.textContent.includes('Captured page: Your projects')")).toBe(true);
- await click('Finish new Draft');await wait('Create this new Draft?');
- expect(await evaluate("document.body.textContent.includes('Source links included')")).toBe(false);
- await click('Create reviewed Draft');
- expect(await evaluate('fixture.finish.actions[0].includeSourceLink')).toBe(false);
+nativeTest('new Document and Demo drafts finish without entering title, summary or description',async()=>{
+ for(const [kind,title,unit,width] of [['document','Untitled Document','Step',320],['demo','Untitled Demo','Screen',420]] as const){
+  await browser('set','viewport',String(width),'844');
+  await reset();await evaluate(`fixture.openNewReview('${kind}')`);await wait(`Retake ${unit}`);
+  expect(await evaluate("!!document.querySelector('#capture-review-title,#capture-review-summary')")).toBe(false);
+  expect(await evaluate("document.querySelector('#capture-review-altText').closest('details').open")).toBe(false);
+  expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
+  expect(await evaluate("document.body.textContent.includes('Captured page: Your projects')")).toBe(true);
+  await click('Finish new Draft');await wait('Create this new Draft?');
+  expect(await evaluate("document.querySelector('[role=dialog]').textContent")).toContain(title);
+  expect(await evaluate("document.body.textContent.includes('Source links included')")).toBe(false);
+  await browser('screenshot',`${evidence}/untitled-${kind}-${width}.png`);
+  await click('Create reviewed Draft');
+  expect(await evaluate('fixture.finish')).toEqual({title,summary:'',actions:[{
+   actionId:'01K6M000000000000000000006',instruction:'Select Website redesign',altText:'Select Website redesign',
+   ...(kind==='document'?{includeSourceLink:false}:{}),
+  }]});
+ }
 },30000);
 nativeTest('exact Check confirms pending candidate without automatic selection; Keep original retains description',async()=>{
- await reset();await browser('find','label','Screenshot description','fill','Keep this original description');await arm();await evaluate('fixture.pending()');await wait('Check retake outcome');
+ await reset();await describeScreenshot('Keep this original description');await arm();await evaluate('fixture.pending()');await wait('Check retake outcome');
  expect(await evaluate("fixture.log.filter(m=>m.action==='captureCheck').length")).toBe(0);expect(await evaluate("[...document.querySelectorAll('button')].some(b=>(b.getAttribute('aria-label')||b.textContent)==='Cancel retake')")).toBe(false);
  await browser('screenshot',`${evidence}/pending-320.png`);await click('Check retake outcome');await readyChoice();expect(await evaluate('fixture.choices.length')).toBe(0);
  await click('Keep original');await wait('Screenshot description');expect(await evaluate("document.getElementById('capture-review-altText').value")).toBe('Keep this original description');expect(await evaluate('fixture.state.retake.review.actions[0].actionId')).toBe('01K6M000000000000000000006');
@@ -246,7 +260,7 @@ nativeTest('existing capture Finish accepts the same checked gap in different ke
  for(const [kind,items] of [['demo','Screen'],['document','Step']] as const){
   await evaluate(`fixture.reset('controls-reviewing');fixture.openExistingReview('${kind}')`);
   await wait('Destination checked');
-  await browser('find','label','Screenshot description','fill','Describe the captured view.');
+  await describeScreenshot('Describe the captured view.');
   await click(`Add 1 ${items}`);
   const confirmation=await evaluate("document.querySelector('[role=dialog]').textContent");
   expect(confirmation.includes('Finish action can end playback before the new Screens')).toBe(kind==='demo');
@@ -258,6 +272,7 @@ nativeTest('existing capture Finish accepts the same checked gap in different ke
   await click(`Add 1 reviewed ${items}`);
   const messages=await evaluate("fixture.log.filter(m=>m.action==='captureFinish')");
   expect(messages).toHaveLength(1);
+  expect(messages[0].actions[0].altText).toBe('Describe the captured view.');
   expect(messages[0].destination).toEqual(await evaluate('fixture.destinationReview.destination'));
   await wait('Capture saved');
   const previewButton="document.querySelector('button[aria-label=\"Preview saved Demo\"]')";

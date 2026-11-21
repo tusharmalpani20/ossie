@@ -431,7 +431,8 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect((await local.read())?.scope.destination).toEqual(hint!.destination);
     expect(await preparation.read((await authority()).scope)).toBeNull();
     expect((await acquiredAction())?.session?.confirmedCount).toBe(1);
-    await click('Finish & review');await browser('wait','--text','Screenshot description');
+    await click('Finish & review');await browser('wait','--text','Capture details');
+    await browser('find','text','Capture details','click','--exact');
     await browser('snapshot','-i');await browser('find','label','Screenshot description','fill','Reviewed synthetic screenshot157');
     await browser('press','Tab');await click('Add 1 Step');await click('Add 1 reviewed Step');
     await until(async()=> (await controller.state())?.status==='saved','real capture Finish');

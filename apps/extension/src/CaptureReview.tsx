@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
 import { Button } from "@ossie/ui/components/button";
-import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
@@ -67,6 +66,7 @@ export function CaptureReview({
   const [items, setItems] = useState<Reviewed[]>([]),
     [removed, setRemoved] = useState<Reviewed[]>([]),
     [selected, setSelected] = useState<string | null>(null),
+    // A recovered retake may already contain a title and summary from an older extension.
     [title, setTitle] = useState(""),
     [summary, setSummary] = useState(""),
     [loading, setLoading] = useState(true),
@@ -293,15 +293,10 @@ export function CaptureReview({
   function finish() {
     if (currentContext.current !== finishContext || reviewLocked || loading || error || (existing && !reviewedDestination)) return;
     const invalid: Record<string, string> = {};
-    if (!existing && (!title.trim() || title.trim().length > 255))
-      invalid.title = "Enter a title from 1 to 255 characters.";
-    if (!existing && summary.trim().length > 2000)
-      invalid.summary = "Use no more than 2,000 characters.";
     const bad = items.find(
       (row) =>
         !row.instruction.trim() ||
         row.instruction.trim().length > 1000 ||
-        !row.altText.trim() ||
         row.altText.trim().length > 1000,
     );
     if (bad) {
@@ -309,27 +304,31 @@ export function CaptureReview({
       if (!bad.instruction.trim() || bad.instruction.trim().length > 1000)
         invalid.instruction =
           "Enter an instruction from 1 to 1,000 characters.";
-      if (!bad.altText.trim() || bad.altText.trim().length > 1000)
-        invalid.altText = "Describe this screenshot in 1 to 1,000 characters.";
+      if (bad.altText.trim().length > 1000)
+        invalid.altText = "Use no more than 1,000 characters.";
     }
     if (!items.length)
       invalid.actions = "Include at least one confirmed action.";
     setFields(invalid);
     if (Object.keys(invalid).length) {
-      requestAnimationFrame(() =>
-        document
-          .getElementById(`capture-review-${Object.keys(invalid)[0]}`)
-          ?.focus(),
-      );
+      requestAnimationFrame(() => {
+        const field = document.getElementById(`capture-review-${Object.keys(invalid)[0]}`);
+        const details = field?.closest("details");
+        if (details) details.open = true;
+        field?.focus();
+      });
       return;
     }
     setProposalContext(finishContext);
     setProposal({
-      ...(existing && reviewedDestination ? { destination: structuredClone(reviewedDestination.destination) } : { title: title.trim(), summary: summary.trim() }),
+      ...(existing && reviewedDestination ? { destination: structuredClone(reviewedDestination.destination) } : {
+        title: title.trim() || (capture.scope.kind === "document" ? "Untitled Document" : "Untitled Demo"),
+        summary: summary.trim(),
+      }),
       actions: items.map(({ actionId, instruction, altText, annotations, redactionOperationId }) => ({
         actionId,
         instruction: instruction.trim(),
-        altText: altText.trim(),
+        altText: altText.trim() || instruction.trim(),
         ...(redactionOperationId ? { redactionOperationId } : {}),
         ...(capture.scope.kind === "document" ? { includeSourceLink: false } : {}),
         ...(capture.scope.kind === "document" && annotations !== undefined ? { annotations: structuredClone(annotations) } : {}),
@@ -501,6 +500,26 @@ export function CaptureReview({
                   Captured page: {active.source.pageTitle}
                   {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
                 </p>
+                <Field
+                  id="capture-review-altText"
+                  label="Screenshot description"
+                  help="The instruction is used if you leave this blank. You can update it in the portal."
+                  error={fields.altText}
+                >
+                  <Textarea
+                    id="capture-review-altText"
+                    value={active.altText}
+                    disabled={reviewLocked}
+                    maxLength={1000}
+                    aria-invalid={!!fields.altText}
+                    aria-describedby={fieldDescription(
+                      "capture-review-altText",
+                      "The instruction is used if you leave this blank. You can update it in the portal.",
+                      fields.altText,
+                    )}
+                    onChange={(event) => edit("altText", event.target.value)}
+                  />
+                </Field>
               </details>
               <div className="capture-reorder">
                 <IconButton variant="neutral"
@@ -532,72 +551,9 @@ export function CaptureReview({
                   onChange={(event) => edit("instruction", event.target.value)}
                 />
               </Field>
-              <Field
-                id="capture-review-altText"
-                label="Screenshot description"
-                help="Describe what matters in the image."
-                error={fields.altText}
-              >
-                <Textarea
-                  id="capture-review-altText"
-                  value={active.altText}
-                  disabled={reviewLocked}
-                  maxLength={1000}
-                  aria-invalid={!!fields.altText}
-                  aria-describedby={fieldDescription(
-                    "capture-review-altText",
-                    "Describe what matters in the image.",
-                    fields.altText,
-                  )}
-                  onChange={(event) => edit("altText", event.target.value)}
-                />
-              </Field>
               </>}
             </div>
           )}
-          {!existing && !annotationEdit && !redactionOpen && <><Field
-            id="capture-review-title"
-            label={`New ${capture.scope.kind === "document" ? "Document" : "Demo"} title`}
-            error={fields.title}
-          >
-            <Input
-              id="capture-review-title"
-              value={title}
-              disabled={reviewLocked}
-              maxLength={255}
-              aria-invalid={!!fields.title}
-              aria-describedby={fieldDescription(
-                "capture-review-title",
-                undefined,
-                fields.title,
-              )}
-              onChange={(event) => {
-                if (reviewLocked) return;
-                setTitle(event.target.value);
-                setFields((current) => ({ ...current, title: "" }));
-              }}
-            />
-          </Field>
-          <Field
-            id="capture-review-summary"
-            label="Summary (optional)"
-            error={fields.summary}
-          >
-            <Textarea
-              id="capture-review-summary"
-              value={summary}
-              disabled={reviewLocked}
-              maxLength={2000}
-              aria-invalid={!!fields.summary}
-              aria-describedby={fieldDescription(
-                "capture-review-summary",
-                undefined,
-                fields.summary,
-              )}
-              onChange={(event) => { if (!reviewLocked) setSummary(event.target.value); }}
-            />
-          </Field>
-          </>}
           {removed.length > 0 && (
             <div className="extension-status">
               <p>
@@ -653,6 +609,7 @@ export function CaptureReview({
             <DialogDescription>
               {"destination" in proposal ? "Add" : "Save"} {proposal.actions.length}{" "}
               {captureUnits(capture.scope.kind, proposal.actions.length)} to a private Draft.
+              {!("destination" in proposal) && " You can add a title and summary in the portal."}
               {"destination" in proposal && capture.scope.kind === "demo" && (
                 <span className="capture-finish-playback-note">
                   An earlier <strong>Finish</strong> action can end playback before the new Screens. Update its destination in the Demo editor to continue past it.

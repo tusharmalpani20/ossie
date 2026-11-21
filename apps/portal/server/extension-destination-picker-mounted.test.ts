@@ -206,8 +206,14 @@ mounted('the popup masks a completed receipt outside its original account and pr
   expect(await evaluate('fixture.clearSavedCalls')).toBe(1);
 
   await browser('open', `${server.url.href}?popup=1&saved=1`);
-  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Open saved Draft"]')`);
+  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Edit Draft in portal"]')`);
   expect(await evaluate(`document.querySelector('.capture-saved h2').textContent.trim()`)).toBe('Private capture title');
+  await evaluate('window.open=(...args)=>{fixture.openedDraft=args};');
+  await browser('find', 'role', 'button', 'click', '--name', 'Edit Draft in portal', '--exact');
+  expect(await evaluate('fixture.openedDraft')).toEqual([
+    'https://example.invalid/projects/00000000000000000000000003?view=documents&contentId=00000000000000000000000006&contentEdit=1',
+    '_blank', 'noopener,noreferrer',
+  ]);
 }, 30000);
 
 mounted('instance verification tells users how to recover from a network, permission or compatibility error', async () => {
