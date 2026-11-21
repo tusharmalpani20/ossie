@@ -57,6 +57,7 @@ export function Popup() {
   const [showCaptureDestination, setShowCaptureDestination] = useState(false);
   const alive = useRef(true);
   const locked = useRef(false);
+  const connectionChangedWhileWorking = useRef(false);
   const epoch = useRef(0);
   const reads = useRef(0);
   const current = useRef(state);
@@ -78,6 +79,7 @@ export function Popup() {
       reads.current++;
     }
     setBusy(value);
+    if (!value && alive.current && connectionChangedWhileWorking.current) syncConnection();
   }
   function accept(value: ConnectionState) {
     if (!alive.current) return;
@@ -94,21 +96,23 @@ export function Popup() {
     } else if (
       old?.organization?.id !== value.organization?.id ||
       old?.project?.id !== value.project?.id
-    )
+    ) {
       setPicker(null);
+      setNotice("");
+    }
     current.current = value;
     setState(value);
     setReadError("");
     setReadErrorStatus(undefined);
     setUncertain(false);
   }
-  async function refresh(background = false) {
+  async function refresh(background = false, readStored = false) {
     // A focus/poll read must never supersede the request that releases a foreground lock.
     if (background && locked.current) return;
     const sequence = ++reads.current;
     const started = epoch.current;
     try {
-      const value = await request<ConnectionState>("refresh");
+      const value = await request<ConnectionState>(readStored ? "state" : "refresh");
       if (
         !alive.current ||
         sequence !== reads.current ||
@@ -116,7 +120,7 @@ export function Popup() {
       )
         return;
       accept(value);
-      setSignoutChecked(value.signoutUnknown);
+      if (!readStored || !value.signoutUnknown) setSignoutChecked(value.signoutUnknown);
     } catch (reason) {
       if (
         alive.current &&
@@ -151,12 +155,21 @@ export function Popup() {
       }
     }
   }
+  function syncConnection() {
+    if (locked.current) {
+      connectionChangedWhileWorking.current = true;
+      return;
+    }
+    connectionChangedWhileWorking.current = false;
+    // Reading the broker's safe state avoids a storage write/refresh loop.
+    void refresh(true, !current.current?.pendingSignIn);
+  }
   useEffect(() => {
     alive.current = true;
     void refresh();
     const focus = () => void refresh(true);
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === "local" && changes["ossie.connection"] && current.current?.pendingSignIn) void refresh(true);
+      if (area === "local" && changes["ossie.connection"]) syncConnection();
     };
     const timer = window.setInterval(focus, 30_000);
     window.addEventListener("focus", focus);

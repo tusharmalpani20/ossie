@@ -36,7 +36,7 @@ function failure(reply:Reply){assert.equal(reply.ok,false);assert.equal(reply.da
 function armed(){storage['ossie.capture']={...structuredClone(base),localState:'recording',retake:{...structuredClone(base.retake!),results:[],pending:{sourceActionId:id(6),operationId:op}}};}
 if(['arm-recording','final-arm-auth','final-arm-scope','stale-arm-recording','late-arm-new-epoch'].includes(scenario!)){
  delete storage['ossie.capture'];storage['ossie.connection']={...connection,organization:{id:id(2),name:'Original'},project:{id:id(3),organizationId:id(2),name:'Original'}};
- const start=await dispatch({action:'captureStart',kind:'document'});assert.equal(start.ok,true,start.error);assert.equal((await dispatch({action:'captureReview'})).ok,true);
+ const start=await dispatch({action:'captureStart',kind:'document',reviewedScope:{instanceId:id(4),origin,actorId:id(1),organizationId:id(2),projectId:id(3)}});assert.equal(start.ok,true,start.error);assert.equal((await dispatch({action:'captureReview'})).ok,true);
  const command=arm();command.review.excluded=[{actionId:id(7),instruction:'Excluded',altText:''}];
  if(scenario!.startsWith('final-arm-')||scenario==='late-arm-new-epoch'){
   paired=0;holdAt=2;const wait=new Promise<void>(resolve=>started=resolve),job=dispatch(command);await wait;

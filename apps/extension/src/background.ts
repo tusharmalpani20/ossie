@@ -1,4 +1,5 @@
 import { CaptureAdmission } from './capture-admission';
+import { captureStartBinding, matchesCaptureStartBinding } from './capture-start-binding';
 import { createToolbarIconSync } from './toolbar-icon';
 import { StepScreenshotCaptureStorage } from './step-screenshot-capture-storage';
 import { StepScreenshotCapturePreparation } from './step-screenshot-capture-preparation';
@@ -375,8 +376,14 @@ const capture = new CaptureController(captureStorage, new CaptureTransport(async
   const value = await read(), auth = requireSignedIn(value);
   if (value.instance!.id !== scope.instanceId || auth.origin !== scope.origin || value.user!.id !== scope.actorId) throw new CaptureError("Sign in as the original capture author at the original instance to recover this capture.", 401);
   return { scope, credential: auth.credential };
-}), async (kind): Promise<CaptureScope> => {
-  const value = await read(); await refresh(value); requireSignedIn(value);
+}), async (kind, reviewedScope): Promise<CaptureScope> => {
+  const value = await read();
+  const checkScope = () => {
+    if (!matchesCaptureStartBinding(reviewedScope, captureStartBinding(safe(value))))
+      throw new CaptureError("The capture destination changed. Check the Project before starting.", 409);
+  };
+  checkScope();
+  await refresh(value); requireSignedIn(value); checkScope();
   if (!value.organization || !value.project) throw new CaptureError("Choose an authorized Project before recording.", 403);
   return { instanceId: value.instance!.id, origin: value.instance!.origin, instanceLabel: value.instance!.label,
     actorId: value.user!.id, organizationId: value.organization.id, organizationName: value.organization.name,
@@ -593,7 +600,6 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureParents": return captureChoices(args, "parents");
     case "captureEntries": return captureChoices(args, "entries");
     case "captureState": await refreshCaptureShortcut(); return capture.state();
-    case "captureStart": { const result = await captureAdmission.workflowStart(() => capture.start(args.kind, args.destination)); await editorBroker.clear(); return result; }
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
     case "captureCheck": return capture.check();
@@ -790,6 +796,21 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
     try { const command = redactionCommand(args); reply(ready.then(() => redactionAction(command)), respond); }
     catch (failure) { reply(Promise.reject(failure), respond); }
     return true;
+  }
+  if (action.value === "captureStart") {
+    const { kind, destination, reviewedScope } = structuredClone(args);
+    const job = ready.then(() => captureAdmission.workflowStart(() => {
+      // Order the last scope check and recording with connection mutations from
+      // either surface. An already reviewed Project never silently changes.
+      const start = serial.then(async () => {
+        const result = await capture.start(kind, destination, reviewedScope);
+        await editorBroker.clear();
+        return result;
+      });
+      serial = start.catch(() => {});
+      return start;
+    }));
+    reply(job, respond); return true;
   }
   if (typeof args.action === "string" && args.action.startsWith("capture")) {
     // Local Pause and state reads never wait for the authentication/network queue.

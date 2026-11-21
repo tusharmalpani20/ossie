@@ -44,7 +44,7 @@ export class CaptureController {
     private local: Promise<unknown> = Promise.resolve();
     private initialized = false;
     private shortcut: string | null = null;
-    constructor(private storage: CaptureStorage, private transport: CaptureTransport, private startScope: (kind: 'document' | 'demo') => Promise<CaptureScope>, private browser: Driver = driver) { }
+    constructor(private storage: CaptureStorage, private transport: CaptureTransport, private startScope: (kind: 'document' | 'demo', reviewedScope: unknown) => Promise<CaptureScope>, private browser: Driver = driver) { }
     private queue<T>(job: () => Promise<T>): Promise<T> { const next = this.work.then(job); this.work = next.catch(() => { }); return next; }
     private async read() {
         if (!this.initialized) {
@@ -201,7 +201,7 @@ export class CaptureController {
         const current = receipt(record, response.captureSession);
         return this.patch(record.createOperationId, value => { value.serverReceipt = current; });
     }
-    async start(kind: unknown, destination?: unknown) {
+    async start(kind: unknown, destination?: unknown, reviewedScope?: unknown) {
         if (kind !== 'document' && kind !== 'demo')
             throw new CaptureError('Choose Document or Demo capture.');
         let selected: CaptureDestination | undefined;
@@ -212,7 +212,7 @@ export class CaptureController {
         return this.queue(async () => {
             if (await this.read())
                 throw new CaptureError('Resolve the current capture before starting another.');
-            const scope = structuredClone(await this.startScope(kind));
+            const scope = structuredClone(await this.startScope(kind, reviewedScope));
             if (scope.kind !== kind || (!selected && scope.destination?.type === 'existing'))
                 throw new CaptureError('Review the original capture destination before Start.', 409);
             if (selected) scope.destination = selected;

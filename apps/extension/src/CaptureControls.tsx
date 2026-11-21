@@ -3,6 +3,7 @@ import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, FileText 
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
+import { captureStartBinding } from "./capture-start-binding";
 import { Button } from "@ossie/ui/components/button";
 import {
   Dialog,
@@ -188,6 +189,9 @@ export function CaptureControls({
         if (!checked || checked.context !== guard.context || checked.kind !== guard.dialog ||
           JSON.stringify(args.destination) !== JSON.stringify(checked.destination)) return;
       } else if (Object.hasOwn(args, "destination")) return;
+      const reviewedScope = captureStartBinding(connectionNow.current);
+      if (!reviewedScope) return;
+      args = { ...args, reviewedScope };
     }
     if (["captureReview", "captureResume"].includes(action) &&
       (current.current?.status === "finalizing" || current.current?.finishUnknown)) return;
@@ -311,8 +315,7 @@ export function CaptureControls({
     !capture &&
     !startBlocked &&
     !connectionDisabled &&
-    !!connection?.project &&
-    !!connection.instance?.capture;
+    !!captureStartBinding(connection);
   const reviewDisabled =
     busy ||
     !!capture?.pending ||
