@@ -18,9 +18,9 @@ import {
   DialogDescription,
 } from "@ossie/ui/components/dialog";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
-import { api, ApiError } from "./api";
+import { api } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
-import type { ContentReceipt } from "./content-types";
+import { checkDocumentScreenshotScope } from "./document-screenshot-scope";
 import { annotationOutcomeMatches } from "./annotation-outcome";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
@@ -199,29 +199,13 @@ export function DocumentAnnotationWorkbench({
     unavailableRef.current = unavailable;
     authorityRef.current = async () => {
       try {
-        const receipt = await api<ContentReceipt>(`/api/contents/${contentId}`);
+        const result = await checkDocumentScreenshotScope(contentId, projectId, generation);
         if (!alive.current || authorityScope.current !== scope) return "denied";
-        if (
-          receipt.content.projectId !== projectId ||
-          receipt.content.kind !== "document"
-        ) {
-          unavailable();
-          return "denied";
-        }
-        if (receipt.content.generation !== generation) {
-          callbacks.current.onReconnect();
-          return "stale";
-        }
-        return "allowed";
+        if (result === "denied") unavailable();
+        if (result === "stale") callbacks.current.onReconnect();
+        return result;
       } catch (failure) {
         if (!alive.current || authorityScope.current !== scope) return "denied";
-        if (
-          failure instanceof ApiError &&
-          [401, 403, 404, 410].includes(failure.status)
-        ) {
-          unavailable();
-          return "denied";
-        }
         throw failure;
       }
     };
@@ -639,7 +623,7 @@ export function DocumentAnnotationWorkbench({
       {dirty && (
         <p className="content-note">
           Save or discard your staged annotation and crop edits before opening
-          True Redaction or replacing this screenshot.
+          redaction or replacing this screenshot.
         </p>
       )}
       {!connected && !stale && (

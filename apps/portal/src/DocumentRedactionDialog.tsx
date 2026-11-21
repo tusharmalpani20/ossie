@@ -4,7 +4,8 @@ import type {
   DocumentRedactionStatus,
   DocumentRedactionReview,
 } from "@ossie/shared";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronsDown, ChevronsLeft, ChevronsRight, ChevronsUp, Plus, Redo2, RefreshCw, Undo2, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import {
   SelectItem,
 } from "@ossie/ui/components/select";
 import { Field, fieldDescription } from "@ossie/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
 import { CropStage } from "./CropStage";
 import { RedactionPreview } from "./RedactionPreview";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
@@ -27,6 +29,7 @@ import { AnnotationHistory } from "./annotation-history";
 import { adjustRectangle } from "./annotation-geometry";
 import { cropProjection } from "./document-crop";
 import { RedactionSaveController } from "./redaction-save-controller";
+import { ProjectMediaRedactionController } from "./project-media-redaction-controller";
 import { beforeNavigateEvent } from "./navigation";
 import "./document-crop.css";
 import "./document-redaction.css";
@@ -35,6 +38,16 @@ type Candidate = {
   altText: string;
   decorative: boolean;
 };
+const adjustmentActions = [
+  { label: "Move left", dx: -1, dy: 0, icon: ArrowLeft },
+  { label: "Move right", dx: 1, dy: 0, icon: ArrowRight },
+  { label: "Move up", dx: 0, dy: -1, icon: ArrowUp },
+  { label: "Move down", dx: 0, dy: 1, icon: ArrowDown },
+  { label: "Narrower", dx: -1, dy: 0, resize: true, icon: ChevronsLeft },
+  { label: "Wider", dx: 1, dy: 0, resize: true, icon: ChevronsRight },
+  { label: "Shorter", dx: 0, dy: -1, resize: true, icon: ChevronsUp },
+  { label: "Taller", dx: 0, dy: 1, resize: true, icon: ChevronsDown },
+];
 export function DocumentRedactionDialog({
   contentId,
   projectId,
@@ -65,6 +78,7 @@ export function DocumentRedactionDialog({
   finalFocus: () => HTMLElement | null;
 }) {
   const [, render] = useState(0);
+  const [useCopy, setUseCopy] = useState<"step" | "library">("step");
   const [conflict, setConflict] = useState(false),
     [imageLoaded, setImageLoaded] = useState(false),
     [imageFailed, setImageFailed] = useState(false),
@@ -73,6 +87,7 @@ export function DocumentRedactionDialog({
     [authorityError, setAuthorityError] = useState("");
   const alive = useRef(false),
     controller = useRef<RedactionSaveController | null>(null),
+    library = useRef<ProjectMediaRedactionController | null>(null),
     history = useRef<AnnotationHistory<Candidate> | null>(null),
     baselineDigest = useRef<string | null>(null),
     reviewedAsset = useRef<string | null>(null),
@@ -98,9 +113,14 @@ export function DocumentRedactionDialog({
     onReconnect,
   };
   const view = controller.current?.view,
+    libraryView = library.current?.view,
     review = candidateReview.current,
     value = history.current?.value;
-  const locked = !!controller.current?.blocked;
+  const locked = !!controller.current?.blocked || !!library.current?.blocked;
+  const checkingLibrary = libraryView?.phase === "checking";
+  const unknownLibrary = libraryView?.phase === "unknown" || checkingLibrary;
+  const unknown = view?.phase === "unknown" || unknownLibrary;
+  const pending = view?.phase === "pending" || libraryView?.phase === "pending";
   const disabled =
     locked ||
     !connected ||
@@ -115,6 +135,7 @@ export function DocumentRedactionDialog({
   }
   function clear() {
     controller.current?.clear();
+    library.current?.destroy();
     history.current = null;
     baselineDigest.current = null;
     candidateReview.current = null;
@@ -127,6 +148,8 @@ export function DocumentRedactionDialog({
   }
   useEffect(() => {
     alive.current = true;
+    const media = new ProjectMediaRedactionController(projectId, paint);
+    library.current = media;
     const instance = new RedactionSaveController(
       contentId,
       generation,
@@ -163,10 +186,10 @@ export function DocumentRedactionDialog({
     controller.current = instance;
     void instance.review();
     const guard = (event: Event) => {
-      if (instance.blocked) event.preventDefault();
+      if (instance.blocked || media.blocked) event.preventDefault();
     };
     const unload = (event: BeforeUnloadEvent) => {
-      if (instance.blocked) {
+      if (instance.blocked || media.blocked) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -208,6 +231,7 @@ export function DocumentRedactionDialog({
       authorityRead++;
       refreshAuthority.current = async () => {};
       instance.destroy();
+      media.destroy();
       history.current = null;
       candidateReview.current = null;
       window.removeEventListener(beforeNavigateEvent, guard);
@@ -215,7 +239,7 @@ export function DocumentRedactionDialog({
       window.removeEventListener("focus", focus);
       window.clearInterval(timer);
     };
-  }, [contentId, generation, stepId]);
+  }, [contentId, generation, projectId, stepId]);
   useLayoutEffect(() => {
     const focused = document.activeElement;
     if (
@@ -224,7 +248,7 @@ export function DocumentRedactionDialog({
         (focused instanceof HTMLButtonElement && focused.disabled))
     )
       heading.current?.focus({ preventScroll: true });
-  }, [view?.phase, view?.checking]);
+  }, [view?.phase, view?.checking, libraryView?.phase]);
   function change(value: Candidate) {
     if (disabled) return;
     history.current?.change(value);
@@ -272,6 +296,10 @@ export function DocumentRedactionDialog({
       return;
     }
     commit();
+    if (useCopy === "library") {
+      await library.current?.create(latest.step.assetId, candidate.region);
+      return;
+    }
     if (
       (!candidate.decorative && !candidate.altText.trim()) ||
       candidate.altText.length > 1000
@@ -286,7 +314,7 @@ export function DocumentRedactionDialog({
   }
   function close() {
     const current = controller.current;
-    if (current?.blocked) return;
+    if (current?.blocked || library.current?.blocked) return;
     if (current?.view.phase === "saved") {
       if (current.view.outcome?.content.generation !== generation)
         callbacks.current.onReconnect();
@@ -303,7 +331,9 @@ export function DocumentRedactionDialog({
   const currentStep = view?.outcome?.draft.sections
     ?.flatMap((section) => section.blocks)
     .find((block) => block.id === stepId);
-  const saved = view?.phase === "saved";
+  const stepSaved = view?.phase === "saved";
+  const librarySaved = libraryView?.phase === "saved";
+  const saved = stepSaved || librarySaved;
   return (
     <Dialog
       open
@@ -333,344 +363,331 @@ export function DocumentRedactionDialog({
         <DialogTitle ref={heading} tabIndex={-1}>
           {saved
             ? "Redacted copy created"
-            : view?.phase === "pending"
+            : pending
               ? "Creating redacted copy…"
-              : view?.phase === "unknown"
-                ? "Redacted copy awaiting confirmation"
+              : unknown
+                ? "Check if redaction was saved"
                 : view?.phase === "failed"
                   ? "Could not create redacted copy"
-                  : "Create a redacted copy"}
+                  : "Redact screenshot"}
         </DialogTitle>
         <DialogDescription>
           {saved
-            ? "The confirmed operation created a separate Project Media Asset."
-            : "Choose one area to remove from every frame of a new image. This Step will use the redacted copy."}
+            ? librarySaved ? "Your redacted copy is in the Project Media Library." : "Your redacted copy is saved."
+            : unknown
+              ? "We couldn’t tell if the copy was saved. Check before trying again."
+              : "Drag over what you want to hide. Move the box or drag a corner to adjust it."}
         </DialogDescription>
-        {!saved && (
-          <p className="content-note">
-            Replacing this screenshot clears its saved annotations. Its saved
-            crop is retained. The original image, other Steps, history and
-            existing Publications keep their images.
-          </p>
-        )}
-        {(view?.error || authorityError) && (
-          <p className="ossie-alert" role="alert">
-            {view?.error || `Access refresh failed: ${authorityError}`}
-          </p>
-        )}
-        {authorityError && (
-          <Button
-            variant="neutral"
-            onClick={() => void refreshAuthority.current()}
-          >
-            Refresh access
-          </Button>
-        )}
-        {conflict && (
-          <p className="ossie-alert" role="alert">
-            The saved Step changed after your review. Your candidate remains
-            here. Cancel and reopen True Redaction to review the new screenshot
-            and saved state.
-          </p>
-        )}
-        {saved ? (
-          <>
-            <p role="status">
-              {view.currentMatches
-                ? "The Step currently uses this redacted copy."
-                : "This operation was confirmed earlier. The current Step or Draft has newer changes; the earlier redaction is not a statement about the current image."}
+        <div className="redaction-dialog-body">
+          {(view?.error && view.phase !== "unknown" || authorityError) && !conflict && (
+            <p className="ossie-alert" role="alert">
+              {authorityError ? "Access couldn’t be checked. Refresh access to continue."
+                : view?.phase === "stale" ? "The Draft changed. Reopen the screenshot to start again."
+                : review ? "The copy wasn’t saved. Review the screenshot before trying again."
+                : "Couldn’t open the screenshot. Try again."}
             </p>
-            {view.outcome?.content.generation === generation &&
-              currentStep?.type === "step" &&
-              currentStep.assetId && (
-                <DocumentAnnotatedImage
-                  className="redaction-saved-image"
-                  src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(currentStep.assetId)}/original`}
-                  altText={currentStep.altText}
-                  decorative={currentStep.decorative}
-                  crop={currentStep.crop}
-                  annotations={currentStep.annotations}
-                  onError={() => {
-                    setImageFailed(true);
-                    void refreshAuthority.current();
-                  }}
-                />
-              )}
-            {imageFailed && (
-              <p role="alert">
-                The saved image could not load. Reopen the Step to refresh its
-                protected image.
+          )}
+          {authorityError && (
+            <IconButton
+              label="Refresh access"
+              variant="neutral"
+              onClick={() => void refreshAuthority.current()}
+            >
+              <RefreshCw aria-hidden="true" />
+            </IconButton>
+          )}
+          {conflict && (
+            <p className="ossie-alert" role="alert">
+              The Step’s screenshot changed. Cancel and reopen redaction to work on the latest version.
+            </p>
+          )}
+          {useCopy === "library" && (libraryView?.phase === "absent" || libraryView?.phase === "failed") && (
+            <p className="ossie-alert" role="alert">The copy wasn’t saved. Check the selected area and try again.</p>
+          )}
+          {useCopy === "library" && libraryView?.phase === "removed" && (
+            <p className="ossie-alert" role="alert">The saved copy is no longer in the Media Library.</p>
+          )}
+          {librarySaved ? null : stepSaved ? (
+            <>
+              <p role="status">
+                {view.currentMatches
+                  ? "The Step currently uses this redacted copy."
+                  : "The Draft changed after the redaction was saved. Check the Step’s current screenshot."}
               </p>
-            )}
-            <div className="crop-dialog-actions">
-              <Button onClick={close}>Done · Return to Step editor</Button>
-            </div>
-          </>
-        ) : review && value ? (
-          <>
-            <div className="crop-comparison">
-              <section>
-                <h3>Original source</h3>
-                <CropStage
-                  regionName="redaction region"
-                  src={source}
-                  altText={review.step.decorative ? "" : review.step.altText}
-                  annotations={review.step.annotations}
-                  crop={value.region}
-                  source={review.source}
-                  disabled={disabled}
-                  onBegin={() => history.current?.begin()}
-                  onChange={(region) =>
-                    change({ ...history.current!.value, region })
-                  }
-                  onCommit={commit}
-                  onCancel={() => {
-                    history.current?.cancel();
-                    paint();
-                  }}
-                  onLoaded={() => setImageLoaded(true)}
-                  onFailed={() => {
-                    setImageFailed(true);
-                    setImageLoaded(false);
-                    void refreshAuthority.current();
-                  }}
-                />
-              </section>
-              <section>
-                <h3>Redacted copy preview</h3>
-                <div
-                  className="crop-result-slot"
-                  style={{
-                    aspectRatio: review.source.width / review.source.height,
-                  }}
-                >
-                  <div
-                    className="crop-result-fit"
-                    style={{
-                      width:
-                        review.step.crop &&
-                        cropProjection(review.source, review.step.crop)
-                          ? `${Math.min(1, review.step.crop.width / review.step.crop.height) * 100}%`
-                          : "100%",
+              {view.outcome?.content.generation === generation &&
+                currentStep?.type === "step" &&
+                currentStep.assetId && (
+                  <DocumentAnnotatedImage
+                    className="redaction-saved-image"
+                    src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(currentStep.assetId)}/original`}
+                    altText={currentStep.altText}
+                    decorative={currentStep.decorative}
+                    crop={currentStep.crop}
+                    annotations={currentStep.annotations}
+                    onError={() => {
+                      setImageFailed(true);
+                      void refreshAuthority.current();
                     }}
-                  >
-                    <RedactionPreview
-                      src={source}
-                      altText={value.decorative ? "" : value.altText}
-                      region={value.region}
-                      source={review.source}
-                      crop={review.step.crop}
-                      onError={() => {
-                        setImageFailed(true);
-                        setImageLoaded(false);
-                        void refreshAuthority.current();
-                      }}
-                    />
-                  </div>
-                </div>
-                <p>
-                  {review.step.crop ? "Saved crop retained" : "Full screenshot"}
-                </p>
-              </section>
-            </div>
-            <p>
-              Preview only. The selected area becomes opaque black in every
-              source frame
-              {review.source.pages > 1
-                ? ` (${review.source.pages} source frames)`
-                : ""}
-              , covering outward source-pixel edges. Draw a region, move it, or
-              resize its handle. Arrows move one pixel; Shift moves ten; Alt and
-              arrows resize.
-            </p>
-            {!imageLoaded && !imageFailed && (
-              <p role="status">Loading verified source screenshot…</p>
-            )}
-            {imageFailed && (
-              <p className="ossie-alert" role="alert">
-                The original screenshot could not be verified.{" "}
-                <Button
-                  variant="neutral"
-                  disabled={locked}
-                  onClick={() => {
-                    setImageFailed(false);
-                    setImageLoaded(false);
-                    setImageVersion((version) => version + 1);
-                    void controller.current?.review();
-                  }}
-                >
-                  Retry screenshot
-                </Button>
-              </p>
-            )}
-            <div className="crop-controls">
-              <Button
-                variant="neutral"
-                disabled={disabled}
-                onClick={() => {
-                  change({
-                    ...value,
-                    region: { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
-                  });
-                  commit();
-                }}
-              >
-                Choose central region
-              </Button>
-              <Button
-                variant="neutral"
-                disabled={disabled || !history.current?.undoCount}
-                onClick={() => undo("undo")}
-              >
-                Undo ({history.current?.undoCount ?? 0})
-              </Button>
-              <Button
-                variant="neutral"
-                disabled={disabled || !history.current?.redoCount}
-                onClick={() => undo("redo")}
-              >
-                Redo ({history.current?.redoCount ?? 0})
-              </Button>
-            </div>
-            <div
-              className="crop-controls"
-              role="group"
-              aria-label="Adjust redaction region"
-            >
-              {[
-                { label: "Move left", dx: -1, dy: 0 },
-                { label: "Move right", dx: 1, dy: 0 },
-                { label: "Move up", dx: 0, dy: -1 },
-                { label: "Move down", dx: 0, dy: 1 },
-                { label: "Narrower", dx: -1, dy: 0, resize: true },
-                { label: "Wider", dx: 1, dy: 0, resize: true },
-                { label: "Shorter", dx: 0, dy: -1, resize: true },
-                { label: "Taller", dx: 0, dy: 1, resize: true },
-              ].map((action) => (
-                <Button
-                  key={action.label}
-                  variant="neutral"
-                  disabled={disabled || !value.region}
-                  onClick={() => adjust(action.dx, action.dy, action.resize)}
-                >
-                  {action.label}
-                </Button>
-              ))}
-            </div>
-            <Field id="redaction-purpose" label="Screenshot purpose">
-              <Select
-                items={choices}
-                value={value.decorative ? "decorative" : "informative"}
-                disabled={disabled}
-                onValueChange={(purpose) => {
-                  change({ ...value, decorative: purpose === "decorative" });
-                  commit();
-                }}
-              >
-                <SelectTrigger id="redaction-purpose">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {choices.map((choice) => (
-                    <SelectItem key={choice.value} value={choice.value}>
-                      {choice.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <small>
-                Choose Decorative only when the image conveys no instruction or
-                information.
-              </small>
-            </Field>
-            <Field
-              id="redaction-alt"
-              label={`Resulting screenshot alt text${value.decorative ? " (optional)" : " (required)"}`}
-              error={fieldError}
-            >
-              <Textarea
-                id="redaction-alt"
-                ref={alt}
-                value={value.altText}
-                disabled={disabled}
-                maxLength={1000}
-                required={!value.decorative}
-                aria-invalid={!!fieldError}
-                aria-describedby={fieldDescription(
-                  "redaction-alt",
-                  undefined,
-                  fieldError,
+                  />
                 )}
-                onFocus={() => history.current?.begin()}
-                onBlur={commit}
-                onChange={(event) =>
-                  change({ ...value, altText: event.target.value })
-                }
-              />
-            </Field>
-            <div className="crop-dialog-actions">
-              <Button variant="neutral" disabled={locked} onClick={onClose}>
-                Cancel
-              </Button>
-              {view?.phase === "unknown" ? (
-                <Button
-                  disabled={view.checking}
-                  onClick={() => void controller.current?.check()}
-                >
-                  {view.checking ? "Checking…" : "Check redaction status"}
-                </Button>
-              ) : view?.phase === "failed" ? (
-                <Button
-                  disabled={conflict}
-                  onClick={() => void controller.current?.review()}
-                >
-                  Review before retry
-                </Button>
-              ) : (
-                <Button
-                  disabled={disabled || !value.region || !!fieldError}
-                  onClick={() => void create()}
-                >
-                  {view?.phase === "pending"
-                    ? "Creating…"
-                    : "Create redacted copy"}
-                </Button>
+              {imageFailed && (
+                <p role="alert">
+                  The saved image could not load. Reopen the Step to refresh its
+                  protected image.
+                </p>
               )}
-            </div>
-          </>
-        ) : (
-          <>
-            {view?.phase === "loading" ? (
-              <div className="content-skeleton" aria-hidden="true">
-                <div />
-                <div />
+            </>
+          ) : review && value ? (
+            <>
+              <div className="redaction-edit-grid">
+                <section className="redaction-area" aria-label="Select an area">
+                  <CropStage
+                    regionName="redaction region"
+                    opaqueRedaction
+                    src={source}
+                    altText={review.step.decorative ? "" : review.step.altText}
+                    annotations={[]}
+                    crop={value.region}
+                    source={review.source}
+                    disabled={disabled}
+                    onBegin={() => history.current?.begin()}
+                    onChange={(region) =>
+                      change({ ...history.current!.value, region })
+                    }
+                    onCommit={commit}
+                    onCancel={() => {
+                      history.current?.cancel();
+                      paint();
+                    }}
+                    onLoaded={() => setImageLoaded(true)}
+                    onFailed={() => {
+                      setImageFailed(true);
+                      setImageLoaded(false);
+                      void refreshAuthority.current();
+                    }}
+                  />
+                  {review.step.crop && value.region && <details>
+                    <summary>Preview with saved crop</summary>
+                    <div
+                      className="crop-result-slot"
+                      style={{
+                        aspectRatio: review.source.width / review.source.height,
+                      }}
+                    >
+                      <div
+                        className="crop-result-fit"
+                        style={{
+                          width:
+                            review.step.crop &&
+                            cropProjection(review.source, review.step.crop)
+                              ? `${Math.min(1, review.step.crop.width / review.step.crop.height) * 100}%`
+                              : "100%",
+                        }}
+                      >
+                        <RedactionPreview
+                          src={source}
+                          altText={value.decorative ? "" : value.altText}
+                          region={value.region}
+                          source={review.source}
+                          crop={review.step.crop}
+                          onError={() => {
+                            setImageFailed(true);
+                            setImageLoaded(false);
+                            void refreshAuthority.current();
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </details>}
+                </section>
+                <div className="redaction-fields">
+                  <fieldset className="redaction-destination" disabled={disabled}>
+                    <legend>How to use this copy</legend>
+                    <RadioGroup value={useCopy} onValueChange={value => {
+                      if (disabled || (value !== "step" && value !== "library")) return;
+                      setUseCopy(value);
+                      setFieldError("");
+                    }}>
+                      <label><RadioGroupItem value="step" disabled={disabled} />Use only on this Step</label>
+                      <label><RadioGroupItem value="library" disabled={disabled} />Save to Media Library</label>
+                    </RadioGroup>
+                  </fieldset>
+                  {!imageLoaded && !imageFailed && (
+                    <p role="status">Loading screenshot…</p>
+                  )}
+                  {imageFailed && (
+                    <div className="ossie-alert redaction-recovery">
+                      <span role="alert">The original screenshot could not be verified.</span>
+                      <IconButton
+                        label="Retry screenshot"
+                        variant="neutral"
+                        disabled={locked}
+                        onClick={() => {
+                          setImageFailed(false);
+                          setImageLoaded(false);
+                          setImageVersion((version) => version + 1);
+                          void controller.current?.review();
+                        }}
+                      >
+                        <RefreshCw aria-hidden="true" />
+                      </IconButton>
+                    </div>
+                  )}
+                  <div className="crop-controls redaction-edit-actions">
+                    <IconButton
+                      label={value.region ? "Clear area" : "Add area"}
+                      variant="neutral"
+                      disabled={disabled}
+                      onClick={() => {
+                        change({
+                          ...value,
+                        region: value.region ? null : { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
+                        });
+                        commit();
+                      }}
+                    >
+                      {value.region ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
+                    </IconButton>
+                    <IconButton
+                      label="Undo"
+                      variant="neutral"
+                      disabled={disabled || !history.current?.undoCount}
+                      onClick={() => undo("undo")}
+                    >
+                      <Undo2 aria-hidden="true" />
+                    </IconButton>
+                    <IconButton
+                      label="Redo"
+                      variant="neutral"
+                      disabled={disabled || !history.current?.redoCount}
+                      onClick={() => undo("redo")}
+                    >
+                      <Redo2 aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                  <details>
+                    <summary>Precise adjustments</summary>
+                    <p>Use the arrow keys to move the box. Hold Shift to move farther, or Alt to resize.</p>
+                    <div className="crop-controls redaction-edit-actions" role="group" aria-label="Adjust redaction region">
+                      {adjustmentActions.map(({ label, dx, dy, resize, icon: Icon }) => (
+                        <IconButton
+                          key={label}
+                          label={label}
+                          variant="neutral"
+                          disabled={disabled || !value.region}
+                          onClick={() => adjust(dx, dy, resize)}
+                        >
+                          <Icon aria-hidden="true" />
+                        </IconButton>
+                      ))}
+                    </div>
+                  </details>
+                  {useCopy === "step" && <><Field id="redaction-purpose" label="Screenshot purpose">
+                    <Select
+                      items={choices}
+                      value={value.decorative ? "decorative" : "informative"}
+                      disabled={disabled}
+                      onValueChange={(purpose) => {
+                        change({ ...value, decorative: purpose === "decorative" });
+                        commit();
+                      }}
+                    >
+                      <SelectTrigger id="redaction-purpose">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {choices.map((choice) => (
+                          <SelectItem key={choice.value} value={choice.value}>
+                            {choice.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <small>
+                      Choose Decorative only when the image conveys no instruction or
+                      information.
+                    </small>
+                  </Field>
+                  <Field
+                    id="redaction-alt"
+                    label={`Screenshot description${value.decorative ? " (optional)" : " (required)"}`}
+                    error={fieldError}
+                  >
+                    <Textarea
+                      id="redaction-alt"
+                      ref={alt}
+                      value={value.altText}
+                      disabled={disabled}
+                      maxLength={1000}
+                      required={!value.decorative}
+                      aria-invalid={!!fieldError}
+                      aria-describedby={fieldDescription(
+                        "redaction-alt",
+                        undefined,
+                        fieldError,
+                      )}
+                      onFocus={() => history.current?.begin()}
+                      onBlur={commit}
+                      onChange={(event) =>
+                        change({ ...value, altText: event.target.value })
+                      }
+                    />
+                  </Field></>}
+                </div>
               </div>
-            ) : (
-              <p>
-                Screenshot review is unavailable. Your Step has not been changed
-                by this review.
-              </p>
-            )}
-            <div className="crop-dialog-actions">
-              <Button variant="neutral" onClick={onClose}>
-                Cancel
-              </Button>
-              {view?.phase === "failed" && (
-                <Button onClick={() => void controller.current?.review()}>
-                  Retry review
-                </Button>
+            </>
+          ) : (
+            <>
+              {view?.phase === "loading" ? (
+                <div className="content-skeleton" aria-hidden="true">
+                  <div />
+                  <div />
+                </div>
+              ) : (
+                <p>
+                  The screenshot is unavailable.
+                </p>
               )}
+            </>
+          )}
+          {!saved && !connected && (
+            <div className="redaction-recovery">
+              <span>Reconnect to save a redacted copy.</span>
+              <IconButton label="Reconnect" variant="neutral" onClick={onReconnect}>
+                <RefreshCw aria-hidden="true" />
+              </IconButton>
             </div>
-          </>
-        )}
-        {!saved && !connected && (
-          <p>
-            Reconnect and synchronize the Draft before creating a redacted copy.{" "}
-            <Button variant="neutral" onClick={onReconnect}>
-              Reconnect &amp; check
-            </Button>
-          </p>
-        )}
+          )}
+        </div>
+        <footer className="redaction-dialog-footer">
+          {!saved && review && <p className="redaction-retention" role="note">
+            {useCopy === "step" ? "This Step will use the new copy." : "Save a copy for future use. Existing Steps and Screens keep their images."}{" "}
+            The original stays in the Project Media Library and may remain in history.
+            {useCopy === "step" && review.step.annotations.length > 0 && " This Step’s existing marks will be removed."}
+          </p>}
+          <div className="redaction-dialog-actions" data-saved={saved || undefined}>
+            {saved ? <IconButton label="Done" onClick={close}><Check aria-hidden="true" /></IconButton> : <>
+              <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={close}>
+                <ArrowLeft aria-hidden="true" />
+              </IconButton>
+              {unknown ? (
+                <IconButton label={view?.checking || checkingLibrary ? "Checking…" : "Check if saved"} disabled={view?.checking || checkingLibrary}
+                  onClick={() => void (unknownLibrary ? library.current?.check() : controller.current?.check())}>
+                  <RefreshCw aria-hidden="true" />
+                </IconButton>
+              ) : view?.phase === "failed" ? (
+                <IconButton label={review ? "Review and try again" : "Try again"} disabled={conflict} onClick={() => void controller.current?.review()}>
+                  <RefreshCw aria-hidden="true" />
+                </IconButton>
+              ) : review && value && (
+                <IconButton label={pending ? "Creating…" : useCopy === "step" ? "Use redacted copy" : "Save to Media Library"}
+                  disabled={disabled || !value.region || !!fieldError} onClick={() => void create()}>
+                  <Check aria-hidden="true" />
+                </IconButton>
+              )}
+            </>}
+          </div>
+        </footer>
       </DialogContent>
     </Dialog>
   );

@@ -7,7 +7,10 @@ import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
 import { DocumentScreenshotAttachmentDialog } from "./DocumentScreenshotAttachmentDialog";
+import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
+import { checkDocumentScreenshotScope } from "./document-screenshot-scope";
 import { keepScreenshotReturnVisible } from "./screenshot-return-focus";
+import type { DocumentScreenshotAction } from "./DocumentScreenshotActions";
 
 /** Screenshot workflows retain their own selected Step and focus handoff. */
 export function useDraftScreenshotFlow({
@@ -38,6 +41,18 @@ export function useDraftScreenshotFlow({
       annotationTrigger.current?.focus();
     }
   }, [annotationStep]);
+  const [redactionStep, setRedactionStep] = useState<{ id: string; generation: number } | null>(null);
+  const redactionTrigger = useRef<HTMLButtonElement>(null), redactionOpened = useRef(false);
+  const pendingRedaction = useRef<typeof redactionStep>(null);
+  useEffect(() => {
+    if (redactionStep) redactionOpened.current = true;
+    else if (redactionOpened.current) {
+      redactionOpened.current = false;
+      const target = redactionTrigger.current;
+      (target ?? editorHeading.current)?.focus();
+      if (target) return keepScreenshotReturnVisible(target);
+    }
+  }, [redactionStep, editorHeading]);
   const [replacement, setReplacement] = useState<{
     id: string;
     title: string;
@@ -92,7 +107,7 @@ export function useDraftScreenshotFlow({
   async function open(
     active: Group | undefined,
     unresolved: boolean,
-    action: "annotate" | "replace" | "remove" | "attach",
+    action: Exclude<DocumentScreenshotAction, "capture">,
     capture?: StepScreenshotCaptureAttachmentDestination,
     current = () => true,
   ) {
@@ -117,6 +132,11 @@ export function useDraftScreenshotFlow({
       onSelect(candidate.id);
       if (action === "attach") setAttachment({ ...candidate, capture });
       else if (action === "annotate") setAnnotationStep(candidate);
+      else if (action === "redact") {
+        const review = { id: candidate.id, generation: receipt.content.generation };
+        pendingRedaction.current = review;
+        setRedactionStep(review);
+      }
       else if (action === "replace" && candidate.assetId) setReplacement({ ...candidate, assetId: candidate.assetId });
       else setRemoval(candidate);
       collaboration.focus(null); return true;
@@ -124,6 +144,15 @@ export function useDraftScreenshotFlow({
       if (alive.current) onNotice(reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.");
       return false;
     } finally { preparing.current = false; if (alive.current) setPreparing(false); }
+  }
+  function closeRedaction() {
+    pendingRedaction.current = null;
+    setRedactionStep(null);
+  }
+  function denyRedaction() {
+    if (!pendingRedaction.current) return;
+    closeRedaction();
+    onAccessLost();
   }
   let view: ReactNode = null;
   if (removal)
@@ -189,6 +218,33 @@ export function useDraftScreenshotFlow({
             ? replacementTrigger.current
             : screenshotHeading.current
         }
+      />
+    );
+  else if (redactionStep)
+    view = (
+      <DocumentRedactionDialog
+        contentId={receipt.content.id}
+        projectId={receipt.content.projectId}
+        generation={redactionStep.generation}
+        stepId={redactionStep.id}
+        connected={collaboration.connected && collaboration.synced && !collaboration.invalidLabels && collaboration.pending === 0}
+        stale={collaboration.stale || receipt.content.generation !== redactionStep.generation}
+        authority={async () => {
+          const result = await checkDocumentScreenshotScope(receipt.content.id, receipt.content.projectId, redactionStep.generation);
+          if (!alive.current || pendingRedaction.current !== redactionStep) return "denied";
+          if (result === "denied") denyRedaction();
+          if (result === "stale") collaboration.retry();
+          return result;
+        }}
+        onDenied={denyRedaction}
+        onAccepted={collaboration.acceptRedactionState}
+        onClose={closeRedaction}
+        onDone={() => {
+          closeRedaction();
+          onNotice("Redacted copy saved.");
+        }}
+        onReconnect={collaboration.retry}
+        finalFocus={() => redactionTrigger.current ?? editorHeading.current}
       />
     );
   else if (annotationStep)
@@ -259,7 +315,7 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, open, openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, replacementTrigger,
+    view, open, openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, redactionTrigger, replacementTrigger,
     removalTrigger, attachmentTrigger, screenshotHeading,
   };
 }

@@ -4,7 +4,7 @@ import { Menu, MenuTrigger, MenuContent, MenuItem } from '@ossie/ui/components/m
 import { DocumentBlockActionIcon } from './DocumentBlockActions';
 import { DocumentInsertionIcon } from './DocumentInsertionMenu';
 
-export type DocumentScreenshotAction = 'attach' | 'capture' | 'annotate' | 'replace' | 'remove';
+export type DocumentScreenshotAction = 'attach' | 'capture' | 'annotate' | 'redact' | 'replace' | 'remove';
 /** A single top-level screenshot entry owns existing image/capture workflows. */
 export function DocumentScreenshotActions({ name, hasImage, disabled, captureDisabled, imageFailed, onOpen, onAction, onDescribe, triggerRef }: {
   name: string; hasImage: boolean; disabled: boolean; captureDisabled: boolean; imageFailed: boolean;
@@ -17,6 +17,7 @@ export function DocumentScreenshotActions({ name, hasImage, disabled, captureDis
     <MenuContent align="end" aria-label={`Screenshot for ${name}`}>
       {hasImage ? <>
         <MenuItem disabled={disabled || imageFailed} onClick={() => onAction('annotate')}>Annotate</MenuItem>
+        <MenuItem disabled={disabled || imageFailed} onClick={() => onAction('redact')}>Redact screenshot</MenuItem>
         <MenuItem disabled={disabled} onClick={() => onAction('replace')}>Replace screenshot</MenuItem>
         {onDescribe && <MenuItem disabled={disabled} onClick={onDescribe}>Image description</MenuItem>}
         <MenuItem variant="danger" disabled={disabled} onClick={() => onAction('remove')}>Remove screenshot</MenuItem>

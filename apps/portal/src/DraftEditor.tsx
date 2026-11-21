@@ -149,7 +149,7 @@ function DocumentDraftEditor({
     onNotice: setNotice, onSelect: setSelected, editorHeading: heading,
   });
   const {
-    annotationTrigger, replacementTrigger, removalTrigger,
+    annotationTrigger, redactionTrigger, replacementTrigger, removalTrigger,
     attachmentTrigger, screenshotHeading,
   } = screenshotFlow;
   const unresolved =
@@ -766,7 +766,7 @@ function DocumentDraftEditor({
                 captureDisabled={!screenshotCapture.canOpen} imageFailed={active?.id === item.id && imageFailed}
                 onDescribe={() => { selectCanvas(item.id, false); setStepSettingsId(item.id); }}
                 onOpen={() => selectCanvas(item.id, false)} onAction={action => { selectCanvas(item.id, false); setImageRequest({id: item.id, action}); }}
-                triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; annotationTrigger.current = node; replacementTrigger.current = node; removalTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
+                triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; annotationTrigger.current = node; redactionTrigger.current = node; replacementTrigger.current = node; removalTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
               onImage={() => { selectCanvas(item.id, false); setImageRequest({id: item.id, action: item.block.type === "step" && item.block.assetId ? "annotate" : "attach"}); }}
               onDelete={() => deleteCanvasBlock(item.block)} onDuplicate={() => blockDuplication.open(item.block)} onMove={() => moveCanvasBlock(item.id)} />}
             onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}

@@ -18,8 +18,89 @@
 }
 .document-redaction-dialog textarea,
 .document-redaction-dialog [data-slot="select-trigger"] {
-  scroll-margin-block: 16px 144px;
+  scroll-margin-block: 16px;
 }
-.document-redaction-dialog .content-note {
+.document-redaction-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 12px;
+}
+.redaction-dialog-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  gap: 12px;
+  padding: 4px;
+  margin: -4px;
+  scroll-padding-block: 12px;
+}
+.redaction-dialog-footer {
+  flex: none;
+  display: grid;
+  gap: 12px;
+}
+.document-redaction-dialog .crop-controls button {
+  scroll-margin-block: 16px;
+}
+.redaction-edit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.redaction-area,
+.redaction-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.redaction-edit-actions {
+  gap: 8px;
+}
+.redaction-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.redaction-destination {
+  display: grid;
+  gap: 6px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.redaction-destination legend {
+  margin-block-end: 6px;
+  font-weight: 700;
+}
+.redaction-destination label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .redaction-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+.redaction-retention {
+  margin: 0;
+  padding: 12px;
+  border-inline-start: 3px solid var(--main);
+  background: var(--secondary-background);
+}
+.redaction-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.redaction-dialog-actions[data-saved] {
+  justify-content: flex-end;
 }

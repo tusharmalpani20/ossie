@@ -6,10 +6,11 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { runFreshSourceProcess } from './fresh-source-process';
 
-// Actual screenshot action Menu and IconButton; callbacks record synthetic actions only.
+// Actual screenshot actions and portal redaction dialog; the review server uses a synthetic image.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip;
 const session = `ossie-screenshot-actions-${crypto.randomUUID().slice(0, 8)}`;
 let root: string, server: ReturnType<typeof Bun.serve>, started = false;
+const redactionRequests: Array<{method: string; path: string; body?: unknown}> = [];
 async function browser(...args: string[]) {
   started = true;
   const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'),
@@ -28,18 +29,47 @@ async function click(role: string, name: string) { await browser('click', await 
 beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-screenshot-actions-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
-  await Bun.write(`${root}/fixture.tsx`, `import React from'react';import{createRoot}from'react-dom/client';
+  await Bun.write(`${root}/fixture.tsx`, `import React,{useRef} from'react';import{createRoot}from'react-dom/client';
 import{DocumentScreenshotActions}from'${resolve('apps/portal/src/DocumentScreenshotActions.tsx')}';
+import{useDraftScreenshotFlow}from'${resolve('apps/portal/src/useDraftScreenshotFlow.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
 const p=new URL(location.href).searchParams;window.actions=[];window.opens=0;
-createRoot(document.getElementById('root')).render(<main style={{padding:24,display:'flex',justifyContent:'flex-end'}}><h1 style={{marginRight:'auto'}}>Screenshot actions fixture</h1><DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')} captureDisabled={p.has('captureDisabled')} imageFailed={p.has('failed')} onOpen={()=>window.opens++} onAction={action=>window.actions.push(action)}/></main>);`);
+const receipt={content:{id:'draft',projectId:'project',kind:'document',generation:1}};
+const group={id:'step',title:'Step 1',assetId:'image',fields:[]};
+const collaboration={connected:true,synced:true,pending:0,prepareAnnotations:async()=>{},focus:()=>{},retry:()=>{}};
+function Fixture(){
+ const editorHeading=useRef(null), flow=useDraftScreenshotFlow({receipt,collaboration,editorHeading,onAccessLost:()=>{},onNotice:()=>{},onSelect:()=>{}});
+ return flow.view??<main style={{padding:24,display:'flex',justifyContent:'flex-end'}}><h1 ref={editorHeading} style={{marginRight:'auto'}}>Screenshot actions fixture</h1>
+ <DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')} captureDisabled={p.has('captureDisabled')} imageFailed={p.has('failed')} onOpen={()=>window.opens++}
+ triggerRef={flow.redactionTrigger} onAction={action=>{window.actions.push(action);if(p.has('redaction'))void flow.open(group,false,action);}}/></main>;
+}
+createRoot(document.getElementById('root')).render(<Fixture/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: {
     react: resolve('apps/portal/node_modules/react'), 'react-dom': resolve('apps/portal/node_modules/react-dom'), tailwindcss: resolve('apps/portal/node_modules/tailwindcss'),
   } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
     const path = new URL(request.url).pathname;
+    const operationId = /^\/api\/projects\/project\/media\/image\/redact\/([a-f0-9-]+)$/.exec(path)?.[1];
+    if (operationId && request.method === 'POST') {
+      redactionRequests.push({method: request.method, path, body: await request.json()});
+      return Response.json({error: 'The copy was saved, but the response was lost.'}, {status: 503});
+    }
+    if (operationId && request.method === 'GET') {
+      redactionRequests.push({method: request.method, path});
+      return Response.json({operationId, asset: {id: '01M3XCHYABZKBWQS08VDFWX74R', projectId: 'project', sourceAssetId: 'image', sourceType: 'derivative'}});
+    }
     if (request.method !== 'GET') return new Response('Read-only fixture', { status: 405 });
+    if (path === '/api/contents/draft') return Response.json({ content: { id: 'draft', projectId: 'project', kind: 'document', generation: 1 } });
+    if (path === '/api/contents/draft/steps/step/redaction-review') return Response.json({
+      content: { id: 'draft', projectId: 'project', kind: 'document', generation: 1, revision: 1 },
+      step: { id: 'step', assetId: 'image', title: 'Step 1', annotations: [], altText: 'Example guide', decorative: false },
+      source: { width: 800, height: 600, pages: 1 }, baselineDigest: 'a'.repeat(64),
+    });
+    if (path === '/api/projects/project/media/image/original') return new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#ece8ff"/><rect x="130" y="115" width="540" height="370" rx="20" fill="white"/><text x="180" y="190" font-size="36">Example screenshot</text><rect x="180" y="230" width="385" height="24" rx="6" fill="#947aff"/><rect x="180" y="285" width="280" height="18" rx="6" fill="#eee"/></svg>',
+      {headers: { 'Content-Type': 'image/svg+xml' }},
+    );
     const file = Bun.file(`${root}/dist${path === '/' ? '/index.html' : path}`);
     return await file.exists() ? new Response(file) : new Response('Not found', { status: 404 });
   } });
@@ -62,7 +92,7 @@ native('screenshot menu exposes the right actions exactly once at desktop and na
   for (const width of [1280,390]) {
     for (const [query,labels,actions] of [
       ['', ['Select from Library','Capture'],['attach','capture']],
-      ['?image',['Annotate','Replace screenshot','Remove screenshot'],['annotate','replace','remove']],
+      ['?image',['Annotate','Redact screenshot','Replace screenshot','Remove screenshot'],['annotate','redact','replace','remove']],
     ] as const) {
       await open(width,query);
       for (let index=0;index<labels.length;index++) {
@@ -85,7 +115,7 @@ native('screenshot guard states block capture, failed-image annotation and the d
     expect(await evaluate('window.actions')).toEqual([]);
     await click('menuitem','Select from Library'); expect(await evaluate('window.actions')).toEqual(['attach']);
     await open(width,'?image&failed'); await menu();
-    expect(await evaluate('document.querySelector("[role=menuitem]").getAttribute("aria-disabled")')).toBe('true');
+    expect(await evaluate('Array.from(document.querySelectorAll("[role=menuitem][aria-disabled=true]")).map(e=>e.textContent)')).toEqual(['Annotate','Redact screenshot']);
     await browser('press','Home'); await browser('press','Enter');
     expect(await evaluate('window.actions')).toEqual([]);
     await click('menuitem','Replace screenshot'); expect(await evaluate('window.actions')).toEqual(['replace']);
@@ -112,4 +142,60 @@ native('screenshot trigger keeps hover and keyboard labels and Escape returns fo
     expect(await evaluate('document.activeElement?.getAttribute("aria-label")')).toBe('Screenshot for Step 1');
     expect(await evaluate('window.actions')).toEqual([]);
   }
+},60_000);
+
+native('Document Screenshot opens redaction directly with a black preview and ordered actions', async () => {
+  const evidence = await mkdtemp('/tmp/ossie-portal-redaction-');
+  console.info(`Portal redaction evidence ${evidence}`);
+  for (const width of [1280, 390]) {
+    await open(width, '?image&redaction'); await menu();
+    await click('menuitem', 'Redact screenshot');
+    await wait('document.querySelector(".document-redaction-dialog .crop-controls button")?.disabled===false');
+    expect(await evaluate('!!document.querySelector(".annotation-workbench")')).toBe(false);
+    const bounds = await evaluate('document.querySelector(".crop-stage").getBoundingClientRect().toJSON()');
+    const move = (x: number, y: number) => browser('mouse', 'move', String(Math.round(bounds.left + bounds.width * x)), String(Math.round(bounds.top + bounds.height * y)));
+    await move(.17, .24); await browser('mouse', 'down');
+    await move(.76, .61); await browser('mouse', 'up');
+    expect(await evaluate('getComputedStyle(document.querySelector(".crop-redaction-fill")).backgroundColor')).toBe('rgb(0, 0, 0)');
+    const preview = await evaluate(`(() => { const source = document.querySelector('.crop-stage').getBoundingClientRect(); const mask = document.querySelector('.crop-redaction-fill').getBoundingClientRect(); return [(mask.left - source.left) / source.width, (mask.top - source.top) / source.height]; })()`);
+    expect(preview[0]).toBeCloseTo(.17, 2);
+    expect(preview[1]).toBeCloseTo(.24, 2);
+    expect(await evaluate('document.querySelector(".redaction-retention").textContent')).toContain('The original stays in the Project Media Library');
+    expect(await evaluate(`(() => {
+      const [cancel, create] = document.querySelectorAll('.redaction-dialog-actions button');
+      const left = cancel.getBoundingClientRect(), right = create.getBoundingClientRect();
+      return [cancel.getAttribute('aria-label'), create.getAttribute('aria-label'), left.right <= right.left, right.bottom <= innerHeight, !create.disabled];
+    })()`)).toEqual(['Cancel','Use redacted copy',true,true,true]);
+    expect(await evaluate(`Array.from(document.querySelectorAll('.document-redaction-dialog .redaction-edit-actions button, .redaction-dialog-actions button')).every(button => !button.textContent.trim() && !!button.querySelector('svg[aria-hidden="true"]') && button.getBoundingClientRect().width >= 44)`)).toBe(true);
+    await browser('screenshot', `${evidence}/redact-${width}.png`);
+    await browser('hover','button[aria-label="Clear area"]');
+    const clearTooltip = `Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).some(tip => tip.textContent === 'Clear area' && tip.checkVisibility())`;
+    await wait(clearTooltip);
+    await browser('mouse','move','1','1');
+    await browser('focus',await ref('radio','Use only on this Step'));
+    await browser('press','Tab');
+    expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Clear area');
+    await wait(clearTooltip);
+    await click('button', 'Cancel'); await wait('!document.querySelector(".document-redaction-dialog")');
+    expect(await evaluate('document.activeElement?.getAttribute("aria-label")')).toBe('Screenshot for Step 1');
+  }
+},60_000);
+
+native('Library-only redaction checks the original operation and never sends a Step replacement', async () => {
+  redactionRequests.length = 0;
+  await open(390, '?image&redaction'); await menu();
+  await click('menuitem','Redact screenshot');
+  await wait('document.querySelector(".document-redaction-dialog .crop-controls button")?.disabled===false');
+  await click('radio','Save to Media Library');
+  expect(await evaluate('!!document.querySelector("#redaction-alt")')).toBe(false);
+  await click('button','Add area');
+  await click('button','Save to Media Library');
+  await wait('document.querySelector("[data-slot=dialog-title]")?.textContent.includes("Check if redaction was saved")');
+  await click('button','Check if saved');
+  await wait('document.querySelector("[data-slot=dialog-description]")?.textContent.includes("in the Project Media Library")');
+  expect(redactionRequests.map(request => request.method)).toEqual(['POST','GET']);
+  expect(redactionRequests[0]?.path).toBe(redactionRequests[1]?.path);
+  expect(redactionRequests[0]?.body).toEqual({ region: { x: .1, y: .1, width: .8, height: .8 } });
+  await click('button','Done');
+  await wait('!document.querySelector(".document-redaction-dialog")');
 },60_000);
