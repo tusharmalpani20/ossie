@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { CaptureDestination, CaptureGapNeighbor, CaptureGapReview, DraftKind } from "@ossie/shared";
+import type { CaptureDestination, CaptureGapNeighbor, CaptureGapReview, CaptureParentChoice, DraftKind } from "@ossie/shared";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
@@ -31,7 +31,9 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
   const id = useId();
   const contentName = kind === "demo" ? "Demo" : "Document";
   const parentName = kind === "demo" ? "Chapter" : "Section";
-  const entryName = kind === "demo" ? "Screens" : "blocks";
+  const entryName = kind === "demo" ? "Screen" : "block";
+  const parentLabel = (parent: CaptureParentChoice) =>
+    `${parent.title} · ${parent.entryCount} ${entryName}${parent.entryCount === 1 ? "" : "s"}`;
   const capturedName = kind === "demo" ? "Screens" : "Steps";
   const key = JSON.stringify([kind, connection]);
   const currentKey = useRef(key);
@@ -116,12 +118,46 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
       <IconButton label="Refresh connection" variant="neutral" onClick={() => { if (currentKey.current === key) onAuthorityLost(); }} disabled={disabled}><RefreshCw aria-hidden="true" /></IconButton>
     </div> : <>
       <Field id={`${id}-search`} label={`Search ${contentName}s in this Project`}>
-        <div className="extension-search-row"><div className="extension-search"><Search aria-hidden="true" /><Input id={`${id}-search`} type="text" role="searchbox" inputMode="search" maxLength={2000} value={search} disabled={disabled} onChange={event => { if (currentClient()) { searchNow.current = event.target.value; checked.current(null); setSearch(event.target.value); } }} onCompositionStart={() => { if (!currentClient()) return; composition.current = true; checked.current(null); setComposing(true); }} onCompositionEnd={event => { if (!currentClient()) return; composition.current = false; setComposing(false); setSearch(event.currentTarget.value); }} onKeyDown={event => {
-          if (currentClient() && event.key === "Enter" && !composition.current && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); searchContents(); }
-        }} /></div>
-      <div className="capture-destination-search-actions"><IconButton label={`Search ${contentName}s`} variant="neutral" disabled={disabled || composing} onClick={() => searchContents()}><Search aria-hidden="true" /></IconButton>
-        {(search || view.query.q) && <ClearFiltersButton label="Clear search" disabled={disabled || composing} onClick={() => { if (!currentClient()) return; setSearch(""); searchContents(""); document.getElementById(`${id}-search`)?.focus(); }} />}
-      </div></div>
+        <div className="extension-search-row">
+          <div className="extension-search">
+            <Search aria-hidden="true" />
+            <Input id={`${id}-search`} type="text" role="searchbox" inputMode="search" maxLength={2000} value={search} disabled={disabled}
+              onChange={event => {
+                if (!currentClient()) return;
+                searchNow.current = event.target.value;
+                checked.current(null);
+                setSearch(event.target.value);
+              }}
+              onCompositionStart={() => {
+                if (!currentClient()) return;
+                composition.current = true;
+                checked.current(null);
+                setComposing(true);
+              }}
+              onCompositionEnd={event => {
+                if (!currentClient()) return;
+                composition.current = false;
+                setComposing(false);
+                setSearch(event.currentTarget.value);
+              }}
+              onKeyDown={event => {
+                if (currentClient() && event.key === "Enter" && !composition.current && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+                  event.preventDefault();
+                  searchContents();
+                }
+              }}
+            />
+          </div>
+          {(search || view.query.q) && <ClearFiltersButton label="Clear search" variant="neutral" disabled={disabled || composing}
+            onClick={() => {
+              if (!currentClient()) return;
+              searchNow.current = "";
+              setSearch("");
+              searchContents("");
+              document.getElementById(`${id}-search`)?.focus();
+            }}
+          />}
+        </div>
       </Field>
       {editing && <p role="status">Updating results…</p>}
       {view.query.q && <p className="sr-only">Applied search: “{view.query.q}”</p>}
@@ -147,8 +183,8 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
       {view.parents && <>
         <Field id={`${id}-section`} label={parentName}>
           <Select value={view.parent?.id ?? null} disabled={pending} onValueChange={value => { if (typeof value === "string") void currentClient()?.selectParent(value); }}>
-            <SelectTrigger id={`${id}-section`}><SelectValue placeholder={`Choose a ${parentName}`}>{view.parent ? `${view.parent.title} · ${view.parent.entryCount} ${entryName}` : undefined}</SelectValue></SelectTrigger>
-            <SelectContent>{view.parents.items.map(parent => <SelectItem key={parent.id} value={parent.id}>{parent.title} · {parent.entryCount} {entryName}</SelectItem>)}</SelectContent>
+            <SelectTrigger id={`${id}-section`}><SelectValue placeholder={`Choose a ${parentName}`}>{view.parent ? parentLabel(view.parent) : undefined}</SelectValue></SelectTrigger>
+            <SelectContent>{view.parents.items.map(parent => <SelectItem key={parent.id} value={parent.id}>{parentLabel(parent)}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
         {view.parents.total > view.parents.pageSize && <CollectionPagination compact ariaLabel={`${parentName} pages`} total={view.parents.total} page={view.parents.page} pageSize={view.parents.pageSize} disabled={pending} onPage={page => { if (!currentClient()) return; focusPage.current = true; void currentClient()?.loadParents(page); }} />}

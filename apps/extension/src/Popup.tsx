@@ -2,7 +2,7 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
+import { ChevronDown, House, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
@@ -407,8 +407,8 @@ export function Popup() {
             onAction={act}
           >
             <OpenSidePanelButton onError={setError} />
-            {state.instance && <IconButton type="button" label="Open portal" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
-              <ArrowUpRight aria-hidden="true" />
+            {state.instance && <IconButton type="button" label="Open Ossie workspace" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
+              <House aria-hidden="true" />
             </IconButton>}
           </InstanceConnection>
         ) : (
@@ -543,12 +543,12 @@ export function Popup() {
           <div className="extension-footer-actions">
             <OpenSidePanelButton onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
             <IconButton
-              label="Open portal"
+              label="Open Ossie workspace"
               variant="neutral"
               disabled={busy || unknown}
               onClick={openPortal}
             >
-              <ArrowUpRight aria-hidden="true" />
+              <House aria-hidden="true" />
             </IconButton>
           </div>
         )}

@@ -3,6 +3,7 @@ import { ArrowUpRight, FileText, FolderOpen, MonitorPlay, RefreshCw } from "luci
 import { validateRecentContents, type RecentContents as RecentReceipt } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
 import { request } from "./runtime-client";
 import { connectionStatus, type ConnectionState } from "./extension-types";
 
@@ -26,7 +27,7 @@ export function RecentContents({ connection, onRefreshConnection }: {
   }, []);
   useEffect(() => {
     let current = true;
-    setRead({ context, status: "loading" });
+    setRead(previous => ({ context, status: "loading", data: previous.context === context ? previous.data : undefined }));
     // A lost broker reply must leave a usable Retry without accepting a late read.
     const timeout = window.setTimeout(() => {
       if (!current) return;
@@ -57,13 +58,13 @@ export function RecentContents({ connection, onRefreshConnection }: {
           disabled={view.status === "loading"} onClick={() => setRetry(value => value + 1)}>
           <RefreshCw aria-hidden="true" />
         </IconButton>
-        {!view.denied && projectPath && <IconButton label="View all in Project" variant="neutral" nativeButton={false}
+        {!view.denied && projectPath && <IconButton label="Open Project overview" variant="neutral" nativeButton={false}
           render={<a href={projectPath} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}>
           <FolderOpen aria-hidden="true" />
         </IconButton>}
       </div>
     </div>
-    {view.status === "loading" ? <>
+    {view.status === "loading" && !view.data ? <>
       <p role="status" className="sr-only">Loading recent items…</p>
       <div className="extension-recent-skeleton" aria-hidden="true" />
       <div className="extension-recent-skeleton" aria-hidden="true" />
@@ -71,14 +72,27 @@ export function RecentContents({ connection, onRefreshConnection }: {
       <strong>Recent items could not load</strong>
       {view.denied && <p>Check your Project access.</p>}
     </div> : !view.data?.items.length ? <p className="extension-recent-empty">No recent Documents or Demos.</p> : <ul className="extension-recent-list">
-      {view.data.items.map(item => <li key={item.id}>
-        <Button variant="neutral" nativeButton={false} className="extension-recent-row"
-          render={<a href={`${projectPath}?${new URLSearchParams({ view: item.kind === "document" ? "documents" : "demos", contentId: item.id })}`} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />}>
-          {item.kind === "document" ? <FileText aria-hidden="true" /> : <MonitorPlay aria-hidden="true" />}
-          <span><strong>{item.title}</strong><small>{item.kind === "document" ? "Document" : "Demo"} · {item.hasPublication ? "Has Publication" : "Draft"} · {item.kind === "document" ? `${item.stepCount} Steps` : `${item.screenCount} Screens`}</small></span>
-          <ArrowUpRight aria-hidden="true" /><span className="sr-only">Opens in portal in a new tab</span>
-        </Button>
-      </li>)}
+      {view.data.items.map(item => {
+        const isDocument = item.kind === "document";
+        const count = isDocument ? item.stepCount : item.screenCount;
+        const noun = isDocument ? "Step" : "Screen";
+        return <li key={item.id}>
+          <Tooltip>
+            <TooltipTrigger delay={250} render={
+              <Button variant="neutral" nativeButton={false} role="link" className="extension-recent-row"
+                render={<a href={`${projectPath}?${new URLSearchParams({ view: isDocument ? "documents" : "demos", contentId: item.id })}`} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} />
+            }>
+              {isDocument ? <FileText aria-hidden="true" /> : <MonitorPlay aria-hidden="true" />}
+              <span>
+                <strong>{item.title}</strong>
+                <small>{isDocument ? "Document" : "Demo"} · {item.hasPublication ? "Has Publication" : "Draft"} · {count} {noun}{count === 1 ? "" : "s"}</small>
+              </span>
+              <ArrowUpRight aria-hidden="true" /><span className="sr-only">Opens in a new tab</span>
+            </TooltipTrigger>
+            <TooltipContent>Open {isDocument ? "Document" : "Demo"}</TooltipContent>
+          </Tooltip>
+        </li>;
+      })}
     </ul>}
   </section>;
 }

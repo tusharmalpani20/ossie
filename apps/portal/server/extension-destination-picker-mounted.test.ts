@@ -34,6 +34,7 @@ beforeAll(async () => {
   const repo = resolve('.');
   await Bun.write(`${root}/fixture.tsx`, `import React from 'react';import {createRoot} from 'react-dom/client';
 import {DestinationPicker} from '${repo}/apps/extension/src/DestinationPicker.tsx';
+import {CaptureExistingDestinationChooser} from '${repo}/apps/extension/src/CaptureExistingDestinationChooser.tsx';
 import {Popup} from '${repo}/apps/extension/src/Popup.tsx';
 import '${repo}/packages/ui/src/styles/globals.css';import '${repo}/apps/extension/src/popup.css';import '${repo}/apps/extension/src/destination-ui.css';
 const query=new URLSearchParams(location.search),kind=query.get('kind')||'organization';
@@ -43,17 +44,52 @@ const id=n=>String(n).padStart(26,'0');
 const organization={id:id(2),name:'Organization',slug:'organization',role:'admin',internalTheme:'ossie-pop',internalFontPair:'ossie-pop'};
 const project={id:id(3),organizationId:organization.id,name:'Project',slug:'project',role:'owner'};
 const state={instance:{id:id(4),origin:'https://example.invalid',label:'Ossie',capture:true,protocolMajor:1},user:{id:id(1),name:'Alex',email:'alex@example.invalid'},organization,project,sessionExpiresAt:'2099-01-01T00:00:00.000Z',pendingSignIn:false,exchangeUnknown:false,signoutUnknown:false};
-const f=window.fixture={queries:[],state};
-window.chrome={windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{onChanged:{addListener(){},removeListener(){}}},runtime:{sendMessage:async message=>{
- if(message.action==='refresh'||message.action==='state')return {ok:true,data:structuredClone(state)};
- if(message.action==='captureState')return {ok:true,data:null};
+const receipt={scope:{instanceId:id(4),origin:state.instance.origin,instanceLabel:'Ossie',actorId:id(1),organizationId:id(2),organizationName:'Organization',projectId:id(3),projectName:'Project',kind:'document'},session:{id:id(5),state:'finished',revision:2,confirmedCount:1,contentId:id(6)},status:'saved',pending:false,finishUnknown:false,error:null,shortcut:null,saved:{id:id(6),kind:'document',title:'Private capture title',portalPath:'/projects/'+id(3)}};
+const existingContent={id:id(6),projectId:project.id,kind,title:'Sample capture destination',generation:1,revision:2};
+const parents=[{id:id(11),title:'Workflow',position:1,entryCount:1},{id:id(12),title:'Another workflow',position:2,entryCount:2}];
+const f=window.fixture={queries:[],state,capture:query.has('saved')?receipt:null,clearSavedCalls:0,captureReads:0,verifyStatus:0,refreshReads:0,storedReads:0,starts:[]};
+const storageListeners=new Set();
+f.choosePeerProject=()=>{
+ state.project={...project,id:id(11),name:'Project selected in popup'};
+ for (const listener of storageListeners) listener({'ossie.connection':{}},'local');
+};
+if(query.has('signed-out'))Object.assign(state,{user:null,organization:null,project:null,sessionExpiresAt:null});
+if(query.has('new-instance'))Object.assign(state,{instance:null,user:null,organization:null,project:null,sessionExpiresAt:null});
+if(query.has('another-account'))state.user={...state.user,id:id(7)};
+window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{onChanged:{addListener(fn){storageListeners.add(fn);},removeListener(fn){storageListeners.delete(fn);}}},runtime:{sendMessage:async message=>{
+ if(message.action==='refresh'||message.action==='state'){if(message.action==='refresh')f.refreshReads++;else f.storedReads++;return {ok:true,data:structuredClone(state)};}
+ if(message.action==='captureStart'){f.starts.push(structuredClone(message));return {ok:true,data:null};}
+ if(message.action==='verify')return {ok:false,status:f.verifyStatus,error:f.verifyStatus===403?'Allow access to this instance.':f.verifyStatus===422?'This is not a compatible Ossie instance.':'The instance could not confirm the result. Retry or check this same instance.'};
+ if(message.action==='captureState'){f.captureReads++;return {ok:true,data:f.capture};}
+ if(message.action==='captureClearSaved'){f.clearSavedCalls++;f.capture=null;return {ok:true,data:null};}
  if(message.action==='captureStepScreenshotState')return {ok:true,data:{phase:'empty'}};
- if(message.action==='extensionRecentContents')return {ok:true,data:{projectId:state.project.id,items:[]}};
+ if(message.action==='extensionRecentContents'){
+   if(f.holdRecents)return new Promise(resolve=>{f.resolveRecents=resolve;});
+   return {ok:true,data:{projectId:state.project.id,items:query.has('recent')?[
+   {id:id(10),projectId:project.id,kind:'document',title:'First guide',stepCount:1,hasPublication:false,updatedAt:'2026-01-05T00:00:00.000Z'},
+   {id:id(9),projectId:project.id,kind:'demo',title:'First demo',screenCount:1,hasPublication:false,updatedAt:'2026-01-04T00:00:00.000Z'},
+   {id:id(8),projectId:project.id,kind:'document',title:'Longer guide',stepCount:2,hasPublication:false,updatedAt:'2026-01-03T00:00:00.000Z'},
+   {id:id(7),projectId:project.id,kind:'demo',title:'Longer demo',screenCount:2,hasPublication:false,updatedAt:'2026-01-02T00:00:00.000Z'}
+ ]:[]}};
+ }
+ if(message.action==='captureDestinations'){
+   f.queries.push(structuredClone(message));
+   const items=message.q?[]:[existingContent];
+   return {ok:true,data:{items,total:items.length,totalAll:1,page:1,pageSize:25}};
+ }
+ if(message.action==='captureParents')return {ok:true,data:{content:existingContent,items:parents,total:2,page:1,pageSize:25}};
+ if(message.action==='captureEntries'){
+   const {entryCount,...parent}=parents.find(parent=>parent.id===message.parentId);
+   const items=Array.from({length:entryCount},(_,index)=>({id:id(13+index),type:kind==='demo'?'screen':'step',title:'Captured action',position:index+1,ordinal:index+1}));
+   return {ok:true,data:{content:existingContent,parent,previous:null,items,total:entryCount,page:1,pageSize:25}};
+ }
  if(message.action==='label'){state.instance.label=message.label;return {ok:true,data:structuredClone(state)};}
  if(message.action==='selectDestination'){state.organization=organization;state.project=message.projectId?project:null;return {ok:true,data:structuredClone(state)};}
  f.queries.push(structuredClone(message));return {ok:true,data:{items:[message.action==='projects'?project:organization],total:1,page:message.page,pageSize:message.pageSize}};
 }}};
-createRoot(document.getElementById('root')).render(query.has('popup')?<Popup/>:<DestinationPicker kind={kind} state={state} busy={false} mutationError="" onSelect={async()=>{}} onAuthorityLost={()=>{}} onClose={()=>{}} finalFocus={()=>null}/>);`);
+createRoot(document.getElementById('root')).render(query.has('popup')?<Popup/>:query.has('existing')?
+ <CaptureExistingDestinationChooser kind={kind} connection={state} disabled={false} onAuthorityLost={()=>{}} onChooseNew={()=>{}} onChecked={()=>{}}/>:
+ <DestinationPicker kind={kind} state={state} busy={false} mutationError="" onSelect={async()=>{}} onAuthorityLost={()=>{}} onClose={()=>{}} finalFocus={()=>null}/>);`);
   await Bun.write(`${root}/index.html`, '<!doctype html><html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve('apps/extension/node_modules/react'), 'react-dom': resolve('apps/extension/node_modules/react-dom') } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
@@ -129,19 +165,129 @@ mounted('ready capture and navigation actions stay grouped in the popup and side
       const recents = document.querySelector('.extension-recents-heading');
       const panel = document.querySelector('[aria-label="Open side panel"]');
       return {
-        capture: [...capture.querySelectorAll('button')].map(button => button.textContent.trim()),
-        recentActions: recents.querySelectorAll('[aria-label="Refresh recent items"], [aria-label="View all in Project"]').length,
+        capture: [...capture.querySelectorAll('button')].map(button => [button.getAttribute('aria-label'), button.textContent.trim()]),
+        captureBesideHeading: capture.getBoundingClientRect().left >= capture.previousElementSibling.getBoundingClientRect().right,
+        recentActions: recents.querySelectorAll('[aria-label="Refresh recent items"], [aria-label="Open Project overview"]').length,
+        workspaceInFooter: Boolean(document.querySelector('footer [aria-label="Open Ossie workspace"]')),
         panelInFooter: panel ? Boolean(panel.closest('footer')) : null,
         fits: document.querySelector('.extension-content').scrollWidth <= document.querySelector('.extension-content').clientWidth,
       };
     })()`);
     expect(layout).toEqual({
-      capture: ['Document', 'Demo'],
+      capture: [['Start Document capture', ''], ['Start Demo capture', '']],
+      captureBesideHeading: true,
       recentActions: 2,
+      workspaceInFooter: true,
       panelInFooter: surface === 'sidepanel' ? null : true,
       fits: true,
     });
     await browser('screenshot', `${evidence}/${surface}-${width}.png`);
   }
   console.info('Ready screen screenshots:', evidence);
+}, 30000);
+
+mounted('the popup masks a completed receipt outside its original account and preserves it on sign-out', async () => {
+  await browser('open', `${server.url.href}?popup=1&saved=1&signed-out=1`);
+  await browser('wait', '--fn', `fixture.captureReads>0 && !!document.querySelector('[aria-label="Sign in to Ossie"]') && !document.body.textContent.includes('Checking capture recovery')`);
+  expect(await evaluate(`(() => ({
+    heading: document.querySelector('h1:not(.sr-only)')?.textContent,
+    signInText: document.querySelector('[aria-label="Sign in to Ossie"]').textContent.trim(),
+    hasSaved: Boolean(document.querySelector('.capture-saved, .capture-counts, [aria-label="Change destination"]')),
+    recoveryPrompt: document.body.textContent.includes('recover this capture'),
+    originalTitle: document.body.textContent.includes('Private capture title'),
+    clears: fixture.clearSavedCalls,
+  }))()`)).toEqual({ heading: 'Sign in', signInText: '', hasSaved: false, recoveryPrompt: false, originalTitle: false, clears: 0 });
+
+  await browser('open', `${server.url.href}?popup=1&saved=1&another-account=1`);
+  await browser('wait', '--fn', `fixture.captureReads>0 && !!document.querySelector('[aria-label="New capture"]')`);
+  expect(await evaluate(`!!document.querySelector('.capture-saved, .capture-counts, [aria-label="Change destination"]')`)).toBe(false);
+  await browser('find', 'role', 'button', 'click', '--name', 'New capture', '--exact');
+  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Start Document capture"]')`);
+  expect(await evaluate('fixture.clearSavedCalls')).toBe(1);
+
+  await browser('open', `${server.url.href}?popup=1&saved=1`);
+  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Open saved Draft"]')`);
+  expect(await evaluate(`document.querySelector('.capture-saved h2').textContent.trim()`)).toBe('Private capture title');
+}, 30000);
+
+mounted('instance verification tells users how to recover from a network, permission or compatibility error', async () => {
+  await browser('open', `${server.url.href}?popup=1&new-instance=1`);
+  await browser('wait', '--text', 'Connect to Ossie');
+  await browser('find', 'label', 'Ossie URL', 'fill', 'http://localhost:5173');
+  await browser('find', 'role', 'button', 'click', '--name', 'Verify instance', '--exact');
+  await browser('wait', '--text', 'Could not reach the instance');
+  expect(await evaluate("document.querySelector('.extension-connect [role=alert] p').textContent"))
+    .toBe('Check the Ossie URL and make sure the instance is running.');
+  for (const [status, title, message] of [
+    [403, 'Instance access is needed', 'Allow access to this instance.'],
+    [422, 'Instance not compatible', 'This is not a compatible Ossie instance.'],
+  ] as const) {
+    await evaluate(`fixture.verifyStatus=${status}`);
+    await browser('find', 'role', 'button', 'click', '--name', 'Retry verification', '--exact');
+    await browser('wait', '--text', title);
+    expect(await evaluate("document.querySelector('.extension-connect [role=alert] p').textContent")).toBe(message);
+  }
+}, 30000);
+
+mounted('existing Document and Demo destination search submits on Enter or debounce and only displays a conditional Clear control', async () => {
+  for (const [kind, label] of [['document', 'Search Documents in this Project'], ['demo', 'Search Demos in this Project']] as const) {
+    await browser('set', 'viewport', '320', '568');
+    await browser('open', `${server.url.href}?existing=1&kind=${kind}`);
+    await browser('wait', '--text', 'Sample capture destination');
+    expect(await evaluate("document.querySelector('.extension-search-row').querySelectorAll('button').length")).toBe(0);
+    await browser('find', 'label', label, 'fill', 'debounced');
+    await browser('wait', '--fn', "fixture.queries.at(-1)?.q==='debounced'");
+    expect(await evaluate("Array.from(document.querySelectorAll('.extension-search-row button'), button=>button.ariaLabel)")).toEqual(['Clear search']);
+    await browser('find', 'label', label, 'fill', 'keyboard');
+    await browser('press', 'Enter');
+    await browser('wait', '--fn', "fixture.queries.at(-1)?.q==='keyboard'");
+    await browser('find', 'role', 'button', 'click', '--name', 'Clear search', '--exact');
+    await browser('wait', '--fn', "fixture.queries.at(-1)?.q==='' && document.activeElement.getAttribute('role')==='searchbox'");
+    expect(await evaluate("document.querySelector('.extension-search-row').querySelectorAll('button').length")).toBe(0);
+    await browser('find', 'role', 'button', 'click', '--name', 'Sample capture destination', '--exact');
+    const parent = kind === 'document' ? 'Section' : 'Chapter';
+    const entry = kind === 'document' ? 'block' : 'Screen';
+    await browser('find', 'role', 'combobox', 'click', '--name', parent, '--exact');
+    await browser('wait', '--text', `Another workflow · 2 ${entry}s`);
+    await browser('find', 'role', 'option', 'click', '--name', `Workflow · 1 ${entry}`, '--exact');
+    await browser('wait', '--fn', `[...document.querySelectorAll('[role="combobox"]')].some(select=>select.textContent.includes('Workflow · 1 ${entry}'))`);
+    expect(await evaluate("document.querySelector('[role=combobox] [data-slot=select-value]').textContent.trim()")).toBe(`Workflow · 1 ${entry}`);
+  }
+}, 30000);
+
+mounted('a peer destination change retires the old Start dialog and the new dialog submits its displayed scope', async () => {
+  await browser('open', `${server.url.origin}/sidepanel.html?popup=1`);
+  await browser('wait', '--fn', "!!document.querySelector('[aria-label=\"Start Document capture\"]:enabled')");
+  await browser('find', 'role', 'button', 'click', '--name', 'Start Document capture', '--exact');
+  await browser('wait', '--text', 'Before you capture');
+  const refreshReads = await evaluate('fixture.refreshReads');
+  await evaluate('fixture.choosePeerProject()');
+  await browser('wait', '--text', 'Project selected in popup');
+  await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+  expect(await evaluate('fixture.storedReads')).toBeGreaterThan(0);
+  expect(await evaluate('fixture.refreshReads')).toBe(refreshReads);
+  expect(await evaluate('fixture.starts')).toHaveLength(0);
+  await browser('find', 'role', 'button', 'click', '--name', 'Start Document capture', '--exact');
+  await browser('find', 'role', 'button', 'click', '--name', 'Start capture', '--exact');
+  expect(await evaluate('fixture.starts')).toEqual([{action:'captureStart',kind:'document',reviewedScope:{
+    instanceId:'4'.padStart(26,'0'),origin:'https://example.invalid',actorId:'1'.padStart(26,'0'),
+    organizationId:'2'.padStart(26,'0'),projectId:'11'.padStart(26,'0')}}]);
+}, 30000);
+
+mounted('Recent work uses singular Step and Screen for one capture and plural otherwise', async () => {
+  await browser('open', `${server.url.href}?popup=1&recent=1`);
+  await browser('wait', '--text', 'Longer demo');
+  expect(await evaluate("Array.from(document.querySelectorAll('.extension-recent-row small'), row=>row.textContent)"))
+    .toEqual(['Document · Draft · 1 Step', 'Demo · Draft · 1 Screen', 'Document · Draft · 2 Steps', 'Demo · Draft · 2 Screens']);
+  await evaluate("document.querySelector('[aria-label=\"Open Project overview\"]').focus()");
+  await browser('press','Tab');
+  expect(await evaluate("document.activeElement.classList.contains('extension-recent-row')")).toBe(true);
+  await browser('wait','--fn',"[...document.querySelectorAll('[data-slot=tooltip-content][data-open]')].some(tip=>tip.textContent==='Open Document')");
+  await evaluate('fixture.holdRecents=true');
+  await browser('find','role','button','click','--name','Refresh recent items','--exact');
+  await browser('wait','--fn','!!fixture.resolveRecents');
+  expect(await evaluate("document.querySelectorAll('.extension-recent-row').length")).toBe(4);
+  await evaluate("fixture.resolveRecents({ok:false,status:403,error:'Access changed'})");
+  await browser('wait','--text','Recent items could not load');
+  expect(await evaluate("document.querySelectorAll('.extension-recent-row').length")).toBe(0);
 }, 30000);

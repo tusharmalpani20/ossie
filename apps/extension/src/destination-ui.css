@@ -12,12 +12,9 @@
 .capture-destination-chooser > h3 { margin:0; }
 .capture-destination-chooser [data-slot="select-trigger"] { max-width:100%; min-width:0; }
 .capture-destination-chooser .extension-choice { padding:10px; min-width:0; }
-.capture-destination-search-actions { justify-content:flex-end; }
 .extension-recents { margin-top:12px; }
 .extension-recents-heading h2 { font-size:18px; }
 .extension-recents-heading { flex-wrap:nowrap; }
 
 .extension-search-row { display:flex; align-items:center; gap:8px; min-width:0; }
 .extension-search-row .extension-search { flex:1; min-width:0; }
-
-.extension-search-row .capture-destination-search-actions { flex-shrink:0; flex-wrap:nowrap; }

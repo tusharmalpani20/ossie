@@ -165,7 +165,6 @@ body,
   padding: 0;
 }
 .extension-signin-actions { margin-top: 16px; }
-.extension-signin-actions > button { min-height: 44px; padding-inline: 12px; }
 .extension-code-fallback summary {
   cursor: pointer;
   font-size: 13px;

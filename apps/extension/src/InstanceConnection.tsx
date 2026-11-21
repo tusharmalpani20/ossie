@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { LogIn, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
@@ -74,8 +73,14 @@ export function InstanceConnection({
       const value = await verifyInstance(normalized.origin);
       onState(value);
     } catch (reason) {
-      setFailure(connectionError(reason));
-      setFailureStatus(connectionStatus(reason));
+      const status = connectionStatus(reason);
+      const message = connectionError(reason);
+      // Verification only checks reachability. The generic broker message also
+      // serves writes, where the outcome may need checking before retrying.
+      setFailure(status === 0 && message === "The instance could not confirm the result. Retry or check this same instance."
+        ? "Check the Ossie URL and make sure the instance is running."
+        : message);
+      setFailureStatus(status);
     } finally {
       onBusy(false);
     }
@@ -156,7 +161,7 @@ export function InstanceConnection({
     );
   return (
     <>
-      <h1 className="sr-only">Sign in to {instance.label}</h1>
+      <h1>Sign in</h1>
       <div className="extension-context">
         <strong>{instance.label}</strong>
         <span>{instance.origin}</span>
@@ -228,14 +233,13 @@ export function InstanceConnection({
             <RefreshCw aria-hidden="true" />
           </IconButton>
         ) : (
-          <Button
-            aria-label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
+          <IconButton
+            label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
             disabled={busy || permissionDenied}
             onClick={() => void onAction("startSignIn")}
           >
             <LogIn aria-hidden="true" />
-            {state.pendingSignIn ? "Open approval" : "Sign in"}
-          </Button>
+          </IconButton>
         )}
         {state.signoutUnknown && signoutChecked && (
           <IconButton
