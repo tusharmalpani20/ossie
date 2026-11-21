@@ -433,7 +433,7 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect((await acquiredAction())?.session?.confirmedCount).toBe(1);
     await click('Finish & review');await browser('wait','--text','Screenshot description');
     await browser('snapshot','-i');await browser('find','label','Screenshot description','fill','Reviewed synthetic screenshot157');
-    await browser('press','Tab');await click('Add 1 Steps');await click('Add 1 reviewed Steps');
+    await browser('press','Tab');await click('Add 1 Step');await click('Add 1 reviewed Step');
     await until(async()=> (await controller.state())?.status==='saved','real capture Finish');
     const saved=await pin(s.id),canonical=decodeDraft(new Uint8Array(saved.draft.encoded_state));
     if(canonical.kind!=='document')throw Error('Expected saved Document');

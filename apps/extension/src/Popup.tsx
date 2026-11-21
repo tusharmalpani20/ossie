@@ -49,6 +49,7 @@ export function Popup() {
   const [signoutChecked, setSignoutChecked] = useState(false);
   const [workflowBlocked, setWorkflowBlocked] = useState(true);
   const [workflowHasRecord, setWorkflowHasRecord] = useState(false);
+  const [workflowHasSavedReceipt, setWorkflowHasSavedReceipt] = useState(false);
   const [workflowBusy, setWorkflowBusy] = useState(true);
   const [screenshotBlocked, setScreenshotBlocked] = useState(true);
   const [screenshotHasRecord, setScreenshotHasRecord] = useState(false);
@@ -294,7 +295,7 @@ export function Popup() {
   const signedIn = !!state?.user;
   const disabled = busy || unknown || !!readError || captureBlocked;
   const showDestinationControls =
-    !captureBlocked && (!workflowHasRecord || showCaptureDestination);
+    !captureBlocked && (!workflowHasSavedReceipt || showCaptureDestination);
   // A successful scope change briefly remounts these controls while capture
   // readers reconcile. BaseUI's close-time target may therefore be unavailable.
   useEffect(() => {
@@ -346,7 +347,7 @@ export function Popup() {
         </div>
         {state?.instance && (
           <div className="extension-header-actions">
-            {workflowHasRecord && !captureBlocked && (
+            {signedIn && workflowHasSavedReceipt && !captureBlocked && (
               <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
                 variant="neutral" onClick={() => setShowCaptureDestination((value) => !value)}
                 aria-expanded={showCaptureDestination}>
@@ -517,6 +518,7 @@ export function Popup() {
           onBusy={setWorkflowBusy}
           onBlocked={setWorkflowBlocked}
           onHasRecord={setWorkflowHasRecord}
+          onHasSavedReceipt={setWorkflowHasSavedReceipt}
           onRefreshConnection={() => void refresh(true)}
         />
         <StepScreenshotCaptureControls

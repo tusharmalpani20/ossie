@@ -27,7 +27,7 @@ import {CaptureControls} from '${repo}/apps/extension/src/CaptureControls.tsx';
 import '${repo}/packages/ui/src/styles/globals.css';import '${repo}/apps/extension/src/capture.css';
 const id=n=>'01K6M00000000000000000000'+n,op='abcdef01-2345-0000-0000-123456789abc';
 const scope={instanceId:id(1),origin:'http://localhost:4301',instanceLabel:'Ossie local',actorId:id(2),organizationId:id(3),organizationName:'Product team',projectId:id(4),projectName:'Website redesign',kind:'document'};
-const connection={instance:{id:scope.instanceId,origin:scope.origin},user:{id:scope.actorId},sessionExpiresAt:'2099-01-01T00:00:00.000Z'};
+const connection={instance:{id:scope.instanceId,origin:scope.origin,protocolMajor:1,capture:true},user:{id:scope.actorId},sessionExpiresAt:'2099-01-01T00:00:00.000Z'};
 const original={id:id(6),assetId:id(7),sequence:1,instruction:'Select Website redesign',pageTitle:'Your projects',sourceUrl:'https://example.com/projects',viewport:{width:100,height:80},click:{x:.25,y:.4},capturedAt:'2026-10-08T10:12:00.000Z'};
 const candidate={...original,id:id(8),assetId:id(9),sequence:2,click:{x:.6,y:.25},capturedAt:'2026-10-08T10:16:00.000Z'};
 const canvas=document.createElement('canvas');canvas.width=100;canvas.height=80;const ctx=canvas.getContext('2d');ctx.fillStyle='#e9e4ff';ctx.fillRect(0,0,100,80);ctx.fillStyle='#1f0f4d';ctx.fillText('Website redesign',4,24);const oldImage=canvas.toDataURL();ctx.fillStyle='#fff3c5';ctx.fillRect(0,0,100,80);ctx.fillStyle='#1f0f4d';ctx.fillText('Launch planning',4,45);const newImage=canvas.toDataURL();canvas.width=80;canvas.height=80;const incompatibleImage=canvas.toDataURL();
@@ -36,9 +36,11 @@ const f=window.fixture={mode:'ready',state:baseline(),log:[],choices:[],denied:0
 function confirm(){f.state.pending=false;f.state.status='reviewing';f.state.session.confirmedCount=2;f.state.retake.pending=null;f.state.retake.results=[{sourceActionId:id(6),candidateActionId:id(8),operationId:op,choice:null}];}
 window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  if(m.action==='captureState')return{ok:true,data:structuredClone(f.state)};
+ if(m.action==='captureFinishDestinationReview')return{ok:true,data:structuredClone(f.destinationReview)};
+ if(m.action==='captureFinish')return{ok:true,data:{...f.state,status:'saved',saved:{id:id('A'),kind:f.state.scope.kind,title:'Existing Draft',portalPath:'/projects/'+id(4)}}};
  if(m.action==='capturePause'||m.action==='captureResume'){f.state.status=m.action==='capturePause'?'paused':'recording';f.state.session.state=m.action==='capturePause'?'paused':'active';return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureActions'){const rows=f.state.session.confirmedCount===2?[original,candidate]:[original];return{ok:true,data:{items:rows,total:rows.length,totalAll:rows.length,page:1,pageSize:25}};}
- if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
+ if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};if(f.mode==='preview-switch'&&m.actionId===id(8))return new Promise(resolve=>f.failPreview=()=>resolve({ok:false,error:'The second screenshot could not be loaded.'}));return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
  if(m.action==='captureArmRetake'){f.arm=structuredClone(m);f.state.retake={review:m.review,pending:{sourceActionId:m.sourceActionId,operationId:op},results:[]};f.state.status='recording';return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureCancelRetake'){f.state.retake.pending=null;f.state.status='reviewing';return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureCheck'){confirm();return{ok:true,data:structuredClone(f.state)};}
@@ -50,8 +52,28 @@ function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=
 f.reset=(mode='ready')=>{flushSync(()=>root.render(null));f.mode=mode;f.state=baseline();if(mode.startsWith('controls-')){f.state.status=mode.slice(9);f.state.session.state=mode==='controls-recording'?'active':'paused';f.state.pending=mode==='controls-interrupted';}f.log=[];f.choices=[];if(mode==='restart'||mode==='restartArmed')f.state.canRetake=false;if(mode==='restartArmed')f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};if(mode==='controlsPaused'){f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};confirm();f.state.status='paused';f.state.canRetake=false;}flushSync(()=>root.render(<App/>));};
 f.pending=()=>{f.state.pending=true;f.state.status='interrupted';flushSync(()=>f.setState(structuredClone(f.state)));};
 f.confirm=()=>{confirm();flushSync(()=>f.setState(structuredClone(f.state)));};
+f.restoreCapture=(status,count,capability)=>{f.state.status=status;f.state.session.confirmedCount=count;
+  f.state.canResume=capability;f.state.pending=false;flushSync(()=>root.render(null));flushSync(()=>root.render(<App/>));};
+f.preparePreviewSwitch=()=>{f.state.session.confirmedCount=2;f.resetReview();};
+f.resetReview=()=>{flushSync(()=>root.render(null));flushSync(()=>root.render(<App/>));};
+f.openExistingReview=(kind)=>{
+  const placement=kind==='demo'?{chapterId:id('B'),nextScreenId:null,previousScreenId:id('C')}
+    :{nextBlockId:null,previousBlockId:id('C'),sectionId:id('B')};
+  const destination={type:'existing',kind,contentId:id('A'),expectedGeneration:1,expectedRevision:1,placement};
+  f.state.scope={...scope,kind,destination};
+  f.destinationReview={captureSessionId:id(5),captureRevision:2,confirmedCount:1,
+    destination:{...destination,expectedRevision:2},
+    review:{content:{id:id('A'),projectId:id(4),kind,title:'Existing Draft',generation:1,revision:2},
+      gap:{kind,parent:{id:id('B'),title:'Original group',position:1},position:2,
+        previous:{id:id('C'),type:kind==='demo'?'screen':'step',title:'First item',position:1,ordinal:1},next:null}}};
+  f.resetReview();
+};
+f.selectPreview=(index)=>{const outline=document.querySelector('.capture-review-outline');outline.open=true;
+  flushSync(()=>outline.querySelectorAll('.capture-order-choice')[index].click());
+  return document.querySelector('.capture-reviewed-action').textContent;
+};
 f.reset();`);
- await Bun.write(`${root}/index.html`,'<!doctype html><html data-ossie-theme="ossie-pop"><head><style>body{margin:0;padding:14px;max-width:420px;font-family:var(--font-body);color:var(--foreground);background:var(--background)}header{font-weight:800;padding-bottom:14px;border-bottom:2px solid var(--border)}#root>p{margin:16px 0}</style></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
+ await Bun.write(`${root}/index.html`,'<!doctype html><html data-ossie-theme="ossie-pop"><head><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{margin:0;padding:14px;max-width:420px;font-family:var(--font-body);color:var(--foreground);background:var(--background)}header{font-weight:800;padding-bottom:14px;border-bottom:2px solid var(--border)}#root>p{margin:16px 0}</style></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
  await build({configFile:false,root,logLevel:'warn',plugins:[react(),tailwindcss()],resolve:{alias:{react:resolve('apps/extension/node_modules/react'),'react-dom':resolve('apps/extension/node_modules/react-dom')}},build:{outDir:`${root}/dist`}});
  server=Bun.serve({hostname:'127.0.0.1',port:0,async fetch(req){const path=new URL(req.url).pathname,file=Bun.file(`${root}/dist${path==='/'?'/index.html':path}`);return await file.exists()?new Response(file):new Response('Not found',{status:404});}});
  console.info(`Retake synthetic broker fixture ${server.url.href}; evidence ${evidence}`);await browser('open',server.url.href);await wait('Retake Step');
@@ -155,5 +177,95 @@ nativeTest('foreground Pause and Resume leave keyboard focus on the updated capt
   await click('Resume capture');
   await browser('wait','--fn',"document.activeElement?.tagName==='H1' && document.activeElement.textContent==='Recording this tab'");
   expect(await evaluate('document.activeElement.textContent')).toBe('Recording this tab');
+ }
+},30000);
+
+nativeTest('leaving Review offers Resume for the original capture',async()=>{
+ await evaluate("fixture.reset('controls-reviewing')");
+ await wait('Back to capture');await click('Back to capture');
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Resume capture\"]:enabled')")).toBe(true);
+ expect(await evaluate("fixture.log.some(m=>m.action==='captureResume')")).toBe(false);
+ await click('Resume capture');await wait('Recording this tab');
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureResume').length")).toBe(1);
+},30000);
+
+nativeTest('review selection shows loading instead of an error for another screenshot',async()=>{
+ await reset('preview-switch');await evaluate('fixture.preparePreviewSwitch()');
+ await browser('wait','--fn',"(document.querySelector('.capture-preview')?.naturalWidth ?? 0)>0 && document.querySelectorAll('.capture-order-choice').length===2");
+ const switching=await evaluate('fixture.selectPreview(1)');
+ expect(switching).toContain('Loading screenshot preview…');
+ expect(switching).not.toContain('unavailable');
+ await browser('wait','--fn','!!fixture.failPreview');await evaluate('fixture.failPreview()');
+ await wait('The second screenshot could not be loaded.');
+ const returning=await evaluate('fixture.selectPreview(0)');
+ expect(returning).not.toContain('The second screenshot could not be loaded.');
+ await browser('wait','--fn',"(document.querySelector('.capture-preview')?.naturalWidth ?? 0)>0");
+},30000);
+
+nativeTest('restored paused captures show recovery choices when recording cannot resume',async()=>{
+ await evaluate("fixture.reset('controls-paused');fixture.restoreCapture('paused',1,false)");
+ await wait('Capture paused');
+ expect(await evaluate("document.body.textContent")).toContain('Review and save the confirmed actions.');
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Resume capture\"]')")).toBe(false);
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Finish & review\"]:enabled')")).toBe(true);
+ await evaluate("fixture.restoreCapture('paused',0,false)");
+ await wait('Capture paused');
+ expect(await evaluate("document.body.textContent")).toContain('Discard this capture to start a new one.');
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Finish & review\"]')")).toBe(false);
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Discard capture\"]:enabled')")).toBe(true);
+},30000);
+
+nativeTest('interruption without a pending action offers a status check',async()=>{
+ await evaluate("fixture.reset('controls-interrupted');fixture.state.error='The capture tab lost access.';fixture.restoreCapture('interrupted',1,true)");
+ await wait('Check capture status');
+ const copy=await evaluate('document.body.textContent');
+ expect(copy).toContain('Check the capture status to continue.');
+ expect(copy).not.toContain('Check the pending action.');
+ expect(await evaluate("document.querySelector('[role=alert]').parentElement.querySelector('button').getAttribute('aria-label')")).toBe('Check capture status');
+},30000);
+
+nativeTest('a skipped screenshot keeps recording controls and confirmed progress visible',async()=>{
+ await evaluate("fixture.reset('controls-recording');fixture.state.notice='A screenshot was skipped when the page changed.';fixture.restoreCapture('recording',2,true)");
+ await wait('A screenshot was skipped');
+ expect(await evaluate("document.querySelector('.capture-counts[role=status]').textContent")).toContain('2 confirmed actions');
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Pause capture\"]:enabled')")).toBe(true);
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Check capture status\"]')")).toBe(false);
+},30000);
+
+nativeTest('existing capture Finish accepts the same checked gap in different key order',async()=>{
+ for(const [kind,items] of [['demo','Screen'],['document','Step']] as const){
+  await evaluate(`fixture.reset('controls-reviewing');fixture.openExistingReview('${kind}')`);
+  await wait('Destination checked');
+  await browser('find','label','Screenshot description','fill','Describe the captured view.');
+  await click(`Add 1 ${items}`);
+  const confirmation=await evaluate("document.querySelector('[role=dialog]').textContent");
+  expect(confirmation.includes('Finish action can end playback before the new Screens')).toBe(kind==='demo');
+  if(kind==='demo') for(const width of [380,320]){
+   await browser('set','viewport',String(width),'760');
+   await browser('wait','--fn',`document.querySelector('[role=dialog]').getBoundingClientRect().right <= ${width}+1`);
+   await browser('screenshot',`${evidence}/existing-demo-finish-${width}.png`);
+  }
+  await click(`Add 1 reviewed ${items}`);
+  const messages=await evaluate("fixture.log.filter(m=>m.action==='captureFinish')");
+  expect(messages).toHaveLength(1);
+  expect(messages[0].destination).toEqual(await evaluate('fixture.destinationReview.destination'));
+  await wait('Capture saved');
+  const previewButton="document.querySelector('button[aria-label=\"Preview saved Demo\"]')";
+  expect(await evaluate(`!!${previewButton}`)).toBe(kind==='demo');
+  if(kind==='demo') {
+   for(const width of [380,320]){
+    await browser('set','viewport',String(width),'760');
+    await browser('wait','--fn',`${previewButton}.getBoundingClientRect().right <= ${width}`);
+    await browser('screenshot',`${evidence}/existing-demo-saved-${width}.png`);
+   }
+   await evaluate('window.open=(...args)=>{fixture.previewLink=args;};null');
+   await click('Preview saved Demo');
+   const [href,target,features]=await evaluate('fixture.previewLink');
+   const preview=new URL(href);
+   expect(preview.origin).toBe('http://localhost:4301');
+   expect(preview.pathname).toBe('/projects/01K6M000000000000000000004');
+   expect(Object.fromEntries(preview.searchParams)).toEqual({view:'demos',contentId:'01K6M00000000000000000000A',contentEdit:'1',demoPreview:'1'});
+   expect([target,features]).toEqual(['_blank','noopener,noreferrer']);
+  }
  }
 },30000);

@@ -28,11 +28,21 @@ import type {
   CaptureAction,
   CaptureActionPage,
   CaptureFinishProposal,
+  CaptureKind,
   CaptureSelection,
   CaptureSnapshot,
 } from "./capture-ui-types";
 
 type Reviewed = CaptureSelection & { source: CaptureAction };
+type PreviewResult =
+  | { key: string; dataUrl: string; source?: { width: number; height: number }; request: number }
+  | { key: string; error: string };
+
+function captureUnits(kind: CaptureKind, count: number) {
+  const unit = kind === "document" ? "Step" : "Screen";
+  return count === 1 ? unit : `${unit}s`;
+}
+
 export function CaptureReview({
   capture,
   connection,
@@ -62,9 +72,7 @@ export function CaptureReview({
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [fields, setFields] = useState<Record<string, string>>({}),
-    [preview, setPreview] = useState<{ dataUrl: string; source?: { width: number; height: number }; actionId: string; redactionOperationId?: string; retry: number; request: number; context: string } | null>(null),
-    [previewLoading, setPreviewLoading] = useState(false),
-    [previewError, setPreviewError] = useState(""),
+    [preview, setPreview] = useState<PreviewResult | null>(null),
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
@@ -92,6 +100,7 @@ export function CaptureReview({
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
+  const retakeContext = JSON.stringify(capture.retake);
   const existing = capture.scope.destination?.type === "existing";
   const finishContext = JSON.stringify([capture.scope, capture.session,
     connection?.instance?.id, connection?.instance?.origin, connection?.user?.id,
@@ -166,21 +175,20 @@ export function CaptureReview({
       previewReads.current++;
       setPreview(null);
     };
-  }, [sessionId, retry, JSON.stringify(capture.retake)]);
+  }, [sessionId, retry, retakeContext]);
   const active = items.find((item) => item.actionId === selected) ?? items[0],
     index = active ? items.indexOf(active) : -1;
   const currentAction = useRef(active?.actionId); currentAction.current = active?.actionId;
   const confirmedRedaction = capture.redaction?.results.find(value => value.captureSessionId === sessionId && value.actionId === active?.actionId && value.sourceAssetId === active?.source.assetId);
   const pendingRedaction = !!capture.redaction?.pending && !!active && capture.redaction.pending.proposal.actionId === active.actionId && capture.redaction.pending.proposal.sourceAssetId === active.source.assetId;
   const redactionOpen = !!active && (pendingRedaction || redactionEdit?.actionId === active.actionId && redactionEdit.context === finishContext);
+  const previewKey = JSON.stringify([active?.actionId, active?.redactionOperationId, previewRetry, finishContext, retry, retakeContext]);
   useEffect(() => {
     const sequence = ++previewReads.current;
     setPreview(null);
     setLoadedPreview(null);
     setPreviewDimensions(null);
-    setPreviewError("");
     if (!active) return;
-    setPreviewLoading(true);
     void request<{ dataUrl: string; source?: { width: number; height: number } }>("capturePreview", {
       actionId: active.actionId,
       ...(active.redactionOperationId ? { captureSessionId: sessionId, redactionOperationId: active.redactionOperationId } : {}),
@@ -194,20 +202,22 @@ export function CaptureReview({
           throw new Error(
             "This screenshot preview could not be safely displayed.",
           );
-        setPreview({ dataUrl: result.dataUrl, source: result.source, actionId: active.actionId, redactionOperationId: active.redactionOperationId, retry: previewRetry, request: sequence, context: finishContext });
+        setPreview({ key: previewKey, dataUrl: result.dataUrl, source: result.source, request: sequence });
       })
       .catch((failure) => {
         if (alive.current && sequence === previewReads.current)
-          setPreviewError(connectionError(failure));
-      })
-      .finally(() => {
-        if (alive.current && sequence === previewReads.current)
-          setPreviewLoading(false);
+          setPreview({ key: previewKey, error: connectionError(failure) });
       });
-  }, [active?.actionId, active?.redactionOperationId, previewRetry, finishContext]);
-  // Selection can render before its effect clears the previous image. Never pair
-  // another event's screenshot (or late image callback) with this event's point.
-  const currentPreview = preview?.actionId === active?.actionId && preview?.redactionOperationId === active?.redactionOperationId && preview?.retry === previewRetry && preview?.context === finishContext ? preview : null;
+  }, [previewKey]);
+  // A new selection renders before its effect starts. Use only that selection's
+  // settled result so neither an old screenshot nor an old error can flash.
+  const activePreview = preview?.key === previewKey ? preview : null;
+  const currentPreview = activePreview && "dataUrl" in activePreview ? activePreview : null;
+  const previewError = activePreview && "error" in activePreview ? activePreview.error : null;
+  function previewImageFailed(request: number) {
+    if (request !== previewReads.current) return;
+    setPreview({ key: previewKey, error: "This screenshot preview could not be displayed." });
+  }
   function closeRedaction() {
     if (disabled || capture.redaction?.pending || currentContext.current !== finishContext) return;
     const actionId = active?.actionId;
@@ -438,17 +448,10 @@ export function CaptureReview({
                       const dimensions = { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight };
                       setPreviewDimensions(currentPreview.source && annotationImageMatchesSource(currentPreview.source, dimensions, dimensions) ? dimensions : null);
                     }}
-                    onError={() => {
-                      if (currentPreview.request !== previewReads.current) return;
-                      setPreview(null);
-                      setPreviewError("This screenshot preview could not be displayed.");
-                    }}
+                    onError={() => previewImageFailed(currentPreview.request)}
                   />
                   {loadedPreview === currentPreview.request && active.annotations && <AnnotationOverlay
-                    annotations={active.annotations} src={currentPreview.dataUrl} onImageError={() => {
-                      if (currentPreview.request !== previewReads.current) return;
-                      setPreview(null); setPreviewError("This screenshot preview could not be displayed.");
-                    }} />}
+                    annotations={active.annotations} src={currentPreview.dataUrl} onImageError={() => previewImageFailed(currentPreview.request)} />}
                   {loadedPreview === currentPreview.request && (
                     <div className="capture-click-layer" aria-hidden="true">
                       <span className="capture-click-marker" style={{
@@ -458,12 +461,12 @@ export function CaptureReview({
                     </div>
                   )}
                 </div>
-              ) : previewLoading ? (
+              ) : previewError === null ? (
                 <p role="status">Loading screenshot preview…</p>
               ) : (
                 <div className="extension-status" data-state="error">
                   <p>
-                    {previewError || "This screenshot preview is unavailable."}
+                    {previewError}
                   </p>
                   <IconButton variant="neutral"
                     disabled={reviewLocked}
@@ -634,7 +637,7 @@ export function CaptureReview({
         <IconButton variant="neutral" disabled={reviewLocked} onClick={onBack} label="Back to capture"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
         <IconButton ref={finishButton}
           disabled={reviewLocked || loading || !!error || !items.length || (existing && !reviewedDestination)}
-          onClick={finish} label={existing ? `Add ${items.length} ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Finish new Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+          onClick={finish} label={existing ? `Add ${items.length} ${captureUnits(capture.scope.kind, items.length)}` : "Finish new Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
       </div>}
       {proposal && proposalContext === finishContext && (!("destination" in proposal) || (reviewedDestination && JSON.stringify(reviewedDestination.destination) === JSON.stringify(proposal.destination))) && (
         <Dialog
@@ -655,9 +658,12 @@ export function CaptureReview({
             <DialogTitle>{"destination" in proposal ? "Add to this original Draft?" : "Create this new Draft?"}</DialogTitle>
             <DialogDescription>
               {"destination" in proposal ? "Add" : "Save"} {proposal.actions.length}{" "}
-              {capture.scope.kind === "document"
-                ? proposal.actions.length === 1 ? "Step" : "Steps"
-                : proposal.actions.length === 1 ? "Screen" : "Screens"} to a private Draft.
+              {captureUnits(capture.scope.kind, proposal.actions.length)} to a private Draft.
+              {"destination" in proposal && capture.scope.kind === "demo" && (
+                <span className="capture-finish-playback-note">
+                  An earlier <strong>Finish</strong> action can end playback before the new Screens. Update its destination in the Demo editor to continue past it.
+                </span>
+              )}
             </DialogDescription>
             <p>
               <strong>{"destination" in proposal ? reviewedDestination?.review.content.title : proposal.title}</strong>
@@ -687,7 +693,7 @@ export function CaptureReview({
                   const reviewed = proposal;
                   setProposal(null);
                   onFinish(reviewed);
-                }} label={"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${capture.scope.kind === "document" ? "Steps" : "Screens"}` : "Create reviewed Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+                }} label={"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${captureUnits(capture.scope.kind, proposal.actions.length)}` : "Create reviewed Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

@@ -1,10 +1,9 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, ExternalLink as CaptureExternalLinkIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, Trash2 as CaptureTrash2Icon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, ExternalLink as CaptureExternalLinkIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, Trash2 as CaptureTrash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
 import { captureStartBinding } from "./capture-start-binding";
-import { Button } from "@ossie/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +31,7 @@ export function CaptureControls({
   connectionDisabled,
   onBlocked,
   onHasRecord,
+  onHasSavedReceipt,
   startBlocked = false,
   onBusy,
   onRefreshConnection,
@@ -42,6 +42,7 @@ export function CaptureControls({
   onBusy?: (busy: boolean) => void;
   onBlocked: (blocked: boolean) => void;
   onHasRecord: (hasRecord: boolean) => void;
+  onHasSavedReceipt?: (hasReceipt: boolean) => void;
   onRefreshConnection: () => void;
 }) {
   const [capture, setCapture] = useState<CaptureState>(null),
@@ -96,7 +97,7 @@ export function CaptureControls({
       focusCaptureHeading.current = false;
       target.focus();
     }
-  }, [capture, busy, pausing, startBlocked, connectionDisabled]);
+  }, [capture, busy, pausing, review, startBlocked, connectionDisabled]);
   current.current = capture;
   function accept(value: CaptureState) {
     if (!alive.current) return;
@@ -257,12 +258,25 @@ export function CaptureControls({
   }
   function finish(proposal: CaptureFinishProposal) {
     const capture = current.current;
-    if (!capture || !captureReviewCurrent(connectionNow.current, capture)) return;
-    const original = capture.scope.destination;
-    if (original?.type === "existing") {
-      if (!("destination" in proposal) || proposal.destination.kind !== original.kind ||
-        proposal.destination.contentId !== original.contentId || JSON.stringify(proposal.destination.placement) !== JSON.stringify(original.placement)) return;
-    } else if ("destination" in proposal) return;
+    if (!capture || !captureReviewCurrent(connectionNow.current, capture)) {
+      setError("Check the original capture and connection before saving.");
+      return;
+    }
+    let destinationMatches = false;
+    try {
+      // Chromium storage can reorder object keys. The shared validator copies
+      // both placements in canonical order before comparing the original gap.
+      const original = capture.scope.destination && validateCaptureDestination(capture.scope.destination);
+      const reviewed = "destination" in proposal ? validateCaptureDestination(proposal.destination) : null;
+      destinationMatches = original?.type === "existing"
+        ? reviewed?.type === "existing" && reviewed.kind === original.kind && reviewed.contentId === original.contentId
+          && JSON.stringify(reviewed.placement) === JSON.stringify(original.placement)
+        : reviewed === null;
+    } catch { /* Invalid destinations require a fresh review. */ }
+    if (!destinationMatches) {
+      setError("Check the original destination and review the position before saving.");
+      return;
+    }
     void act("captureFinish", proposal);
   }
   async function signOutDifferentAccount() {
@@ -303,10 +317,22 @@ export function CaptureControls({
     connection.instance?.origin === capture.scope.origin &&
     !!connection.sessionExpiresAt && Date.parse(connection.sessionExpiresAt) > Date.now() &&
     !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
+  const hiddenSavedReceipt = capture?.status === "saved" && !actorMatches;
+  const visibleSavedReceipt = capture?.status === "saved" && actorMatches;
+  const savedDemoAppend = visibleSavedReceipt && capture.saved?.kind === "demo" && capture.scope.destination?.type === "existing"
+    && capture.scope.destination.contentId === capture.saved.id ? capture.saved : null;
+  useEffect(() => {
+    onHasSavedReceipt?.(visibleSavedReceipt);
+    if (hiddenSavedReceipt) setError("");
+  }, [hiddenSavedReceipt, onHasSavedReceipt, visibleSavedReceipt]);
   const toolbarInReview = review && actorMatches && !capture?.finishUnknown && capture?.status !== "finalizing";
   useCaptureToolbarClearance(toolbar, !!capture && capture.status !== 'saved' && !toolbarInReview);
   const unresolved = !!capture && capture.status !== "saved",
     kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
+  const capturePaused = capture?.status === "paused" || capture?.status === "reviewing";
+  const canResume = capture?.canResume !== false;
+  const needsCaptureCheck = unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
+    (!capture.redaction?.pending || toolbarInReview) && (capture.pending || capture.status === "interrupted" || uncertain);
   const finalFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
       ? trigger.current
@@ -349,27 +375,38 @@ export function CaptureControls({
           {error}
         </div>
       )}
-      {!capture ? (
+      {hiddenSavedReceipt ? (
+        connection?.user && !connectionDisabled && (
+          <div className="capture-start">
+            <h2>Capture</h2>
+            <div className="capture-start-actions">
+              <IconButton disabled={busy || !!readError || uncertain} onClick={() => void act("captureClearSaved")} label="New capture">
+                <CapturePlusIcon aria-hidden="true" />
+              </IconButton>
+            </div>
+          </div>
+        )
+      ) : !capture ? (
         <>
           {canStart ? (
             <div className="capture-start">
               <h2>Capture</h2>
               <div className="capture-start-actions">
-                <Button ref={startDocumentButton} disabled={busy || !!readError || uncertain}
+                <IconButton label="Start Document capture" ref={startDocumentButton} disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
                     openCaptureDialog("document");
-                  }} aria-label="Start Document capture">
-                  <CaptureFileTextIcon aria-hidden="true" /> Document
-                </Button>
-                <Button
+                  }}>
+                  <CaptureFileTextIcon aria-hidden="true" />
+                </IconButton>
+                <IconButton label="Start Demo capture"
                   disabled={busy || !!readError || uncertain}
                   onClick={(event) => {
                     trigger.current = event.currentTarget;
                     openCaptureDialog("demo");
-                  }} aria-label="Start Demo capture">
-                  <CaptureMonitorPlayIcon aria-hidden="true" /> Demo
-                </Button>
+                  }}>
+                  <CaptureMonitorPlayIcon aria-hidden="true" />
+                </IconButton>
               </div>
             </div>
           ) : connection?.project && !startBlocked ? (
@@ -418,7 +455,7 @@ export function CaptureControls({
                 )}
             </div>
           )}
-          <div className={review ? "sr-only" : "capture-counts"} role="status">
+          {(actorMatches || capture.pending) && <div className={review ? "sr-only" : "capture-counts"} role="status">
             {actorMatches && (
               <strong>
                 {capture.session?.confirmedCount ?? 0} confirmed action
@@ -426,21 +463,25 @@ export function CaptureControls({
               </strong>
             )}
             {capture.pending && <span>One action awaiting confirmation.</span>}
-          </div>
-          {capture.error && (
+            {actorMatches && capture.status === "recording" && capture.notice && <span className="capture-progress-notice">{capture.notice}</span>}
+          </div>}
+          {capture.error && !needsCaptureCheck && (
             <div className="extension-status" data-state="error" role="alert">
               {capture.error}
             </div>
           )}
           {capture.status === "saved" && capture.saved ? (
             <div className="capture-saved">
-              <h2>
-                {actorMatches ? capture.saved.title : "Saved Draft receipt"}
-              </h2>
+              <h2>{capture.saved.title}</h2>
               <p>Private {kind} Draft</p>
               <div className="extension-actions extension-icon-actions">
-                {actorMatches && (
-                  <IconButton onClick={() => {
+                {savedDemoAppend && <IconButton label="Preview saved Demo" disabled={busy || connectionDisabled} onClick={() => {
+                  const path = `/projects/${encodeURIComponent(capture.scope.projectId)}`;
+                  const url = new URL(path, capture.scope.origin);
+                  url.search = new URLSearchParams({ view: "demos", contentId: savedDemoAppend.id, contentEdit: "1", demoPreview: "1" }).toString();
+                  window.open(url.href, "_blank", "noopener,noreferrer");
+                }}><CapturePreviewIcon aria-hidden="true" /></IconButton>}
+                <IconButton variant={savedDemoAppend ? "neutral" : "default"} onClick={() => {
                       const url = new URL(
                         capture.saved!.portalPath,
                         capture.scope.origin,
@@ -450,8 +491,7 @@ export function CaptureControls({
                         url.pathname.startsWith("/projects/")
                       )
                         window.open(url.href, "_blank", "noopener,noreferrer");
-                    }} label="Open saved Draft"><CaptureExternalLinkIcon aria-hidden="true" /></IconButton>
-                )}
+                  }} label="Open saved Draft"><CaptureExternalLinkIcon aria-hidden="true" /></IconButton>
                 <IconButton variant="neutral"
                   disabled={busy}
                   onClick={() => void act("captureClearSaved")} label="New capture"><CapturePlusIcon aria-hidden="true" /></IconButton>
@@ -476,16 +516,19 @@ export function CaptureControls({
                   <p>Check the pending redaction before continuing. Checking won’t create a copy.</p>
                   <IconButton disabled={busy || !actorMatches} onClick={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })} label={busy ? "Checking…" : "Check exact redaction attempt"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
-              ) : capture.pending ||
-                capture.status === "interrupted" ||
-                uncertain ? (
-                <div className="extension-status">
-                  <p>
-                    Check the pending action. Confirmed screenshots are saved.
-                  </p>
+              ) : needsCaptureCheck ? (
+                <div className="extension-status" data-state={capture.error ? "error" : undefined}>
+                  {capture.error && <p role="alert">{capture.error}</p>}
+                  <p>{capture.pending ? "Check whether the pending action was saved." : "Check the capture status to continue."}</p>
                   <IconButton disabled={busy || !actorMatches}
                     onClick={() => void act("captureCheck")} label={busy ? "Checking…" : "Check capture status"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
+              ) : !canResume && !review && actorMatches && capturePaused && !capture.retake?.pending ? (
+                <p role="status">
+                  Recording can’t resume. {capture.session?.confirmedCount && capture.session.state !== "expired"
+                    ? "Review and save the confirmed actions."
+                    : "Discard this capture to start a new one."}
+                </p>
               ) : null}
               {!review && actorMatches && !!capture.retake?.pending && <CaptureRetake
                 capture={capture} connection={connection} disabled={busy || !!readError}
@@ -507,7 +550,10 @@ export function CaptureControls({
                     disabled={reviewDisabled}
                     retakeDisabled={busy || !!readError}
                     onFinish={finish}
-                    onBack={() => setReview(false)}
+                    onBack={() => {
+                      focusCaptureHeading.current = true;
+                      setReview(false);
+                    }}
                     onCheckRedaction={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })}
                     onError={() => callbacks.current.onRefreshConnection()}
                     onState={value => {
@@ -525,8 +571,8 @@ export function CaptureControls({
                 {capture.status === "recording" && <IconButton variant="neutral"
                   disabled={pausing}
                   onClick={() => void pause()} label={pausing ? "Pausing…" : "Pause capture"}><CapturePauseIcon aria-hidden="true" /></IconButton>}
-                {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending && capture.status !== "interrupted" && (
-                  <Button className="capture-review-action" disabled={
+                {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending && capture.status !== "interrupted" && (canResume || !!capture.session?.confirmedCount) && (
+                  <IconButton label="Finish & review" disabled={
                       reviewDisabled ||
                       !!capture.redaction?.pending ||
                       !!capture.retake?.pending ||
@@ -535,11 +581,11 @@ export function CaptureControls({
                       !capture.session?.confirmedCount ||
                       capture.session.state === "expired"
                     }
-                    onClick={() => void act("captureReview")} aria-label="Finish & review">
-                    <CaptureCheckIcon aria-hidden="true" /> Review
-                  </Button>
+                    onClick={() => void act("captureReview")}>
+                    <CaptureCheckIcon aria-hidden="true" />
+                  </IconButton>
                 )}
-                {!review && capture.status === "paused" && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.retake?.results.some(row => row.choice === null) && (
+                {!review && canResume && capturePaused && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.retake?.results.some(row => row.choice === null) && (
                   <IconButton variant="neutral"
                     disabled={
                       busy ||
@@ -561,7 +607,7 @@ export function CaptureControls({
                     setDialog("discard");
                   }} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
               </div>}
-              {!review && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
+              {!review && canResume && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
                   Pause or resume with {capture.shortcut}.

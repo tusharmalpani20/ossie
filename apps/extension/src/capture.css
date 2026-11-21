@@ -7,15 +7,15 @@
 .extension-content {
   scroll-padding-bottom: var(--capture-toolbar-clearance, 0px);
 }
-.capture-start { min-width: 0; }
-.capture-start button, .capture-open-panel, .capture-destination-dialog [data-slot="dialog-footer"] button { min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 44px; }
+.capture-start { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.capture-controls .capture-start h2 { margin: 0; }
+.capture-open-panel, .capture-destination-dialog [data-slot="dialog-footer"] button { min-width: 0; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 44px; }
 .capture-destination-mode { padding: 0; border: 0; min-width: 0; }
 .capture-destination-mode legend { font-weight: 700; margin-bottom: 6px; }
 .capture-destination-mode [data-slot="radio-group"] { display: flex; flex-wrap: wrap; gap: 8px; }
 .capture-destination-mode label { display: flex; flex: 1; align-items: center; min-width: 120px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding-right: 8px; font-weight: 700; }
 .capture-destination-mode label:has([data-checked]) { background: var(--secondary-background); outline: 2px solid var(--main); outline-offset: -2px; }
 .capture-destination-chooser { display: grid; gap: 12px; min-width: 0; --virtual-list-max-height: min(240px, 40dvh); }
-.capture-destination-search-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .capture-destination-chooser button { height: auto; min-height: 44px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .capture-destination-chooser .extension-choice { width: 100%; justify-content: space-between; gap: 12px; }
 .capture-destination-chooser .extension-choice > span { min-width: 0; overflow-wrap: anywhere; }
@@ -301,11 +301,11 @@ html.extension-sidepanel #root {
 .capture-controls > .extension-status :is(p,strong) { justify-self:stretch; }
 .capture-counts { display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px; }
 .capture-counts span:empty { display:none; }
+.capture-progress-notice { flex-basis: 100%; }
 .capture-scope { padding:10px; gap:2px; }
 .capture-scope strong { font-size:14px; }
 .capture-scope span,.capture-scope small { font-size:12px; }
 .capture-start-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.capture-start-actions > button { justify-content: center; }
 .capture-destination-dialog [data-slot="dialog-footer"], .extension-dialog [data-slot="dialog-footer"] { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
 .capture-destination-dialog-body { overflow-x:hidden; padding:4px; margin:-4px; }
 .capture-destination-mode [data-slot="radio-group"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -326,5 +326,7 @@ html.extension-sidepanel #root {
 .capture-shortcut-details { font-size:12px; color:var(--muted-ink); }
 
 .capture-reviewed-action > [data-slot="tooltip-trigger"] { justify-self:end; }
-
-.capture-toolbar .capture-review-action { padding-inline: 12px; height: auto; }
+.capture-finish-playback-note {
+  display: block;
+  margin-block-start: 0.5rem;
+}
