@@ -275,7 +275,7 @@ export function MediaLibrary({
       clearInterval(timer);
     };
   }, [checkAuthority]);
-  function saved(_asset: MediaAsset) {
+  function saved() {
     if (authorized.current) setRetry((v) => v + 1);
   }
   function missing() {

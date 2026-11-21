@@ -21,6 +21,11 @@
   border: 2px dashed var(--main);
   cursor: move;
 }
+.crop-redaction-fill {
+  position: absolute;
+  background: #000;
+  pointer-events: none;
+}
 .crop-resize {
   position: absolute;
   width: 44px;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Check, Download, Image as ImageIcon, RefreshCw, RotateCcw, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Download, EyeOff, Image as ImageIcon, RefreshCw, RotateCcw, Save, Trash2 } from "lucide-react";
 import "./media-detail.css";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
@@ -13,6 +13,7 @@ import {
 } from "@ossie/ui/components/dialog";
 import { api, ApiError, formErrorMessage } from "./api";
 import { beforeNavigateEvent, type NavigationRequest } from "./navigation";
+import { MediaRedactionDialog } from "./MediaRedactionDialog";
 import {
   mediaBytes,
   mediaOrigin,
@@ -40,7 +41,7 @@ export function MediaDetail({
   onClose: () => void;
   onOpenSource: (id: string) => void;
   onBusy: (busy: boolean) => void;
-  onSaved: (asset: MediaAsset) => void;
+  onSaved: () => void;
   onUnavailable: () => void;
   checkAuthority: () => Promise<boolean>;
   finalFocus: () => HTMLElement | null;
@@ -58,6 +59,7 @@ export function MediaDetail({
   const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [discard, setDiscard] = useState(false);
+  const [redacting, setRedacting] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageVersion, setImageVersion] = useState(0);
   const alive = useRef(false);
@@ -72,6 +74,7 @@ export function MediaDetail({
   const navigation = useRef<(() => void) | null>(null);
   const attempt = useRef<{ title: string; altText: string } | null>(null);
   const deleteTrigger = useRef<HTMLButtonElement | null>(null);
+  const redactTrigger = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLInputElement>(null);
   const callbacks = useRef({ onBusy, onSaved, onUnavailable, checkAuthority });
   callbacks.current = { onBusy, onSaved, onUnavailable, checkAuthority };
@@ -285,7 +288,7 @@ export function MediaDetail({
       if (!alive.current || epoch.current !== generation) return;
       setAsset(value.asset);
       setProposal({ title: value.asset.title, altText: value.asset.altText });
-      callbacks.current.onSaved(value.asset);
+      callbacks.current.onSaved();
       setNotice("Media details saved. Original pixels are unchanged.");
     } catch (failure) {
       if (!alive.current || epoch.current !== generation) return;
@@ -438,6 +441,8 @@ export function MediaDetail({
             {!asset && !loading && <IconButton label="Retry details" onClick={() => void load()}><RefreshCw aria-hidden="true" /></IconButton>}
             {unknown && <IconButton label={unknown === "metadata" ? "Check saved metadata" : "Check asset status"} disabled={pending} onClick={() => void load("check")}><RefreshCw aria-hidden="true" /></IconButton>}
             {asset && <>
+              <IconButton ref={redactTrigger} label="Redact screenshot" variant="neutral"
+                disabled={pending || !!authorityError || !!unknown || dirty || imageFailed} onClick={() => setRedacting(true)}><EyeOff aria-hidden="true" /></IconButton>
               <IconButton label={asset.sourceType === "derivative" ? "Download redacted copy" : "Download original"} variant="neutral" nativeButton={false} role="link"
                 render={<a className="media-download" href={`${path}/original?download=1`} />}><Download aria-hidden="true" /><span className="sr-only">{asset.sourceType === "derivative" ? "Download redacted copy" : "Download original"}</span></IconButton>
               {projectRole !== "member" && <IconButton ref={deleteTrigger} label={canDelete ? "Delete asset" : "Delete unavailable"} variant="danger"
@@ -453,6 +458,9 @@ export function MediaDetail({
           </footer>
         </DialogContent>
       </Dialog>
+      {redacting && asset && <MediaRedactionDialog key={asset.id} asset={asset} authorityError={authorityError}
+        checkAuthority={checkAuthority} onBusy={busy} onClose={() => setRedacting(false)}
+        onOpenCopy={id => onOpenSource(id)} finalFocus={() => redactTrigger.current} />}
       <Dialog open={deleting} onOpenChange={(open) => { if (!open && !pending && !unknown) setDeleting(false); }}>
         <DialogContent className="media-detail-confirmation media-detail-frame" showCloseButton={!pending && !unknown} finalFocus={() =>
           deleteTrigger.current?.isConnected && !deleteTrigger.current.disabled ? deleteTrigger.current : title.current}>

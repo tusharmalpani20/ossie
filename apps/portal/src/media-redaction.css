@@ -1,0 +1,17 @@
+.media-redaction-image {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.media-redaction-area-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.media-detail-footer.media-redaction-actions {
+  justify-content: space-between;
+}
+
+.media-detail-footer.media-redaction-actions[data-alone] {
+  justify-content: flex-end;
+}

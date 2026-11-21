@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
+import { redactionPixelBounds } from "@ossie/shared";
 import "../../styles/crop-stage.css";
 import { beginCropGesture, updateCropGesture, resizeCropCorner, cropHandlePositions, type CropCorner, type CropGesture } from "../../lib/crop-geometry";
 import { AnnotationOverlay } from "./annotation-overlay";
 import { adjustRectangle, annotationImageMatchesSource } from "../../lib/annotation-geometry";
-export function CropStage({ src, altText, annotations, crop, source, previewDimensions, disabled, onBegin, onChange, onCommit, onCancel, onFailed, onLoaded, regionName = "crop", }: {
+export function CropStage({ src, altText, annotations, crop, source, previewDimensions, disabled, onBegin, onChange, onCommit, onCancel, onFailed, onLoaded, regionName = "crop", opaqueRedaction = false }: {
     regionName?: string;
+    opaqueRedaction?: boolean;
     onLoaded?: () => void;
     src: string;
     altText: string;
@@ -109,7 +111,9 @@ export function CropStage({ src, altText, annotations, crop, source, previewDime
         onCommit();
     }
     const handles = crop && cropHandlePositions(crop, viewport);
-    return (<div ref={stage} className="crop-stage" role="group" aria-label={`Source screenshot ${regionName}. Arrow keys move; Alt and arrows resize.`} tabIndex={0} style={{ aspectRatio: source.width / source.height }} onKeyDown={(event) => key(event)} onPointerDown={(event) => start(event, "draw")} onPointerMove={(event) => {
+    const coveredPixels = opaqueRedaction && crop ? redactionPixelBounds(crop, source) : null;
+    const readOnlyRedaction = opaqueRedaction && disabled;
+    return (<div ref={stage} className="crop-stage" role="group" aria-label={readOnlyRedaction ? "Screenshot with covered area" : `Source screenshot ${regionName}. Arrow keys move; Alt and arrows resize.`} tabIndex={readOnlyRedaction ? undefined : 0} style={{ aspectRatio: source.width / source.height }} onKeyDown={(event) => key(event)} onPointerDown={(event) => start(event, "draw")} onPointerMove={(event) => {
             const old = gesture.current;
             if (!old || disabled || old.pointer !== event.pointerId)
                 return;
@@ -121,13 +125,15 @@ export function CropStage({ src, altText, annotations, crop, source, previewDime
         }} onPointerUp={(event) => {
             if (!gesture.current || gesture.current.pointer !== event.pointerId)
                 return;
-            if (updateCropGesture(gesture.current, { x: event.clientX, y: event.clientY }, stage.current!.getBoundingClientRect(), source, src) === undefined) {
+            const next = updateCropGesture(gesture.current, { x: event.clientX, y: event.clientY }, stage.current!.getBoundingClientRect(), source, src);
+            if (next === undefined) {
                 cancel();
                 return;
             }
             gesture.current = null;
             if (stage.current?.hasPointerCapture(event.pointerId))
                 stage.current.releasePointerCapture(event.pointerId);
+            onChange(next);
             onCommit();
         }} onLostPointerCapture={cancel} onPointerCancel={cancel}>
       <img src={src} alt={altText} draggable={false} onError={onFailed} onLoad={(event) => {
@@ -140,7 +146,13 @@ export function CropStage({ src, altText, annotations, crop, source, previewDime
                 onLoaded?.();
         }}/>
       <AnnotationOverlay annotations={annotations} src={src} onImageError={onFailed}/>
-      {crop && (<div className="crop-selection" style={{
+      {coveredPixels && <div className="crop-redaction-fill" aria-hidden="true" style={{
+                left: `${coveredPixels.left / source.width * 100}%`,
+                top: `${coveredPixels.top / source.height * 100}%`,
+                width: `${(coveredPixels.right - coveredPixels.left) / source.width * 100}%`,
+                height: `${(coveredPixels.bottom - coveredPixels.top) / source.height * 100}%`,
+            }}/>}
+      {crop && (!opaqueRedaction || !disabled) && (<div className="crop-selection" style={{
                 left: `${crop.x * 100}%`,
                 top: `${crop.y * 100}%`,
                 width: `${crop.width * 100}%`,
@@ -152,7 +164,7 @@ export function CropStage({ src, altText, annotations, crop, source, previewDime
             const label = corner === "se"
                 ? `Resize ${regionName}. Alt and arrow keys adjust width and height.`
                 : `Resize ${regionName} ${corner === "nw" ? "top left" : corner === "ne" ? "top right" : "bottom left"} corner. Alt and arrow keys adjust this corner.`;
-            return <button key={corner} type="button" className={`crop-resize crop-resize-${corner}`} aria-label={label} title={label} disabled={disabled} style={{ left: position.x - 22, top: position.y - 22 }} onKeyDown={(event) => key(event, corner)} onPointerDown={(event) => start(event, corner)}><span aria-hidden="true" style={{ left: position.cornerX - position.x + 22, top: position.cornerY - position.y + 22 }}/></button>;
+            return <button key={corner} type="button" className={`crop-resize crop-resize-${corner}`} aria-label={label} title={label} disabled={disabled} hidden={opaqueRedaction && disabled} style={{ left: position.x - 22, top: position.y - 22 }} onKeyDown={(event) => key(event, corner)} onPointerDown={(event) => start(event, corner)}><span aria-hidden="true" style={{ left: position.cornerX - position.x + 22, top: position.cornerY - position.y + 22 }}/></button>;
         })}
     </div>);
 }
