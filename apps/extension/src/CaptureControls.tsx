@@ -630,7 +630,7 @@ export function CaptureControls({
           }}
         >
           <DialogContent
-            className={`extension-dialog${dialog !== "discard" ? " capture-destination-dialog" : ""}`}
+            className={`extension-dialog capture-confirm-dialog${dialog !== "discard" ? " capture-destination-dialog" : ""}`}
             showCloseButton={!busy && !uncertain}
             finalFocus={finalFocus}
             initialFocus={dialog === "discard" ? undefined : () => document.querySelector<HTMLElement>("[data-slot='dialog-title']")}

@@ -203,7 +203,7 @@
 }
 .capture-review-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 10px;
   padding: 12px 0;
   background: var(--background);
@@ -308,6 +308,7 @@ html.extension-sidepanel #root {
 .capture-scope span,.capture-scope small { font-size:12px; }
 .capture-start-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .capture-destination-dialog [data-slot="dialog-footer"], .extension-dialog [data-slot="dialog-footer"] { display:flex; flex-direction:row; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
+.capture-confirm-dialog[data-slot="dialog-content"] [data-slot="dialog-footer"] { justify-content:space-between; }
 .capture-destination-dialog-body { overflow-x:hidden; padding:4px; margin:-4px; }
 .capture-destination-mode [data-slot="radio-group"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .capture-destination-mode label { min-width:0; font-size:13px; }

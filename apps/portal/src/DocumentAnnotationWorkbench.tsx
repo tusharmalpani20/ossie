@@ -9,7 +9,7 @@ import {
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Crop, EyeOff, ImagePlus, Plus, Redo2, Trash2, Save, Undo2 } from "lucide-react";
 import "./document-option-dialog.css";
 import {
   Dialog,
@@ -561,28 +561,32 @@ export function DocumentAnnotationWorkbench({
         </p>
       )}
       <div className="annotation-toolbar">
-        <Button
+        <IconButton
+          label={`Add ${annotationKind(tool)}`}
           variant="neutral"
           disabled={disabled || value.annotations.length >= 200}
           onClick={add}
         >
-          Add {annotationKind(tool)}
-        </Button>
-        <Button
+          <Plus aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Undo"
           variant="neutral"
           disabled={disabled || !history.current?.undoCount}
           onClick={() => undo("undo")}
         >
-          Undo ({history.current?.undoCount ?? 0})
-        </Button>
-        <Button
+          <Undo2 aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Redo"
           variant="neutral"
           disabled={disabled || !history.current?.redoCount}
           onClick={() => undo("redo")}
         >
-          Redo ({history.current?.redoCount ?? 0})
-        </Button>
-        <Button
+          <Redo2 aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label={value.crop ? "Edit crop" : "Crop screenshot"}
           variant="neutral"
           disabled={disabled}
           onClick={() => {
@@ -590,9 +594,10 @@ export function DocumentAnnotationWorkbench({
             setCropOpen(true);
           }}
         >
-          {value.crop ? "Edit crop" : "Crop screenshot"}
-        </Button>
-        <Button
+          <Crop aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Replace screenshot"
           ref={replacementTrigger}
           variant="neutral"
           disabled={locked || dirty || !connected || !review || stale}
@@ -601,9 +606,10 @@ export function DocumentAnnotationWorkbench({
             setReplacementOpen(true);
           }}
         >
-          Replace screenshot
-        </Button>
-        <Button
+          <ImagePlus aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          label="Redact screenshot"
           variant="neutral"
           ref={redactionTrigger}
           disabled={disabled || dirty || !connected}
@@ -612,8 +618,8 @@ export function DocumentAnnotationWorkbench({
             setRedactionOpen(true);
           }}
         >
-          True Redaction
-        </Button>
+          <EyeOff aria-hidden="true" />
+        </IconButton>
         <span role="status">
           {review
             ? `${value.annotations.length} mark${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`

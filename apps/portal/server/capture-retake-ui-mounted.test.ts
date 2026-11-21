@@ -138,7 +138,7 @@ nativeTest('late credential denial removes actual Review private pixels and meta
 
 nativeTest('restored arm can Cancel without recording authority, and actual incompatible image bytes cannot Use',async()=>{
  await evaluate("fixture.reset('restartArmed')");await wait('Cancel retake');await click('Cancel retake');await wait('Screenshot description');expect(await evaluate('fixture.state.retake.pending')).toBeNull();expect(await evaluate("fixture.log.some(m=>m.action==='captureArmRetake'||m.action==='captureResume')")).toBe(false);
- await reset('imageMismatch');await arm();await evaluate('fixture.confirm()');await wait('This image does not match the confirmed viewport. Retry before choosing.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);
+ await reset('imageMismatch');await arm();await evaluate('fixture.confirm()');await wait('This screenshot couldn’t be verified. Try loading it again.');expect(await evaluate("[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent)==='Use retake').disabled")).toBe(true);expect(await evaluate('fixture.choices.length')).toBe(0);
 },30000);
 
 nativeTest('actual CaptureControls reopens an unresolved candidate after restored paused state',async()=>{

@@ -22,18 +22,18 @@ function Preview({action,context,onReady,onAccessLost}:{action:CaptureAction;con
  useEffect(()=>{let current=true;setImage(null);setLoaded('');setError('');onReady(action.id,false);
   void request<{dataUrl:string;source?:{width:number;height:number}}>('capturePreview',{actionId:action.id}).then(value=>{
    if(!current)return;
-   if(!value.source||!Number.isSafeInteger(value.source.width)||!Number.isSafeInteger(value.source.height)||value.source.width<=0||value.source.height<=0||!annotationImageMatchesSource(value.source.width>=action.viewport.width?value.source:action.viewport,value.source.width>=action.viewport.width?action.viewport:value.source,value.source.width>=action.viewport.width?action.viewport:value.source))throw new Error('This image does not match the confirmed viewport.');
+   if(!value.source||!Number.isSafeInteger(value.source.width)||!Number.isSafeInteger(value.source.height)||value.source.width<=0||value.source.height<=0||!annotationImageMatchesSource(value.source.width>=action.viewport.width?value.source:action.viewport,value.source.width>=action.viewport.width?action.viewport:value.source,value.source.width>=action.viewport.width?action.viewport:value.source))throw new Error('This screenshot couldn’t be verified.');
    if(!/^data:image\/(png|webp|jpeg);base64,/.test(value.dataUrl)||value.dataUrl.length>2_000_000)throw new Error('This preview could not be safely displayed.');
    setImage({context,id:action.id,url:value.dataUrl,source:value.source});
   }).catch(failure=>{if(current){setError('Screenshot preview unavailable. Retry before choosing.');if(failure instanceof ConnectionError&&[401,403,404].includes(failure.status))onAccessLost?.();}});
   return()=>{current=false;};
  },[action.id,context,retry]);
  return <><div className="capture-preview-frame">{image?.context===context&&image.id===action.id?<>
-  <img className="capture-preview" src={image.url} alt={action.pageTitle||'Captured page'} onLoad={event=>{const actual={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};if(!annotationImageMatchesSource(image.source,actual,actual)){onReady(action.id,false);setImage(null);setError('This image does not match the confirmed viewport. Retry before choosing.');return;}setLoaded(`${context}:${action.id}`);onReady(action.id,true);}} onError={()=>{onReady(action.id,false);setImage(null);setError('Screenshot preview unavailable. Retry before choosing.');}}/>
+  <img className="capture-preview" src={image.url} alt={action.pageTitle||'Captured page'} onLoad={event=>{const actual={width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight};if(!annotationImageMatchesSource(image.source,actual,actual)){onReady(action.id,false);setImage(null);setError('This screenshot couldn’t be verified. Try loading it again.');return;}setLoaded(`${context}:${action.id}`);onReady(action.id,true);}} onError={()=>{onReady(action.id,false);setImage(null);setError('Screenshot preview unavailable. Retry before choosing.');}}/>
   <div className="capture-click-layer" aria-hidden="true">{loaded===`${context}:${action.id}`&&<span className="capture-click-marker" style={{left:`${action.click.x*100}%`,top:`${action.click.y*100}%`}}/>}</div>
  </>:<p role="status">{error||'Loading screenshot…'}</p>}</div>
  {error&&<IconButton variant="neutral" onClick={()=>setRetry(v=>v+1)} label="Retry preview"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
- <details className="capture-retake-details"><summary>Capture details</summary><p className="capture-retake-meta">{action.viewport.width} × {action.viewport.height} · Click {Math.round(action.click.x*action.viewport.width)}, {Math.round(action.click.y*action.viewport.height)}<br/>{new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(new Date(action.capturedAt))} UTC</p></details>
+ <details className="capture-retake-details"><summary>Capture details</summary><p className="capture-retake-meta">Captured {new Date(action.capturedAt).toLocaleString()}</p></details>
  </>;
 }
 export function CaptureRetake({capture,connection,disabled,active,review,comparison,onState,onBack,onError,onAccessLost}:Props) {

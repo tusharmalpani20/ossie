@@ -494,11 +494,9 @@ export function CaptureReview({
               {!annotationEdit && !redactionOpen && !!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
               {!annotationEdit && !redactionOpen && <><details className="capture-event-metadata"><summary>Capture details</summary>
                 <p>Captured action {active.source.sequence} · Confirmed saved</p>
-                <p>Captured: <time dateTime={active.source.capturedAt}>
-                  {active.source.capturedAt.replace("T", " ").replace("Z", " UTC")}
+                <p>Captured <time dateTime={active.source.capturedAt}>
+                  {new Date(active.source.capturedAt).toLocaleString()}
                 </time></p>
-                <p>Viewport: {active.source.viewport.width} × {active.source.viewport.height} px</p>
-                <p>Click: {(active.source.click.x * 100).toFixed(1)}% across, {(active.source.click.y * 100).toFixed(1)}% down</p>
                 <p className="capture-source">
                   Captured page: {active.source.pageTitle}
                   {active.source.sourceUrl && <> · {active.source.sourceUrl}</>}
@@ -643,7 +641,7 @@ export function CaptureReview({
           }}
         >
           <DialogContent
-            className="extension-dialog"
+            className="extension-dialog capture-confirm-dialog"
             showCloseButton={!disabled}
             finalFocus={() =>
               finishButton.current?.isConnected

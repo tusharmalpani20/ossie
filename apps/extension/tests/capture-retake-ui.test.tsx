@@ -28,9 +28,9 @@ describe('Retake review state rendering',()=>{
  test('restart explains lack of original authority and exposes no Start',()=>{
   const value=html({...state,canRetake:false});expect(value).toContain('Retake needs the original tab');expect(value).toContain('Back to review');expect(value).not.toContain('aria-label="Start retake"');
  });
- test('comparison shows separate actual geometry and cannot Use before previews load',()=>{
+ test('comparison keeps geometry internal and cannot Use before previews load',()=>{
   const result={...pending,candidateActionId:candidate,choice:null};
   const value=html({...state,retake:{review,pending:null,results:[result]}},{result,source:action,candidate:{...action,id:candidate,sequence:2,viewport:{width:1280,height:800},click:{x:.5,y:.2}}});
-  expect(value).toContain('1440 × 900');expect(value).toContain('1280 × 800');expect(value).toContain('Click 360, 360');expect(value).toContain('Click 640, 160');expect(value).toMatch(/<button(?=[^>]*disabled="")(?=[^>]*aria-label="Use retake")[^>]*>/);expect(value).toContain('Keep original');
+  expect(value).not.toContain('1440 × 900');expect(value).not.toContain('1280 × 800');expect(value).not.toContain('Click 360, 360');expect(value).not.toContain('Click 640, 160');expect(value).toMatch(/<button(?=[^>]*disabled="")(?=[^>]*aria-label="Use retake")[^>]*>/);expect(value).toContain('Keep original');
  });
 });
