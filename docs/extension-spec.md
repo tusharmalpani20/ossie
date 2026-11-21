@@ -31,10 +31,9 @@ unverified. No external web Start listener or new manifest permission is added.
 confirmed-action True Redaction. Actor-owned exact receipts bind one original
 Capture Session/action/source and a pixel-removing derivative. Private derivative
 thumbnails and both new/existing Finish input resolution accept only that receipt,
-with original action/media identities preserved. Production review controls now
-mount explicit region/confirmation, exact Check, verified derivative preview and
-separate Use redacted copy. Installed Chrome acceptance remains required; Retake
-remains separate.
+with original action/media identities preserved. The extension can check and use
+previously requested redactions. New redactions start in the portal after the
+Draft is saved. Retake remains available in capture review.
 
 The same slice now prepares strict optional capture-local redaction recovery,
 frozen Finish references and fixed Create/Check/private-preview transport methods.

@@ -465,7 +465,7 @@ export function CaptureControls({
             {capture.pending && <span>One action awaiting confirmation.</span>}
             {actorMatches && capture.status === "recording" && capture.notice && <span className="capture-progress-notice">{capture.notice}</span>}
           </div>}
-          {capture.error && !needsCaptureCheck && (
+          {capture.error && !needsCaptureCheck && !capture.redaction?.pending && (
             <div className="extension-status" data-state="error" role="alert">
               {capture.error}
             </div>
@@ -513,8 +513,8 @@ export function CaptureControls({
                 </p>
               ) : capture.redaction?.pending && !toolbarInReview ? (
                 <div className="extension-status">
-                  <p>Check the pending redaction before continuing. Checking won’t create a copy.</p>
-                  <IconButton disabled={busy || !actorMatches} onClick={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })} label={busy ? "Checking…" : "Check exact redaction attempt"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
+                  <p>Check whether your redacted copy was saved.</p>
+                  <IconButton disabled={busy || !actorMatches} onClick={() => void act("captureCheckRedaction", { captureSessionId: capture.session?.id })} label={busy ? "Checking…" : "Check redaction status"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
               ) : needsCaptureCheck ? (
                 <div className="extension-status" data-state={capture.error ? "error" : undefined}>
@@ -644,8 +644,8 @@ export function CaptureControls({
             <div className={dialog !== "discard" ? "capture-destination-dialog-body" : undefined}>
             <DialogDescription>
               {dialog === "discard"
-                ? "Discard clears local recovery. Confirmed images and redacted copies stay in the Project Library. Server staging may remain until its recovery deadline."
-                : "Clicks and screenshots from this tab upload immediately. Pause before opening sensitive content. Redaction keeps originals."}
+                ? "Uploaded screenshots stay in the Project Library."
+                : "Clicks and screenshots upload as you record. Pause before opening anything sensitive."}
             </DialogDescription>
             {dialog === "discard" ? (
               <div className="capture-scope">

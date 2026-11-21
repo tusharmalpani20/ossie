@@ -76,7 +76,7 @@ test('ordinary Check records failure on its pending item and never changes a rep
  const f=await fixture(),c=f.controller();f.control.post=async()=>{throw new CaptureError('Lost');};await expect(c.createRedaction(id(5),proposal())).rejects.toThrow();
  const pending=structuredClone((await f.storage.read())!.redaction!.pending);
  f.control.get=async()=>{throw new CaptureError('Offline exact check');};await expect(c.check()).rejects.toThrow();
- expect((await f.storage.read())!.redaction!.pending).toEqual(pending);expect((await f.storage.read())!.error).toBe('The redaction result could not be confirmed. Check the original capture and your access before creating another copy.');
+ expect((await f.storage.read())!.redaction!.pending).toEqual(pending);expect((await f.storage.read())!.error).toBe('Ossie couldn’t check whether the copy was saved.');
  const gate=deferred<void>(),entered=deferred<void>();f.control.get=async()=>{entered.resolve();await gate.promise;return {operation:null};};
  const job=c.check();await entered.promise;const next={...f.initial,createOperationId:'abcdef12-3456-7890-abcd-ef1234567891'};f.inject(next);gate.resolve();
  await expect(job).rejects.toThrow();expect(await f.storage.read()).toEqual(next);
@@ -86,7 +86,7 @@ test('explicit missing check and definitive rejection require another explicit C
   const f=await fixture(),c=f.controller();f.control.post=async()=>{throw new CaptureError('Refused',status);};
   if(status===0){await expect(c.createRedaction(id(5),proposal())).rejects.toThrow();await c.checkRedaction(id(5));}
   else await c.createRedaction(id(5),proposal());
-  const value=(await f.storage.read())!;expect(value.redaction!.pending).toBeNull();expect(value.error).toContain('explicit');expect(value.localState).toBe('reviewing');
+  const value=(await f.storage.read())!;expect(value.redaction!.pending).toBeNull();expect(value.error).toContain('before trying again');expect(value.localState).toBe('reviewing');
   expect(f.calls.filter(call=>call.action==='POST')).toHaveLength(1);expect(f.calls.filter(call=>call.action==='GET')).toHaveLength(1);
  }
 });

@@ -684,7 +684,7 @@ export class CaptureController {
             if (JSON.stringify(record.redaction?.pending) !== JSON.stringify(value.redaction?.pending)) throw new CaptureError('This redaction recovery changed.', 409);
             // Server or device diagnostics can contain private credentials/URLs. Only
             // fixed recovery guidance is persisted and projected to later state reads.
-            record.error = 'The redaction result could not be confirmed. Check the original capture and your access before creating another copy.';
+            record.error = 'Ossie couldn’t check whether the copy was saved.';
         });
     }
     private async acceptRedaction(value: CaptureRecord, operation: unknown) {
@@ -711,7 +711,7 @@ export class CaptureController {
                 if (record.serverReceipt?.id !== value.serverReceipt!.id || JSON.stringify(record.redaction?.pending) !== JSON.stringify(pending))
                     throw new CaptureError('This redaction recovery changed.', 409);
                 record.redaction!.pending = null; record.localState = 'reviewing';
-                record.error = 'This redaction was not created. Review the region before another explicit Create.';
+                record.error = 'The copy wasn’t created. Review the area before trying again.';
             });
         } else await this.acceptRedaction(value, response.operation);
         return this.state();

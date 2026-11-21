@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Square as CaptureSquareIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
@@ -96,7 +96,8 @@ export function CaptureReview({
     heading = useRef<HTMLHeadingElement>(null),
     finishButton = useRef<HTMLButtonElement>(null),
     annotationButton = useRef<HTMLButtonElement>(null),
-    redactionButton = useRef<HTMLButtonElement>(null);
+    redactionButton = useRef<HTMLButtonElement>(null),
+    originalButton = useRef<HTMLButtonElement>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
@@ -218,13 +219,13 @@ export function CaptureReview({
     if (request !== previewReads.current) return;
     setPreview({ key: previewKey, error: "This screenshot preview could not be displayed." });
   }
-  function closeRedaction() {
+  function closeRedaction(useCopy = false) {
     if (disabled || capture.redaction?.pending || currentContext.current !== finishContext) return;
     const actionId = active?.actionId;
     setRedactionEdit(null);
     requestAnimationFrame(() => {
       if (alive.current && currentContext.current === finishContext && currentInputs.current.capture.session?.id === sessionId && actionId === currentAction.current)
-        redactionButton.current?.focus();
+        ((useCopy ? originalButton.current : redactionButton.current) ?? heading.current)?.focus();
     });
   }
   function selectRedaction(value: CaptureRedactionOperation) {
@@ -233,7 +234,7 @@ export function CaptureReview({
       || !capture.redaction?.results.some(row => JSON.stringify(row) === JSON.stringify(value))) return;
     invalidateImageChoice();
     setItems(rows => rows.map(row => row.actionId === active.actionId ? { ...row, redactionOperationId: value.operationId } : row));
-    closeRedaction();
+    closeRedaction(true);
   }
   function invalidateImageChoice() {
     setProposal(null); setProposalContext(null);
@@ -355,8 +356,8 @@ export function CaptureReview({
       </h2>
       {capture.redaction?.pending && !redactionOpen && (
         <div className="extension-status">
-          <p>Check the pending redaction. Checking won’t create a copy.</p>
-          <IconButton disabled={disabled} onClick={onCheckRedaction} label="Check exact redaction attempt">
+          <p>Check whether your redacted copy was saved.</p>
+          <IconButton disabled={disabled} onClick={onCheckRedaction} label="Check redaction status">
             <CaptureRefreshCwIcon aria-hidden="true" />
           </IconButton>
         </div>
@@ -476,14 +477,9 @@ export function CaptureReview({
               {!redactionOpen && !annotationEdit && <div className="capture-reorder">
                 <IconButton variant="neutral" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
                   onClick={() => { if (!reviewLocked && !redactionDisabled) { setProposal(null); setRetakeOpen(true); } }} label={`Retake ${capture.scope.kind === "document" ? "Step" : "Screen"}`}><CaptureCameraIcon aria-hidden="true" /></IconButton>
-                <IconButton ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked || !!active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
-                  onClick={() => {
-                    if (redactionDisabled || reviewLocked || active.redactionOperationId || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
-                    setRedactionEdit({ actionId: active.actionId, context: finishContext });
-                  }} label="True Redaction"><CaptureSquareIcon aria-hidden="true" /></IconButton>
-                {confirmedRedaction && !active.redactionOperationId && <IconButton variant="neutral" disabled={redactionDisabled || reviewLocked}
-                  onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }} label="Review redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>}
-                {active.redactionOperationId && <IconButton variant="neutral" disabled={reviewLocked} onClick={() => {
+                {confirmedRedaction && !active.redactionOperationId && <IconButton ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked}
+                  onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }} label="Review redacted copy"><CaptureEyeIcon aria-hidden="true" /></IconButton>}
+                {active.redactionOperationId && <IconButton ref={originalButton} variant="neutral" disabled={reviewLocked} onClick={() => {
                   if (reviewLocked) return;
                   invalidateImageChoice();
                   setItems(rows => rows.map(row => { if (row.actionId !== active.actionId) return row; const next = { ...row }; delete next.redactionOperationId; return next; }));
@@ -494,7 +490,7 @@ export function CaptureReview({
                     setAnnotationEdit({ actionId: active.actionId, context: finishContext });
                   }} label="Annotate screenshot"><CapturePencilIcon aria-hidden="true" /></IconButton>}
               </div>}
-              {!redactionOpen && !annotationEdit && active.redactionOperationId && <p>Redacted copy selected. Choose the original before creating another copy.</p>}
+              {!redactionOpen && !annotationEdit && active.redactionOperationId && <p>Using redacted copy.</p>}
               {!annotationEdit && !redactionOpen && !!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
               {!annotationEdit && !redactionOpen && <><details className="capture-event-metadata"><summary>Capture details</summary>
                 <p>Captured action {active.source.sequence} · Confirmed saved</p>

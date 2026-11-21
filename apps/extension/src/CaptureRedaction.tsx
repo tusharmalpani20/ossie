@@ -1,99 +1,66 @@
-import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, RefreshCw as CaptureRefreshCwIcon, Plus as CapturePlusIcon, Pencil as CapturePencilIcon, Square as CaptureSquareIcon, Image as CaptureImageIcon } from "lucide-react";
-import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   canonicalCaptureRedactionProposal, validateCaptureRedactionOperation,
-  validateCaptureRedactionProposal, type CaptureRedactionOperation,
-  type CaptureRedactionProposal, type DocumentCrop,
-} from '@ossie/shared';
-import { CropStage } from '@ossie/ui/components/crop-stage';
-import { annotationImageMatchesSource } from '@ossie/ui/lib/annotation-geometry';
-import { connectionStatus } from './extension-types';
-import { request } from './runtime-client';
-import type { CaptureSnapshot, CaptureState } from './capture-ui-types';
-import './capture-redaction.css';
+  type CaptureRedactionOperation,
+} from "@ossie/shared";
+import { CropStage } from "@ossie/ui/components/crop-stage";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { annotationImageMatchesSource } from "@ossie/ui/lib/annotation-geometry";
+import { connectionStatus } from "./extension-types";
+import { request } from "./runtime-client";
+import type { CaptureSnapshot, CaptureState } from "./capture-ui-types";
+import "./capture-redaction.css";
 
-type Original = { dataUrl: string; source: { width: number; height: number }; previewDimensions: { width: number; height: number } };
+type Dimensions = { width: number; height: number };
 type Props = {
-  /** Includes original instance, actor, capture, action and image context. */
   binding: string;
   capture: CaptureSnapshot;
   action: { actionId: string; sourceAssetId: string; altText: string };
-  original: Original | null;
+  original: { dataUrl: string; source: Dimensions; previewDimensions: Dimensions } | null;
   disabled: boolean;
   initialReceipt?: CaptureRedactionOperation | null;
   onState: (state: CaptureSnapshot) => void;
   onSelect: (receipt: CaptureRedactionOperation) => void;
   onCancel: () => void;
-  onAccessLost?: (message: string) => void;
+  onAccessLost?: () => void;
 };
-type Derived = { operationId: string; dataUrl: string; source: { width: number; height: number } };
+type Recovery = { binding: string; receipt: CaptureRedactionOperation | null };
+type Preview = { binding: string; operationId: string; dataUrl: string };
 
-/** A copy is created, inspected and selected in three separate user actions. */
+/** Present only copies and pending checks created by an earlier extension version. */
 export function CaptureRedaction({ binding, capture, action, original, disabled, initialReceipt, onState, onSelect, onCancel, onAccessLost }: Props) {
-  const [snapshot, setSnapshot] = useState({ binding, value: capture });
-  const [regionState, setRegionState] = useState<{ binding: string; value: DocumentCrop | null }>({ binding, value: null });
-  const [confirmation, setConfirmation] = useState<{ binding: string; proposal: CaptureRedactionProposal } | null>(null);
-  const [receiptState, setReceiptState] = useState<{ binding: string; value: CaptureRedactionOperation } | null>(null);
-  const [derived, setDerived] = useState<{ binding: string; value: Derived } | null>(null);
+  const [recovery, setRecovery] = useState<Recovery | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
-  const [originalLoaded, setOriginalLoaded] = useState<string | null>(null);
-  const [errorState, setErrorState] = useState({ binding, message: '' });
-  const [busyState, setBusyState] = useState<string | null>(null);
-  // If both the command and recovery read fail, absence remains unconfirmed.
-  const [uncertainState, setUncertainState] = useState<string | null>(null);
-  const [absentState, setAbsentState] = useState<string | null>(null);
-  const [deniedState, setDeniedState] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [working, setWorking] = useState(false);
+  const [deniedFor, setDeniedFor] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const liveBinding = useRef<string | null>(null);
+  const busy = useRef(false);
   const deniedBinding = useRef<string | null>(null);
-  const [previewRetry, setPreviewRetry] = useState(0);
-  const attempt = useRef<{ binding: string; proposal: CaptureRedactionProposal; priorOperationIds: string[] } | null>(null);
-  const alive = useRef(false), busy = useRef(false), previewRead = useRef(0);
-  const heading = useRef<HTMLHeadingElement>(null), gesture = useRef<DocumentCrop | null>(null);
   const current = useRef({ binding, disabled }); current.current = { binding, disabled };
   const renderToken = {}, render = useRef(renderToken); render.current = renderToken;
   const sessionId = capture.session?.id;
-  const currentSnapshot = snapshot.binding === binding ? snapshot.value : capture;
-  const pending = currentSnapshot.redaction?.pending;
-  const pendingMatches = !!pending && pending.proposal.actionId === action.actionId && pending.proposal.sourceAssetId === action.sourceAssetId;
-  const uncertain = uncertainState === binding;
-  const working = busyState === binding;
-  const denied = deniedState === binding;
-  const locked = denied || disabled || working || !!pending || uncertain;
-  const sourceKey = JSON.stringify([binding, original?.dataUrl, original?.source, original?.previewDimensions]);
-  const sourceReady = !!original && originalLoaded === sourceKey;
-  const region = pendingMatches ? pending!.proposal.region : regionState.binding === binding ? regionState.value : null;
-  const receipt = receiptState?.binding === binding ? receiptState.value : null;
-  const preview = derived?.binding === binding && derived.value.operationId === receipt?.operationId ? derived.value : null;
-  const error = errorState.binding === binding ? errorState.message : '';
-  const confirmed = confirmation?.binding === binding ? confirmation.proposal : null;
-  const absent = absentState === binding;
-  function live() { return alive.current && current.current.binding === binding && !current.current.disabled && deniedBinding.current !== binding; }
-  function control() { return live() && render.current === renderToken; }
-  function accessLost(failure: unknown) {
-    if (![401, 403].includes(connectionStatus(failure) ?? 0)) return false;
-    if (alive.current && current.current.binding === binding && deniedBinding.current !== binding) {
-      deniedBinding.current = binding; setDeniedState(binding); previewRead.current++;
-      setDerived(null); setLoaded(null); setOriginalLoaded(null); setConfirmation(null);
-      fail('Access to this capture was lost. Private previews are hidden. Restore access before checking the original attempt.');
-      // Device recovery is metadata only. Publish it before asking the parent
-      // to retire this private view; a denied response never proves absence.
-      void (async () => {
-        try {
-          const value = await request<CaptureState>('captureState');
-          if (alive.current && current.current.binding === binding && sameCapture(value)) onState(value);
-        } catch { /* Retain the last immutable recovery when its read fails. */ }
-        if (alive.current && current.current.binding === binding)
-          onAccessLost?.('Access to this capture was lost. Refresh the original connection.');
-      })();
-    }
-    return true;
+  const denied = deniedFor === binding;
+  const pending = capture.redaction?.pending;
+  const pendingMatches = pending?.proposal.actionId === action.actionId && pending.proposal.sourceAssetId === action.sourceAssetId;
+  const known = initialReceipt && capture.redaction?.results.find(row => JSON.stringify(row) === JSON.stringify(initialReceipt));
+  const checkedRecovery = recovery?.binding === binding ? recovery : null;
+  const receipt = !pending && !denied && !disabled ? checkedReceipt(checkedRecovery ? checkedRecovery.receipt : known) : null;
+  const currentPreview = preview?.binding === binding && preview.operationId === receipt?.operationId ? preview : null;
+
+  function live() {
+    return liveBinding.current === binding && current.current.binding === binding && !current.current.disabled && deniedBinding.current !== binding;
   }
-  function fail(message: string) { setErrorState({ binding, message }); }
-  function sameCapture(value: CaptureState): value is CaptureSnapshot {
+  function control() { return live() && render.current === renderToken; }
+  function matchesCapture(value: CaptureState): value is CaptureSnapshot {
     return !!value && value.session?.id === sessionId && JSON.stringify(value.scope) === JSON.stringify(capture.scope);
   }
-  function checkedReceipt(value: CaptureRedactionOperation, digest?: string, operationId?: string) {
-    if (!sessionId) return null;
+  function checkedReceipt(value: CaptureRedactionOperation | null | undefined, operationId?: string, digest?: string) {
+    if (!sessionId || !value) return null;
     const checked = validateCaptureRedactionOperation(value, {
       operationId: operationId ?? value.operationId, captureSessionId: sessionId,
       actionId: action.actionId, sourceAssetId: action.sourceAssetId, proposalDigest: digest ?? value.proposalDigest,
@@ -101,186 +68,112 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
     if (!checked || original && (checked.width !== original.source.width || checked.height !== original.source.height)) return null;
     return checked;
   }
+  function accessLost(failure: unknown) {
+    if (![401, 403].includes(connectionStatus(failure) ?? 0)) return false;
+    if (!live()) return true;
+    deniedBinding.current = binding;
+    setDeniedFor(binding); setPreview(null); setLoaded(null);
+    setError("Sign back in to the original instance to continue.");
+    void (async () => {
+      try {
+        const value = await request<CaptureState>("captureState");
+        if (liveBinding.current === binding && matchesCapture(value)) onState(value);
+      } catch { /* Retain the last recoverable state if it cannot be read. */ }
+      if (liveBinding.current === binding) onAccessLost?.();
+    })();
+    return true;
+  }
   useEffect(() => {
-    alive.current = true;
-    setSnapshot({ binding, value: capture }); setRegionState({ binding, value: null });
-    setConfirmation(null); setReceiptState(null); setDerived(null); setLoaded(null);
-    setOriginalLoaded(null); setDeniedState(null); deniedBinding.current = null; setErrorState({ binding, message: '' });
-    setBusyState(null); setUncertainState(null); setAbsentState(null); busy.current = false; attempt.current = null;
-    heading.current?.focus();
-    return () => { alive.current = false; previewRead.current++; };
+    liveBinding.current = binding;
+    deniedBinding.current = null;
+    busy.current = false;
+    setRecovery(null); setPreview(null); setLoaded(null); setError("");
+    setWorking(false); setDeniedFor(null);
+    return () => { liveBinding.current = null; };
   }, [binding]);
   useEffect(() => {
-    if (current.current.binding !== binding) return;
-    setSnapshot({ binding, value: capture });
-    const known = initialReceipt && capture.redaction?.results.find(row => JSON.stringify(row) === JSON.stringify(initialReceipt));
-    if (known) {
-      const checked = checkedReceipt(known);
-      if (checked) setReceiptState({ binding, value: checked });
-      else fail('This redacted copy does not match the original screenshot.');
-    }
-  }, [capture, binding, initialReceipt]);
-  useEffect(() => {
-    const sequence = ++previewRead.current;
-    setDerived(null); setLoaded(null);
-    if (!receipt || denied || disabled || pending || uncertain || !sessionId) return;
-    void request<{ dataUrl: string; source?: { width: number; height: number } }>('capturePreview', {
+    let active = true;
+    setPreview(null); setLoaded(null);
+    if (!receipt || disabled || !sessionId) return;
+    void request<{ dataUrl: string; source?: Dimensions }>("capturePreview", {
       captureSessionId: sessionId, actionId: action.actionId, redactionOperationId: receipt.operationId,
     }).then(value => {
-      if (!live() || sequence !== previewRead.current) return;
+      if (!active || !live()) return;
       if (!/^data:image\/(png|webp|jpeg);base64,/.test(value.dataUrl) || value.dataUrl.length > 2_000_000
         || value.source?.width !== receipt.width || value.source.height !== receipt.height)
-        throw new Error('The redacted preview dimensions or bytes could not be confirmed.');
-      setDerived({ binding, value: { operationId: receipt.operationId, dataUrl: value.dataUrl, source: value.source } });
+        throw new Error("The preview does not match this copy.");
+      setPreview({ binding, operationId: receipt.operationId, dataUrl: value.dataUrl });
     }).catch(failure => {
-      if (sequence !== previewRead.current || accessLost(failure)) return;
-      if (live() && sequence === previewRead.current) fail('The redacted preview could not be confirmed. Keep the original or retry its preview.');
+      if (active && !accessLost(failure) && live())
+        setError("The copy preview couldn’t load. Retry the preview or keep the original.");
     });
-    return () => { previewRead.current++; };
-  }, [binding, receipt?.operationId, disabled, !!pending, uncertain, previewRetry, denied]);
-  async function digest(proposal: CaptureRedactionProposal) {
-    const bytes = new TextEncoder().encode(canonicalCaptureRedactionProposal({ captureSessionId: sessionId!, ...proposal }));
-    const hash = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-  }
-  async function accept(value: CaptureState, proposal: CaptureRedactionProposal | null, operationId?: string) {
-    if (!live()) return;
-    if (!sameCapture(value)) throw new Error('The original capture changed before its result was confirmed.');
-    const expectedDigest = proposal ? await digest(proposal) : undefined;
-    if (!live()) return;
-    const nextPending = value.redaction?.pending;
-    if (nextPending) {
-      const frozen = validateCaptureRedactionProposal(nextPending.proposal);
-      if (frozen.actionId !== action.actionId || frozen.sourceAssetId !== action.sourceAssetId
-        || expectedDigest && await digest(frozen) !== expectedDigest || operationId && nextPending.operationId !== operationId)
-        throw new Error('The pending attempt does not match this frozen redaction.');
-      if (!live()) return;
-      // An older same-area receipt never resolves a newer pending UUID.
-      setSnapshot({ binding, value }); setUncertainState(null); setConfirmation(null);
-      setReceiptState(null); setDerived(null); setLoaded(null);
-      setRegionState({ binding, value: structuredClone(frozen.region) });
-      fail('The copy outcome is still unconfirmed. Check this exact attempt.'); onState(value); return;
-    }
-    const prior = !operationId && attempt.current?.binding === binding ? attempt.current.priorOperationIds : [];
-    const matching = value.redaction?.results.find(row => row.actionId === action.actionId && row.sourceAssetId === action.sourceAssetId
-      && !prior.includes(row.operationId) && (!expectedDigest || row.proposalDigest === expectedDigest) && (!operationId || row.operationId === operationId));
-    const checked = matching ? checkedReceipt(matching, expectedDigest, operationId) : null;
-    if (matching && !checked) throw new Error('The redacted receipt does not match the original screenshot.');
-    if (value.redaction?.pending && (value.redaction.pending.proposal.actionId !== action.actionId
-      || value.redaction.pending.proposal.sourceAssetId !== action.sourceAssetId))
-      throw new Error('Check the screenshot belonging to the pending redaction.');
-    setSnapshot({ binding, value }); setUncertainState(null); setConfirmation(null);
-    if (proposal) setRegionState({ binding, value: structuredClone(proposal.region) });
-    if (checked) { setReceiptState({ binding, value: checked }); setAbsentState(null); fail(''); }
-    else if (!value.redaction?.pending) { setAbsentState(binding); fail('This redaction was not created. Review the area before another explicit Create.'); }
-    else fail('The copy outcome is still unconfirmed. Check this exact attempt.');
-    onState(value);
-  }
-  async function run(kind: 'create' | 'check') {
-    if (!control() || busy.current || !sessionId || kind === 'create' && (locked || !sourceReady || !confirmed)
-      || kind === 'check' && !pending && !uncertain) return;
-    if (pending && !pendingMatches) return;
-    const proposal = kind === 'create' ? structuredClone(confirmed!) : pendingMatches ? structuredClone(pending!.proposal) : attempt.current?.binding === binding ? structuredClone(attempt.current.proposal) : null;
-    if (kind === 'create') attempt.current = { binding, proposal: proposal!, priorOperationIds: currentSnapshot.redaction?.results.map(row => row.operationId) ?? [] };
-    const operationId = pending?.operationId;
-    busy.current = true; setBusyState(binding); setUncertainState(binding); fail('');
+    return () => { active = false; };
+  }, [binding, receipt?.operationId, disabled, retry]);
+  async function check() {
+    if (!control() || busy.current || !sessionId || !pending || !pendingMatches) return;
+    const previous = structuredClone(pending);
+    busy.current = true; setWorking(true); setError("");
     try {
-      // A failed local recovery read never permits a changed/new POST.
-      if (kind === 'check' && !pending) {
-        const value = await request<CaptureState>('captureState');
-        if (!live()) return;
-        await accept(value, proposal);
-        return;
-      }
-      const value = await request<CaptureState>(kind === 'create' ? 'captureCreateRedaction' : 'captureCheckRedaction', {
-        captureSessionId: sessionId, ...(kind === 'create' ? { proposal } : {}),
-      });
-      if (live()) await accept(value, proposal, operationId);
+      const value = await request<CaptureState>("captureCheckRedaction", { captureSessionId: sessionId });
+      if (!live()) return;
+      if (!matchesCapture(value) || value.redaction?.pending) throw new Error("This copy is still pending.");
+      const row = value.redaction?.results.find(item => item.operationId === previous.operationId);
+      const raw = canonicalCaptureRedactionProposal({ captureSessionId: sessionId, ...previous.proposal });
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+      const digest = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (!live()) return;
+      const checked = checkedReceipt(row, previous.operationId, digest);
+      if (row && !checked) throw new Error("This result does not match the original copy.");
+      setRecovery({ binding, receipt: checked });
+      onState(value);
     } catch (failure) {
-      if (accessLost(failure) || !live()) return;
-      try {
-        const value = await request<CaptureState>('captureState');
-        if (live()) await accept(value, proposal, operationId);
-      } catch (failure) {
-        if (!accessLost(failure) && live()) fail('The copy outcome could not be confirmed. Check this capture again; another copy will not be submitted.');
-      }
+      if (!accessLost(failure) && live()) setError("Ossie couldn’t check the copy. Try checking again.");
     } finally {
-      if (alive.current && current.current.binding === binding) { busy.current = false; setBusyState(null); }
+      if (liveBinding.current === binding) { busy.current = false; setWorking(false); }
     }
   }
-  function review() {
-    if (!control() || locked || !sourceReady || !region || receipt) return;
-    try { setConfirmation({ binding, proposal: validateCaptureRedactionProposal({ actionId: action.actionId, sourceAssetId: action.sourceAssetId, region, confirmation: true }) }); }
-    catch { fail('Select a valid area inside the original screenshot.'); }
-  }
-  function cancel() { if (control() && !locked) onCancel(); }
-  // Percentage formatting is display only; protocol geometry remains exact.
-  const percent = (value: number) => `${Number((value * 100).toFixed(3))}%`;
-  const title = denied ? 'Capture access lost' : receipt ? 'Redacted copy created' : pending || uncertain ? 'Copy outcome unconfirmed' : confirmed ? 'Create a redacted copy?' : absent ? 'Could not create the copy' : 'True Redaction';
-  useEffect(() => {
-    // Focus distinct outcomes, never thumbnail loads or repeated outcome polls.
-    if (alive.current && current.current.binding === binding) heading.current?.focus();
-  }, [binding, title]);
-  return <section className="capture-redaction" aria-label="True Redaction for captured screenshot">
+
+  const title = denied ? "Capture access lost" : receipt ? "Redacted copy ready" : working
+    ? "Checking redaction status…" : pending ? "Check redaction status"
+      : checkedRecovery ? "Copy wasn’t created" : "Redacted copy unavailable";
+  useEffect(() => { heading.current?.focus(); }, [binding, title]);
+  return <section className="capture-redaction" aria-label="Screenshot redaction recovery">
     <h3 ref={heading} tabIndex={-1}>{title}</h3>
-    {denied ? <p>Redaction is unavailable. The original and any local recovery are retained.</p> : receipt ? <>
-      <p>Review the redacted area before selecting the copy.</p>
-      {preview ? <img className="capture-redaction-preview" src={preview.dataUrl} alt={action.altText || 'Redacted captured screenshot'}
+    {!denied && (receipt ? <>
+      <p>Use this copy in your draft.</p>
+      {currentPreview ? <img className="capture-redaction-preview" src={currentPreview.dataUrl} alt={action.altText || "Redacted screenshot"}
         onLoad={event => {
-          if (!control() || locked || preview.operationId !== receipt.operationId) return;
+          if (!control()) return;
           const dimensions = { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight };
-          if (!annotationImageMatchesSource({ width: receipt.width, height: receipt.height }, dimensions, dimensions)) {
-            setLoaded(null); fail('The redacted image geometry does not match its receipt.');
-          } else { setLoaded(receipt.operationId); fail(''); }
-        }} onError={() => { if (control()) { setLoaded(null); fail('The redacted copy could not be loaded.'); } }} /> : <p role="status">Loading the confirmed redacted copy…</p>}
-      <p className="capture-redaction-notice">Both images stay in the Project Media Library.</p>
-    </> : <>
-      <p>{pending || uncertain
-        ? 'Check this exact attempt before continuing.'
-        : confirmed ? 'The marked area will be solid black in the new copy.' : 'Draw or add an area to cover with solid black.'}</p>
-      {original ? <CropStage src={original.dataUrl} altText={action.altText || 'Original captured screenshot'} annotations={[]}
-        source={original.source} previewDimensions={original.previewDimensions} crop={region} regionName="redaction area"
-        disabled={locked || !sourceReady || !!confirmed}
-        onLoaded={() => { if (control()) setOriginalLoaded(sourceKey); }}
-        onFailed={() => { if (control()) { setOriginalLoaded(null); fail('The original screenshot geometry could not be confirmed. Cancel and reload its preview.'); } }}
-        onBegin={() => { if (control() && !locked && !confirmed) gesture.current = region ? { ...region } : null; }}
-        onChange={value => { if (control() && !locked && !confirmed) { setRegionState({ binding, value }); setAbsentState(null); fail(''); } }}
-        onCommit={() => { if (control() && !locked) gesture.current = null; }}
-        onCancel={() => { if (control() && !locked && !confirmed) setRegionState({ binding, value: gesture.current }); }} />
-        : <p>Original preview unavailable.</p>}
-      {region && <p className="capture-redaction-area">{pending || uncertain ? 'Area locked' : 'Selected area'} (approx.) · x {percent(region.x)}, y {percent(region.y)}, width {percent(region.width)}, height {percent(region.height)}</p>}
-      {pending || uncertain ? <>
-        <p className="capture-redaction-notice">Checking reads the existing result and keeps the area locked until confirmed.</p>
-        <p>Discarding the capture keeps uploaded images.</p>
-        {!pendingMatches && pending && <p className="field-error" role="alert">This pending redaction belongs to another screenshot. Return to its original capture context.</p>}
-      </> : <>
-        <p className="capture-redaction-notice">The original stays in the Project Media Library and may remain in history.</p>
-        {!confirmed && <p>Arrow keys move the area by one source pixel; Shift uses ten. Alt and arrows resize.</p>}
-      </>}
-    </>}
+          if (annotationImageMatchesSource(receipt, dimensions, dimensions)) {
+            setLoaded(receipt.operationId); setError("");
+          } else {
+            setLoaded(null); setError("The copy preview couldn’t load. Retry the preview or keep the original.");
+          }
+        }} onError={() => { if (control()) { setLoaded(null); setError("The copy preview couldn’t load. Retry the preview or keep the original."); } }} />
+        : !error && <p role="status">Loading redacted copy…</p>}
+    </> : pending ? <>
+      {!working && <p>{pendingMatches ? "Check whether your redacted copy was saved." : "Open the screenshot you were redacting to check its copy."}</p>}
+      {!disabled && pendingMatches && original && <CropStage src={original.dataUrl} altText={action.altText || "Captured screenshot"}
+        annotations={[]} source={original.source} previewDimensions={original.previewDimensions} crop={pending.proposal.region}
+        regionName="redaction area" opaqueRedaction disabled onBegin={() => {}} onChange={() => {}}
+        onCommit={() => {}} onCancel={() => {}} onFailed={() => {}} />}
+    </> : <p>You can redact the screenshot in the portal after saving the draft.</p>)}
     {error && <p className="field-error" role="alert">{error}</p>}
-    {working && <p role="status">{pending || uncertain ? 'Confirming this exact attempt…' : 'Creating the redacted copy…'}</p>}
     {!denied && <div className="capture-redaction-actions">
-      {pending || uncertain ? <IconButton disabled={disabled || working || !!pending && !pendingMatches} onClick={() => void run('check')} label="Check exact attempt"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
-        : receipt ? <>
-          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Keep original"><CaptureImageIcon aria-hidden="true" /></IconButton>
-          <IconButton disabled={locked || !preview || loaded !== receipt.operationId} onClick={() => {
-            if (control() && !locked && preview && loaded === receipt.operationId) onSelect(structuredClone(receipt));
-          }} label="Use redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>
-          {error && loaded !== receipt.operationId && <IconButton variant="neutral" disabled={locked} onClick={() => {
-            if (control() && !locked) setPreviewRetry(value => value + 1);
-          }} label="Retry copy preview"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
-        </> : confirmed ? <>
-          <IconButton variant="neutral" disabled={locked} onClick={() => { if (control() && !locked) setConfirmation(null); }} label="Edit area"><CapturePencilIcon aria-hidden="true" /></IconButton>
-          <IconButton disabled={locked || !sourceReady} onClick={() => void run('create')} label="Create redacted copy"><CaptureSquareIcon aria-hidden="true" /></IconButton>
-          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-        </> : <>
-          <IconButton variant="neutral" disabled={locked || !sourceReady} onClick={() => {
-            if (control() && !locked && sourceReady) { setRegionState({ binding, value: { x: .2, y: .2, width: .3, height: .2 } }); setAbsentState(null); fail(''); }
-          }} label="Add area"><CapturePlusIcon aria-hidden="true" /></IconButton>
-          <IconButton disabled={locked || !sourceReady || !region} onClick={review} label={absent ? 'Review retry' : 'Review redaction'}><CaptureSquareIcon aria-hidden="true" /></IconButton>
-          <IconButton variant="neutral" disabled={locked} onClick={cancel} label="Cancel"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+      {!pending && <IconButton variant="neutral" disabled={disabled || working} onClick={() => { if (control()) onCancel(); }}
+        label={receipt ? "Keep original" : "Back to review"}>{receipt ? <X aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}</IconButton>}
+      <div className="capture-redaction-next">
+        {pending && <IconButton disabled={disabled || working || !pendingMatches} onClick={() => void check()} label="Check redaction status"><RefreshCw aria-hidden="true" /></IconButton>}
+        {receipt && <>
+          {error && loaded !== receipt.operationId && <IconButton variant="neutral" disabled={disabled || working} onClick={() => {
+            if (control()) { setError(""); setRetry(value => value + 1); }
+          }} label="Retry copy preview"><RefreshCw aria-hidden="true" /></IconButton>}
+          <IconButton disabled={disabled || working || !currentPreview || loaded !== receipt.operationId} onClick={() => {
+            if (control() && currentPreview && loaded === receipt.operationId) onSelect(structuredClone(receipt));
+          }} label="Use redacted copy"><Check aria-hidden="true" /></IconButton>
         </>}
+      </div>
     </div>}
   </section>;
 }
