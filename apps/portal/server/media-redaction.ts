@@ -1,6 +1,6 @@
 import sharp, { type Sharp } from "sharp";
 import { createHash } from "node:crypto";
-import { validateDocumentCrop, type DocumentCrop } from "@ossie/shared";
+import { redactionPixelBounds, validateDocumentCrop, type DocumentCrop } from "@ossie/shared";
 import { ApiError } from "./core";
 export type RedactionLimits = {
     maxDecodedBytes: number;
@@ -114,9 +114,7 @@ export async function renderRedaction(bytes: Buffer, region: DocumentCrop, maxOu
             || decoded.data.length !== source.width * source.height * source.pages * 4)
             throw unavailable();
         const framePixels = orientFrames(decoded.data, decoded.info.width, decoded.info.height / source.pages, source.pages, source.metadata.orientation ?? 1);
-        const left = Math.floor(region.x * source.width), top = Math.floor(region.y * source.height);
-        const right = Math.min(source.width, Math.max(left + 1, Math.ceil((region.x + region.width) * source.width)));
-        const bottom = Math.min(source.height, Math.max(top + 1, Math.ceil((region.y + region.height) * source.height)));
+        const { left, top, right, bottom } = redactionPixelBounds(region, source);
         for (let frame = 0; frame < source.pages; frame++)
             for (let y = top; y < bottom; y++)
                 for (let x = left; x < right; x++) {

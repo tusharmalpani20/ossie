@@ -41,6 +41,14 @@ export type DocumentRedactionOutcome = Omit<DocumentRedactionStatus, "operation"
     operation: DocumentRedactionOperation;
     recovered: boolean;
 };
+/** Outward rounding covers every source pixel touched by the reviewed region. */
+export function redactionPixelBounds(region: DocumentCrop, source: { width: number; height: number }) {
+    const left = Math.floor(region.x * source.width);
+    const top = Math.floor(region.y * source.height);
+    const right = Math.min(source.width, Math.max(left + 1, Math.ceil((region.x + region.width) * source.width)));
+    const bottom = Math.min(source.height, Math.max(top + 1, Math.ceil((region.y + region.height) * source.height)));
+    return { left, top, right, bottom };
+}
 /** Exact fixed-key JSON binds one reviewed region without accepting replacement bytes. */
 export function canonicalRedactionProposal(value: DocumentRedactionProposal & {
     contentId: string;

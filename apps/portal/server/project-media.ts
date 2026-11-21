@@ -5,6 +5,7 @@ import { enqueueAssetFiles, mediaSelect, readAsset, tombstoneUploadOperations, t
 import { readMediaFile, type MediaStorage } from "./media-storage";
 import { saveUpload, uploadOperationPattern } from "./media-upload";
 import { detachCaptureAssets } from "./capture-maintenance";
+import { projectMediaRedactionRoutes } from "./project-media-redaction";
 
 function disposition(filename: string, download: boolean) {
   const name = (filename.split(/[\\/]/).at(-1) || "image").replace(/[\x00-\x1f\x7f]/g, "");
@@ -14,6 +15,8 @@ function disposition(filename: string, download: boolean) {
 }
 export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request: Request, auth: Session | null, origin?: string): Promise<Response | null> {
   const url = new URL(request.url);
+  const redaction = await projectMediaRedactionRoutes(db, storage, request, auth, origin);
+  if (redaction) return redaction;
   const route = /^\/api\/projects\/([^/]+)\/media(?:\/(?:uploads\/([^/]+)|([^/]+)(?:\/(original|thumbnail|metadata|delete))?))?$/.exec(url.pathname);
   if (!route) return null;
   if (!auth) throw new ApiError(401, "Sign in to continue.");
