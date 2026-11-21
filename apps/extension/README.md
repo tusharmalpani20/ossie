@@ -4,6 +4,12 @@ Ossie Capture records browser workflows and saves them as steps in a Document or
 
 ## Install in Chromium
 
+On a built Ossie instance, sign in and open **My profile**. Use the download icon in **Ossie Capture** to get the ZIP. Extract it into a folder, then go to `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select that folder. To update, extract the new ZIP over the unpacked build and choose **Reload** in Chromium.
+
+To make the download available during local development, run `bun run package:extension` from the repository root. The full `bun run build` also creates the archive.
+
+### Install from a source checkout
+
 Start Ossie using the [local setup guide](../../README.md#run-ossie-locally). From the repository root, build the extension:
 
 ```sh

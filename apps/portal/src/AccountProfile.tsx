@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, Trash2 } from 'lucide-react';
 import './document-option-dialog.css';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
 import type { Session } from './api';
@@ -60,6 +60,14 @@ export function AccountProfile({ user, organization, onUserSaved, onAccessLost, 
       <AccountPasswordDialog key={formVersion} onStateChange={setPasswordState} onAccessLost={onAccessLost}
         securityActions={onSignOutEverywhere ? <McpSignOutEverywhere userId={user.id} onLockedChange={reportSignOutLock}
           onSignedOut={onSignOutEverywhere} disabled={nameState.locked || passwordState.locked || dirty} /> : undefined} />
+      <section className="workspace-card account-membership" aria-label="Ossie Capture">
+        <div className="flex items-center justify-between gap-4">
+          <h2>Ossie Capture</h2>
+          <IconButton label="Download extension" nativeButton={false} role="link"
+            render={<a href="/api/account/extension-download" download />}><Download aria-hidden="true" /></IconButton>
+        </div>
+        <p>Unzip the download. In <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the extracted folder.</p>
+      </section>
     </div>
     <Dialog open={!!navigation} onOpenChange={open => { if (!open) setNavigation(null); }}>
       <DialogContent className="document-option-dialog"><header className="document-option-header"><DialogTitle>Discard your profile changes?</DialogTitle></header>

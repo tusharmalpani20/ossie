@@ -71,6 +71,7 @@ import { extensionRoutes } from "./extension-auth";
 import { createHash, randomBytes } from "node:crypto";
 import { portalSessionCookie as cookie, readPortalSession } from "./portal-session";
 import { accountProfileRoutes } from './account-profile';
+import { extensionDownload } from "./extension-download";
 import { accountPasswordRoutes, lockAccountPassword } from './account-password';
 
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -111,6 +112,7 @@ export function createApi(db: SQL, publicOrigin?: string, storageOptions?: Media
       const recoveryResponse = await passwordRecoveryRoutes(db, request, emailConfig, typeof clientAddress === "string" ? clientAddress : undefined);
       if (recoveryResponse) return recoveryResponse;
       const auth = await readPortalSession(db, request);
+      if (path === "/api/account/extension-download") return await extensionDownload(request, auth);
       const appearanceResponse = await organizationAppearanceRoutes(db, request, auth, configuredOrigin);
       if (appearanceResponse) return appearanceResponse;
       const analyticsResponse = await documentLinkAnalyticsRoutes(db, request, auth);
