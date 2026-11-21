@@ -42,10 +42,7 @@ button {
   width:calc(100% - 144px);
   max-width:1296px;
   margin:auto;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap
+  min-width:0
 }
 
 .nav {
@@ -800,6 +797,10 @@ h2 {
   display:flex;
   align-items:center;
   gap:22px
+}
+
+.closing-title picture {
+  flex:none
 }
 
 .closing-title img {

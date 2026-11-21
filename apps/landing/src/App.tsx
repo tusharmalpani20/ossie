@@ -1,9 +1,10 @@
 import { Button } from '@ossie/ui/components/button';
 import logo from '@ossie/brand/generated/ossie-pop/logos/ossie-logo-horizontal.svg';
-import celebrate from '@ossie/brand/generated/ossie-pop/states/ossie-celebrate.svg';
+import celebrate from '@ossie/brand/generated/ossie-pop/animated/ossie-celebrate-animated.svg';
+import celebrateStill from '@ossie/brand/generated/ossie-pop/states/ossie-celebrate.svg';
 import { ProductPreview } from './ProductPreview';
 import { WorkflowSections } from './WorkflowSections';
-import { portalUrl } from './portal-destination';
+import { portalSignInUrl, portalUrl } from './portal-destination';
 
 export function ArrowIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>;
@@ -17,7 +18,7 @@ export function App() {
         <a href="#" aria-label="Ossie home"><img className="brand" src={logo} alt="Ossie" width="134" height="51" /></a>
         <div className="nav-links"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a></div>
         <div className="nav-actions">
-          <a className="signin" href={portalUrl}>Sign in</a>
+          <a className="signin" href={portalSignInUrl}>Sign in</a>
           <StartLink />
         </div>
       </nav>
@@ -44,7 +45,10 @@ export function App() {
       <section className="closing" aria-labelledby="closing-title">
         <div className="closing-inner wrap">
           <div className="closing-title">
-            <img src={celebrate} alt="" width={126} height={135} />
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcSet={celebrateStill} />
+              <img src={celebrate} alt="" width={126} height={135} />
+            </picture>
             <div className="closing-copy"><h2 id="closing-title">A clearer guide.<br />One less repeat explanation.</h2><p>Give your next “here’s how” a place to live.</p></div>
           </div>
           <StartLink label="Get started with Ossie" />
@@ -53,12 +57,12 @@ export function App() {
     </main>
     <footer className="footer wrap">
       <a href="#" aria-label="Ossie home"><img className="brand" src={logo} alt="Ossie" width="108" height="42" /></a>
-      <nav className="footer-links" aria-label="Footer navigation"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a><a href={portalUrl}>Sign in</a></nav>
+      <nav className="footer-links" aria-label="Footer navigation"><a href="#how">How it works</a><a href="#outputs">Documents &amp; Demos</a><a href={portalSignInUrl}>Sign in</a></nav>
       <span className="footer-note">© {new Date().getFullYear()} Ossie · Capture. Create. Share.</span>
     </footer>
   </>;
 }
 
 function StartLink({ label = 'Get started' }: { label?: string }) {
-  return <Button nativeButton={false} render={<a href={portalUrl} />} role="link" className="btn btn-primary">{label} <ArrowIcon /></Button>;
+  return <Button nativeButton={false} render={<a href={portalUrl} />} role="link" variant="noShadow" className="btn btn-primary">{label} <ArrowIcon /></Button>;
 }

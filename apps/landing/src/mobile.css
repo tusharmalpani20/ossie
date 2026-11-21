@@ -5,10 +5,15 @@
   }
   .nav {
     height: 80px;
+    gap: 12px;
+  }
+  .nav > a {
+    min-width: 0;
   }
   .brand {
     width: 113px;
     height: 43px;
+    max-width: 100%;
   }
   .nav-links {
     display: none;
