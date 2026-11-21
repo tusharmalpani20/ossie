@@ -127,7 +127,7 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
       viewport: current.viewport, click: { x: event.clientX / width, y: event.clientY / height }, target: { tag: safeTag, role: safeRole }, capturedAt: new Date().toISOString() };
     // Hold native section scrolling until the screenshot of the clicked link is safe.
     if (section) event.preventDefault();
-    void send({ action: "captureEvent", nonce, event: "click", metadata, snapshot: current }).then(() => {
+    void send({ action: "captureEvent", nonce, event: "click", metadata, snapshot: current, ...(section ? { beforeNavigation: true } : {}) }).then(() => {
       if (section && location.href === from && host.isConnected) location.assign(section.href);
     });
   };
@@ -159,6 +159,7 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
 }
 export class CapturePageError extends Error {}
 export class CapturePageMovedError extends CapturePageError {}
+export class CapturePageRateLimitError extends CapturePageError {}
 export class CapturePageNavigationError extends CapturePageError {
   constructor(readonly ready: boolean) { super("The recording tab navigated before its screenshot."); }
 }
@@ -262,11 +263,11 @@ export async function setCapturePageEnabled(binding: PageBinding, enabled: boole
   }, args: [binding.nonce, enabled] });
   if (results.length !== 1 || results[0]?.documentId !== binding.documentId || results[0].frameId !== 0 || results[0].result !== true) throw new CapturePageError("The original page no longer has capture access.");
 }
-export async function releaseCapturePage(binding: PageBinding | null): Promise<void> {
+export async function releaseCapturePage(binding: PageBinding | null, keepBadgeLocator = false): Promise<void> {
   const session = chrome.storage?.session;
   const saved = binding ? undefined : await session?.get(badgeTargetKey);
   const target = binding ?? (saved?.[badgeTargetKey] as BadgeTarget | undefined);
-  await session?.remove(badgeTargetKey).catch(() => {});
+  if (!keepBadgeLocator) await session?.remove(badgeTargetKey).catch(() => {});
   if (!target) return;
   await chrome.scripting.executeScript({
     target: { tabId: target.tabId, documentIds: [target.documentId] },
@@ -295,16 +296,26 @@ async function hideCaptureBadge(binding: PageBinding, hidden: boolean) {
     throw new CapturePageError("The recording badge could not be updated.");
 }
 export function sameSnapshot(a: PageSnapshot, b: PageSnapshot) {
-  return a.href === b.href && a.title === b.title && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height && a.scroll.x === b.scroll.x && a.scroll.y === b.scroll.y;
+  return sameViewport(a, b) && a.scroll.x === b.scroll.x && a.scroll.y === b.scroll.y;
 }
-export async function capturePagePixels(binding: PageBinding, expected: PageSnapshot, isCurrentEpoch: () => boolean): Promise<string> {
+function sameViewport(a: PageSnapshot, b: PageSnapshot) {
+  return a.href === b.href && a.title === b.title && a.viewport.width === b.viewport.width && a.viewport.height === b.viewport.height;
+}
+export async function capturePagePixels(binding: PageBinding, expected: PageSnapshot, isCurrentEpoch: () => boolean, allowInteractionScroll = false): Promise<string> {
+  // A click can scroll the current document as it opens a menu. A workflow
+  // can show that result using the same input point in the unchanged viewport.
+  const matchesClick = allowInteractionScroll ? sameViewport : sameSnapshot;
   const before = await readCapturePage(binding);
-  if (!isCurrentEpoch() || !sameSnapshot(before, expected)) throw new CapturePageMovedError("The page moved before its screenshot. Capture is paused.");
+  if (!isCurrentEpoch() || !matchesClick(before, expected)) throw new CapturePageMovedError("The page moved before its screenshot. Capture is paused.");
   try {
     await hideCaptureBadge(binding, true);
     const ready = await readCapturePage(binding);
-    if (!isCurrentEpoch() || !sameSnapshot(before, ready)) throw new CapturePageMovedError("The page moved before its screenshot. Capture is paused.");
-    const pixels = await chrome.tabs.captureVisibleTab(binding.windowId, { format: "png" });
+    if (!isCurrentEpoch() || !matchesClick(before, ready)) throw new CapturePageMovedError("The page moved before its screenshot. Capture is paused.");
+    const pixels = await chrome.tabs.captureVisibleTab(binding.windowId, { format: "png" }).catch(error => {
+      if (error instanceof Error && error.message.includes("MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND"))
+        throw new CapturePageRateLimitError("Chrome is still processing screenshots. Try this action again in a moment.");
+      throw error;
+    });
     const after = await readCapturePage(binding);
     if (!isCurrentEpoch() || !sameSnapshot(ready, after)) throw new CapturePageMovedError("The active page moved while capturing. Its screenshot was discarded.");
     return pixels;

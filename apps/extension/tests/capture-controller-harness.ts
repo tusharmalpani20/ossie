@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { CaptureController } from "../src/capture-controller";
 import { CaptureStorage, CAPTURE_STORAGE_KEY, type CaptureStorageAdapter } from "../src/capture-storage";
 import { CaptureError, type CaptureTransport } from "../src/capture-transport";
-import { CapturePageNavigationError } from "../src/capture-page";
+import { CapturePageNavigationError, CapturePageRateLimitError } from "../src/capture-page";
 import type { CaptureScope, CapturePageEvent, PageBinding, PageSnapshot, ServerCaptureReceipt } from "../src/capture-types";
 
 const scenario = Bun.argv[2]!;
@@ -39,10 +39,11 @@ let pixels: (() => Promise<string>) | null = null;
 let tabRead: (() => Promise<void>) | null = null;
 let documentReplaced = false;
 let currentDocumentUrl = snapshot.href, currentDocumentId = 'synthetic-document';
+let currentTabId = 7;
 let bindRead: (() => Promise<void>) | null = null;
 const documentChecks: PageBinding[] = [];
 const browser = {
-  currentTab: async () => { await tabRead?.(); return { id: 7, windowId: 9, url: currentDocumentUrl, title: snapshot.title }; },
+  currentTab: async () => { await tabRead?.(); return { id: currentTabId, windowId: 9, url: currentDocumentUrl, title: snapshot.title }; },
   bindCapturePage: async (tabId: number, windowId: number, nonce: string, origin?: string) => {
     // The actual page driver requires a cryptographically random32byte nonce.
     assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
@@ -57,9 +58,9 @@ const browser = {
     documentChecks.push(page);
     if (documentReplaced) throw new Error("The document changed.");
   },
-  releaseCapturePage: async (page: PageBinding | null) => {
+  releaseCapturePage: async (page: PageBinding | null, keepBadgeLocator = false) => {
     const record = await storage.read();
-    assert(!record || record.saved, "Retire the indicator only after durable Save or Discard");
+    assert(keepBadgeLocator || !record || record.saved, "An early handoff must preserve the replacement indicator locator");
     released.push(page);
   },
   capturePagePixels: async (_binding: PageBinding, _snapshot: PageSnapshot, current: () => boolean) => {
@@ -68,7 +69,7 @@ const browser = {
   },
 };
 function sender(change: Partial<chrome.runtime.MessageSender> = {}): chrome.runtime.MessageSender {
-  return { id: extensionId, tab: { id: 7, windowId: 9 } as chrome.tabs.Tab, frameId: 0, documentId: binding.documentId, ...change };
+  return { id: extensionId, tab: { id: binding.tabId, windowId: binding.windowId } as chrome.tabs.Tab, frameId: 0, documentId: binding.documentId, ...change };
 }
 const metadata = { instruction: "Click button", pageTitle: "Synthetic", sourceUrl: snapshot.href, viewport: snapshot.viewport, click: { x: 0.25, y: 0.75 }, target: { tag: "button", role: "button" }, capturedAt: time };
 function event(): CapturePageEvent { return { action: "captureEvent", nonce: binding.nonce, event: "click", metadata: structuredClone(metadata), snapshot: structuredClone(snapshot) }; }
@@ -207,6 +208,12 @@ if (scenario.startsWith('retake-')) {
   await assert.rejects(() => restarted.resume(), /authority ended|restarted/);
   assert.equal(binds, 1, "Stored tab numbers cannot silently rebind after restart");
   assert.equal((await storage.read())?.createOperationId, original.createOperationId);
+  assert.equal((await restarted.state())?.canContinueOnTab, true);
+  const rebound = await restarted.continueOnTab(ids.session);
+  assert.equal(rebound?.status, 'recording');
+  assert.equal(rebound?.session?.id, ids.session);
+  assert.equal(binds, 2);
+  assert.deepEqual(released, [null], "Use the cleanup locator only after an explicit handoff");
   assert.equal(JSON.stringify(stored).includes('"tabId"'), false);
 } else if (scenario === "quota") {
   const before = structuredClone(stored); quotaFails = true;
@@ -226,6 +233,8 @@ if (scenario.startsWith('retake-')) {
   upload = async () => { savedAction = structuredClone(actionResult); server = { ...server, revision: 2, confirmedCount: 1 }; throw new CaptureError("Synthetic lost acknowledgement"); };
   await assert.rejects(() => controller.event(event(), sender()), /lost acknowledgement/);
   const original = (await storage.read())?.pendingAction; assert(original);
+  assert.equal((await controller.state())?.canContinueOnTab, false);
+  await assert.rejects(() => controller.continueOnTab(ids.session), /pending work/);
   await controller.check();
   assert.equal(calls.filter(call => call.body instanceof FormData).length, 1, "An existing action receipt must prevent re-upload");
   assert(calls.some(call => call.path.endsWith('/actions/' + original.operationId) && call.body === undefined));
@@ -441,9 +450,74 @@ if (scenario.startsWith('retake-')) {
   currentDocumentUrl = 'https://unapproved.test/'; currentDocumentId = 'unapproved';
   controller.tabUpdated(7, { status: 'complete', url: currentDocumentUrl }); await Bun.sleep(0);
   assert.equal((await controller.state())?.status, 'interrupted');
+  assert.equal((await controller.state())?.activeOriginalTab, false);
   assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
   assert.equal(binds, 1);
   assert.equal(screenshots, 0);
+  await assert.rejects(() => controller.resume(), /changed sites/);
+} else if (scenario === 'browser-screenshot-rate-limit') {
+  pixels = async () => { throw new CapturePageRateLimitError('Chrome screenshot quota'); };
+  await controller.event(event(), sender());
+  const waiting = await controller.state();
+  assert.equal(waiting?.status, 'recording');
+  assert.match(waiting?.notice ?? '', /faster than Chrome/);
+  assert.equal(waiting?.pending, false);
+  assert(!calls.some(call => call.body instanceof FormData));
+  pixels = null;
+  await controller.event(event(), sender());
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+} else if (scenario === 'continue-on-another-tab') {
+  const original = binding, oldSender = sender();
+  await assert.rejects(() => controller.continueOnTab(ids.session), /pending work/);
+  assert.equal(binds, 1);
+  await controller.event(event(), sender());
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+  currentTabId = 8;
+  currentDocumentUrl = 'https://another-site.test/'; currentDocumentId = 'new-tab';
+  controller.tabChanged(currentTabId, 9);
+  await Bun.sleep(0);
+  const interrupted = await controller.state();
+  assert.equal(interrupted?.status, 'interrupted');
+  assert.equal(interrupted?.activeOriginalTab, false);
+  assert.equal(interrupted?.canContinueOnTab, true);
+  await assert.rejects(() => controller.resume(), /original capture tab/);
+  await assert.rejects(() => controller.continueOnTab(ids.action), /original capture/);
+  bindRead = async () => { throw new Error('No Chrome authorization'); };
+  const requestCount = calls.length;
+  await assert.rejects(() => controller.continueOnTab(ids.session), /Open Ossie from the browser toolbar/);
+  assert.equal(calls.length, requestCount);
+  assert.equal((await controller.state())?.status, 'interrupted');
+  bindRead = null;
+  const sameSession = await controller.continueOnTab(ids.session);
+  assert.equal(sameSession?.status, 'recording');
+  assert.equal(sameSession?.session?.id, ids.session);
+  assert.equal(sameSession?.session?.confirmedCount, 1);
+  assert.deepEqual(sameSession?.scope, scope);
+  assert.equal(sameSession?.activeOriginalTab, true);
+  assert.deepEqual(released, [original]);
+  assert.equal(controller.heartbeat(oldSender, original.nonce).recording, false);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+  upload = async () => {
+    server = { ...server, revision: server.revision + 1, confirmedCount: 2 };
+    return { ...actionResult, confirmedCount: 2 };
+  };
+  await controller.event(event(), sender());
+  assert.equal(calls.filter(call => call.body instanceof FormData).length, 2);
+  assert.equal((await controller.state())?.session?.confirmedCount, 2);
+} else if (scenario === 'continue-on-tab-pause-race') {
+  await controller.pause();
+  currentTabId = 8;
+  currentDocumentId = 'second';
+  const entered = deferred<void>(), release = deferred<void>();
+  bindRead = () => { entered.resolve(); return release.promise; };
+  const transition = controller.continueOnTab(ids.session);
+  await entered.promise;
+  const pause = controller.pause();
+  release.resolve();
+  await transition; await pause;
+  assert.equal((await controller.state())?.status, 'paused');
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  assert.equal(enabled.filter(Boolean).length, 1, 'The replacement tab cannot enable after Pause.');
 } else if (scenario === 'click-while-saving') {
   const entered = deferred<void>(), release = deferred<unknown>();
   upload = async () => { entered.resolve(); return release.promise; };

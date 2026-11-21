@@ -52,5 +52,5 @@ export type CaptureRecord = {
 // A persisted tab number never authorizes recording after worker/browser restart.
 export type PageBinding = { tabId: number; windowId: number; documentId: string; nonce: string; documentUrl: string };
 export type PageSnapshot = { href: string; title: string; viewport: { width: number; height: number }; scroll: { x: number; y: number } };
-export type CapturePageEvent = { action: "captureEvent"; nonce: string; event: "click"; metadata: CaptureMetadata; snapshot: PageSnapshot } |
+export type CapturePageEvent = { action: "captureEvent"; nonce: string; event: "click"; metadata: CaptureMetadata; snapshot: PageSnapshot; beforeNavigation?: true } |
   { action: "captureEvent"; nonce: string; event: "pause" | "navigation" };

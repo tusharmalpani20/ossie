@@ -595,6 +595,7 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureState": await refreshCaptureShortcut(); return capture.state();
     case "capturePause": return capture.pause();
     case "captureResume": return capture.resume();
+    case "captureContinueOnTab": return capture.continueOnTab(args.captureSessionId);
     case "captureCheck": return capture.check();
     case "captureReview": return capture.review();
     case "captureDiscard": { const result = await capture.discard(); await editorBroker.clear(); return result; }

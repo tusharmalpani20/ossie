@@ -4,7 +4,7 @@ import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, Ca
 import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
-import { CapturePageError, CapturePageMovedError, CapturePageNavigationError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, verifyCapturePageDocument, releaseCapturePage } from './capture-page';
+import { CapturePageError, CapturePageMovedError, CapturePageNavigationError, CapturePageRateLimitError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, verifyCapturePageDocument, releaseCapturePage } from './capture-page';
 type Driver = {
     currentTab: typeof currentTab;
     bindCapturePage: typeof bindCapturePage;
@@ -20,6 +20,16 @@ const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/
 const skippedForNavigation = 'A click was skipped while the page changed. Confirmed actions are saved.';
 const lostNavigationAccess = 'Capture paused after the page changed. Reopen Ossie on the capture tab to check access.';
 const retakeWaiting = (record: CaptureRecord) => !!record.retake?.pending || !!record.retake?.results.some(result => result.choice === null);
+function originOf(url: string) {
+    try { return new URL(url).origin; }
+    catch { return null; }
+}
+function canContinueOnTab(record: CaptureRecord): boolean {
+    const session = record.serverReceipt;
+    return !!session && ['active', 'paused'].includes(session.state) && Date.parse(session.recoveryDeadline) > Date.now() &&
+        session.confirmedCount < 200 && ['paused', 'interrupted', 'reviewing'].includes(record.localState) &&
+        !record.pendingAction && !record.saved && !record.finish && !record.redaction?.pending && !retakeWaiting(record);
+}
 function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
     if (!value || !captureId(value.id) || record.serverReceipt && value.id !== record.serverReceipt.id || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
         throw new CaptureError('The original Capture Session could not be confirmed.');
@@ -39,6 +49,7 @@ export class CaptureController {
         windowId: number;
         documentUrl: string;
     } | null = null;
+    private activeTab: { tabId: number; windowId: number; origin?: string | null } | null = null;
     private flight = false;
     private navigation: { destination?: string; ready: boolean; deadline: ReturnType<typeof setTimeout> } | null = null;
     private rebinding = false;
@@ -77,6 +88,10 @@ export class CaptureController {
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
             ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
             ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canResume: !!this.target, canRetake: !!this.target,
+            canContinueOnTab: !this.recording && !this.flight && canContinueOnTab(value),
+            ...(this.target && this.activeTab ? { activeOriginalTab: this.target.tabId === this.activeTab.tabId &&
+                this.target.windowId === this.activeTab.windowId &&
+                (this.activeTab.origin === undefined || this.activeTab.origin === originOf(this.target.documentUrl)) } : {}),
             ...(this.recording && (this.notice || this.navigation) ? { notice: this.notice ?? 'Waiting for the next page.' } : {}) };
     }
     private clearNavigation() {
@@ -115,8 +130,10 @@ export class CaptureController {
         await this.patch(value.createOperationId, record => { record.localState = 'interrupted'; record.error = message; });
     }
     tabChanged(tabId: number, windowId?: number) {
+        if (typeof windowId === 'number' && (this.activeTab?.tabId !== tabId || this.activeTab.windowId !== windowId))
+            this.activeTab = { tabId, windowId };
         if (this.recording && this.target && (tabId !== this.target.tabId || windowId !== undefined && windowId !== this.target.windowId))
-            void this.interrupt('The active tab changed. Capture paused before collecting another action.').catch(() => { });
+            void this.interrupt('Capture paused when you switched tabs.').catch(() => { });
     }
     private continueNavigation(ready: boolean, destination?: string, loading = false) {
         if (this.recordingRetake) {
@@ -176,9 +193,10 @@ export class CaptureController {
         status?: string;
         url?: string;
     }, tab?: Pick<chrome.tabs.Tab, 'url' | 'pendingUrl' | 'status'>) {
+        const url = (tab?.pendingUrl ?? change.url ?? tab?.url)?.split('#', 1)[0];
+        if (this.activeTab?.tabId === tabId && url) this.activeTab.origin = originOf(url);
         if (!this.recording || this.target?.tabId !== tabId || !this.binding)
             return;
-        const url = (tab?.pendingUrl ?? change.url ?? tab?.url)?.split('#', 1)[0];
         const ready = !tab?.pendingUrl && tab?.status !== 'loading' && (change.status === 'complete' || !!change.url && change.status !== 'loading');
         if (url ? url !== this.target.documentUrl : change.status === 'loading') {
             this.continueNavigation(ready, url, change.status === 'loading');
@@ -198,8 +216,12 @@ export class CaptureController {
             }).catch(() => { });
         }
     }
-    tabRemoved(tabId: number) { if (this.target?.tabId === tabId)
-        void this.interrupt('The capture tab closed. Review confirmed steps and check any pending action.').catch(() => { }); }
+    tabRemoved(tabId: number) {
+        if (this.activeTab?.tabId === tabId) this.activeTab = null;
+        if (this.target?.tabId !== tabId) return;
+        this.target = null;
+        void this.interrupt('The capture tab closed. Confirmed steps are saved.').catch(() => {});
+    }
     trusted(sender: chrome.runtime.MessageSender, nonce: unknown) {
         const b = this.binding;
         return !!b && sender.id === chrome.runtime.id && sender.tab?.id === b.tabId && sender.tab.windowId === b.windowId && sender.frameId === 0 && sender.documentId === b.documentId && nonce === b.nonce;
@@ -244,8 +266,13 @@ export class CaptureController {
                 throw new CaptureError('The page metadata changed before capture.');
             let pngDataUrl: string;
             try {
-                pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch);
+                pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch,
+                    !this.recordingRetake && !message.beforeNavigation);
             } catch (error) {
+                if (error instanceof CapturePageRateLimitError && this.recording && this.epoch === epoch && !this.recordingRetake) {
+                    this.notice = 'Clicks came faster than Chrome can take screenshots. Recording is still on.';
+                    return this.state();
+                }
                 if (this.recording && this.epoch === epoch && !this.recordingRetake && (this.navigation || error instanceof CapturePageMovedError || error instanceof CapturePageNavigationError)) {
                     if (error instanceof CapturePageNavigationError) this.continueNavigation(error.ready);
                     this.notice = skippedForNavigation;
@@ -318,6 +345,7 @@ export class CaptureController {
             const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
             this.binding = bound.binding;
             this.target = { tabId: tab.id, windowId: tab.windowId, documentUrl: tab.url.split('#', 1)[0]! };
+            this.activeTab = { tabId: tab.id, windowId: tab.windowId, origin: originOf(tab.url) };
             const value: CaptureRecord = { version: 1, scope, createOperationId: crypto.randomUUID(), serverReceipt: null, localState: 'paused', pendingAction: null, finish: null, saved: null, error: null };
             await this.storage.save(value, null);
             const epoch = this.epoch;
@@ -471,21 +499,42 @@ export class CaptureController {
             return this.resumeNow(value);
         });
     }
-    private async resumeNow(value: CaptureRecord) {
+    async continueOnTab(expectedSessionId: unknown) {
+        return this.queue(async () => {
+            const value = await this.read();
+            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId ||
+                this.recording || this.flight || !canContinueOnTab(value))
+                throw new CaptureError('Check the original capture and resolve any pending work before continuing on this tab.', 409);
+            return this.resumeNow(value, true);
+        });
+    }
+    private async resumeNow(value: CaptureRecord, chooseCurrentTab = false) {
             // Pause/Cancel may arrive while finding or binding the page.
             const epoch = this.epoch;
-            if (!this.target)
+            if (!chooseCurrentTab && !this.target)
                 throw new CaptureError('Recording authority ended when the browser worker restarted. Review and Finish recovered steps, or discard and start a new capture on this tab.');
             const tab = await this.browser.currentTab();
-            if (tab.id !== this.target.tabId || tab.windowId !== this.target.windowId)
+            this.activeTab = { tabId: tab.id, windowId: tab.windowId, origin: originOf(tab.url) };
+            if (!chooseCurrentTab && (tab.id !== this.target?.tabId || tab.windowId !== this.target.windowId))
                 throw new CaptureError('Reopen Ossie on the original capture tab before Resume.');
-            const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce());
+            if (!chooseCurrentTab && this.target && this.activeTab.origin !== originOf(this.target.documentUrl))
+                throw new CaptureError('This tab changed sites. Choose Continue capture on this tab to give Ossie access.');
+            const previous = this.binding;
+            if (chooseCurrentTab && !previous) await this.browser.releaseCapturePage?.(null, true).catch(() => {});
+            const bound = await this.browser.bindCapturePage(tab.id, tab.windowId, bindingNonce(),
+                chooseCurrentTab ? new URL(tab.url).origin : undefined).catch(error => {
+                    if (!chooseCurrentTab) throw error;
+                    throw new CaptureError('Open Ossie from the browser toolbar on this tab, then choose Continue capture on this tab again.');
+                });
+            // A new locator has already been stored. Retire the old badge without
+            // removing the only locator used for cleanup after a worker restart.
+            if (chooseCurrentTab && previous && (previous.tabId !== tab.id || previous.documentId !== bound.binding.documentId))
+                await this.browser.releaseCapturePage?.(previous, true).catch(() => {});
+            this.binding = bound.binding;
             if (epoch !== this.epoch) {
                 await this.browser.setCapturePageEnabled(bound.binding, false);
                 return this.state();
             }
-            this.binding = bound.binding;
-            this.target.documentUrl = tab.url.split('#', 1)[0]!;
             try {
                 value = await this.transition(value, 'resume');
                 if (epoch !== this.epoch)
@@ -497,6 +546,7 @@ export class CaptureController {
                 }
                 this.recordingRetake = value.retake?.pending ? { createOperationId: value.createOperationId,
                     sessionId: value.serverReceipt!.id, operationId: value.retake.pending.operationId, epoch: this.epoch } : null;
+                this.target = { tabId: tab.id, windowId: tab.windowId, documentUrl: bound.binding.documentUrl };
                 this.recording = true;
                 await this.patch(value.createOperationId, record => { record.localState = 'recording'; record.error = null; });
                 return this.state();

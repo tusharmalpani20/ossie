@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { collectPage, bindCapturePage, capturePagePixels, CapturePageNavigationError, currentTab, releaseCapturePage, setCapturePageEnabled, verifyCapturePageDocument } from "../src/capture-page";
+import { collectPage, bindCapturePage, capturePagePixels, CapturePageNavigationError, CapturePageRateLimitError, currentTab, releaseCapturePage, setCapturePageEnabled, verifyCapturePageDocument } from "../src/capture-page";
 import type { PageSnapshot } from "../src/capture-types";
 class ElementFake {
   isConnected = true; style = { cssText: "", visibility: "" }; textContent = ""; hidden = false; type = "";
@@ -82,7 +82,7 @@ test("a section link preserves the pre-jump click, names the rendered control, a
   page.click(true, linkedHeading, { cancelable: true, preventDefault: () => { deferred = true; } });
   expect(deferred).toBe(true);
   expect(page.location.href.endsWith("#secret")).toBe(true);
-  expect(page.sent[0]).toMatchObject({ metadata: { instruction: "Jump to Cities", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 } } });
+  expect(page.sent[0]).toMatchObject({ beforeNavigation: true, metadata: { instruction: "Jump to Cities", sourceUrl: "https://example.test/path", click: { x: .5, y: .25 } } });
   finish({ ok: true }); await flush();
   expect(page.location.href.endsWith("#Cities")).toBe(true);
   const canceled = environment();
@@ -134,7 +134,7 @@ test("release removes only the bound document's collector and its badge", async 
     expect(page.buttons[0].listeners.has("click")).toBe(false);
   } finally { globalThis.chrome = previous; }
 });
-function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = false) {
+function driverEnvironment(after: Partial<PageSnapshot> = {}, screenshotError?: string) {
   const snapshot: PageSnapshot = { href: "https://example.test/", title: "Synthetic", viewport: { width: 800, height: 600 }, scroll: { x: 0, y: 0 } };
   let captured = false; let active = true; let documentId = "document-A"; let focused = true; let lastFocusedId = 3;
   let hidden = false;
@@ -143,7 +143,7 @@ function driverEnvironment(after: Partial<PageSnapshot> = {}, failScreenshot = f
   const chrome = { windows: { get: async () => ({ focused }), getLastFocused: async () => ({ id: lastFocusedId }) }, tabs: { get: async () => ({ id: 1, windowId: 3, active, ...navigation }), query: async () => [{ id: active ? 1 : 2, windowId: 3, url: snapshot.href, title: "Synthetic" }], captureVisibleTab: async () => {
     expect(hidden).toBe(true);
     captured = true;
-    if (failScreenshot) throw new Error("Screenshot failed");
+    if (screenshotError) throw new Error(screenshotError);
     return "data:image/png;base64,fixture";
   } }, scripting: { executeScript: async (args: { target: { documentIds?: string[] }; args?: unknown[]; func: Function }) => {
     if (args.func.toString().includes("state.hideBadge")) {
@@ -254,7 +254,7 @@ test("browser driver binds actual main document and discards pixels after viewpo
     const { binding } = await bindCapturePage(1, 3, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"); expect(binding.documentId).toBe("document-A");
     expect(await capturePagePixels(binding, stable.snapshot, () => true)).toContain("data:image/png");
     expect(stable.badgeHidden()).toBe(false);
-    const failed = driverEnvironment({}, true); globalThis.chrome = failed.chrome as unknown as typeof chrome;
+    const failed = driverEnvironment({}, "Screenshot failed"); globalThis.chrome = failed.chrome as unknown as typeof chrome;
     await expect(capturePagePixels(binding, failed.snapshot, () => true)).rejects.toThrow("Screenshot failed");
     expect(failed.badgeHidden()).toBe(false);
     for (const difference of [{ scroll: { x: 0, y: 15 } }, { viewport: { width: 799, height: 600 } }, { href: "https://example.test/next" }, { title: "Another page" }]) {
@@ -267,5 +267,32 @@ test("browser driver binds actual main document and discards pixels after viewpo
     await expect(capturePagePixels(binding, navigated.snapshot, () => true)).rejects.toThrow();
     const epoch = driverEnvironment(); globalThis.chrome = epoch.chrome as unknown as typeof chrome;
     await expect(capturePagePixels(binding, epoch.snapshot, () => false)).rejects.toThrow();
+  } finally { globalThis.chrome = previous; }
+});
+
+test("workflow captures a menu after its scroll settles while exact screenshots still reject movement", async () => {
+  const previous = globalThis.chrome;
+  try {
+    const page = driverEnvironment();
+    globalThis.chrome = page.chrome as unknown as typeof chrome;
+    const { binding } = await bindCapturePage(1, 3, "A".repeat(43));
+    const clicked = structuredClone(page.snapshot);
+    page.snapshot.scroll.y = 120;
+    await expect(capturePagePixels(binding, clicked, () => true)).rejects.toThrow("page moved");
+    expect(await capturePagePixels(binding, clicked, () => true, true)).toContain("data:image/png");
+    const moved = driverEnvironment({ scroll: { x: 0, y: 240 } });
+    globalThis.chrome = moved.chrome as unknown as typeof chrome;
+    await expect(capturePagePixels(binding, clicked, () => true, true)).rejects.toThrow("active page moved");
+  } finally { globalThis.chrome = previous; }
+});
+
+test("Chrome's screenshot quota is distinguished from access or screenshot failure", async () => {
+  const previous = globalThis.chrome;
+  try {
+    const page = driverEnvironment({}, "This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota.");
+    globalThis.chrome = page.chrome as unknown as typeof chrome;
+    const { binding } = await bindCapturePage(1, 3, "A".repeat(43));
+    await expect(capturePagePixels(binding, page.snapshot, () => true)).rejects.toBeInstanceOf(CapturePageRateLimitError);
+    expect(page.badgeHidden()).toBe(false);
   } finally { globalThis.chrome = previous; }
 });

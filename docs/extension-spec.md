@@ -126,7 +126,7 @@ The popup and side panel display the selected instance label/origin, Organizatio
 
 Starting capture requires a signed-in instance, a selected authorized Project, a supported active tab, and the browser permission needed for that tab. Request tab/host permission at the moment it is needed and explain denial without losing destination choices. Browser internal pages, extension stores, restricted schemes, inaccessible frames, or policy-blocked tabs show a restricted-page state with a safe next action. A permission grant for one tab is not a blanket authorization to capture all sites.
 
-The capture session freezes its instance, Organization, Project, content type, and starting tab identity. During capture, show that destination in the popup/side panel and a compact in-page recording indicator. Do not allow a different origin to become the capture destination mid-session. After sign-out or origin change, reconcile pending actions with their original instance before retry/finalization or explicitly discard them. Never offer a one-click cross-instance transfer of captured assets.
+The capture session freezes its instance, Organization, Project and content type. A live recording is bound to one authorized tab. Switching tabs pauses recording. To use another tab in the same workflow, open Ossie on that tab and choose Continue on this tab. Establish fresh browser permission and main-frame identity before recording there. Resolve pending work before switching. During capture, show the fixed Project destination in the popup or side panel and a compact recording indicator on the active capture page. After signing out or changing the connected instance, reconcile pending actions with their original instance before retry or finalization, or explicitly discard them.
 
 ## Capture state machine
 
@@ -138,8 +138,8 @@ The capture session freezes its instance, Organization, Project, content type, a
 | Ready | Start Document capture or choose Demo capture | Change destination; open side panel | Instance, Organization, Project, tab title, capture type |
 | Requesting permission | Wait for the browser prompt | Help with site access; dismiss the prompt in the browser | Which tab/site is requested; selected destination; no captured steps yet |
 | Recording | Finish | Dedicated Pause/Resume button and shortcut, cancel, review count | Confirmed saved count, saving action, pending action, fixed target |
-| Paused | Resume | Finish, cancel | Existing steps remain visible; no new events |
-| Reviewing | Finish into new/existing authorized draft | Reorder, delete, redact, retake where supported | Server-confirmed steps, any pending action, warnings, destination |
+| Paused | Resume or Continue on this tab | Finish, cancel | Existing steps remain visible; no new events |
+| Reviewing | Finish into new/existing authorized draft | Reorder, delete, annotate, retake where supported | Server-confirmed steps, any pending action, warnings, destination |
 | Finalizing | Wait | Check uncertain result | Captured assets already stored; Draft finalization progress |
 | Saved | Open Document/Demo | Start new capture | Saved target and Media Library association |
 | Interrupted/offline | Check and retry original instance | Review pending action; sign out/change instance only after resolving or discarding it | Confirmed steps versus unconfirmed actions, original destination |

@@ -40,6 +40,10 @@ export type CaptureSnapshot = {
   retake?: CaptureRetakeRecovery;
   /** The worker still knows the original tab. Browser access is checked again on use. */
   canResume?: boolean;
+  /** An explicit browser-authorized tab handoff can continue a clean workflow. */
+  canContinueOnTab?: boolean;
+  /** Whether the selected tab matches the binding and its known site. */
+  activeOriginalTab?: boolean;
   /** Availability is ephemeral; no stored tab identity establishes authority. */
   canRetake?: boolean;
   error: string | null;

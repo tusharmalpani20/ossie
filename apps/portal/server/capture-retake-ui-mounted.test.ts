@@ -39,6 +39,7 @@ window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  if(m.action==='captureFinishDestinationReview')return{ok:true,data:structuredClone(f.destinationReview)};
  if(m.action==='captureFinish')return{ok:true,data:{...f.state,status:'saved',saved:{id:id('A'),kind:f.state.scope.kind,title:'Existing Draft',portalPath:'/projects/'+id(4)}}};
  if(m.action==='capturePause'||m.action==='captureResume'){f.state.status=m.action==='capturePause'?'paused':'recording';f.state.session.state=m.action==='capturePause'?'paused':'active';return{ok:true,data:structuredClone(f.state)};}
+ if(m.action==='captureContinueOnTab'){f.state.status='recording';f.state.session.state='active';f.state.canContinueOnTab=false;return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureActions'){const rows=f.state.session.confirmedCount===2?[original,candidate]:[original];return{ok:true,data:{items:rows,total:rows.length,totalAll:rows.length,page:1,pageSize:25}};}
  if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};if(f.mode==='preview-switch'&&m.actionId===id(8))return new Promise(resolve=>f.failPreview=()=>resolve({ok:false,error:'The second screenshot could not be loaded.'}));return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
  if(m.action==='captureArmRetake'){f.arm=structuredClone(m);f.state.retake={review:m.review,pending:{sourceActionId:m.sourceActionId,operationId:op},results:[]};f.state.status='recording';return{ok:true,data:structuredClone(f.state)};}
@@ -230,6 +231,15 @@ nativeTest('a skipped screenshot keeps recording controls and confirmed progress
  expect(await evaluate("document.querySelector('.capture-counts[role=status]').textContent")).toContain('2 confirmed actions');
  expect(await evaluate("!!document.querySelector('button[aria-label=\"Pause capture\"]:enabled')")).toBe(true);
  expect(await evaluate("!!document.querySelector('button[aria-label=\"Check capture status\"]')")).toBe(false);
+},30000);
+
+nativeTest('a clean tab switch offers explicit continuation of the same capture',async()=>{
+ await evaluate("fixture.reset('controls-interrupted');fixture.state.canContinueOnTab=true;fixture.restoreCapture('interrupted',2,false)");
+ await wait('Continue on this tab');
+ expect(await evaluate("!!document.querySelector('button[aria-label=\"Check capture status\"]')")).toBe(false);
+ await click('Continue on this tab');await wait('Recording this tab');
+ expect(await evaluate("fixture.log.find(message=>message.action==='captureContinueOnTab').captureSessionId")).toBe('01K6M000000000000000000005');
+ expect(await evaluate("document.querySelector('.capture-counts').textContent")).toContain('2 confirmed actions');
 },30000);
 
 nativeTest('existing capture Finish accepts the same checked gap in different key order',async()=>{

@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, ExternalLink as CaptureExternalLinkIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, Trash2 as CaptureTrash2Icon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, ExternalLink as CaptureExternalLinkIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
@@ -194,7 +194,7 @@ export function CaptureControls({
       if (!reviewedScope) return;
       args = { ...args, reviewedScope };
     }
-    if (["captureReview", "captureResume"].includes(action) &&
+    if (["captureReview", "captureResume", "captureContinueOnTab"].includes(action) &&
       (current.current?.status === "finalizing" || current.current?.finishUnknown)) return;
     if (locked.current) return;
     locked.current = true;
@@ -206,7 +206,7 @@ export function CaptureControls({
     try {
       const value = await request<CaptureState>(action, args);
       if (!alive.current || version !== epoch.current) return;
-      if (["captureStart", "captureResume", "captureFinish", "captureCheckFinish", "captureClearSaved", "captureDiscard"].includes(action))
+      if (["captureStart", "captureResume", "captureContinueOnTab", "captureFinish", "captureCheckFinish", "captureClearSaved", "captureDiscard"].includes(action))
         focusCaptureHeading.current = true;
       accept(value);
       if (action === "captureReview") setReview(true);
@@ -330,9 +330,11 @@ export function CaptureControls({
   const unresolved = !!capture && capture.status !== "saved",
     kind = capture?.scope.kind === "demo" ? "Demo" : "Document";
   const capturePaused = capture?.status === "paused" || capture?.status === "reviewing";
-  const canResume = capture?.canResume !== false;
+  const canResume = capture?.canResume !== false && capture?.activeOriginalTab !== false;
+  const canContinue = !review && actorMatches && !!capture?.session && capture.canContinueOnTab === true &&
+    (capturePaused || capture.status === "interrupted") && (capture.activeOriginalTab !== true || capture.status === "interrupted");
   const needsCaptureCheck = unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
-    (!capture.redaction?.pending || toolbarInReview) && (capture.pending || capture.status === "interrupted" || uncertain);
+    (!capture.redaction?.pending || toolbarInReview) && (capture.pending || (capture.status === "interrupted" && !canContinue) || uncertain);
   const finalFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
       ? trigger.current
@@ -523,7 +525,7 @@ export function CaptureControls({
                   <IconButton disabled={busy || !actorMatches}
                     onClick={() => void act("captureCheck")} label={busy ? "Checking…" : "Check capture status"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
-              ) : !canResume && !review && actorMatches && capturePaused && !capture.retake?.pending ? (
+              ) : !canResume && !canContinue && !review && actorMatches && capturePaused && !capture.retake?.pending ? (
                 <p role="status">
                   Recording can’t resume. {capture.session?.confirmedCount && capture.session.state !== "expired"
                     ? "Review and save the confirmed actions."
@@ -568,23 +570,15 @@ export function CaptureControls({
                 className="capture-toolbar"
                 data-review={toolbarInReview}
               >
+                {!capture.finishUnknown && <IconButton className="capture-discard-action" variant="neutral"
+                  disabled={busy}
+                  onClick={(event) => {
+                    trigger.current = event.currentTarget;
+                    setDialog("discard");
+                  }} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
                 {capture.status === "recording" && <IconButton variant="neutral"
                   disabled={pausing}
                   onClick={() => void pause()} label={pausing ? "Pausing…" : "Pause capture"}><CapturePauseIcon aria-hidden="true" /></IconButton>}
-                {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending && capture.status !== "interrupted" && (canResume || !!capture.session?.confirmedCount) && (
-                  <IconButton label="Finish & review" disabled={
-                      reviewDisabled ||
-                      !!capture.redaction?.pending ||
-                      !!capture.retake?.pending ||
-                      !!capture.retake?.results.some(row => row.choice === null) ||
-                      !actorMatches ||
-                      !capture.session?.confirmedCount ||
-                      capture.session.state === "expired"
-                    }
-                    onClick={() => void act("captureReview")}>
-                    <CaptureCheckIcon aria-hidden="true" />
-                  </IconButton>
-                )}
                 {!review && canResume && capturePaused && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.retake?.results.some(row => row.choice === null) && (
                   <IconButton variant="neutral"
                     disabled={
@@ -600,12 +594,17 @@ export function CaptureControls({
                     }
                     onClick={() => void act("captureResume")} label="Resume capture"><CapturePlayIcon aria-hidden="true" /></IconButton>
                 )}
-                {!capture.finishUnknown && <IconButton variant="neutral"
-                  disabled={busy}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    setDialog("discard");
-                  }} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
+                {canContinue && capture.session && <IconButton label="Continue on this tab" variant="neutral" disabled={busy || !!readError || connectionDisabled || uncertain}
+                  onClick={() => void act("captureContinueOnTab", { captureSessionId: capture.session!.id })}>
+                  <SquareArrowRightEnter aria-hidden="true" />
+                </IconButton>}
+                {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending &&
+                  (capture.status !== "interrupted" || canContinue) && (canResume || !!capture.session?.confirmedCount) && (
+                  <IconButton label="Finish & review" disabled={
+                      !!capture.retake?.results.some(row => row.choice === null) ||
+                      !capture.session?.confirmedCount || capture.session.state === "expired"
+                    } onClick={() => void act("captureReview")}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+                )}
               </div>}
               {!review && canResume && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
