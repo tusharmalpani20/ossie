@@ -53,4 +53,4 @@ export type CaptureRecord = {
 export type PageBinding = { tabId: number; windowId: number; documentId: string; nonce: string; documentUrl: string };
 export type PageSnapshot = { href: string; title: string; viewport: { width: number; height: number }; scroll: { x: number; y: number } };
 export type CapturePageEvent = { action: "captureEvent"; nonce: string; event: "click"; metadata: CaptureMetadata; snapshot: PageSnapshot } |
-  { action: "captureEvent"; nonce: string; event: "pause" };
+  { action: "captureEvent"; nonce: string; event: "pause" | "navigation" };

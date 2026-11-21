@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CaptureController } from "../src/capture-controller";
 import { CaptureStorage, CAPTURE_STORAGE_KEY, type CaptureStorageAdapter } from "../src/capture-storage";
 import { CaptureError, type CaptureTransport } from "../src/capture-transport";
+import { CapturePageNavigationError } from "../src/capture-page";
 import type { CaptureScope, CapturePageEvent, PageBinding, PageSnapshot, ServerCaptureReceipt } from "../src/capture-types";
 
 const scenario = Bun.argv[2]!;
@@ -36,15 +37,26 @@ const enabled: boolean[] = [];
 const released: (PageBinding | null)[] = [];
 let pixels: (() => Promise<string>) | null = null;
 let tabRead: (() => Promise<void>) | null = null;
+let documentReplaced = false;
+let currentDocumentUrl = snapshot.href, currentDocumentId = 'synthetic-document';
+let bindRead: (() => Promise<void>) | null = null;
+const documentChecks: PageBinding[] = [];
 const browser = {
-  currentTab: async () => { await tabRead?.(); return { id: 7, windowId: 9, url: snapshot.href, title: snapshot.title }; },
-  bindCapturePage: async (tabId: number, windowId: number, nonce: string) => {
+  currentTab: async () => { await tabRead?.(); return { id: 7, windowId: 9, url: currentDocumentUrl, title: snapshot.title }; },
+  bindCapturePage: async (tabId: number, windowId: number, nonce: string, origin?: string) => {
     // The actual page driver requires a cryptographically random32byte nonce.
     assert.match(nonce, /^[A-Za-z0-9_-]{43}$/);
-    binds++; binding = { tabId, windowId, documentId: "synthetic-document", nonce, documentUrl: snapshot.href };
+    const documentUrl = currentDocumentUrl, documentId = currentDocumentId;
+    if (origin && new URL(documentUrl).origin !== origin) throw new Error("The site changed.");
+    binds++; await bindRead?.();
+    binding = { tabId, windowId, documentId, nonce, documentUrl };
     return { binding, snapshot: structuredClone(snapshot) };
   },
   setCapturePageEnabled: async (_binding: PageBinding, value: boolean) => { enabled.push(value); },
+  verifyCapturePageDocument: async (page: PageBinding) => {
+    documentChecks.push(page);
+    if (documentReplaced) throw new Error("The document changed.");
+  },
   releaseCapturePage: async (page: PageBinding | null) => {
     const record = await storage.read();
     assert(!record || record.saved, "Retire the indicator only after durable Save or Discard");
@@ -187,8 +199,10 @@ if (scenario.startsWith('retake-')) {
   assert.equal((await storage.read())?.pendingAction, null);
 } else if (scenario === "restart") {
   const original = await storage.read(); assert(original);
+  assert.equal((await controller.state())?.canResume, true);
   const restarted = new CaptureController(new CaptureStorage(adapter), transport, async () => structuredClone(scope), browser);
   assert.equal((await restarted.state())?.status, "paused");
+  assert.equal((await restarted.state())?.canResume, false);
   assert.equal(restarted.heartbeat(sender(), binding.nonce).recording, false);
   await assert.rejects(() => restarted.resume(), /authority ended|restarted/);
   assert.equal(binds, 1, "Stored tab numbers cannot silently rebind after restart");
@@ -372,7 +386,73 @@ if (scenario.startsWith('retake-')) {
   assert.equal((await controller.state())?.status, 'recording');
   await controller.event(event(), sender());
   assert.equal((await controller.state())?.session?.confirmedCount, 1);
-  controller.tabUpdated(7, { url: snapshot.href + '?page=2' });
+  // The action popup may open while Chromium reports the same fragment's load complete.
+  controller.tabUpdated(7, { status: 'complete' }, { url: snapshot.href + '#cities' });
+  assert.equal((await controller.state())?.status, 'recording');
+  assert.deepEqual(documentChecks, [binding]);
+  // A reload can retain the same exact URL but replace the document.
+  documentReplaced = true;
+  currentDocumentId = 'new-loaded-document';
+  controller.tabUpdated(7, { status: 'complete' }, { url: snapshot.href + '#cities' });
+  await Bun.sleep(0);
+  assert.equal(binds, 2);
+  assert.equal(binding.documentId, 'new-loaded-document');
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+} else if (scenario === 'same-origin-navigation') {
+  const old = binding, oldSender = sender();
+  pixels = async () => { throw new CapturePageNavigationError(false); };
+  await controller.event(event(), oldSender);
+  assert.match((await controller.state())?.notice ?? '', /click was skipped/);
+  assert.equal(controller.heartbeat(oldSender, old.nonce).recording, false);
+  assert(!calls.some(call => call.body instanceof FormData), 'Uncertain pixels must never be persisted or uploaded');
+  currentDocumentUrl = 'https://synthetic.test/another-page'; currentDocumentId = 'next-document';
+  controller.tabUpdated(7, { status: 'loading', url: currentDocumentUrl }, { url: currentDocumentUrl, status: 'loading' });
+  assert.equal(binds, 1);
+  controller.tabUpdated(7, { status: 'complete' }, { url: currentDocumentUrl, status: 'complete' });
+  await Bun.sleep(0);
+  assert.equal(controller.heartbeat(oldSender, old.nonce).recording, false);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+  assert.equal(binding.documentUrl, currentDocumentUrl);
+  assert.notEqual(binding.nonce, old.nonce);
+  pixels = null;
+  await controller.event(event(), sender());
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+  assert.equal((await controller.state())?.notice, undefined);
+} else if (scenario === 'navigation-superseded') {
+  const entered = deferred<void>(), release = deferred<void>();
+  bindRead = () => { entered.resolve(); return release.promise; };
+  currentDocumentUrl = 'https://synthetic.test/first'; currentDocumentId = 'first';
+  controller.tabUpdated(7, { url: currentDocumentUrl }); await entered.promise;
+  currentDocumentUrl = 'https://synthetic.test/second'; currentDocumentId = 'second';
+  controller.tabUpdated(7, { status: 'loading', url: currentDocumentUrl });
+  controller.tabUpdated(7, { status: 'complete' }, { url: currentDocumentUrl });
+  bindRead = null; release.resolve(); await Bun.sleep(0);
+  assert.equal(binds, 3);
+  assert.equal(binding.documentId, 'second');
+  assert.deepEqual(enabled, [true, true], 'Only the original and latest documents were enabled');
+  const pauseEntered = deferred<void>(), pauseRelease = deferred<void>();
+  bindRead = () => { pauseEntered.resolve(); return pauseRelease.promise; };
+  currentDocumentUrl = 'https://synthetic.test/third'; currentDocumentId = 'third';
+  controller.tabUpdated(7, { url: currentDocumentUrl }); await pauseEntered.promise;
+  const pause = controller.pause(); pauseRelease.resolve(); await pause;
   assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  assert.equal(enabled.filter(Boolean).length, 2, 'Pause prevents enabling a collector injected in flight');
+} else if (scenario === 'cross-origin-navigation') {
+  currentDocumentUrl = 'https://unapproved.test/'; currentDocumentId = 'unapproved';
+  controller.tabUpdated(7, { status: 'complete', url: currentDocumentUrl }); await Bun.sleep(0);
+  assert.equal((await controller.state())?.status, 'interrupted');
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  assert.equal(binds, 1);
+  assert.equal(screenshots, 0);
+} else if (scenario === 'click-while-saving') {
+  const entered = deferred<void>(), release = deferred<unknown>();
+  upload = async () => { entered.resolve(); return release.promise; };
+  const first = controller.event(event(), sender()); await entered.promise;
+  await controller.event(event(), sender());
+  assert.match((await controller.state())?.notice ?? '', /another screenshot was saving/);
+  server = { ...server, revision: 2, confirmedCount: 1 }; release.resolve(actionResult); await first;
+  assert.equal((await controller.state())?.session?.confirmedCount, 1);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+  assert.equal(screenshots, 1);
 } else throw new Error("Unknown controller scenario");
 process.stdout.write(JSON.stringify({ passed: true, scenario }));

@@ -4,19 +4,21 @@ import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, Ca
 import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureState, CaptureFinishProposal, CaptureActionPage } from './capture-ui-types';
 import { CaptureError, CaptureTransport, captureId } from './capture-transport';
-import { CapturePageError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage, releaseCapturePage } from './capture-page';
+import { CapturePageError, CapturePageMovedError, CapturePageNavigationError, currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, verifyCapturePageDocument, releaseCapturePage } from './capture-page';
 type Driver = {
     currentTab: typeof currentTab;
     bindCapturePage: typeof bindCapturePage;
     setCapturePageEnabled: typeof setCapturePageEnabled;
     capturePagePixels: typeof capturePagePixels;
-    readCapturePage?: typeof readCapturePage;
+    verifyCapturePageDocument?: typeof verifyCapturePageDocument;
     releaseCapturePage?: typeof releaseCapturePage;
 };
-const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, readCapturePage, releaseCapturePage };
+const driver: Driver = { currentTab, bindCapturePage, setCapturePageEnabled, capturePagePixels, verifyCapturePageDocument, releaseCapturePage };
 function bindingNonce() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 const errorMessage = (error: unknown) => error instanceof CaptureError || error instanceof CaptureStorageError || error instanceof CapturePageError ? error.message.slice(0, 1000) : 'Browser capture could not be confirmed. Check access to the original tab and instance.';
 const sessionPath = (record: CaptureRecord) => `/api/extension/capture-sessions/${record.serverReceipt!.id}`;
+const skippedForNavigation = 'A click was skipped while the page changed. Confirmed actions are saved.';
+const lostNavigationAccess = 'Capture paused after the page changed. Reopen Ossie on the capture tab to check access.';
 const retakeWaiting = (record: CaptureRecord) => !!record.retake?.pending || !!record.retake?.results.some(result => result.choice === null);
 function receipt(record: CaptureRecord, value: ServerCaptureReceipt) {
     if (!value || !captureId(value.id) || record.serverReceipt && value.id !== record.serverReceipt.id || value.instanceId !== record.scope.instanceId || value.origin !== record.scope.origin || value.organizationId !== record.scope.organizationId || value.projectId !== record.scope.projectId || value.kind !== record.scope.kind || !Number.isSafeInteger(value.revision) || value.revision < 1 || !Number.isSafeInteger(value.confirmedCount) || value.confirmedCount < 0)
@@ -38,6 +40,9 @@ export class CaptureController {
         documentUrl: string;
     } | null = null;
     private flight = false;
+    private navigation: { destination?: string; ready: boolean; deadline: ReturnType<typeof setTimeout> } | null = null;
+    private rebinding = false;
+    private notice: string | null = null;
     private recording = false;
     private recordingRetake: { createOperationId: string; sessionId: string; operationId: string; epoch: number } | null = null;
     private work: Promise<unknown> = Promise.resolve();
@@ -71,11 +76,18 @@ export class CaptureController {
             return null;
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
             ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
-            ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canRetake: !!this.target };
+            ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canResume: !!this.target, canRetake: !!this.target,
+            ...(this.recording && (this.notice || this.navigation) ? { notice: this.notice ?? 'Waiting for the next page.' } : {}) };
+    }
+    private clearNavigation() {
+        if (this.navigation) clearTimeout(this.navigation.deadline);
+        this.navigation = null;
     }
     private stopLocal() {
         this.recording = false;
         this.recordingRetake = null;
+        this.notice = null;
+        this.clearNavigation();
         this.epoch++;
         if (this.binding)
             void this.browser.setCapturePageEnabled(this.binding, false).catch(() => { });
@@ -106,24 +118,83 @@ export class CaptureController {
         if (this.recording && this.target && (tabId !== this.target.tabId || windowId !== undefined && windowId !== this.target.windowId))
             void this.interrupt('The active tab changed. Capture paused before collecting another action.').catch(() => { });
     }
+    private continueNavigation(ready: boolean, destination?: string, loading = false) {
+        if (this.recordingRetake) {
+            void this.interrupt('The page changed before the retake could be captured.').catch(() => {});
+            return;
+        }
+        if (!this.navigation) {
+            const deadline = setTimeout(() => {
+                void this.interrupt(lostNavigationAccess).catch(() => {});
+            }, 15_000);
+            this.navigation = { destination, ready, deadline };
+        } else if ((destination && this.navigation.destination !== destination) || (loading && this.navigation.ready)) {
+            // Keep the original deadline, but supersede any rebind to
+            // a page that began leaving while it was being enabled.
+            this.navigation = { destination, ready, deadline: this.navigation.deadline };
+        } else if (ready) {
+            this.navigation.ready = true;
+        }
+        void this.rebindNavigation();
+    }
+    private async rebindNavigation() {
+        const navigation = this.navigation, target = this.target;
+        if (!navigation?.ready || !target || !this.recording || this.flight || this.rebinding) return;
+        const epoch = this.epoch;
+        this.rebinding = true;
+        try {
+            await this.queue(async () => {
+                if (this.epoch !== epoch || this.navigation !== navigation) return;
+                const origin = new URL(target.documentUrl).origin;
+                const { binding } = await this.browser.bindCapturePage(target.tabId, target.windowId, bindingNonce(), origin);
+                // Track the disabled badge for Discard even if Pause invalidated
+                // authority while the browser was injecting this collector.
+                this.binding = binding;
+                if (this.epoch !== epoch || this.navigation !== navigation) return;
+                await this.browser.setCapturePageEnabled(binding, true);
+                if (this.epoch !== epoch || this.navigation !== navigation) {
+                    await this.browser.setCapturePageEnabled(binding, false).catch(() => {});
+                    return;
+                }
+                target.documentUrl = binding.documentUrl;
+                this.clearNavigation();
+            });
+        } catch (error) {
+            if (this.epoch === epoch && this.navigation === navigation) {
+                if (error instanceof CapturePageNavigationError) {
+                    this.navigation = { ...navigation, ready: error.ready };
+                    return;
+                }
+                await this.interrupt(lostNavigationAccess).catch(() => {});
+            }
+        } finally {
+            this.rebinding = false;
+            if (this.navigation && this.navigation !== navigation) void this.rebindNavigation();
+        }
+    }
     tabUpdated(tabId: number, change: {
         status?: string;
         url?: string;
-    }, tab?: Pick<chrome.tabs.Tab, 'url' | 'pendingUrl'>) {
+    }, tab?: Pick<chrome.tabs.Tab, 'url' | 'pendingUrl' | 'status'>) {
         if (!this.recording || this.target?.tabId !== tabId || !this.binding)
             return;
-        const url = change.url ?? tab?.pendingUrl ?? tab?.url;
-        if (url ? url.split('#', 1)[0] !== this.target.documentUrl : change.status === 'loading') {
-            void this.interrupt('The page navigated. Reopen Ossie on this tab and Resume after checking access.').catch(() => { });
+        const url = (tab?.pendingUrl ?? change.url ?? tab?.url)?.split('#', 1)[0];
+        const ready = !tab?.pendingUrl && tab?.status !== 'loading' && (change.status === 'complete' || !!change.url && change.status !== 'loading');
+        if (url ? url !== this.target.documentUrl : change.status === 'loading') {
+            this.continueNavigation(ready, url, change.status === 'loading');
+            return;
+        }
+        if (ready && this.navigation) {
+            this.continueNavigation(true);
             return;
         }
         // Chromium reports fragment jumps as updates too. A same-URL reload
         // still retires the collector on pagehide and fails this document check.
-        if (change.status === 'complete' && this.browser.readCapturePage) {
+        if (change.status === 'complete' && this.browser.verifyCapturePageDocument) {
             const binding = this.binding, epoch = this.epoch;
-            void this.browser.readCapturePage(binding).catch(() => {
+            void this.browser.verifyCapturePageDocument(binding).catch(() => {
                 if (this.recording && this.epoch === epoch && this.binding === binding)
-                    return this.interrupt('The captured document changed. Reopen Ossie on this tab and Resume after checking access.');
+                    this.continueNavigation(true);
             }).catch(() => { });
         }
     }
@@ -133,20 +204,35 @@ export class CaptureController {
         const b = this.binding;
         return !!b && sender.id === chrome.runtime.id && sender.tab?.id === b.tabId && sender.tab.windowId === b.windowId && sender.frameId === 0 && sender.documentId === b.documentId && nonce === b.nonce;
     }
-    heartbeat(sender: chrome.runtime.MessageSender, nonce: unknown) { return { recording: this.trusted(sender, nonce) && this.recording }; }
+    heartbeat(sender: chrome.runtime.MessageSender, nonce: unknown) { return { recording: this.trusted(sender, nonce) && this.recording && !this.navigation }; }
     async event(message: CapturePageEvent, sender: chrome.runtime.MessageSender) {
         if (!this.trusted(sender, message.nonce))
             throw new CaptureError('This page is not bound to the capture.');
         if (message.event === 'pause')
             return this.pause();
+        if (message.event === 'navigation') {
+            if (this.recording) this.continueNavigation(false);
+            return;
+        }
         if (!this.recording || !this.binding)
             throw new CaptureError('Capture is paused.');
+        if (message.event !== 'click') throw new CaptureError('Unknown capture event.');
+        if (this.navigation) {
+            this.notice = skippedForNavigation;
+            return;
+        }
         if (this.flight) {
+            if (!this.recordingRetake) {
+                this.notice = 'A click was skipped while another screenshot was saving. Still recording.';
+                return;
+            }
             await this.interrupt('Another action arrived while a screenshot was saving. Capture paused; check the pending action before Resume.');
             throw new CaptureError('Capture paused while the earlier action is being checked.');
         }
         this.flight = true;
+        this.notice = null;
         const epoch = this.epoch, binding = this.binding;
+        let retakeUpload = false;
         try {
             const value = await this.read();
             if (!value?.serverReceipt || value.pendingAction || value.finish || value.redaction?.pending)
@@ -156,7 +242,17 @@ export class CaptureController {
             const metadata = message.metadata, snapshot: PageSnapshot = message.snapshot;
             if (!metadata || metadata.sourceUrl !== snapshot?.href || metadata.viewport.width !== snapshot.viewport.width || metadata.viewport.height !== snapshot.viewport.height)
                 throw new CaptureError('The page metadata changed before capture.');
-            const pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch);
+            let pngDataUrl: string;
+            try {
+                pngDataUrl = await this.browser.capturePagePixels(binding, snapshot, () => this.recording && this.epoch === epoch);
+            } catch (error) {
+                if (this.recording && this.epoch === epoch && !this.recordingRetake && (this.navigation || error instanceof CapturePageMovedError || error instanceof CapturePageNavigationError)) {
+                    if (error instanceof CapturePageNavigationError) this.continueNavigation(error.ready);
+                    this.notice = skippedForNavigation;
+                    return this.state();
+                }
+                throw error;
+            }
             if (!this.recording || epoch !== this.epoch)
                 throw new CaptureError('The screenshot was interrupted before submission.');
             const retakeOperation = value.retake?.pending?.operationId;
@@ -170,6 +266,7 @@ export class CaptureController {
                 throw new CaptureError('Capture paused before upload. Check the retained pending action before retrying.');
             if (retakeOperation) {
                 // One accepted event ends page authority before the upload waits.
+                retakeUpload = true;
                 this.stopLocal();
                 await this.patch(value.createOperationId, record => { record.localState = 'paused'; });
             }
@@ -177,11 +274,12 @@ export class CaptureController {
             return this.state();
         }
         catch (error) {
-            await this.interrupt(errorMessage(error));
+            if (this.epoch === epoch || retakeUpload) await this.interrupt(errorMessage(error));
             throw error;
         }
         finally {
             this.flight = false;
+            void this.rebindNavigation();
         }
     }
     private async loadSession(record: CaptureRecord) {

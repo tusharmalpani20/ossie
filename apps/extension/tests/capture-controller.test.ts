@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
-  'section-navigation': 'a fragment update keeps recording while a different URL still interrupts',
+  'section-navigation': 'fragment completion keeps the current document binding while reload proves a new one',
+  'same-origin-navigation': 'navigation skips uncertain pixels, preserves confirmed steps and continues in the newly bound document',
+  'navigation-superseded': 'rapid navigation and Pause retire stale bindings before recording can re-enable',
+  'cross-origin-navigation': 'leaving the allowed origin pauses without collecting pixels on the new site',
+  'click-while-saving': 'a click during upload leaves the earlier capture intact and does not pause recording',
   'retake-choice-candidate': 'using Retake preserves reviewed position and edits, resets old image fields and rejects a repeated choice',
   'retake-choice-original': 'keeping original hides candidate and retains original review fields',
   'retake-lost-ack': 'Retake restart reconciles exact confirmed upload without another screenshot or upload',

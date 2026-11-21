@@ -34,8 +34,12 @@ export type CaptureSnapshot = {
     | "saved";
   pending: boolean;
   finishUnknown: boolean;
+  /** Informational and local to live capture, such as a skipped screenshot. */
+  notice?: string;
   redaction?: CaptureRedactionRecovery;
   retake?: CaptureRetakeRecovery;
+  /** The worker still knows the original tab. Browser access is checked again on use. */
+  canResume?: boolean;
   /** Availability is ephemeral; no stored tab identity establishes authority. */
   canRetake?: boolean;
   error: string | null;
