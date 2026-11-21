@@ -79,7 +79,10 @@ export class StepScreenshotCaptureClient {
       if (action==='take' || action==='retry') {try {capture=await read('state');} catch {capture=null;}}
       const status=(failure as {status?:number})?.status;
       if ([401,403,404].includes(status ?? 0)) {this.denied=true;capture=null;this.authorityLost();}
-      this.state={loading:false,error:invalid().message,capture};
+      const error=action==='prepare' && !capture?.operationId
+        ? 'In the Document editor, choose Capture on an empty Step and keep that dialog open. Then try again from the editor tab.'
+        : invalid().message;
+      this.state={loading:false,error,capture};
     } finally {stop();this.cancel=null;if(this.active && usable(this.connection))this.changed();}
   }
   dispose(){this.active=false;this.cancel?.();this.cancel=null;this.state={loading:false,error:'',capture:null};}

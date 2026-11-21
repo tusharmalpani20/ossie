@@ -519,10 +519,6 @@ export function Popup() {
           onHasRecord={setWorkflowHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
-        {!captureHasRecord && state?.user && state.project &&
-          state.organization && state.instance && !busy && !unknown && !readError && (
-          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
-        )}
         <StepScreenshotCaptureControls
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
@@ -531,6 +527,10 @@ export function Popup() {
           onHasRecord={setScreenshotHasRecord}
           onRefreshConnection={() => void refresh(true)}
         />
+        {!captureHasRecord && state?.user && state.project &&
+          state.organization && state.instance && !busy && !unknown && !readError && (
+          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
+        )}
 
       </div>
       <footer className="extension-footer">

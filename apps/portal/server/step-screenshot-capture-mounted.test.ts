@@ -113,7 +113,7 @@ beforeAll(async()=>{
     const path=new URL(req.url).pathname;
     if(path==='/__auth')return new Response('Owned synthetic cookie installed',{headers:{'Set-Cookie':`${owner.client.cookie}; Path=/; HttpOnly; SameSite=Lax`}});
     if(path.startsWith('/api/collaboration/'))return service.adapter.handleUpgrade(req,listener);
-    if(path==='/popup.html')return new Response(Bun.file(join(harness,'dist/index.html')),{headers:{'Content-Type':'text/html'}});
+    if(path==='/popup.html'||path==='/sidepanel.html')return new Response(Bun.file(join(harness,'dist/index.html')),{headers:{'Content-Type':'text/html'}});
     if(path.startsWith('/harness-assets/'))return new Response(Bun.file(join(harness,'dist',path)));
     if(path==='/icons/ossie-48.png')return new Response(Bun.file(resolve('apps/extension/public/icons/ossie-48.png')));
     if(path==='/__broker'&&req.method==='POST')return command(await req.json());
@@ -313,10 +313,10 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
   await darkEvidence('dark-portal-keyboard390');await browser('screenshot',join(evidence,'dark-portal-keyboard390.png'));screenshotPaths.push(join(evidence,'dark-portal-keyboard390.png'));
   expect(await pin(id)).toEqual(saved);
 }
-async function popup(){
-  await browser('open',server.url.origin+'/popup.html');
+async function openExtension(surface:'popup'|'sidepanel'='popup'){
+  await browser('open',`${server.url.origin}/${surface}.html`);
   await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-entry,.step-screenshot-controls')`);
-  // The first visit exposes the attachment entry; recovered records open their
+  // The first visit exposes the attachment entry. Recovered records open their
   // controls directly. The scenario explicitly activates the entry when empty.
 }
 async function returnedReview(){
@@ -348,20 +348,28 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     await browser('wait','--fn',`document.querySelectorAll('script[type="application/json"][data-ossie-step-screenshot-capture-hint]').length===1`);
     observed=await evaluate(`(()=>{const n=document.querySelector('script[type="application/json"][data-ossie-step-screenshot-capture-hint]');return {href:location.href,text:n.textContent}})()`);
     const hint=parseStepScreenshotCaptureHint(observed!.text,{origin:scope.origin,projectId:project,actorUserId:owner.userId,organizationId:org,contentId:s.id});expect(hint?.target.stepId).toBe(s.stepId);
-    target={...target,url:observed!.href,title:'Actual original editor160'};
     if(!dark)await focus('Refresh saved target','portal-prepare1280');await browser('set','viewport','390','844');await focus('Refresh saved target','portal-prepare390');
     expect(await pin(s.id)).toEqual(before);expect(pixelCalls).toBe(0);
-    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await activate('Attach a screenshot');await activate('Check empty Step from editor');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await openExtension();
+    target={...target,url:server.url.origin+'/__target',title:'Wrong tab160'};
+    await activate('Attach a screenshot');await browser('wait','--text','keep that dialog open');
+    expect(hintReads).toBe(0);expect(pixelCalls).toBe(0);
+    await readyButton('Start Document capture');
+    if(!dark)await focus('Check screenshot target again','popup-target-unavailable380');
+    await activate('Back to Capture');await readyButton('Attach a screenshot');
+    await browser('wait','--fn',`document.activeElement?.getAttribute('aria-label')==='Attach a screenshot'`);
+    target={...target,url:observed!.href,title:'Actual original editor160'};
+    await activate('Attach a screenshot');await readyButton('Take screenshot');if(!dark)await focus('Take screenshot','popup-prepared380');
     const ready=await preparation.read();expect(ready?.attempted).toBe(false);const operationId=ready!.operationId;expect(hintReads).toBe(2);expect(pixelCalls).toBe(0);
     // Closing/reopening changes the controlled active native target; it does not auto-acquire.
     target={...target,url:server.url.origin+'/__target',title:'Controlled screenshot target160'};await browser('open',target.url);
-    await browser('set','viewport','320','568');await popup();await focus('Take screenshot','popup-prepared320');expect(pixelCalls).toBe(0);await activate('Take screenshot');
-    await browser('wait','--text','Check screenshot');await focus('Check screenshot outcome','popup-pending320');
+    await browser('set','viewport','320','568');await openExtension('sidepanel');await focus('Take screenshot','side-panel-prepared320');expect(pixelCalls).toBe(0);await activate('Take screenshot');
+    await browser('wait','--text','Check screenshot');await focus('Check screenshot outcome','side-panel-pending320');
     const pending=await local.read();expect(pending?.operationId).toBe(operationId);expect(pending?.recovery.type).toBe('pending');
     if(pending?.recovery.type!=='pending')throw Error('Expected durable pending PNG');expect(pending.recovery.pngDataUrl).toBe(`data:image/png;base64,${capturedBytes.toString('base64')}`);
     expect(await evaluate(`Array.from(document.querySelectorAll('button')).find(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Retry same screenshot').disabled`)).toBe(true);
     expect(pixelCalls).toBe(1);expect(mediaPosts).toBe(1);expect((await preparation.read())?.attempted).toBe(true);
-    await browser('open',target.url);await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();if(!dark)await focus('Check screenshot outcome','popup-pending380');else await focus('Check screenshot outcome','dark-popup-reopened320');expect(pixelCalls).toBe(1);
+    await browser('open',target.url);await browser('set','viewport',dark?'320':'380',dark?'568':'600');await openExtension();if(!dark)await focus('Check screenshot outcome','popup-pending380');else await focus('Check screenshot outcome','dark-popup-reopened320');expect(pixelCalls).toBe(1);
     await activate('Check screenshot outcome');await readyButton('Review attachment in Ossie');if(!dark)await focus('Review attachment in Ossie','popup-confirmed380');
     const confirmed=await local.read();expect(confirmed?.operationId).toBe(operationId);expect(confirmed?.recovery.type).toBe('confirmed');expect(JSON.stringify(confirmed)).not.toContain('pngDataUrl');
     if(confirmed?.recovery.type!=='confirmed')throw Error('Expected checked receipt');const assetId=confirmed.recovery.operation.assetId;
@@ -372,7 +380,7 @@ native('empty Step Capture through actual Popup lost-response Check, explicit Re
     await browser('set','viewport','320','568');await focus('Review attachment in Ossie','popup-confirmed320');
     await returnedReview();expect(new URL(returned).searchParams.get('captureOperationId')).toBe(operationId);await browser('set','viewport',dark?'390':'1280',dark?'844':'900');await focus('Cancel',dark?'dark-portal-cancel390':'portal-review1280');
     await activate('Cancel');await until(async()=>(await pin(s.id)).draft.revision===saved.draft.revision,'Cancel preserves draft');expect(await pin(s.id)).toEqual(saved);assertNative();
-    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await popup();await returnedReview();await browser('set','viewport','390','844');await focus('Cancel','portal-review390');
+    await browser('set','viewport',dark?'320':'380',dark?'568':'600');await openExtension();await returnedReview();await browser('set','viewport','390','844');await focus('Cancel','portal-review390');
     if(dark)await invalidDarkComparison(s.id,saved);
     await browser('snapshot','-i');await browser('find','label','Resulting screenshot alt text (required)','fill','Reviewed teal screenshot160');
     await browser('snapshot','-i');await browser('find','role','combobox','click','--name','Screenshot purpose','--exact');

@@ -5,7 +5,7 @@
 .step-screenshot-target span { overflow-wrap: anywhere; }
 .step-screenshot-warning { background: var(--secondary-background); }
 
-.step-screenshot-entry { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-block:10px; border-top:1px solid var(--border); font-size:13px; }
+.step-screenshot-entry { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-block-start:8px; padding-block:10px; border-top:1px solid var(--border); font-size:13px; }
 .step-screenshot-controls h2 { font-size:18px; }
 .step-screenshot-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
 .step-screenshot-actions button { padding:0; min-height:44px; height:100%; }

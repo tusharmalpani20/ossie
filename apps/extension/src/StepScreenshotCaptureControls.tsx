@@ -12,6 +12,7 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
 }) {
   const [,render]=useState(0),[discard,setDiscard]=useState(false),[expanded,setExpanded]=useState(false);
   const client=useRef<StepScreenshotCaptureClient|null>(null),heading=useRef<HTMLHeadingElement>(null),trigger=useRef<HTMLButtonElement|null>(null);
+  const entry=useRef<HTMLButtonElement>(null),returnToEntry=useRef(false);
   const callbacks=useRef({onBlocked,onHasRecord,onRefreshConnection});callbacks.current={onBlocked,onHasRecord,onRefreshConnection};
   const context=JSON.stringify(connection);
   const owner=useRef('');
@@ -35,7 +36,13 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
       heading.current?.scrollIntoView({block:'start'});
     }
   },[expanded]);
-  const blocks=view.loading||!!view.error||!!capture&&capture.phase!=='empty'&&capture.phase!=='confirmed';
+  useEffect(()=>{
+    if(!expanded && !view.loading && !view.error && returnToEntry.current && entry.current){
+      returnToEntry.current=false;
+      entry.current.focus();
+    }
+  },[expanded,view.error,view.loading]);
+  const blocks=view.loading || (capture ? capture.phase!=='empty' && capture.phase!=='confirmed' : !!view.error);
   const hasRecord=!!capture&&capture.phase!=='empty';
   useEffect(()=>{callbacks.current.onBlocked(current ? available && blocks && !scopeUnavailable : !!connection?.user && !connectionDisabled);callbacks.current.onHasRecord(hasRecord);},[current,available,scopeUnavailable,blocks,hasRecord,connectionDisabled,!!connection?.user]);
   async function act(action:StepScreenshotAction){
@@ -47,7 +54,7 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
   const recovery=['attempted','pending','retry-ready'].includes(phase);
   const unavailable=!!view.error&&prepared;
   if(phase==='empty' && workflowBlocked) return null;
-  if(phase==='empty' && !expanded && !view.error) return <section className="step-screenshot-entry" aria-label="Screenshot attachment"><span>Attach screenshot</span><IconButton label="Attach a screenshot" variant="neutral" disabled={view.loading || !available} onClick={()=>setExpanded(true)}><CaptureCameraIcon aria-hidden="true" /></IconButton></section>;
+  if(phase==='empty' && !expanded && !view.error) return <section className="step-screenshot-entry" aria-label="Screenshot attachment"><span>Attach a screenshot</span><IconButton ref={entry} label="Attach a screenshot" variant="neutral" disabled={view.loading || !available} onClick={()=>{setExpanded(true);void act('prepare');}}><CaptureCameraIcon aria-hidden="true" /></IconButton></section>;
   const title=confirmed?'Screenshot saved':unavailable?'Target unavailable':recovery?'Check screenshot':prepared?'Take one screenshot':'Attach screenshot';
   return <section className="step-screenshot-controls" aria-label="Screenshot attachment">
     <h2 ref={heading} tabIndex={-1}>{title}</h2>
@@ -57,10 +64,9 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
       <strong>{unavailable?'Previous empty Step in Ossie':'Original empty Step in Ossie'}</strong>
     </div>}
     {view.error&&<p role="alert" className="field-error">{view.error}</p>}
-    {view.loading&&<p role="status">Checking the original screenshot…</p>}
-    {phase==='empty'&&<p>In an empty Document Step, choose Capture, then check the target here.</p>}
+    {view.loading&&<p role="status">{phase==='empty'?'Checking the empty Step…':'Checking the original screenshot…'}</p>}
     {prepared&&!unavailable&&<>
-      <p>Open Ossie on the tab you want to capture.</p>
+      <p>Switch to the tab you want to capture and open Ossie there.</p>
       <div className="step-screenshot-warning"><strong>Screenshot uploads immediately</strong><p>Check the page for sensitive content first.</p></div>
     </>}
     {unavailable&&<p>Return to the empty Step and choose Capture again.</p>}
@@ -72,12 +78,13 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
     {confirmed&&<p>Saved to Project Media Library. Review and attach it in the Document editor.</p>}
     {workflowBlocked&&(phase==='empty'||prepared)&&<p>Finish or discard the current workflow capture before taking a screenshot.</p>}
     <div className="step-screenshot-actions">
+      {phase==='empty'&&<IconButton variant="neutral" disabled={view.loading} onClick={()=>{returnToEntry.current=true;setExpanded(false);void current?.run('state');}} label="Back to Capture"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>}
       {hasRecord&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={event=>{trigger.current=event.currentTarget;setDiscard(true);}} label={recovery?'Discard screenshot recovery':'Clear target'}><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
-      {phase==='empty'&&<IconButton disabled={!available||view.loading||workflowBlocked||scopeUnavailable} onClick={()=>void act('prepare')} label="Check empty Step from editor"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
+      {phase==='empty'&&!scopeUnavailable&&<IconButton disabled={!available||view.loading||workflowBlocked} onClick={()=>void act('prepare')} label="Check screenshot target again"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
       {prepared&&!unavailable&&<IconButton disabled={!available||view.loading||workflowBlocked||scopeUnavailable} onClick={()=>void act('take')} label="Take screenshot"><CaptureCameraIcon aria-hidden="true" /></IconButton>}
       {recovery&&<><IconButton disabled={!available||view.loading} onClick={()=>void act('check')} label="Check screenshot outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton><IconButton variant="neutral" disabled={!available||view.loading||phase!=='retry-ready'} onClick={()=>void act('retry')} label="Retry same screenshot"><CaptureUploadIcon aria-hidden="true" /></IconButton></>}
       {confirmed&&<IconButton disabled={!available||view.loading} onClick={()=>void act('return')} label="Review attachment in Ossie"><CaptureExternalLinkIcon aria-hidden="true" /></IconButton>}
-      {view.error&&phase==='empty'&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={()=>void act('state')} label="Check screenshot status"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
+      {view.error&&phase==='empty'&&scopeUnavailable&&<IconButton variant="neutral" disabled={!available||view.loading} onClick={()=>void act('state')} label="Check screenshot status"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>}
     </div>
     {discard&&hasRecord&&<Dialog open onOpenChange={open=>{if(!view.loading)setDiscard(open);}}>
       <DialogContent className="extension-dialog" initialFocus={()=>document.querySelector<HTMLButtonElement>("[aria-label='Cancel']")} finalFocus={()=>trigger.current?.isConnected?trigger.current:heading.current} showCloseButton={!view.loading}>
