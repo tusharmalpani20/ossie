@@ -296,6 +296,9 @@
 .invitation-create-dialog .invitation-card { background: transparent; display: grid; gap: 16px; }
 .invitation-create-dialog .invitation-created-summary { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--secondary-background); }
 .invitation-create-dialog .invitation-created-summary p { margin-bottom: 0; font-size: 13px; }
+.invitation-create-dialog .invitation-email-result { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.invitation-create-dialog .invitation-email-result p { margin: 0; }
+.invitation-create-dialog .invitation-email-result .invitation-email-state { font-size: 13px; }
 .invitation-create-dialog .invitation-actions { margin-top: 0; }
 .invitation-create-dialog .invitation-actions > button { width: 100%; }
 .invitation-create-dialog [role="status"] { margin: 0; }

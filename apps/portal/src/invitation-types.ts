@@ -23,8 +23,16 @@ export type InvitationOperation = {
   organizationId: string;
 };
 export const invitationDate = (date: string) => new Date(date).toLocaleString();
+export const invitationExpiry = (date: string) =>
+  new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const invitationRole = (role: string) =>
   role === "admin" ? "Admin" : "Member";
+export function invitationEmailStatus(state: Invitation["emailState"]) {
+  if (state === "accepted") return "Email sent";
+  if (state === "failed") return "Email failed";
+  if (state === "cancelled") return "Email cancelled";
+  return "Email queued";
+}
 export const invitationError = (failure: unknown) =>
   failure instanceof Error ? failure.message : "The request failed. Try again.";
 export const invitationUnknown = (failure: unknown) =>

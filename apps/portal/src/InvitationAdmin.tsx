@@ -25,6 +25,8 @@ import { InvitationRevoke } from "./InvitationRevoke";
 import { InvitationCollection } from "./InvitationCollection";
 import {
   invitationDate,
+  invitationEmailStatus,
+  invitationExpiry,
   invitationError,
   invitationRole,
   invitationUnknown,
@@ -121,6 +123,7 @@ export function InvitationAdmin({
   function closeCreation() {
     if (blocked.current) return;
     setCreationOpen(false);
+    if (created?.invitation.recipientEmail) setRecipientEmail("");
     setCreated(value => value?.recovered && !value.invitation.recipientEmail && value.invitation.status === "ready" ? { ...value, url: null } : null);
     setNotice(""); setActionError(""); setCopyFeedback("");
   }
@@ -416,13 +419,6 @@ export function InvitationAdmin({
       clearOperation();
       setUnknown(false);
       setResultFocusVersion((value) => value + 1);
-      setNotice(
-        value.invitation.recipientEmail
-          ? `Invitation email queued for ${value.invitation.recipientEmail}. Delivery may take a moment.`
-          : value.url
-          ? "Invitation created. Copy the URL now; it cannot be retrieved later."
-          : "Creation recovered.",
-      );
     } catch (failure) {
       if (!alive.current || epoch.current !== generation) return;
       if (failure instanceof ApiError && failure.fields?.recipientEmail) setRecipientError(failure.fields.recipientEmail);
@@ -479,7 +475,7 @@ export function InvitationAdmin({
       );
       setNotice(
         value.invitation
-          ? `Creation confirmed: ${invitationRole(value.invitation.role)} invitation ${value.invitation.id} is ${value.invitation.status}.`
+          ? ""
           : "No invitation was created for this operation. You can review the role and create a new invitation.",
       );
     } catch (failure) {
@@ -539,7 +535,7 @@ export function InvitationAdmin({
         setCopyFeedback("");
         setNotice(
           row
-            ? `Invitation ${row.id} is ${row.status}. You can create a replacement.`
+            ? `The invitation is ${row.status}. You can create a replacement.`
             : "This invitation is no longer available. You can create a new invitation.",
         );
       }
@@ -633,9 +629,11 @@ export function InvitationAdmin({
         <DialogContent className="invitation-create-dialog" showCloseButton={!busy && !unknown}
           finalFocus={() => inviteTrigger.current}>
           <header className="invitation-create-header"><DialogTitle>{created?.invitation.recipientEmail ? "Email invitation" : created?.url ? "Invitation link ready" : "Invite member"}</DialogTitle>
-          <DialogDescription>{created?.url
+          <DialogDescription>{created?.invitation.recipientEmail
+            ? invitationEmailStatus(created.invitation.emailState)
+            : created?.url
             ? "Copy and share this link privately before closing. It won't be shown again."
-            : "Single-use link · expires in 7 days. Email it or copy a link to share privately."}</DialogDescription>
+            : "Invitations expire in 7 days."}</DialogDescription>
           </header>
           <div className="invitation-create-body"><div className="invitation-create-grid">
 
@@ -650,7 +648,7 @@ export function InvitationAdmin({
             noValidate
           >
             <Field id="invitation-create-email" label="Email address (optional)"
-              help="Leave blank to copy a link. Emailed invitations can only be accepted by this email address."
+              help="Invitees must use this email address. Leave blank to copy a link."
               error={recipientError}>
               <Input id="invitation-create-email" type="email" autoComplete="email" maxLength={254}
                 value={recipientEmail} disabled={busy || unknown} aria-invalid={!!recipientError}
@@ -674,10 +672,6 @@ export function InvitationAdmin({
                 </SelectContent>
               </Select>
             </Field>
-            <p>
-              Direct Project memberships are assigned separately.
-            </p>
-
           </form>
           {unknown && (
             <div className="invitation-note">
@@ -695,7 +689,22 @@ export function InvitationAdmin({
             </p>
           )}
         </section>}
-        {(created || notice) && <section className="invitation-card" aria-label="Creation result">
+        {created?.invitation.recipientEmail ? (
+          <section className="invitation-email-result" aria-label="Creation result">
+            <h2 className="sr-only" ref={creationResultHeading} tabIndex={-1}>
+              {invitationEmailStatus(created.invitation.emailState)}
+            </h2>
+            <p>To <strong>{created.invitation.recipientEmail}</strong></p>
+            <p className="invitation-email-state">
+              {invitationRole(created.invitation.role)} invitation · Expires{" "}
+              <time dateTime={created.invitation.expiresAt}>{invitationExpiry(created.invitation.expiresAt)}</time>
+            </p>
+            {created.invitation.status !== "ready" && <p>
+              {created.invitation.status === "used" ? "Invitation accepted" : `Invitation ${created.invitation.status}`}
+            </p>}
+            {created.invitation.emailState === "failed" && <p>Revoke this invitation and send a replacement.</p>}
+          </section>
+        ) : (created || notice) && <section className="invitation-card" aria-label="Creation result">
           <h2
             className={created?.url ? "sr-only" : "invitation-section-heading"}
             ref={creationResultHeading}
@@ -706,7 +715,7 @@ export function InvitationAdmin({
               : created
                 ? created.recovered
                   ? "Recovered invitation"
-                  : "Invitation identity"
+                  : "Invitation details"
                 : "Share privately"}
           </h2>
           {notice && !created?.url && <p role="status">{notice}</p>}
@@ -726,10 +735,6 @@ export function InvitationAdmin({
                 </span>
               </p>
               </div>
-              <p>Reference: <span className="invitation-identity">{created.invitation.id}</span></p>
-              {created.invitation.recipientEmail && <p>
-                Email to <strong>{created.invitation.recipientEmail}</strong> · {created.invitation.emailState === "accepted" ? "Accepted by email provider" : created.invitation.emailState === "failed" ? "Delivery failed; revoke and create a replacement" : created.invitation.emailState === "cancelled" ? "Email cancelled" : "Queued for delivery"}.
-              </p>}
               {created.url ? (
                 <>
                   <Field id="created-invitation-url" label="Invitation link">
@@ -746,9 +751,7 @@ export function InvitationAdmin({
                 </>
               ) : (
                 <p>
-                  {created.invitation.recipientEmail
-                    ? "The recipient must sign in or create an account with this email address before accepting. Check the invitation list for the latest send status."
-                    : created.recovered && created.invitation.status === "ready"
+                  {created.recovered && created.invitation.status === "ready"
                     ? "This invitation is ready, but its link can no longer be retrieved. Revoke it before creating a replacement."
                     : "This URL is no longer available. Copied URLs remain usable until accepted, expired or revoked."}
                 </p>
@@ -773,19 +776,19 @@ export function InvitationAdmin({
             <IconButton label={created ? "Done" : "Cancel"} variant="neutral" disabled={busy || unknown} onClick={closeCreation}>{created ? <Check aria-hidden="true" /> : <ArrowLeft aria-hidden="true" />}</IconButton>
             {!created && (unknown ? <IconButton label="Check creation status" disabled={pending} onClick={() => void checkCreation()}><RefreshCw aria-hidden="true" /></IconButton>
               : <IconButton type="submit" form="invitation-create-form" label={pending ? "Creating invitation…" : recipientEmail.trim() ? "Send invitation" : "Create invitation"} disabled={busy || unknown || recoveredReady}>{recipientEmail.trim() ? <Send aria-hidden="true" /> : <Link2 aria-hidden="true" />}</IconButton>)}
-            {created?.url && <IconButton label={`Copy invitation link reference ${created.invitation.id}`} disabled={busy} onClick={() => void copy()}><Copy aria-hidden="true" /></IconButton>}
+            {created?.url && <IconButton label="Copy invitation link" disabled={busy} onClick={() => void copy()}><Copy aria-hidden="true" /></IconButton>}
             {created && <>
               {created.invitation.status === "ready" && (
                 <IconButton
-                  label="View invitation"
+                  label={created.invitation.recipientEmail ? "View invitations for this address" : "View invitation"}
                   variant="neutral"
                   disabled={busy}
                   onClick={() => {
-                    const id = created.invitation.id;
+                    const search = created.invitation.recipientEmail || created.invitation.id;
                     closeCreation();
                     const next = new URLSearchParams(location.search);
                     next.set("tab", "invitations");
-                    next.set("invitationsQ", id);
+                    next.set("invitationsQ", search);
                     next.set("invitationsPage", "1");
                     next.delete("invitationsRole");
                     next.delete("invitationsStatus");

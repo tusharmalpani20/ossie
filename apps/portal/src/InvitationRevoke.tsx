@@ -180,11 +180,10 @@ export function InvitationRevoke({
         </DialogTitle></header>
         <div className="invitation-revoke-body"><DialogDescription>
           {statusConfirmed && <>{invitationRole(invitation.role)} invitation. </>}
-          Reference: <span className="invitation-identity">{invitation.id}</span>.{" "}
-          Created by {invitation.creator.name} (
-          {invitation.creator.email}) on {invitationDate(invitation.createdAt)}.
-          Revocation stops future acceptance of copied URLs. Existing
-          Organization memberships remain.
+          {invitation.recipientEmail
+            ? <>To <strong className="invitation-account">{invitation.recipientEmail}</strong>. </>
+            : <>Created by {invitation.creator.name} on {invitationDate(invitation.createdAt)}. </>}
+          Revoking this invitation prevents anyone from accepting it.
         </DialogDescription>
         <p>
           {unknown || needsReview ? "Last confirmed status" : "Current status"}:{" "}
