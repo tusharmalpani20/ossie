@@ -18,13 +18,14 @@ import { CollectionPagination } from "@ossie/ui/components/collection-pagination
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import {
   invitationDate,
+  invitationEmailStatus,
+  invitationExpiry,
   invitationRole,
   type Invitation,
   type InvitationPage,
 } from "./invitation-types";
 
-const statusLabels = { ready: "Ready to use", used: "Accepted", expired: "Expired", revoked: "Revoked" };
-const listDate = (date: string) => new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const statusLabels = { ready: "Ready", used: "Accepted", expired: "Expired", revoked: "Revoked" };
 
 type Props = {
   result: InvitationPage | null;
@@ -107,7 +108,7 @@ export function InvitationCollection({
             <Input
               id="invitation-search"
               type="search"
-              placeholder="Reference, creator or recipient email"
+              placeholder="Recipient email or creator"
               value={draft}
               disabled={busy || unknown}
               onChange={(event) => onDraft(event.target.value)}
@@ -238,31 +239,28 @@ export function InvitationCollection({
             {result.total} matching invitation{result.total === 1 ? "" : "s"}
           </p>
           <div className="invitation-row-labels" aria-hidden="true">
-            <span>Invitation</span><span>Created by</span><span>Created</span><span>Expires</span><span>Status</span><span>Action</span>
+            <span>Invitation</span><span>Expires</span><span>Status</span><span>Action</span>
           </div>
           <VirtualList
             rowGap={0}
             items={result.invitations}
             getKey={(row) => row.id}
-            label="Invitation links"
+            label="Invitations"
             total={result.total}
             offset={(result.page - 1) * result.pageSize}
             resetKey={`${query}:${result.page}:${result.pageSize}`}
             renderItem={(row) => (
               <article className="invitation-row">
                 <div className="invitation-row-identity">
-                  <strong>{invitationRole(row.role)} invitation</strong>
-                  {row.recipientEmail && <span className="invitation-recipient" title={row.recipientEmail}>{row.recipientEmail}</span>}
-                  {row.recipientEmail && <small className="invitation-email-state">{row.emailState === "accepted" ? "Accepted by email provider" : row.emailState === "failed" ? "Delivery failed" : row.emailState === "cancelled" ? "Email cancelled" : "Email queued"}</small>}
-                  <dl className="invitation-row-reference"><dt className="sr-only">Reference</dt><dd className="invitation-identity" title={row.id}>{row.id}</dd></dl>
+                  <strong>{row.recipientEmail || `${invitationRole(row.role)} invitation`}</strong>
+                  {row.recipientEmail && <span className="invitation-email-state">{invitationRole(row.role)} invitation</span>}
                 </div>
                 <dl className="invitation-row-details">
-                  <div><dt>Created by</dt><dd title={row.creator.name}>{row.creator.name}</dd></div>
-                  <div><dt>Created</dt><dd><time dateTime={row.createdAt}>{listDate(row.createdAt)}</time></dd></div>
-                  <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{listDate(row.expiresAt)}</time></dd></div>
+                  <div><dt>Link expires</dt><dd><time dateTime={row.expiresAt}>{invitationExpiry(row.expiresAt)}</time></dd></div>
                 </dl>
-                <span className="invitation-badge" data-status={row.status}>
-                  {statusLabels[row.status]}
+                <span className="invitation-badge" data-status={row.status}
+                  data-email-state={row.recipientEmail && row.status === "ready" ? row.emailState || "pending" : undefined}>
+                  {row.recipientEmail && row.status === "ready" ? invitationEmailStatus(row.emailState) : statusLabels[row.status]}
                 </span>
                 {row.status === "ready" && (
                   <IconButton
@@ -270,7 +268,9 @@ export function InvitationCollection({
                     variant="danger"
                     disabled={busy || unknown || loading}
                     onClick={(event) => openRevoke(row, event.currentTarget)}
-                    label={`Revoke ${invitationRole(row.role)} invitation reference ${row.id} created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
+                    label={row.recipientEmail
+                      ? `Revoke invitation for ${row.recipientEmail}`
+                      : `Revoke ${invitationRole(row.role)} invitation created by ${row.creator.name} on ${invitationDate(row.createdAt)}`}
                   >
                     <DeleteActionIcon />
                   </IconButton>

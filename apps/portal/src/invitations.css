@@ -64,7 +64,7 @@
 .invitation-row-labels,
 .invitation-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) repeat(2, minmax(110px, 1fr)) minmax(110px, .8fr) 44px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(96px, .7fr) 44px;
   gap: 16px;
   align-items: center;
 }
@@ -88,16 +88,12 @@
 .invitation-row:hover,
 .invitation-row:focus-within { background: color-mix(in srgb, var(--main) 6%, var(--surface)); }
 .invitation-row-identity, .invitation-row-details > div { min-width: 0; }
-.invitation-row-identity strong { display: block; font-size: 14px; line-height: 20px; }
-.invitation-recipient, .invitation-email-state { display: block; overflow-wrap: anywhere; line-height: 18px; }
-.invitation-email-state { color: var(--muted-ink); }
-.invitation-row-reference { margin: 2px 0 0; }
-.invitation-row-reference dd, .invitation-row-details dd { margin: 0; overflow: hidden; text-overflow: ellipsis; }
-.invitation-row-reference dd, .invitation-row-details > div:first-child dd { white-space: nowrap; }
-.invitation-row-reference dd { color: var(--muted-ink); font-size: 11px; line-height: 18px; }
+.invitation-row-identity strong { display: block; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.invitation-email-state { display: block; color: var(--muted-ink); overflow-wrap: anywhere; line-height: 18px; }
 .invitation-row-details { display: contents; }
 .invitation-row-details dt { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.invitation-row-details dd { line-height: 18px; }
+.invitation-row-details dd { margin: 0; line-height: 18px; }
+.invitation-row > .invitation-badge { justify-self: start; }
 .invitation-badge {
   display: inline-block;
   border: 1px solid var(--border);
@@ -111,7 +107,10 @@
 .invitation-badge[data-status="ready"] {
   background: var(--demo-card);
 }
-.invitation-badge[data-status="revoked"] {
+.invitation-badge[data-email-state]:not([data-email-state="accepted"]) {
+  background: var(--secondary-background);
+}
+.invitation-badge[data-status="revoked"], .invitation-badge[data-email-state="failed"] {
   color: var(--error);
 }
 .invitation-empty {
@@ -187,10 +186,6 @@
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 800;
-}
-.invitation-identity {
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono, monospace);
 }
 .invitation-filters {
   display: grid;
@@ -334,11 +329,9 @@
 
 @media (max-width: 1100px) {
   .invitation-row-labels { display: none; }
-  .invitation-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 8px; }
+  .invitation-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 12px 8px; }
   .invitation-row-identity { grid-column: 1 / -1; }
-  .invitation-row-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; grid-column: 1 / -1; margin: 0; }
+  .invitation-row-details { display: block; margin: 0; }
   .invitation-row-details dt { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; font-size: 11px; color: var(--muted-ink); }
-  .invitation-row-details > div:first-child dd { white-space: normal; overflow-wrap: anywhere; }
-  .invitation-row > .invitation-badge { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .invitation-row { transition: none; } }
