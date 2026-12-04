@@ -111,11 +111,16 @@ const imageRegion = z.strictObject({
   x: unitPosition, y: unitPosition, width: z.number().positive().max(1), height: z.number().positive().max(1),
 }).refine(({ x, y, width, height }) => x < 1 && y < 1 && x + width <= 1 && y + height <= 1)
   .describe("Rectangle in original screenshot coordinates as fractions from 0 to 1.");
+const annotationBase = { id: id.optional(), label, x: unitPosition, y: unitPosition };
+const annotationSize = { width: z.number().positive().max(1), height: z.number().positive().max(1) };
+const annotationAppearance = {
+  color: z.enum(["primary", "highlight"]).optional().describe("Theme color. Omit to use the mark’s default color."),
+  placement: z.enum(["top", "right", "bottom", "left"]).optional().describe("Preferred callout side. Omit for automatic placement."),
+};
 const annotationMark = z.discriminatedUnion("type", [
-  z.strictObject({ id: id.optional(), type: z.enum(["highlight", "box", "blur"]), label,
-    x: unitPosition, y: unitPosition, width: z.number().positive().max(1), height: z.number().positive().max(1) }),
-  z.strictObject({ id: id.optional(), type: z.literal("arrow"), label,
-    x: unitPosition, y: unitPosition, endX: unitPosition, endY: unitPosition }),
+  z.strictObject({ ...annotationBase, ...annotationSize, ...annotationAppearance, type: z.enum(["highlight", "box"]) }),
+  z.strictObject({ ...annotationBase, ...annotationSize, type: z.literal("blur") }),
+  z.strictObject({ ...annotationBase, ...annotationAppearance, type: z.literal("arrow"), endX: unitPosition, endY: unitPosition }),
 ]);
 const block = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("step"), alias: alias.optional(), title: label, body: markdown,

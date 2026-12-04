@@ -56,6 +56,15 @@ test("mixed Highlights and Boxes retain kind and exact legacy Highlight canonica
     const mixed = { annotations: [legacy, box], altText: "Screenshot", decorative: false };
     expect(JSON.parse(canonicalAnnotationBaseline(mixed))).toEqual(mixed);
 });
+test("annotation appearance survives canonical saves while rejecting unsupported values", () => {
+    const box = { ...mark, type: "box" as const, color: "primary" as const, placement: "left" as const };
+    const arrow = { id: createId(), type: "arrow" as const, x: 0.1, y: 0.2, endX: 0.9, endY: 0.8, label: "Target", color: "highlight" as const, placement: "top" as const };
+    const baseline = { annotations: [box, arrow], altText: "Screenshot", decorative: false };
+    expect(JSON.parse(canonicalAnnotationBaseline(baseline))).toEqual(baseline);
+    for (const invalid of [{ ...box, color: "red" }, { ...box, placement: "auto" }, { ...box, type: "blur" }, { ...box, color: undefined }]) {
+        expect(() => canonicalAnnotationBaseline({ ...baseline, annotations: [invalid] } as unknown as Parameters<typeof canonicalAnnotationBaseline>[0])).toThrow(DraftValidationError);
+    }
+});
 test("Box geometry/schema and mixed limits reject unsupported fields, duplicate identities and invalid labels", () => {
     const box = { ...mark, type: "box" as const };
     const baseline = { annotations: [mark, { ...box, id: createId() }], altText: "Screenshot", decorative: false };

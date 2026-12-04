@@ -154,13 +154,14 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
       throw new Error("This crop is too small to export");
     const blur = step.annotations.some(m => m.type === "blur"), defs = blur ? `<defs><filter id="blur-${number}" filterUnits="userSpaceOnUse" x="${-asset.width * 0.024}" y="${-asset.width * 0.024}" width="${asset.width * 1.048}" height="${asset.height + asset.width * 0.048}"><feGaussianBlur stdDeviation="${asset.width * 0.008} ${asset.width * 0.008}" edgeMode="duplicate"/></filter>${step.annotations.map((m, i) => m.type === "blur" ? `<clipPath id="clip-${number}-${i}" clipPathUnits="userSpaceOnUse"><rect x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/></clipPath>` : "").join("")}</defs>` : "";
     const marks = step.annotations.map((m, i) => {
-      if (m.type === "arrow") {
-        const p = displayedDocumentArrow(m, viewport);
-        return `<g data-mark="${i}"><line class="document-arrow-line" x1="${p.start.x}" y1="${p.start.y}" x2="${p.end.x}" y2="${p.end.y}"/><polygon class="document-arrow-head" points="${p.head.map(p => `${p.x},${p.y}`).join(" ")}"/></g>`;
-      }
       if (m.type === "blur")
         return `<g data-mark="${i}" class="document-blur" clip-path="url(#clip-${number}-${i})"><image href="${src}" x="0" y="0" width="${asset.width}" height="${asset.height}" preserveAspectRatio="none" filter="url(#blur-${number})"/></g>`;
-      return `<rect data-mark="${i}" class="${m.type === "box" ? "document-box" : "document-highlight"}" x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/>`;
+      const appearance = m.color ? ` data-annotation-color="${escape(m.color)}"` : "";
+      if (m.type === "arrow") {
+        const p = displayedDocumentArrow(m, viewport);
+        return `<g data-mark="${i}"${appearance}><line class="document-arrow-line" x1="${p.start.x}" y1="${p.start.y}" x2="${p.end.x}" y2="${p.end.y}"/><polygon class="document-arrow-head" points="${p.head.map(p => `${p.x},${p.y}`).join(" ")}"/></g>`;
+      }
+      return `<rect data-mark="${i}" class="${m.type === "box" ? "document-box" : "document-highlight"}"${appearance} x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/>`;
     }).join("");
     const source = `<div class="document-annotated-source" data-number="${number}" data-annotations="${escape(JSON.stringify(step.annotations))}"${projection ? ` style="position:absolute;width:${projection.width};height:${projection.height};left:${projection.left};top:${projection.top}"` : ""}><img src="${src}" width="${asset.width}" height="${asset.height}" alt="${escape(documentStepImageDescription(step))}"><svg viewBox="0 0 ${asset.width} ${asset.height}" preserveAspectRatio="none" aria-hidden="true">${defs}${marks}</svg></div>`;
     const captions = input.options.includeCaptions && step.annotations.length ? `<figcaption lang="en"><strong>Annotations:</strong>${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol>${step.annotations.map((m, i) => `<li>${m.type === "arrow" ? "Arrow" : m.type === "box" ? "Box" : m.type === "blur" ? "Blur" : "Highlight"} ${i + 1}: <span lang="${escape(input.draft.locale)}">${escape(m.label)}</span></li>`).join("")}</ol></figcaption>` : "";

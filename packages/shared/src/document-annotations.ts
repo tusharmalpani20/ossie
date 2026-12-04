@@ -1,5 +1,5 @@
 import type { DocumentAnnotationSaveHistory } from "./document-annotation-history";
-import type { DocumentDraft, DocumentHighlight, DocumentAnnotation, DocumentCrop } from "./draft-types";
+import type { DocumentDraft, DocumentHighlight, DocumentAnnotation, DocumentAnnotationAppearance, DocumentCrop } from "./draft-types";
 import type { DocumentHistoryContext } from "./document-history";
 import { draftId, draftString, draftPosition, invalidDraft, DRAFT_MAX_ACTIONS } from "./draft-validation";
 export type DocumentAnnotationBaseline = {
@@ -50,8 +50,11 @@ export type DocumentAnnotationOutcome = Omit<DocumentAnnotationStatus, "operatio
     operation: DocumentAnnotationOperation;
     recovered: boolean;
 };
-function fields(value: unknown, keys: string[]): Record<string, unknown> {
-    if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== keys.length || Object.keys(value).some(key => !keys.includes(key)))
+function fields(value: unknown, keys: string[], optional: string[] = []): Record<string, unknown> {
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return invalidDraft();
+    const actual = Object.keys(value);
+    if (keys.some(key => !actual.includes(key)) || actual.some(key => !keys.includes(key) && !optional.includes(key)))
         return invalidDraft();
     return value as Record<string, unknown>;
 }
@@ -70,7 +73,7 @@ export function validateDocumentAnnotations(value: unknown): DocumentAnnotation[
         }).type : undefined;
         const mark = fields(value, type === "arrow"
             ? ["id", "type", "x", "y", "endX", "endY", "label"]
-            : ["id", "type", "x", "y", "width", "height", "label"]);
+            : ["id", "type", "x", "y", "width", "height", "label"], type === "blur" ? [] : ["color", "placement"]);
         const id = draftId(mark.id);
         if (ids.has(id) || mark.type !== "highlight" && mark.type !== "box" && mark.type !== "arrow" && mark.type !== "blur")
             return invalidDraft();
@@ -78,19 +81,30 @@ export function validateDocumentAnnotations(value: unknown): DocumentAnnotation[
         const label = unicode(draftString(mark.label, 1, 1000));
         if (!label.trim())
             return invalidDraft();
+        const { color, placement } = mark;
+        // Omit defaults so legacy annotation digests keep their exact bytes.
+        const appearance: DocumentAnnotationAppearance = {};
+        if (Object.hasOwn(mark, "color")) {
+            if (color !== "primary" && color !== "highlight") return invalidDraft();
+            appearance.color = color;
+        }
+        if (Object.hasOwn(mark, "placement")) {
+            if (placement !== "top" && placement !== "right" && placement !== "bottom" && placement !== "left") return invalidDraft();
+            appearance.placement = placement;
+        }
         const x = draftPosition(mark.x), y = draftPosition(mark.y);
         if (mark.type === "arrow") {
             const endX = draftPosition(mark.endX), endY = draftPosition(mark.endY);
             if (x === endX && y === endY)
                 return invalidDraft();
-            return { id, type: "arrow", x, y, endX, endY, label };
+            return { id, type: "arrow", x, y, endX, endY, label, ...appearance };
         }
         const { width, height } = mark;
         if ([width, height].some(n => typeof n !== "number" || !Number.isFinite(n)) || (width as number) <= 0 || (height as number) <= 0 || x + (width as number) > 1 || y + (height as number) > 1)
             return invalidDraft();
         // Keep the original rectangle key order and exact valid values: existing
         // baseline/proposal digests remain valid after adding the new mark kind.
-        return { id, type: mark.type, x, y, width: width as number, height: height as number, label };
+        return { id, type: mark.type, x, y, width: width as number, height: height as number, label, ...appearance };
     });
 }
 /** Compatibility validator for consumers explicitly requiring Highlight-only marks. */

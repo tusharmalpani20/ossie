@@ -438,7 +438,8 @@ test("all annotation kinds use source coordinates and disabling theme colors lea
       y: 0.25,
       width: 0.5,
       height: 0.5,
-      label: "Box"
+      label: "Box",
+      color: "highlight"
     }, {
       id: "arrow",
       type: "arrow",
@@ -448,10 +449,14 @@ test("all annotation kinds use source coordinates and disabling theme colors lea
       endY: 0.5,
       label: "Arrow"
     }];
+  const themed = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  const colored = await sharp(themed["media/presentation-1.png"]!).ensureAlpha().raw().toBuffer();
+  const box = (5 * 40 + 10) * 4;
+  expect([...colored.subarray(box, box + 4)]).toEqual([255, 200, 69, 255]);
+
   input.options.themeColors = false;
   const zip = unzipSync((await buildDocumentMarkdownArchive(input)).bytes), raw = await sharp(zip["media/presentation-1.png"]!).ensureAlpha().raw().toBuffer();
   expect([...raw.subarray(0, 4)]).toEqual([247, 83, 164, 255]);
-  const box = (5 * 40 + 10) * 4;
   expect(raw[box]).toBe(raw[box + 1]);
   expect(raw[box + 1]).toBe(raw[box + 2]);
   const arrow = (10 * 40 + 20) * 4;

@@ -83,7 +83,8 @@ const input: DocumentHtmlExportInput = {
                 y: 0,
                 endX: 1,
                 endY: 1,
-                label: "go"
+                label: "go",
+                color: "primary"
               }]
           }, {
             id: "divider",
@@ -143,6 +144,7 @@ test("offline archive escapes author input, includes local animated selected med
   expect(html).toContain("width:200%");
   expect(html).toContain("feGaussianBlur");
   expect(html.indexOf("class=\"document-blur\"")).toBeLessThan(html.indexOf("class=\"document-arrow-line\""));
+  expect(html).toContain('data-annotation-color="primary"><line class="document-arrow-line"');
   expect(html).toContain("original screenshot still contains");
   expect(Object.keys(zip).some(p => p.startsWith("fonts/") && p.endsWith(".woff2"))).toBe(true);
   expect(Object.keys(zip)).toContain("README.txt");

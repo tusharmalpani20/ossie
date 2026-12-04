@@ -60,3 +60,19 @@ test("screenshot upload is bounded and draft attachment requires an exact receip
   expect(toolInputs.create_draft.safeParse(create({ upload_operation_id: operation_id })).success).toBe(false);
   expect(toolInputs.create_draft.safeParse(create({ upload_operation_id: operation_id, proposal_digest: "b".repeat(64) })).success).toBe(true);
 });
+
+test("Document screenshot edits validate optional annotation appearance", () => {
+  const edit = {
+    operation_id, content_id: content, node_id: node, generation: 1, revision: 0,
+    draft_digest: draft.draft_digest, target_digest: "b".repeat(64),
+  };
+  const box = { type: "box", label: "Target", x: 0.1, y: 0.1, width: 0.1, height: 0.1 };
+  const parse = (mark: unknown) => toolInputs.edit_draft_screenshot.safeParse({
+    ...edit, patch: { type: "annotations", marks: [mark] },
+  });
+  expect(parse(box).success).toBe(true);
+  expect(parse({ ...box, color: "primary", placement: "right" }).success).toBe(true);
+  expect(parse({ ...box, color: "red" }).success).toBe(false);
+  expect(parse({ ...box, placement: "auto" }).success).toBe(false);
+  expect(parse({ ...box, type: "blur", color: "primary" }).success).toBe(false);
+});

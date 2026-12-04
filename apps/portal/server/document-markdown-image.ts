@@ -48,11 +48,15 @@ function overlay(step: ScreenshotPresentation, width: number, height: number, co
   ].join("") : "";
   const marks = step.annotations.map((mark, index) => {
     if (mark.type === "blur") return `<g clip-path="url(#clip-${index})"><use href="#source" filter="url(#blur)"/></g>`;
+    const color = mark.color === "primary" ? colors.main : mark.color === "highlight" ? colors.highlight : undefined;
     if (mark.type === "arrow") {
       const points = displayedDocumentArrow(mark, { width, height });
-      return `<line x1="${points.start.x}" y1="${points.start.y}" x2="${points.end.x}" y2="${points.end.y}" stroke="${colors.foreground}" stroke-width="2.5"/><polygon points="${points.head.map(point => `${point.x},${point.y}`).join(" ")}" fill="${colors.foreground}"/>`;
+      const stroke = color ?? colors.foreground;
+      return `<line x1="${points.start.x}" y1="${points.start.y}" x2="${points.end.x}" y2="${points.end.y}" stroke="${stroke}" stroke-width="2.5"/><polygon points="${points.head.map(point => `${point.x},${point.y}`).join(" ")}" fill="${stroke}"/>`;
     }
-    return `<rect x="${mark.x * width}" y="${mark.y * height}" width="${mark.width * width}" height="${mark.height * height}" fill="${mark.type === "highlight" ? colors.highlight : "none"}" fill-opacity=".32" stroke="${mark.type === "highlight" ? colors.main : colors.foreground}" stroke-width="2"/>`;
+    const fill = mark.type === "highlight" ? color ?? colors.highlight : "none";
+    const stroke = color ?? (mark.type === "highlight" ? colors.main : colors.foreground);
+    return `<rect x="${mark.x * width}" y="${mark.y * height}" width="${mark.width * width}" height="${mark.height * height}" fill="${fill}" fill-opacity=".32" stroke="${stroke}" stroke-width="2"/>`;
   }).join("");
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defs}${marks}</svg>`);
 }

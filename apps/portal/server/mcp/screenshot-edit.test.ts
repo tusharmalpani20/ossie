@@ -127,10 +127,12 @@ test("MCP screenshot edits preserve scoped media and exact pixels while protecti
     expect(attached).toMatchObject({ structuredContent: { state: "committed" } });
     const current = attached.structuredContent.result;
     const fence = { ...initialFence, revision: current.source.revision, draft_digest: current.source.draft_digest, target_digest: current.target_digest };
-    const mark = { type: "arrow", x: .1, y: .1, endX: .3, endY: .2, label: "Point here" };
+    const mark = { type: "arrow", x: .1, y: .1, endX: .3, endY: .2, label: "Point here", color: "primary", placement: "right" };
     const marks = await main("edit_draft_screenshot", { ...fence, operation_id: crypto.randomUUID(), patch: { type: "annotations", marks: [mark] } });
     expect(marks.structuredContent?.state).toBe("committed");
     const newer = marks.structuredContent.result.source;
+    const markedLayout = await main("fetch", { source: newer, layout: true });
+    expect(markedLayout.structuredContent.nodes.find((item: { kind: string }) => item.kind === "annotation")?.mark).toMatchObject(mark);
     const newerFence = { ...fence, revision: newer.revision, draft_digest: newer.draft_digest, target_digest: marks.structuredContent.result.target_digest };
     const redact = { ...newerFence, operation_id: crypto.randomUUID(), rect: { x: .24, y: .24, width: .52, height: .52 }, alt_text: "Redacted image" };
     expect((await other("redact_screenshot", { ...redact, review: true })).isError).toBe(true);

@@ -12,10 +12,14 @@ export type DraftBodyBlock =
   | { type: "bulletList"; content: DraftListItem[] }
   | { type: "orderedList"; attrs: { start: number }; content: DraftListItem[] };
 export type DraftBody = { type: "doc"; content: DraftBodyBlock[] };
-export type DocumentHighlight = { id: string; type: "highlight"; x: number; y: number; width: number; height: number; label: string };
+export type DocumentAnnotationColor = "primary" | "highlight";
+export type DocumentAnnotationPlacement = "top" | "right" | "bottom" | "left";
+export type DocumentAnnotationAppearance = { color?: DocumentAnnotationColor; placement?: DocumentAnnotationPlacement };
+type DocumentAnnotationRectangle = { id: string; x: number; y: number; width: number; height: number; label: string };
+export type DocumentHighlight = DocumentAnnotationRectangle & DocumentAnnotationAppearance & { type: "highlight" };
 export type DocumentBox = Omit<DocumentHighlight, "type"> & { type: "box" };
-export type DocumentBlur = Omit<DocumentHighlight, "type"> & { type: "blur" };
-export type DocumentArrow = { id: string; type: "arrow"; x: number; y: number; endX: number; endY: number; label: string };
+export type DocumentBlur = DocumentAnnotationRectangle & { type: "blur" };
+export type DocumentArrow = DocumentAnnotationAppearance & { id: string; type: "arrow"; x: number; y: number; endX: number; endY: number; label: string };
 export type DocumentAnnotation = DocumentHighlight | DocumentBox | DocumentArrow | DocumentBlur;
 export type DocumentCrop = { x: number; y: number; width: number; height: number };
 export type DocumentStep = {
