@@ -1,4 +1,4 @@
-import type { DocumentAnnotation } from "@ossie/shared";
+import type { DocumentAnnotation, DocumentArrow, DocumentCrop } from "@ossie/shared";
 export type Rectangle = { x: number; y: number; width: number; height: number };
 export type Point = { x: number; y: number };
 export type AnnotationImageDimensions = { width: number; height: number };
@@ -64,6 +64,30 @@ export function sourcePoint(
   };
 }
 export type ArrowPoints = Point & { endX: number; endY: number };
+export function visibleAnnotationArrowMidpoint(arrow: DocumentArrow, crop?: DocumentCrop): Point | null {
+  const direction = { x: arrow.endX - arrow.x, y: arrow.endY - arrow.y };
+  let from = 0, to = 1;
+  if (crop) for (const axis of ["x", "y"] as const) {
+    const minimum = crop[axis], maximum = minimum + (axis === "x" ? crop.width : crop.height);
+    const start = arrow[axis], delta = direction[axis];
+    if (!delta) {
+      if (start < minimum || start > maximum) return null;
+      continue;
+    }
+    const first = (minimum - start) / delta, last = (maximum - start) / delta;
+    from = Math.max(from, Math.min(first, last));
+    to = Math.min(to, Math.max(first, last));
+    if (from >= to) return null;
+  }
+  const middle = (from + to) / 2;
+  return { x: arrow.x + direction.x * middle, y: arrow.y + direction.y * middle };
+}
+export function annotationIntersectsCrop(mark: DocumentAnnotation, crop?: DocumentCrop): boolean {
+  if (!crop) return true;
+  if (mark.type === "arrow") return !!visibleAnnotationArrowMidpoint(mark, crop);
+  return mark.x < crop.x + crop.width && mark.x + mark.width > crop.x
+    && mark.y < crop.y + crop.height && mark.y + mark.height > crop.y;
+}
 export function drawnArrow(start: Point, end: Point): ArrowPoints | null {
   const arrow = {
     x: bound(start.x),

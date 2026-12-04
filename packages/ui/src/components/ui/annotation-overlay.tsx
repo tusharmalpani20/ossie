@@ -1,7 +1,7 @@
 import "../../styles/annotation-overlay.css";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { DocumentAnnotation, DocumentArrow } from "@ossie/shared";
-import { displayedArrow } from "../../lib/annotation-geometry";
+import type { DocumentAnnotation, DocumentArrow, DocumentCrop } from "@ossie/shared";
+import { annotationIntersectsCrop, displayedArrow } from "../../lib/annotation-geometry";
 export function annotationKind(type: DocumentAnnotation["type"]) {
   return type === "arrow"
     ? "Arrow"
@@ -17,10 +17,14 @@ export function AnnotationOverlay({
   src,
   onImageError,
   onArrowPointerDown,
+  onSelect,
+  crop,
 }: {
   annotations: readonly DocumentAnnotation[];
   src: string;
   onImageError?: () => void;
+  onSelect?: (id: string) => void;
+  crop?: DocumentCrop | null;
   onArrowPointerDown?: (
     mark: DocumentArrow,
     event: React.PointerEvent<SVGLineElement>,
@@ -47,12 +51,27 @@ export function AnnotationOverlay({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  function selection(mark: DocumentAnnotation, index: number) {
+    if (!onSelect || !annotationIntersectsCrop(mark, crop ?? undefined)) return {};
+    return {
+      "data-selectable-annotation": true,
+      tabIndex: 0,
+      role: "button" as const,
+      "aria-label": `Edit ${annotationKind(mark.type)} ${index + 1}: ${mark.label}`,
+      onClick: () => onSelect(mark.id),
+      onKeyDown: (event: React.KeyboardEvent<SVGElement>) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onSelect(mark.id);
+      },
+    };
+  }
   return (
     <svg
       ref={ref}
       viewBox={`0 0 ${viewport.width} ${viewport.height}`}
       preserveAspectRatio="none"
-      aria-hidden="true"
+      aria-hidden={onSelect ? undefined : true}
     >
       {annotations.some((mark) => mark.type === "blur") && (
         <defs>
@@ -87,12 +106,13 @@ export function AnnotationOverlay({
             ))}
         </defs>
       )}
-      {annotations.map((mark) => {
+      {annotations.map((mark, index) => {
         // Clip the filtered duplicate, not the filter input, so neighboring pixels contribute.
         if (mark.type === "blur")
           return (
             <g
               key={mark.id}
+              {...selection(mark, index)}
               className="document-blur"
               clipPath={`url(#annotation-${instanceId}-${mark.id})`}
             >
@@ -112,10 +132,12 @@ export function AnnotationOverlay({
           return (
             <rect
               key={mark.id}
+              {...selection(mark, index)}
               x={mark.x * viewport.width}
               y={mark.y * viewport.height}
               width={mark.width * viewport.width}
               height={mark.height * viewport.height}
+              data-annotation-color={mark.color}
               className={
                 mark.type === "box" ? "document-box" : "document-highlight"
               }
@@ -123,7 +145,7 @@ export function AnnotationOverlay({
           );
         const points = displayedArrow(mark, viewport);
         return (
-          <g key={mark.id}>
+          <g key={mark.id} data-annotation-color={mark.color} {...selection(mark, index)}>
             <line
               className="document-arrow-line"
               x1={points.start.x}
@@ -137,14 +159,14 @@ export function AnnotationOverlay({
                 .map((point) => `${point.x},${point.y}`)
                 .join(" ")}
             />
-            {onArrowPointerDown && (
+            {(onArrowPointerDown || onSelect) && (
               <line
                 className="annotation-arrow-pointer"
                 x1={points.start.x}
                 y1={points.start.y}
                 x2={points.end.x}
                 y2={points.end.y}
-                onPointerDown={(event) => onArrowPointerDown(mark, event)}
+                onPointerDown={onArrowPointerDown ? event => onArrowPointerDown(mark, event) : undefined}
               />
             )}
           </g>

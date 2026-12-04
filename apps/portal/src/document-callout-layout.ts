@@ -1,0 +1,145 @@
+import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
+
+type Point = { x: number; y: number };
+type Size = { width: number; height: number };
+type Rect = Size & { left: number; top: number };
+type Side = "top" | "right" | "bottom" | "left";
+export type DocumentCalloutPosition = Rect & {
+  kind: "callout" | "number";
+  anchor?: Point;
+  edge?: Point;
+};
+
+const sides: Side[] = ["right", "bottom", "top", "left"];
+const inset = 6;
+const gap = 12;
+const badgeSize = 22;
+const fullImage = { x: 0, y: 0, width: 1, height: 1 };
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+function intersects(a: Rect, b: Rect, space = 0) {
+  return a.left + a.width + space > b.left && b.left + b.width + space > a.left
+    && a.top + a.height + space > b.top && b.top + b.height + space > a.top;
+}
+
+function targetOf(mark: DocumentAnnotation, stage: Size, crop: DocumentCrop): Rect | null {
+  const x = (value: number) => (value - crop.x) / crop.width * stage.width;
+  const y = (value: number) => (value - crop.y) / crop.height * stage.height;
+  if (mark.type === "arrow") {
+    const left = x(mark.endX), top = y(mark.endY);
+    return left < 0 || left > stage.width || top < 0 || top > stage.height
+      ? null : { left, top, width: 0, height: 0 };
+  }
+  const left = Math.max(0, x(mark.x)), right = Math.min(stage.width, x(mark.x + mark.width));
+  const top = Math.max(0, y(mark.y)), bottom = Math.min(stage.height, y(mark.y + mark.height));
+  return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
+}
+
+function candidate(stage: Size, target: Rect, label: Size, side: Side): DocumentCalloutPosition | null {
+  if (label.width + inset * 2 > stage.width || label.height + inset * 2 > stage.height) return null;
+  const centerX = target.left + target.width / 2, centerY = target.top + target.height / 2;
+  const horizontal = side === "left" || side === "right";
+  const left = horizontal
+    ? side === "left" ? target.left - gap - label.width : target.left + target.width + gap
+    : clamp(centerX - label.width / 2, inset, stage.width - label.width - inset);
+  const top = horizontal
+    ? clamp(centerY - label.height / 2, inset, stage.height - label.height - inset)
+    : side === "top" ? target.top - gap - label.height : target.top + target.height + gap;
+  if (left < inset || top < inset || left + label.width > stage.width - inset || top + label.height > stage.height - inset) return null;
+  const anchor = {
+    x: horizontal ? side === "left" ? target.left : target.left + target.width : centerX,
+    y: horizontal ? centerY : side === "top" ? target.top : target.top + target.height,
+  };
+  const edge = {
+    x: horizontal ? side === "left" ? left + label.width : left : clamp(anchor.x, left + 5, left + label.width - 5),
+    y: horizontal ? clamp(anchor.y, top + 5, top + label.height - 5) : side === "top" ? top + label.height : top,
+  };
+  return { ...label, left, top, anchor, edge, kind: "callout" };
+}
+
+function connectorBounds(anchor: Point, edge: Point): Rect {
+  return {
+    left: Math.min(anchor.x, edge.x), top: Math.min(anchor.y, edge.y),
+    width: Math.abs(anchor.x - edge.x), height: Math.abs(anchor.y - edge.y),
+  };
+}
+
+function arrowCrosses(mark: DocumentAnnotation, rect: Rect, stage: Size, crop: DocumentCrop) {
+  if (mark.type !== "arrow") return false;
+  let enter = 0, leave = 1;
+  // Clip the arrow segment against both axes of the label's bounds.
+  for (const [start, end, low, high] of [
+    [(mark.x - crop.x) / crop.width * stage.width, (mark.endX - crop.x) / crop.width * stage.width,
+      rect.left - 4, rect.left + rect.width + 4],
+    [(mark.y - crop.y) / crop.height * stage.height, (mark.endY - crop.y) / crop.height * stage.height,
+      rect.top - 4, rect.top + rect.height + 4],
+  ] as const) {
+    if (start === end) {
+      if (start < low || start > high) return false;
+      continue;
+    }
+    const a = (low - start) / (end - start), b = (high - start) / (end - start);
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+    if (enter > leave) return false;
+  }
+  return true;
+}
+
+export function layoutDocumentCallouts(
+  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage,
+): (DocumentCalloutPosition | null)[] {
+  const targets = marks.map(mark => targetOf(mark, stage, crop));
+  const placed: Rect[] = [];
+  const connectors: Rect[] = [];
+  const result = marks.map<DocumentCalloutPosition | null>((mark, index) => {
+    const target = targets[index], label = sizes[index];
+    if (mark.type === "blur" || !target || !label?.width || !label.height) return null;
+    const order = mark.placement ? [mark.placement, ...sides.filter(side => side !== mark.placement)] : sides;
+    for (const side of order) {
+      const position = candidate(stage, target, label, side);
+      if (!position?.anchor || !position.edge) continue;
+      const connector = connectorBounds(position.anchor, position.edge);
+      if (targets.some((other, i) => other && (intersects(position, other, 4)
+        || i !== index && intersects(connector, other, 3)))) continue;
+      if (marks.some(other => arrowCrosses(other, position, stage, crop))) continue;
+      if (placed.some(other => intersects(position, other, 6) || intersects(connector, other, 3))
+        || connectors.some(other => intersects(position, other, 3) || intersects(connector, other, 3))) continue;
+      placed.push(position);
+      connectors.push(connector);
+      return position;
+    }
+    return null;
+  });
+
+  // A tiny target may not even fit a number. Its full label still remains below the image.
+  const badge = { width: badgeSize, height: badgeSize };
+  return result.map((position, index) => {
+    const target = targets[index];
+    if (position || !target || marks[index]?.type === "blur") return position;
+    if (stage.width < badgeSize + inset * 2 || stage.height < badgeSize + inset * 2) return null;
+    const adjacent = sides.flatMap(side => {
+      const option = candidate(stage, target, badge, side);
+      return option ? [option] : [];
+    });
+    const inside: DocumentCalloutPosition = {
+      ...badge,
+      kind: "number",
+      left: clamp(target.left + (target.width - badgeSize) / 2, inset, stage.width - inset - badgeSize),
+      top: clamp(target.top + (target.height - badgeSize) / 2, inset, stage.height - inset - badgeSize),
+    };
+    for (const spot of [...adjacent, inside]) {
+      const connector = spot.anchor && spot.edge
+        ? connectorBounds(spot.anchor, spot.edge) : null;
+      if (targets.some((other, i) => other && i !== index
+        && (intersects(spot, other, 2) || connector && intersects(connector, other, 2)))) continue;
+      if (marks.some((other, i) => i !== index && arrowCrosses(other, spot, stage, crop))) continue;
+      if (placed.some(other => intersects(spot, other, 4) || connector && intersects(connector, other, 2))
+        || connectors.some(other => intersects(spot, other, 2) || connector && intersects(connector, other, 2))) continue;
+      placed.push(spot);
+      if (connector) connectors.push(connector);
+      return { ...spot, kind: "number" };
+    }
+    return null;
+  });
+}

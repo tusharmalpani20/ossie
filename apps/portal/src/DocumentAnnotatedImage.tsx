@@ -1,6 +1,7 @@
 import { AnnotationOverlay } from "./AnnotationOverlay";
 import { DocumentAnnotationLabels } from "./DocumentAnnotationLabels";
-import { useState, type SyntheticEvent } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
+import { DocumentImageCallouts, useDocumentImageCallouts } from "./DocumentImageCallouts";
 import { cropProjection } from "./document-crop";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import "./document-annotated-image.css";
@@ -11,9 +12,11 @@ export function DocumentAnnotatedImage({
   contentLanguage,
   decorative = false,
   annotations,
+  readerPresentation = false,
   className,
   onLoad,
   onError,
+  onAnnotationSelect,
 }: {
   src: string;
   crop?: DocumentCrop | null;
@@ -21,9 +24,11 @@ export function DocumentAnnotatedImage({
   contentLanguage?: string;
   decorative?: boolean;
   annotations: readonly DocumentAnnotation[];
+  readerPresentation?: boolean;
   className?: string;
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: () => void;
+  onAnnotationSelect?: (id: string) => void;
 }) {
   const [loaded, setLoaded] = useState<{
     src: string;
@@ -33,6 +38,10 @@ export function DocumentAnnotatedImage({
   const dimensions = loaded?.src === src ? loaded : null;
   const projection =
     crop && dimensions ? cropProjection(dimensions, crop) : null;
+  const imageStage = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
+  const positions = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
+    readerPresentation && !!dimensions && (!crop || !!projection));
+  const inlineLabels = annotations.filter(mark => positions[mark.id]?.kind === "callout").map(mark => mark.id);
   const source = (
     <div
       className="document-annotated-source"
@@ -66,25 +75,35 @@ export function DocumentAnnotatedImage({
         annotations={annotations}
         src={src}
         onImageError={onError}
+        onSelect={onAnnotationSelect}
+        crop={crop}
       />
     </div>
   );
   return (
-    <figure className={`document-annotated-image ${className ?? ""}`}>
-      {crop ? (
-        <div
-          className="document-crop-viewport"
-          style={{
-            aspectRatio: projection?.aspectRatio ?? 1,
-            visibility: projection ? "visible" : "hidden",
-          }}
-          aria-busy={!dimensions}
-        >
-          {source}
-        </div>
-      ) : (
-        source
-      )}
+    <figure className={`document-annotated-image ${className ?? ""}`}
+      style={readerPresentation && dimensions && (!crop || projection)
+        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) } : undefined}>
+      <div ref={imageStage} className="document-annotated-stage">
+        {crop ? (
+          <div
+            className="document-crop-viewport"
+            style={{
+              aspectRatio: projection?.aspectRatio ?? 1,
+              visibility: projection ? "visible" : "hidden",
+            }}
+            aria-busy={!dimensions}
+          >
+            {source}
+          </div>
+        ) : source}
+        {readerPresentation && !!annotations.length && <>
+          <div ref={labels} className="document-callout-measurer" aria-hidden="true">
+            {annotations.map(mark => <span key={mark.id} className="document-callout-label" lang={contentLanguage}>{mark.label}</span>)}
+          </div>
+          <DocumentImageCallouts annotations={annotations} positions={positions} contentLanguage={contentLanguage} />
+        </>}
+      </div>
       {crop && !dimensions && <p role="status">Loading cropped screenshot…</p>}
       {crop && dimensions && !projection && (
         <p role="status">
@@ -92,8 +111,8 @@ export function DocumentAnnotatedImage({
         </p>
       )}
       {!!annotations.length && (
-        <figcaption className="document-highlight-labels">
-          <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} />
+        <figcaption className={inlineLabels.length === annotations.length ? "document-highlight-labels sr-only" : "document-highlight-labels"}>
+          <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} inlineLabels={inlineLabels} />
         </figcaption>
       )}
     </figure>

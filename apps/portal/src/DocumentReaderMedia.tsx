@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { documentStepImageDescription, type DocumentGif, type DocumentStep } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { DocumentAnnotatedImage } from './DocumentAnnotatedImage';
+import { DocumentAnnotationLabels } from './DocumentAnnotationLabels';
 export type DocumentReaderMediaProps = {
     contentLanguage?: string;
     mediaUrl: (assetId: string, variant: 'original' | 'thumbnail') => string;
@@ -10,15 +11,19 @@ export type DocumentReaderMediaProps = {
 function retryUrl(url: string, retry: number) { return `${url}${url.includes('?') ? '&' : '?'}readerRetry=${retry}`; }
 
 /** Protected media transport belongs to the caller; local viewing never changes an asset. */
-export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMediaFailure}: DocumentReaderMediaProps & {step:DocumentStep}) {
+export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMediaFailure, onAnnotationSelect}: DocumentReaderMediaProps & {
+    step:DocumentStep;
+    onAnnotationSelect?: (id: string) => void;
+}) {
     const [failed,setFailed]=useState(false),[ready,setReady]=useState(false),[retry,setRetry]=useState(0);
     if (!step.assetId) return null;
     const src=retryUrl(mediaUrl(step.assetId,'original'),retry);
     const failure=()=>{setFailed(true);setReady(false);void onMediaFailure(new Error('The protected screenshot could not be loaded.')).catch(()=>{});};
     return <div className="document-reader-screenshot" lang="en">
         {failed ? <div className="document-reader-media-error" role="status"><h4>Screenshot unavailable · <span lang={contentLanguage}>{step.title}</span></h4><p lang={step.decorative ? undefined : contentLanguage}>{step.decorative ? 'Decorative screenshot.' : documentStepImageDescription(step)}</p><p>The saved reference and instructions are retained.</p>
+            {!!step.annotations.length && <div className="document-highlight-labels"><DocumentAnnotationLabels annotations={step.annotations} contentLanguage={contentLanguage} /></div>}
             <Button variant="neutral" onClick={()=>{setFailed(false);setReady(false);setRetry(value=>value+1);}}>Retry screenshot</Button></div>
-            : <><DocumentAnnotatedImage src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} />
+            : <><DocumentAnnotatedImage readerPresentation src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} onAnnotationSelect={onAnnotationSelect} />
                 {!ready && <p role="status">Loading screenshot…</p>}</>}
     </div>;
 }
