@@ -91,6 +91,7 @@ function DocumentDraftEditor({
   const lifecycleOpenRef = useRef(lifecycleOpen); lifecycleOpenRef.current = lifecycleOpen;
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
+  const [stepNotice, setStepNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
   const [imageRequest, setImageRequest] = useState<{ id: string; action: DocumentScreenshotAction } | null>(null);
   const [historyDirection, setHistoryDirection] = useState<"undo" | "redo">(
@@ -223,7 +224,7 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, state: collaboration.step,
     stale: collaboration.stale, create: collaboration.createStep,
     check: collaboration.checkStep, review: collaboration.reviewStep,
-    onSelect: id => { setSelected(id); setFocusInserted(null); setInspectorOpen(false); setCreatedTitle(id); }, onNotice: setSectionNotice,
+    onSelect: id => { setSelected(id); setFocusInserted(null); setInspectorOpen(false); setCreatedTitle(id); }, onNotice: setStepNotice,
   });
   const headerCreation = useDraftHeaderCreation({ inline: true,
     draft: documentDraft, activeId: active?.id, state: collaboration.header,
@@ -604,6 +605,7 @@ function DocumentDraftEditor({
             {collaboration.sectionCreation.error}
           </p>
         )}
+      <p className="sr-only" role="status">{stepNotice}</p>
       {sectionNotice && (
         <p className="content-note" role="status">
           {sectionNotice}

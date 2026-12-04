@@ -43,7 +43,7 @@ export function useDraftStepCreation({ inline = false, draft, activeId, state, s
         const id = await create(title, anchor);
         created.current = id;
         onSelect(id);
-        onNotice(`Step “${title}” added. Its number follows the current Document order.`);
+        onNotice(`Step “${title}” added.`);
       }}
       onCheck={() => void check()}
       onReview={review}

@@ -11,7 +11,6 @@
 .document-editor-draft-fields { display: grid; gap: 12px; min-width: 0; width: 100%; }
 .document-editor-draft-fields .draft-label-field { min-width: 0; }
 .document-editor-draft-fields input { height: auto; min-height: 48px; font-family: var(--font-display); font-size: clamp(1.25rem, 2.5vw, 1.75rem); font-weight: 700; }
-.document-editor-draft-fields textarea { min-height: 72px; }
 .document-editor-draft-fields :is(label, small) {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -19,7 +18,10 @@
 .document-editor-draft-fields :is(input, textarea):not([aria-invalid="true"]):not(:focus):not(:hover) {
   border-color: transparent; box-shadow: none; background: transparent;
 }
-.document-editor-draft-fields textarea { min-height: 48px; height: 48px; }
+.document-editor-draft-fields textarea { min-height: 48px; }
+@supports (field-sizing: content) {
+  .document-editor-draft-fields textarea { field-sizing: content; resize: none; }
+}
 .document-editor-canvas-icon {
   display: grid;
   place-items: center;
