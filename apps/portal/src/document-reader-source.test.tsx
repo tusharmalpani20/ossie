@@ -53,13 +53,13 @@ test.each(['draft-preview', 'publication', 'public-link'] as const)(
         expect(JSON.stringify(draft)).toBe(before);
     });
 
-test('public expected screenshot retains its image, alternative, loading and zoom controls', () => {
+test('public expected screenshot renders inline with its alternative and loading status', () => {
     const draft = fixture(null), step = draft.sections[0]!.blocks[0]!;
     if (step.type !== 'step') throw Error('Expected Step');
     const html = render(draft, 'public-link');
     expect(html).toContain(`/media/${step.assetId}?readerRetry=0`);
     expect(html).toContain('alt="Synthetic page"');
     expect(html).toContain('Loading screenshot…');
-    expect(html).toContain('Zoom screenshot:');
+    expect(html).not.toContain('Zoom screenshot:');
     expect(html).not.toContain('This Step has no screenshot.');
 });

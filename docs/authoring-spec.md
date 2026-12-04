@@ -102,7 +102,7 @@ The [Document history flow](document-history-flow.md) specifies searchable Audit
 
 ### Reader
 
-Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Scroll is the initial viewing mode and Slides is the other supported mode; Movie is deferred. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, zoomed images, and reduced motion are first-class.
+Published reader has compact brand/title/action header, title and summary, metadata, sticky Contents rail on desktop and an accessible Contents drawer on narrow, large screenshot cards, numbered steps, tips and alerts, progress indicator, previous/next section navigation, and share/print where allowed. Scroll is the initial viewing mode and Slides is the other supported mode; Movie is deferred. Source links open safely in a new tab. Reader never exposes edit controls to public viewers. Alt text, captions, keyboard navigation, and reduced motion are first-class.
 
 The [Document reader navigation contract](document-reader-flow.md) defines Contents selection, Scroll/Slides behavior, unavailable states, responsive composition, and the per-link analytics boundary.
 

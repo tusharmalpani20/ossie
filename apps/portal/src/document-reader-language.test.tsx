@@ -25,12 +25,11 @@ test.each(['draft-preview','publication','public-link'] as const)('reader %s pre
     expect(html).toMatch(/<p[^>]*lang="hi-IN"[^>]*>सारांश<\/p>/);
     expect(html).toContain('>शुरू करें</h2>');
     expect(html).toContain('lang="en">Step 1: </span>');
-    expect(html).toContain('<span lang="hi-IN">लेख खोलें</span>');
+    expect(html).toMatch(/<div class="saved-document-reading" lang="hi-IN">.*<h3 class="saved-document-step-heading">.*लेख खोलें<\/h3>/);
     expect(html).toContain('<h3>अगला भाग</h3>');
     expect(html).toContain('class="document-saved-body" lang="hi-IN"><p><span>पहला निर्देश</span></p>');
     expect(html).toContain('alt="लेख का चित्र" lang="hi-IN"');
     expect(html).toContain('Box 1: <span lang="hi-IN">संदर्भ</span>');
-    expect(html).toContain('Zoom screenshot: <span lang="hi-IN">लेख खोलें</span>');
     expect(html).toContain('Loading screenshot…');
     expect(draft.locale).toBe('hi-IN');
 });

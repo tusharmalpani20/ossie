@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { DocumentDraft, DocumentPublication } from '@ossie/shared';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { BackActionIcon, PublishActionIcon } from '@ossie/ui/components/ossie-action-icons';
@@ -27,9 +27,7 @@ export function DocumentReader({ draft, context, publication, sourceRevision, me
   const contentId = useId();
   const root = useRef<HTMLElement>(null);
   const [contentsOpen, setContentsOpen] = useState(false);
-  const [zoomedItem, setZoomedItem] = useState<string | null>(null);
-  const zoomChanged = useCallback((id: string, open: boolean) => setZoomedItem(previous => open ? id : previous === id ? null : previous), []);
-  useDocumentReadingExposure(root, presentationAvailable && !contentsOpen && zoomedItem === null, onStepReached);
+  useDocumentReadingExposure(root, presentationAvailable && !contentsOpen, onStepReached);
   return <section ref={root} className="document-reader document-draft-preview" lang="en"
     aria-label={context === 'public-link' ? 'Shared Document' : context === 'publication' ? 'Private Document Publication' : context === 'history' ? 'Historical Document' : 'Private Document Draft preview'}>
     <header className="document-draft-preview-heading">
@@ -47,7 +45,6 @@ export function DocumentReader({ draft, context, publication, sourceRevision, me
         {onReview && <IconButton label="Review and publish" onClick={onReview}><PublishActionIcon /></IconButton>}
       </div>
     </header>
-    <DocumentReadingCards draft={draft} contentId={contentId} generation={0} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure}
-      onZoomOpenChange={zoomChanged} presentationAvailable={presentationAvailable} />
+    <DocumentReadingCards draft={draft} contentId={contentId} generation={0} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
   </section>;
 }

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft } from '@ossie/shared';
 import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
 import { DocumentDivider } from './DocumentDivider';
 import { DocumentGif } from './DocumentGif';
-import { DocumentReaderScreenshot, type DocumentReaderMediaProps } from './DocumentReaderMedia';
+import { DocumentReaderScreenshot } from './DocumentReaderMedia';
 import { documentReaderItems, documentReaderItemName, type DocumentReaderItem } from './document-reader-navigation';
 import { safeBodyLink } from './document-body-schema';
 import { DocumentInsertionIcon } from './DocumentInsertionMenu';
@@ -42,19 +42,6 @@ function blockHeading(item: DocumentReaderItem, language: string) {
     block.type === 'tip' ? 'Tip' : block.type === 'alert' ? 'Alert' : 'Text';
 }
 
-/** Selection retires zoom without resetting a healthy bitmap or its Retry state. */
-function CanvasScreenshot({ step, selectedId, unavailable, ...media }: DocumentReaderMediaProps & {
-  step: Extract<DocumentBlock, { type: 'step' }>;
-  selectedId: string;
-  unavailable: boolean;
-}) {
-  const [zoomSelection, setZoomSelection] = useState<string | null>(null);
-  useEffect(() => { setZoomSelection(null); }, [selectedId, unavailable]);
-  return <DocumentReaderScreenshot step={step} {...media}
-    presentationAvailable={!unavailable && zoomSelection === selectedId}
-    onZoomOpenChange={(_id, open) => setZoomSelection(open ? selectedId : null)} />;
-}
-
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
   draft, selectedId, projectId, activeContent, emptyContent, onSelect,
@@ -76,9 +63,9 @@ export function DocumentEditorCanvas({
   function readOnly(block: DocumentBlock) {
     if (block.type === 'step') return <>
       <DocumentBodyRenderer body={block.body} lang={draft.locale} />
-      {block.assetId ? <CanvasScreenshot key={`${projectId}:${resetKey}:${block.id}:${block.assetId}`}
+      {block.assetId ? <DocumentReaderScreenshot key={`${projectId}:${resetKey}:${block.id}:${block.assetId}`}
         step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl}
-        onMediaFailure={onMediaFailure} selectedId={selectedId} unavailable={unavailable} /> : null}
+        onMediaFailure={onMediaFailure} /> : null}
       {block.sourceUrl && safeBodyLink(block.sourceUrl) && <p className="document-editor-canvas-source">
         <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: <span lang={draft.locale}>{block.sourceUrl}</span></a>
       </p>}

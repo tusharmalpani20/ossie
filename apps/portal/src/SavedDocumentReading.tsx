@@ -84,9 +84,8 @@ export function SavedDocumentReading({ draft, contentId, projectId, generation, 
 }
 
 /** Shared card presentation; callers keep their own authorized media endpoint. */
-export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, onMediaFailure, onZoomOpenChange, presentationAvailable = true }: DocumentReaderMediaProps & {
+export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, onMediaFailure }: DocumentReaderMediaProps & {
   draft: DocumentDraft; contentId: string; generation: number;
-  onZoomOpenChange?: (id: string, open: boolean) => void; presentationAvailable?: boolean;
 }) {
   const items = documentReaderItems(draft);
   return <div className="saved-document-reading" lang={draft.locale} onKeyDown={handleReadingStart}>
@@ -100,7 +99,7 @@ export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, o
         {block.type === 'step' && <>
           <h3 className="saved-document-step-heading"><span aria-hidden="true">{stepNumber}</span><span className="sr-only" lang="en">Step {stepNumber}: </span>{block.title}</h3>
           <DocumentBodyRenderer body={block.body} lang={draft.locale} />
-          {block.assetId && <DocumentReaderScreenshot key={`${generation}:${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} onZoomOpenChange={onZoomOpenChange} presentationAvailable={presentationAvailable} />}
+          {block.assetId && <DocumentReaderScreenshot key={`${generation}:${block.id}:${block.assetId}`} step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />}
         </>}
         {(block.type === 'text' || block.type === 'tip' || block.type === 'alert') && <DocumentCallout type={block.type === 'text' ? undefined : block.type} showLabel={false}>
           <DocumentBodyRenderer body={block.body} lang={draft.locale} />

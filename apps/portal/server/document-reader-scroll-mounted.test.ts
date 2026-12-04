@@ -109,7 +109,7 @@ native("Ctrl+Home returns a focused Step to the start of its enclosing preview v
   expect(await evaluate("document.activeElement?.dataset.readerStep")).toBe('second');
 });
 
-native("Step exposure waits for uninterrupted page visibility and pauses for Contents, zoom and unavailable presentation", async () => {
+native("Step exposure waits for uninterrupted page visibility and pauses for Contents and unavailable presentation", async () => {
   await browser('set','viewport','1280','844');
   await browser('open',server.url.origin+'?unavailable');
   await wait("!!document.querySelector('[data-reader-step=second]')");
@@ -150,12 +150,14 @@ native("Step exposure waits for uninterrupted page visibility and pauses for Con
   await browser('open',server.url.origin+'?screenshot');
   await wait("!!document.querySelector('[data-reader-step=second] img')");
   await jumpSecond(false);
-  await browser('find','role','button','click','--name','Zoom screenshot: Synthetic second instruction');
-  await wait("!!document.querySelector('.document-reader-zoom')");
-  await browser('wait','1200');
-  expect(await evaluate("window.reached.includes('second')")).toBe(false);
-  await browser('press','Escape');
-  await wait("!document.querySelector('.document-reader-zoom')");
+  expect(await evaluate("!document.querySelector('[data-reader-step=second] .document-reader-screenshot button')")).toBe(true);
+  expect(await evaluate(`(() => {
+    const media = document.querySelector('[data-reader-step=second] .document-reader-screenshot');
+    const frame = media.querySelector('figure');
+    return parseFloat(getComputedStyle(media).marginBlockStart) > 0
+      && getComputedStyle(frame).borderTopStyle === 'solid'
+      && parseFloat(getComputedStyle(frame).borderTopWidth) > 0;
+  })()`)).toBe(true);
   await browser('wait','1200');
   expect(await evaluate("window.reached.filter(id=>id==='second')")).toEqual(['second']);
 },60_000);
