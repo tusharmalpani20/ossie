@@ -11,6 +11,9 @@ import { documentBlockPlacement } from "@ossie/shared";
 import { DocumentBlockActions, DocumentSectionActions } from "./DocumentBlockActions";
 import { DocumentBlockMoveHandle } from "./DocumentBlockMoveHandle";
 import { DocumentScreenshotActions, type DocumentScreenshotAction } from "./DocumentScreenshotActions";
+import { DocumentScreenshotToolbar } from "./DocumentScreenshotToolbar";
+import { DocumentInlineScreenshotDock } from "./DocumentInlineScreenshotDock";
+import { DocumentReaderScreenshot } from "./DocumentReaderMedia";
 import { DocumentCanvasLabel } from "./DocumentCanvasLabel";
 import { adjacentBlockMove, adjacentSectionMove } from "./document-move-targets";
 import { DocumentContents, DocumentContentsLabel } from "./DocumentContents";
@@ -59,7 +62,6 @@ import { labelKey, useDraftCollaboration } from "./useDraftCollaboration";
 import "./draft-editor.css";
 import { groups, type Field } from "./draft-editor-fields";
 import { useDraftScreenshotFlow } from "./useDraftScreenshotFlow";
-import { DraftScreenshotPanel } from "./DraftScreenshotPanel";
 import { DemoDraftEditor } from "./DemoDraftEditor";
 import { useDocumentPublicationFlow } from "./useDocumentPublicationFlow";
 
@@ -125,8 +127,6 @@ function DocumentDraftEditor({
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
   const [createdTitle, setCreatedTitle] = useState<string | null>(null);
-  const [imageFailed, setImageFailed] = useState(false);
-  const [imageRetry, setImageRetry] = useState(0);
   const [selected, setSelected] = useState("draft");
   const [proposals, setProposals] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -143,6 +143,7 @@ function DocumentDraftEditor({
   }
   const [insertionProposal, setInsertionProposal] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const inlineScreenshotTarget = useRef<HTMLDivElement>(null);
   const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale;
   const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale && metadata.isCurrentScope());
   const screenshotFlow = useDraftScreenshotFlow({
@@ -150,9 +151,10 @@ function DocumentDraftEditor({
     onNotice: setNotice, onSelect: setSelected, editorHeading: heading,
   });
   const {
-    annotationTrigger, redactionTrigger, replacementTrigger, removalTrigger,
+    replacementTrigger, removalTrigger,
     attachmentTrigger, screenshotHeading,
   } = screenshotFlow;
+  const editingScreenshot = !!screenshotFlow.inlineStep || screenshotFlow.preparing;
   const unresolved =
     moving ||
     metadata.pending || cover.pending || icon.pending ||
@@ -201,8 +203,9 @@ function DocumentDraftEditor({
   const publication = useDocumentPublicationFlow({
     contentId: receipt.content.id, projectId: receipt.content.projectId, editorHeading: heading,
     generation: receipt.content.generation, draft: documentDraft,
+    editorBusy: editingScreenshot,
     connected: collaboration.connected, currentDraft: collaboration.currentDraft,
-    savedSafe: () => !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
+    savedSafe: () => !editingScreenshot && !(metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) && !unresolved && collaboration.synced && !collaboration.error &&
       !collaboration.hasUnconfirmedChanges(),
     onAccessLost, onSelect: (id, issue) => { if (id === "draft" && issue?.code !== "content-required" && issue?.code !== "title-required") selectDetails(id); else { setSelected(id); setInspectorOpen(false); } }, boundary: collaboration.boundary,
   });
@@ -260,7 +263,7 @@ function DocumentDraftEditor({
     draft: documentDraft, activeId: active?.id, projectId: receipt.content.projectId, contentId: receipt.content.id, collaboration,
     onSelect: id => { setSelected(id); setFocusInserted(id); }, onNotice: setSectionNotice, onAccessLost,
   });
-  const otherStagedDialog = blockDuplication.isOpen || !!moveSection || !!moveBlock || discard || outlineOpen ||
+  const otherStagedDialog = !!screenshotFlow.inlineStep || blockDuplication.isOpen || !!moveSection || !!moveBlock || discard || outlineOpen ||
     sectionCreation.isOpen || stepCreation.isOpen || headerCreation.isOpen ||
     dividerCreation.isOpen || gifCreation.isOpen || calloutCreation.isOpen ||
     [sectionDeletion, stepDeletion, textDeletion, calloutDeletion, headerDeletion, gifDeletion, dividerDeletion]
@@ -320,10 +323,6 @@ function DocumentDraftEditor({
     documentDraft?.sections.find(
       (section) => section.id === active?.id && !section.blocks.length,
     ) ?? documentDraft?.sections.find((section) => !section.blocks.length);
-  useEffect(() => {
-    setImageFailed(false);
-    setImageRetry(0);
-  }, [active?.id, active?.assetId]);
   function addText(anchor: DocumentBlockPlacement) {
     const section = documentDraft?.sections.find(
       (section) => section.id === anchor.sectionId,
@@ -539,17 +538,17 @@ function DocumentDraftEditor({
         collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
         presence={<DocumentEditorPresence
           undo={collaboration.undo} redo={collaboration.redo}
-          blocked={moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || metadata.pending || cover.pending || icon.pending}
+          blocked={editingScreenshot || moving || !ready || collaboration.stale || Object.keys(proposals).length > 0 || metadata.pending || cover.pending || icon.pending}
           onUndo={() => {
-            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            if (editingScreenshot || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
             setHistoryDirection("undo"); void runHistory("undo");
           }}
           onRedo={() => {
-            if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+            if (editingScreenshot || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
             setHistoryDirection("redo"); void runHistory("redo");
           }} />}>
 
-        <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked} onClick={onBack}><BackActionIcon /></IconButton>
+        <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked || editingScreenshot} onClick={onBack}><BackActionIcon /></IconButton>
         <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><DocumentSettingsActionIcon /></IconButton>
         {!emptyDocument && <DocumentContents open={outlineOpen} onOpenChange={setOutlineOpen} disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen}>{outline}</DocumentContents>}
         {publication.toolbar}
@@ -744,7 +743,7 @@ function DocumentDraftEditor({
         <div className={`draft-editor-layout${emptyDocument ? " draft-editor-layout-empty" : ""}`}>
           <p className="sr-only" role="status">{canvasDrag.announcement}</p>
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
-            headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
+            headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={editingScreenshot || collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             onSelect={selectCanvas}
             dropTarget={canvasDrag.dropTarget}
             renderHandle={item => <DocumentBlockMoveHandle name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
@@ -760,17 +759,37 @@ function DocumentDraftEditor({
               onMoveDown={adjacentSectionMove(documentDraft, section.id, 1) ? () => moveAdjacent(section.id, 1, true) : undefined}
               onMove={() => { if (stagedDialog || !beginOrdering()) return; setSectionNotice(""); setMoveSection(section.id); }}
               onDelete={() => { collaboration.boundary(); void sectionDeletion.open(section.id); }} />}
-            renderActions={item => <DocumentBlockActions block={item.block} name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
+            renderActions={item => <DocumentBlockActions name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
               disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
               moveDisabled={orderingUnavailable || stagedDialog}
-              screenshotActions={item.block.type === "step" && <DocumentScreenshotActions name={`Step ${item.stepNumber}`} hasImage={!!item.block.assetId}
+              screenshotActions={item.block.type === "step" && !item.block.assetId && <DocumentScreenshotActions name={`Step ${item.stepNumber}`} hasImage={false}
                 disabled={insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen}
-                captureDisabled={!screenshotCapture.canOpen} imageFailed={active?.id === item.id && imageFailed}
-                onDescribe={() => { selectCanvas(item.id, false); setStepSettingsId(item.id); }}
+                captureDisabled={!screenshotCapture.canOpen}
                 onOpen={() => selectCanvas(item.id, false)} onAction={action => { selectCanvas(item.id, false); setImageRequest({id: item.id, action}); }}
-                triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; annotationTrigger.current = node; redactionTrigger.current = node; replacementTrigger.current = node; removalTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
-              onImage={() => { selectCanvas(item.id, false); setImageRequest({id: item.id, action: item.block.type === "step" && item.block.assetId ? "annotate" : "attach"}); }}
+                triggerRef={active?.id === item.id ? node => { attachmentTrigger.current = node; screenshotCapture.trigger.current = node; } : undefined} />}
               onDelete={() => deleteCanvasBlock(item.block)} onDuplicate={() => blockDuplication.open(item.block)} onMove={() => moveCanvasBlock(item.id)} />}
+            renderScreenshot={(step, number) => {
+              const editing = screenshotFlow.inlineStep === step.id;
+              if (!step.assetId && !editing) return null;
+              const disabled = insertionDisabled || stagedDialog || publication.blocked || publication.overlayOpen || lifecycleOpen || screenshotFlow.preparing;
+              const group = all.find(entry => entry.id === step.id);
+              return <section id={`document-screenshot-${step.id}`} className="document-editor-screenshot" aria-label={`Screenshot on Step ${number}`}>
+                <h4 ref={active?.id === step.id ? screenshotHeading : undefined} tabIndex={-1} className="sr-only">Screenshot on Step {number}</h4>
+                {(!editing || screenshotFlow.redacting) && <DocumentScreenshotToolbar disabled={disabled}
+                  selected={editing ? "redact" : undefined}
+                  onTool={tool => { void screenshotFlow.openInline(group, disabled, tool); }}>
+                  {!editing && <DocumentScreenshotActions name={`Step ${number}`} hasImage disabled={disabled} captureDisabled
+                    onOpen={() => selectCanvas(step.id, false)}
+                    onAction={action => { selectCanvas(step.id, false); setImageRequest({ id: step.id, action }); }}
+                    onDescribe={() => { selectCanvas(step.id, false); setStepSettingsId(step.id); }}
+                    triggerRef={active?.id === step.id ? node => { replacementTrigger.current = node; removalTrigger.current = node; } : undefined} />}
+                </DocumentScreenshotToolbar>}
+                {editing ? <div ref={inlineScreenshotTarget} /> : <DocumentReaderScreenshot key={step.assetId} step={step} contentLanguage={documentDraft.locale}
+                  mediaUrl={(assetId, variant) => `/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(assetId)}/${variant}`}
+                  onMediaFailure={mediaFailure}
+                  onAnnotationSelect={disabled ? undefined : markId => { void screenshotFlow.openInline(group, disabled, "select", markId); }} />}
+              </section>;
+            }}
             onMediaFailure={mediaFailure} resetKey={`${receipt.content.id}:${receipt.content.generation}`} unavailable={collaboration.stale || lifecycleOpen || publication.overlayOpen || stagedDialog || screenshotFlow.preparing}
             activeContent={<>
               {active?.headerTitle === undefined && <DraftSelectedBlockPreview showActions={false} group={active} projectId={receipt.content.projectId}
@@ -783,51 +802,19 @@ function DocumentDraftEditor({
               {body && <DraftSelectedBodyEditor
                 body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
                 caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
-                disabled={collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
+                disabled={editingScreenshot || collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}
                 onBoundary={collaboration.boundary}
                 onUndo={() => {
-                  if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  if (editingScreenshot || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("undo");
                   if (!Object.keys(proposals).length) void runHistory("undo");
                 }}
                 onRedo={() => {
-                  if (metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
+                  if (editingScreenshot || metadata.hasProposals() || cover.hasProposals() || icon.hasProposals()) return;
                   setHistoryDirection("redo");
                   if (!Object.keys(proposals).length) void runHistory("redo");
                 }}
                 onFocus={focused => collaboration.focusBody(focused ? active!.blockId! : null)} />}
-              {active && (
-                <DraftScreenshotPanel compact
-                  group={active}
-                  projectId={receipt.content.projectId}
-                  document={!!documentDraft}
-                  disabled={
-                    unresolved ||
-                    !collaboration.connected ||
-                    !collaboration.synced
-                  }
-                  imageFailed={imageFailed}
-                  imageRetry={imageRetry}
-                  annotationTrigger={annotationTrigger}
-                  replacementTrigger={replacementTrigger}
-                  removalTrigger={removalTrigger}
-                  attachmentTrigger={attachmentTrigger}
-                  onAttach={() => screenshotFlow.open(active, unresolved, "attach")}
-                  onCapture={screenshotCapture.open} captureDisabled={!screenshotCapture.canOpen} captureTrigger={screenshotCapture.trigger}
-                  heading={screenshotHeading}
-                  onImageError={() => {
-                    setImageFailed(true);
-                    collaboration.retry();
-                  }}
-                  onRetryImage={() => {
-                    setImageFailed(false);
-                    setImageRetry((value) => value + 1);
-                  }}
-                  onAnnotate={() => screenshotFlow.open(active, unresolved, "annotate")}
-                  onReplace={() => screenshotFlow.open(active, unresolved, "replace")}
-                  onRemove={() => screenshotFlow.open(active, unresolved, "remove")}
-                />
-              )}
               {selectedStep?.assetId && stepSettingsId === selectedStep.id && <DocumentStepSettings onClose={() => setStepSettingsId(null)}>
             {active && selectedStep && <DraftLabelFields fields={active.fields.filter(field => field.path.field !== "title")} proposals={proposals} errors={errors}
               disabled={collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
@@ -852,6 +839,9 @@ function DocumentDraftEditor({
           </DraftEditorInspector>
         </div>
       )}
+      {screenshotFlow.inlineView && <DocumentInlineScreenshotDock target={inlineScreenshotTarget}>
+        {screenshotFlow.inlineView}
+      </DocumentInlineScreenshotDock>}
       {captureHandoff.dialog}{screenshotCapture.dialog}{!inlineGapExists && inlineInsertion}
       {calloutDeletion.dialog}
       {textDeletion.dialog}

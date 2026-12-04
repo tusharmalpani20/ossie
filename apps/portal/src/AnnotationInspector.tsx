@@ -1,6 +1,7 @@
 import { annotationKind } from "./AnnotationOverlay";
 import type { MarkAdjustment } from "./annotation-geometry";
-import { Button } from "@ossie/ui/components/button";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, Trash2 } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import {
@@ -15,6 +16,55 @@ import type {
   DocumentAnnotationBaseline,
 } from "@ossie/shared";
 import type { RefObject } from "react";
+
+const annotationColors = [
+  { value: "default", label: "Theme default" },
+  { value: "primary", label: "Primary" },
+  { value: "highlight", label: "Highlight" },
+] as const;
+const calloutSides = [
+  { value: "auto", label: "Auto" },
+  { value: "top", label: "Above" },
+  { value: "right", label: "Right" },
+  { value: "bottom", label: "Below" },
+  { value: "left", label: "Left" },
+] as const;
+const directions = [
+  ["left", ArrowLeft, -1, 0],
+  ["up", ArrowUp, 0, -1],
+  ["down", ArrowDown, 0, 1],
+  ["right", ArrowRight, 1, 0],
+] as const;
+const resizeActions = [
+  ["Narrower", ChevronsRightLeft, -1, 0],
+  ["Wider", ChevronsLeftRight, 1, 0],
+  ["Shorter", ChevronsDownUp, 0, -1],
+  ["Taller", ChevronsUpDown, 0, 1],
+] as const;
+
+function AppearanceSelect<Value extends string>({ id, label, items, value, disabled, onChange }: {
+  id: string;
+  label: string;
+  items: ReadonlyArray<{ value: Value; label: string }>;
+  value: Value;
+  disabled: boolean;
+  onChange: (value: Value) => void;
+}) {
+  return (
+    <div className="draft-label-field">
+      <label id={id}>{label}</label>
+      <Select items={items} value={value} disabled={disabled} onValueChange={choice => {
+        if (choice !== null) onChange(choice);
+      }}>
+        <SelectTrigger aria-labelledby={id}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {items.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 export function AnnotationInspector({
   value,
   selected,
@@ -27,6 +77,7 @@ export function AnnotationInspector({
   errors,
   labelRef,
   altRef,
+  compact = false,
 }: {
   value: DocumentAnnotationBaseline;
   selected: DocumentAnnotation | null;
@@ -39,6 +90,7 @@ export function AnnotationInspector({
   errors: Record<string, string>;
   labelRef: RefObject<HTMLInputElement | null>;
   altRef: RefObject<HTMLTextAreaElement | null>;
+  compact?: boolean;
 }) {
   function label(text: string) {
     if (selected)
@@ -49,19 +101,26 @@ export function AnnotationInspector({
         ),
       });
   }
+  function changeAppearance(next: DocumentAnnotation) {
+    onBegin();
+    onChange({ ...value, annotations: value.annotations.map(mark => mark.id === next.id ? next : mark) });
+    onCommit();
+  }
   const choices = [
     { value: "informative", label: "Informative screenshot" },
     { value: "decorative", label: "Decorative screenshot" },
   ];
   const kind = annotationKind(selected?.type ?? "highlight");
+  const title = selected
+    ? `${kind} ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
+    : "Screenshot details";
+  const deleteMark = <IconButton label={`Remove ${kind}`} variant="danger" disabled={disabled} onClick={onRemove}>
+    <Trash2 aria-hidden="true" />
+  </IconButton>;
   return (
-    <aside className="workspace-card annotation-inspector">
-      <h2>
-        {selected
-          ? `${kind} ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
-          : "Screenshot details"}
-      </h2>
-      {selected?.type === "blur" && (
+    <aside className={`workspace-card annotation-inspector${compact ? " annotation-context-card" : ""}`} aria-label={compact ? title : undefined}>
+      {compact ? <div className="annotation-context-heading"><strong>{title}</strong>{deleteMark}</div> : <h2>{title}</h2>}
+      {!compact && selected?.type === "blur" && (
         <p className="content-note">
           Blur changes appearance only. The original screenshot still contains
           these pixels.
@@ -69,22 +128,23 @@ export function AnnotationInspector({
       )}
       {selected && (
         <div className="draft-label-field">
-          <label htmlFor="annotation-label">{kind} accessible label</label>
+          <label htmlFor="annotation-label">{compact ? "Label" : `${kind} accessible label`}</label>
           <Input
             ref={labelRef}
             id="annotation-label"
+            aria-label={compact ? `${kind} label` : undefined}
             value={selected.label}
             maxLength={1000}
             disabled={disabled}
             aria-invalid={!!errors.label}
-            aria-describedby="annotation-label-help annotation-label-error"
+            aria-describedby={errors.label ? "annotation-label-error" : compact ? undefined : "annotation-label-help"}
             onFocus={onBegin}
             onBlur={onCommit}
             onChange={(event) => label(event.target.value)}
           />
-          <small id="annotation-label-help">
+          {!compact && <small id="annotation-label-help">
             Describe the area this {kind.toLowerCase()} draws attention to.
-          </small>
+          </small>}
           {errors.label && (
             <p id="annotation-label-error" className="field-error">
               {errors.label}
@@ -92,6 +152,25 @@ export function AnnotationInspector({
           )}
         </div>
       )}
+      {selected && selected.type !== "blur" && (
+        <div className={compact ? "annotation-context-appearance" : "contents"}>
+          <AppearanceSelect id="annotation-color" label="Annotation color" items={annotationColors}
+            value={selected.color ?? "default"} disabled={disabled} onChange={color => {
+              const next = { ...selected };
+              if (color === "default") delete next.color;
+              else next.color = color;
+              changeAppearance(next);
+            }} />
+          <AppearanceSelect id="annotation-placement" label="Callout placement" items={calloutSides}
+            value={selected.placement ?? "auto"} disabled={disabled} onChange={placement => {
+              const next = { ...selected };
+              if (placement === "auto") delete next.placement;
+              else next.placement = placement;
+              changeAppearance(next);
+            }} />
+        </div>
+      )}
+      {!compact && <>
       <div className="draft-label-field">
         <label id="annotation-role-label">Screenshot purpose</label>
         <Select
@@ -156,21 +235,12 @@ export function AnnotationInspector({
             arrows{" "}
             {selected.type === "arrow" ? "adjusts the end point." : "resizes."}
           </p>
-          <div className="annotation-nudge">
-            {[
-              ["Move left", -1, 0],
-              ["Move up", 0, -1],
-              ["Move down", 0, 1],
-              ["Move right", 1, 0],
-            ].map(([label, x, y]) => (
-              <Button
-                key={String(label)}
-                variant="neutral"
-                disabled={disabled}
-                onClick={() => onNudge(Number(x), Number(y), "move")}
-              >
-                {label}
-              </Button>
+          <div className="annotation-nudge" role="group" aria-label={`Move ${kind.toLowerCase()}`}>
+            {directions.map(([direction, Icon, x, y]) => (
+              <IconButton key={direction} label={`Move ${direction}`} variant="neutral"
+                disabled={disabled} onClick={() => onNudge(x, y, "move")}>
+                <Icon aria-hidden="true" />
+              </IconButton>
             ))}
           </div>
           {selected.type === "arrow" ? (
@@ -178,51 +248,31 @@ export function AnnotationInspector({
               {(["start", "end"] as const).map((endpoint) => (
                 <div key={endpoint}>
                   <h3>Adjust {endpoint} point</h3>
-                  <div className="annotation-nudge">
-                    {[
-                      ["Left", -1, 0],
-                      ["Up", 0, -1],
-                      ["Down", 0, 1],
-                      ["Right", 1, 0],
-                    ].map(([label, x, y]) => (
-                      <Button
-                        key={String(label)}
-                        variant="neutral"
-                        disabled={disabled}
-                        onClick={() => onNudge(Number(x), Number(y), endpoint)}
-                      >
-                        {endpoint === "start" ? "Start" : "End"}{" "}
-                        {String(label).toLowerCase()}
-                      </Button>
+                  <div className="annotation-nudge" role="group" aria-label={`Adjust ${endpoint} point`}>
+                    {directions.map(([direction, Icon, x, y]) => (
+                      <IconButton key={direction} label={`${endpoint === "start" ? "Start" : "End"} ${direction}`}
+                        variant="neutral" disabled={disabled} onClick={() => onNudge(x, y, endpoint)}>
+                        <Icon aria-hidden="true" />
+                      </IconButton>
                     ))}
                   </div>
                 </div>
               ))}
             </>
           ) : (
-            <div className="annotation-nudge">
-              {[
-                ["Narrower", -1, 0],
-                ["Wider", 1, 0],
-                ["Shorter", 0, -1],
-                ["Taller", 0, 1],
-              ].map(([label, x, y]) => (
-                <Button
-                  key={String(label)}
-                  variant="neutral"
-                  disabled={disabled}
-                  onClick={() => onNudge(Number(x), Number(y), "resize")}
-                >
-                  {label}
-                </Button>
+            <div className="annotation-nudge" role="group" aria-label={`Resize ${kind.toLowerCase()}`}>
+              {resizeActions.map(([label, Icon, x, y]) => (
+                <IconButton key={label} label={label} variant="neutral"
+                  disabled={disabled} onClick={() => onNudge(x, y, "resize")}>
+                  <Icon aria-hidden="true" />
+                </IconButton>
               ))}
             </div>
           )}
-          <Button variant="danger" disabled={disabled} onClick={onRemove}>
-            Remove {kind}
-          </Button>
+          {deleteMark}
         </>
       )}
+      </>}
     </aside>
   );
 }

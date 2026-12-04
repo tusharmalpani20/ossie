@@ -1,11 +1,10 @@
 import { useMemo, type ReactNode } from 'react';
-import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft } from '@ossie/shared';
+import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft, DocumentStep } from '@ossie/shared';
 import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
 import { DocumentDivider } from './DocumentDivider';
 import { DocumentGif } from './DocumentGif';
-import { DocumentReaderScreenshot } from './DocumentReaderMedia';
 import { documentReaderItems, documentReaderItemName, type DocumentReaderItem } from './document-reader-navigation';
 import { safeBodyLink } from './document-body-schema';
 import { DocumentInsertionIcon } from './DocumentInsertionMenu';
@@ -16,8 +15,9 @@ export type DocumentEditorCanvasProps = {
   draft: DocumentDraft;
   selectedId: string;
   projectId: string;
-  /** The sole native editor/screenshot owner, mounted at its selected block. */
+  /** The native text editor, mounted at its selected block. */
   activeContent: ReactNode;
+  renderScreenshot: (step: DocumentStep, stepNumber: number) => ReactNode;
   headerFields?: ReactNode;
   activeTitle?: ReactNode;
   renderTitle?: (item: DocumentReaderItem) => ReactNode;
@@ -45,7 +45,7 @@ function blockHeading(item: DocumentReaderItem, language: string) {
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
   draft, selectedId, projectId, activeContent, emptyContent, onSelect,
-  renderInsertion, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
+  renderInsertion, renderScreenshot, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
 }: DocumentEditorCanvasProps) {
   const items = useMemo(() => documentReaderItems(draft), [draft]);
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
@@ -63,9 +63,6 @@ export function DocumentEditorCanvas({
   function readOnly(block: DocumentBlock) {
     if (block.type === 'step') return <>
       <DocumentBodyRenderer body={block.body} lang={draft.locale} />
-      {block.assetId ? <DocumentReaderScreenshot key={`${projectId}:${resetKey}:${block.id}:${block.assetId}`}
-        step={block} contentLanguage={draft.locale} mediaUrl={mediaUrl}
-        onMediaFailure={onMediaFailure} /> : null}
       {block.sourceUrl && safeBodyLink(block.sourceUrl) && <p className="document-editor-canvas-source">
         <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">Open captured source: <span lang={draft.locale}>{block.sourceUrl}</span></a>
       </p>}
@@ -130,6 +127,7 @@ export function DocumentEditorCanvas({
               onClick={event => {
               if (!unavailable && !(event.target as HTMLElement).closest('a,button,input,textarea')) onSelect(block.id);
             }}>{readOnly(block)}</div>}
+            {block.type === 'step' && renderScreenshot(block, item.stepNumber ?? 1)}
           </article>
           {gap({ sectionId: section.id, previousBlockId: block.id, nextBlockId: section.blocks[index + 1]?.id ?? null })}
         </div>;

@@ -1,16 +1,18 @@
 import "../../styles/annotation-stage.css";
 import { AnnotationOverlay, annotationKind } from "./annotation-overlay";
-import { useEffect, useRef, useState } from "react";
-import type { DocumentAnnotation } from "@ossie/shared";
-import { createId } from "@ossie/shared";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
+import { createId, documentCropProjection } from "@ossie/shared";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
-import { Highlighter, ArrowUpRight, Square, Blend, ZoomIn, ZoomOut, Scan } from "lucide-react";
+import { Highlighter, ArrowUpRight, Square, Blend, ZoomIn, ZoomOut, Scan, Move } from "lucide-react";
 import {
   adjustRectangle,
   adjustArrow,
   adjustAnnotation,
+  annotationIntersectsCrop,
   annotationImageMatchesSource,
+  visibleAnnotationArrowMidpoint,
   type AnnotationImageDimensions,
   drawnArrow,
   type MarkAdjustment,
@@ -46,6 +48,7 @@ export function AnnotationStage({
   onLoaded,
   onFailed,
   compactControls = false,
+  inline,
 }: {
   tool: DocumentAnnotation["type"];
   onTool: (tool: DocumentAnnotation["type"]) => void;
@@ -65,6 +68,13 @@ export function AnnotationStage({
   onLoaded: () => void;
   onFailed: () => void;
   compactControls?: boolean;
+  inline?: {
+    drawing: boolean;
+    selection?: ReactNode;
+    crop?: DocumentCrop;
+    onDrawEnd?: (id: string) => void;
+    onKeyboardDraw?: () => void;
+  };
 }) {
   const [zoom, setZoom] = useState(1),
     [drawing, setDrawing] = useState(true);
@@ -72,6 +82,7 @@ export function AnnotationStage({
     stage = stageRef ?? ownStage,
     gesture = useRef<Gesture | null>(null);
   const live = useRef({ annotations, disabled });
+  const canDraw = inline?.drawing ?? drawing;
   live.current = { annotations, disabled };
   function cancelGesture() {
     const current = gesture.current;
@@ -169,12 +180,17 @@ export function AnnotationStage({
     onChange(marks);
   }
   function finish(event: React.PointerEvent, cancel = false) {
-    if (!gesture.current) return;
+    const current = gesture.current;
+    if (!current) return;
     gesture.current = null;
     if (stage.current?.hasPointerCapture(event.pointerId))
       stage.current.releasePointerCapture(event.pointerId);
     if (cancel) onCancel();
-    else onCommit();
+    else {
+      if (current.kind === "draw" && live.current.annotations.some(mark => mark.id === current.id))
+        inline?.onDrawEnd?.(current.id);
+      onCommit();
+    }
   }
   function nudge(
     id: string,
@@ -213,10 +229,12 @@ export function AnnotationStage({
     );
     onCommit();
   }
-  const selectedMark = annotations.find((mark) => mark.id === selected);
+  const projection = inline?.crop ? documentCropProjection(source, inline.crop) : null;
+  const effectiveCrop = projection ? inline?.crop : undefined;
+  const selectedMark = annotations.find((mark) => mark.id === selected && annotationIntersectsCrop(mark, effectiveCrop));
   return (
-    <div className="annotation-stage-area" data-compact={compactControls}>
-      {compactControls ? <>
+    <div className="annotation-stage-area" data-compact={compactControls} data-inline={!!inline}>
+      {!inline && (compactControls ? <>
       <div className="annotation-stage-tools"><div className="annotation-drawing-tools">
         {(["highlight", "arrow", "box", "blur"] as const).map(kind => {
           const Glyph = { highlight: Highlighter, arrow: ArrowUpRight, box: Square, blur: Blend }[kind];
@@ -268,24 +286,31 @@ export function AnnotationStage({
           Fit image
         </Button>
       </div>
-      </>}
-      <div className="annotation-stage-scroll">
+      </>)}
+      <div className="annotation-stage-scroll" style={inline ? {
+        maxInlineSize: source.width * (projection && inline.crop ? inline.crop.width : 1),
+        ...(projection ? { aspectRatio: projection.aspectRatio } : {}),
+      } : undefined}>
         <div
           ref={stage}
           role="group"
-          className={`annotation-stage ${drawing ? "annotation-stage-drawing" : ""}`}
+          className={`annotation-stage ${canDraw ? "annotation-stage-drawing" : ""}`}
           tabIndex={0}
           aria-label={
             selectedMark
               ? `Screenshot stage, selected ${annotationKind(selectedMark.type)}: ${selectedMark.label || "Add a label"}`
               : "Screenshot annotation stage"
           }
-          style={{
+          style={projection ? {
+            position: "absolute",
+            left: projection.left, top: projection.top,
+            width: projection.width, height: projection.height,
+          } : {
             width: `${zoom * 100}%`,
             aspectRatio: `${source.width}/${source.height}`,
           }}
           onPointerDown={(event) => {
-            if (drawing && annotations.length < 200) start(event, "draw");
+            if (canDraw && annotations.length < 200) start(event, "draw");
             else onSelect(null);
           }}
           onPointerMove={move}
@@ -293,6 +318,12 @@ export function AnnotationStage({
           onPointerCancel={(event) => finish(event, true)}
           onLostPointerCapture={() => cancelGesture()}
           onKeyDown={(event) => {
+            if (inline?.onKeyboardDraw && canDraw && event.target === event.currentTarget && event.key === "Enter") {
+              event.preventDefault();
+              event.stopPropagation();
+              inline.onKeyboardDraw();
+              return;
+            }
             if (selected) nudge(selected, event);
           }}
         >
@@ -323,15 +354,18 @@ export function AnnotationStage({
             }}
           />
 
-          {annotations.map((mark, index) =>
-            mark.type === "arrow" ? (
+          {annotations.map((mark, index) => {
+            if (mark.type === "arrow") {
+              const hit = visibleAnnotationArrowMidpoint(mark, effectiveCrop);
+              if (!hit) return null;
+              return (
               <div key={mark.id}>
                 <button
                   type="button"
                   className="annotation-arrow-hit"
                   style={{
-                    left: `${(mark.x + mark.endX) * 50}%`,
-                    top: `${(mark.y + mark.endY) * 50}%`,
+                    left: `${hit.x * 100}%`,
+                    top: `${hit.y * 100}%`,
                   }}
                   aria-label={`Arrow ${index + 1}: ${mark.label || "Add an accessible label"}. Move Arrow.`}
                   disabled={disabled}
@@ -345,9 +379,15 @@ export function AnnotationStage({
                     start(event, "move", mark.id, mark);
                   }}
                   onKeyDown={(event) => nudge(mark.id, event)}
-                />
+                >
+                  {inline && selected === mark.id && <Move className="annotation-mark-move-indicator" aria-hidden="true" />}
+                </button>
                 {selected === mark.id &&
-                  (["start", "end"] as const).map((endpoint) => (
+                  (["start", "end"] as const).map((endpoint) => {
+                    const point = endpoint === "start" ? mark : { x: mark.endX, y: mark.endY };
+                    if (effectiveCrop && (point.x < effectiveCrop.x || point.x > effectiveCrop.x + effectiveCrop.width
+                      || point.y < effectiveCrop.y || point.y > effectiveCrop.y + effectiveCrop.height)) return null;
+                    return (
                     <button
                       key={endpoint}
                       type="button"
@@ -367,17 +407,26 @@ export function AnnotationStage({
                         {endpoint === "start" ? "S" : "E"}
                       </span>
                     </button>
-                  ))}
+                    );
+                  })}
               </div>
-            ) : (
+              );
+            }
+            if (!annotationIntersectsCrop(mark, effectiveCrop)) return null;
+            const left = effectiveCrop ? Math.max(mark.x, effectiveCrop.x) : mark.x;
+            const top = effectiveCrop ? Math.max(mark.y, effectiveCrop.y) : mark.y;
+            const right = mark.x + mark.width, bottom = mark.y + mark.height;
+            const visibleRight = effectiveCrop ? Math.min(right, effectiveCrop.x + effectiveCrop.width) : right;
+            const visibleBottom = effectiveCrop ? Math.min(bottom, effectiveCrop.y + effectiveCrop.height) : bottom;
+            return (
               <div
                 key={mark.id}
                 className={`annotation-mark ${selected === mark.id ? "annotation-mark-selected" : ""}`}
                 style={{
-                  left: `${mark.x * 100}%`,
-                  top: `${mark.y * 100}%`,
-                  width: `${mark.width * 100}%`,
-                  height: `${mark.height * 100}%`,
+                  left: `${left * 100}%`,
+                  top: `${top * 100}%`,
+                  width: `${(effectiveCrop ? visibleRight - left : mark.width) * 100}%`,
+                  height: `${(effectiveCrop ? visibleBottom - top : mark.height) * 100}%`,
                 }}
               >
                 <button
@@ -396,8 +445,10 @@ export function AnnotationStage({
                     start(event, "move", mark.id, mark);
                   }}
                   onKeyDown={(event) => nudge(mark.id, event)}
-                />
-                {selected === mark.id && (
+                >
+                  {inline && selected === mark.id && <Move className="annotation-mark-move-indicator" aria-hidden="true" />}
+                </button>
+                {selected === mark.id && visibleRight === right && visibleBottom === bottom && (
                   <button
                     type="button"
                     className="annotation-resize-handle"
@@ -410,11 +461,11 @@ export function AnnotationStage({
                   />
                 )}
               </div>
-            ),
-          )}
+            );
+          })}
         </div>
       </div>
-      {compactControls ? <details className="annotation-stage-help"><summary>Drawing shortcuts</summary>
+      {inline ? selectedMark && !gesture.current && inline.selection : compactControls ? <details className="annotation-stage-help"><summary>Drawing shortcuts</summary>
       <p className="annotation-stage-help">
         Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow
         keys move one image pixel; Shift moves ten. Alt and arrows resize a

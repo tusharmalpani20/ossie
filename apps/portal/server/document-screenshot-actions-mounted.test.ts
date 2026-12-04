@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { runFreshSourceProcess } from './fresh-source-process';
 
-// Actual screenshot actions and portal redaction dialog; the review server uses a synthetic image.
+// Actual screenshot toolbar, inline redaction, and legacy Library-copy path with a synthetic image.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip;
 const session = `ossie-screenshot-actions-${crypto.randomUUID().slice(0, 8)}`;
 let root: string, server: ReturnType<typeof Bun.serve>, started = false;
@@ -29,19 +29,35 @@ async function click(role: string, name: string) { await browser('click', await 
 beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-screenshot-actions-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
-  await Bun.write(`${root}/fixture.tsx`, `import React,{useRef} from'react';import{createRoot}from'react-dom/client';
+  await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState} from'react';import{createRoot}from'react-dom/client';
 import{DocumentScreenshotActions}from'${resolve('apps/portal/src/DocumentScreenshotActions.tsx')}';
+import{DocumentScreenshotToolbar}from'${resolve('apps/portal/src/DocumentScreenshotToolbar.tsx')}';
+import{DocumentRedactionDialog}from'${resolve('apps/portal/src/DocumentRedactionDialog.tsx')}';
 import{useDraftScreenshotFlow}from'${resolve('apps/portal/src/useDraftScreenshotFlow.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
 const p=new URL(location.href).searchParams;window.actions=[];window.opens=0;
 const receipt={content:{id:'draft',projectId:'project',kind:'document',generation:1}};
 const group={id:'step',title:'Step 1',assetId:'image',fields:[]};
-const collaboration={connected:true,synced:true,pending:0,prepareAnnotations:async()=>{},focus:()=>{},retry:()=>{}};
+const collaboration={connected:true,synced:true,pending:0,prepareAnnotations:async()=>{},focus:()=>{},retry:()=>{},acceptRedactionState:async()=>{}};
 function Fixture(){
  const editorHeading=useRef(null), flow=useDraftScreenshotFlow({receipt,collaboration,editorHeading,onAccessLost:()=>{},onNotice:()=>{},onSelect:()=>{}});
- return flow.view??<main style={{padding:24,display:'flex',justifyContent:'flex-end'}}><h1 ref={editorHeading} style={{marginRight:'auto'}}>Screenshot actions fixture</h1>
- <DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')} captureDisabled={p.has('captureDisabled')} imageFailed={p.has('failed')} onOpen={()=>window.opens++}
- triggerRef={flow.redactionTrigger} onAction={action=>{window.actions.push(action);if(p.has('redaction'))void flow.open(group,false,action);}}/></main>;
+ const [library,setLibrary]=useState(false);
+ const menu=<DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')}
+   captureDisabled={p.has('captureDisabled')} onOpen={()=>window.opens++} onAction={action=>window.actions.push(action)}/>;
+ return flow.view??<main style={{padding:24}}><h1 ref={editorHeading}>Screenshot actions fixture</h1>
+ <section id="document-screenshot-step">
+   {p.has('image') ? <DocumentScreenshotToolbar disabled={p.has('disabled')||p.has('failed')||!!flow.inlineStep}
+     selected={flow.redacting?'redact':undefined} onTool={tool=>{
+       window.actions.push(tool);
+       if(tool==='redact' && p.has('library'))setLibrary(true);
+       else if(tool==='redact' && p.has('redaction'))void flow.openInline(group,false,tool);
+     }}>{!flow.inlineStep && menu}</DocumentScreenshotToolbar> : menu}
+   {flow.inlineView}
+ </section>
+ {library && <DocumentRedactionDialog contentId="draft" projectId="project" generation={1} stepId="step" connected stale={false}
+   authority={async()=>"allowed"} onDenied={()=>{}} onAccepted={async()=>{}} onClose={()=>setLibrary(false)}
+   onDone={()=>setLibrary(false)} onReconnect={()=>{}}/>}
+ </main>;
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
@@ -88,11 +104,11 @@ async function fits() {
   expect(await evaluate('(()=>{const r=document.querySelector("[role=menu]").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()')).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
 }
-native('screenshot menu exposes the right actions exactly once at desktop and narrow widths', async () => {
+native('the screenshot toolbar and secondary menu expose distinct actions at desktop and narrow widths', async () => {
   for (const width of [1280,390]) {
     for (const [query,labels,actions] of [
       ['', ['Select from Library','Capture'],['attach','capture']],
-      ['?image',['Annotate','Redact screenshot','Replace screenshot','Remove screenshot'],['annotate','redact','replace','remove']],
+      ['?image',['Replace screenshot','Remove screenshot'],['replace','remove']],
     ] as const) {
       await open(width,query);
       for (let index=0;index<labels.length;index++) {
@@ -103,6 +119,15 @@ native('screenshot menu exposes the right actions exactly once at desktop and na
         expect(await evaluate('window.actions')).toEqual(actions.slice(0,index+1));
       }
       expect(await evaluate('window.opens')).toBe(labels.length);
+      if(query) {
+        expect(await evaluate('Array.from(document.querySelectorAll("[data-screenshot-tool]")).map(e=>[e.getAttribute("aria-label"),e.textContent])')).toEqual([
+          ['Highlight',''],['Arrow',''],['Box',''],['Blur',''],['Redact screenshot',''],['Crop screenshot',''],
+        ]);
+        await click('button','Box');
+        await click('button','Redact screenshot');
+        expect(await evaluate('window.actions')).toEqual([...actions,'box','redact']);
+        expect(await evaluate('window.opens')).toBe(labels.length);
+      }
     }
   }
 },90_000);
@@ -114,10 +139,10 @@ native('screenshot guard states block capture, failed-image annotation and the d
     await browser('press','End'); await browser('press','Enter');
     expect(await evaluate('window.actions')).toEqual([]);
     await click('menuitem','Select from Library'); expect(await evaluate('window.actions')).toEqual(['attach']);
-    await open(width,'?image&failed'); await menu();
-    expect(await evaluate('Array.from(document.querySelectorAll("[role=menuitem][aria-disabled=true]")).map(e=>e.textContent)')).toEqual(['Annotate','Redact screenshot']);
-    await browser('press','Home'); await browser('press','Enter');
+    await open(width,'?image&failed');
+    expect(await evaluate('[...document.querySelectorAll("[data-screenshot-tool]")].every(button=>button.disabled)')).toBe(true);
     expect(await evaluate('window.actions')).toEqual([]);
+    await menu();
     await click('menuitem','Replace screenshot'); expect(await evaluate('window.actions')).toEqual(['replace']);
     await open(width,'?disabled');
     expect(await evaluate('document.querySelector("button").disabled')).toBe(true);
@@ -144,14 +169,12 @@ native('screenshot trigger keeps hover and keyboard labels and Escape returns fo
   }
 },60_000);
 
-native('Document Screenshot opens redaction directly with a black preview and ordered actions', async () => {
-  const evidence = await mkdtemp('/tmp/ossie-portal-redaction-');
-  console.info(`Portal redaction evidence ${evidence}`);
+native('Document Screenshot opens inline redaction directly with a black preview and ordered actions', async () => {
   for (const width of [1280, 390]) {
-    await open(width, '?image&redaction'); await menu();
-    await click('menuitem', 'Redact screenshot');
-    await wait('document.querySelector(".document-redaction-dialog .crop-controls button")?.disabled===false');
-    expect(await evaluate('!!document.querySelector(".annotation-workbench")')).toBe(false);
+    await open(width, '?image&redaction');
+    await click('button', 'Redact screenshot');
+    await wait(`!!document.querySelector('.document-inline-redaction button[aria-label="Add redaction area"]')`);
+    expect(await evaluate('!!document.querySelector(".annotation-workbench,[role=dialog],[role=menu]")')).toBe(false);
     const bounds = await evaluate('document.querySelector(".crop-stage").getBoundingClientRect().toJSON()');
     const move = (x: number, y: number) => browser('mouse', 'move', String(Math.round(bounds.left + bounds.width * x)), String(Math.round(bounds.top + bounds.height * y)));
     await move(.17, .24); await browser('mouse', 'down');
@@ -160,31 +183,25 @@ native('Document Screenshot opens redaction directly with a black preview and or
     const preview = await evaluate(`(() => { const source = document.querySelector('.crop-stage').getBoundingClientRect(); const mask = document.querySelector('.crop-redaction-fill').getBoundingClientRect(); return [(mask.left - source.left) / source.width, (mask.top - source.top) / source.height]; })()`);
     expect(preview[0]).toBeCloseTo(.17, 2);
     expect(preview[1]).toBeCloseTo(.24, 2);
-    expect(await evaluate('document.querySelector(".redaction-retention").textContent')).toContain('The original stays in the Project Media Library');
+    expect(await evaluate('document.querySelector(".document-inline-redaction-status").textContent')).toContain('The original stays in the Media Library');
+    await browser('scrollintoview','button[aria-label="Save redaction"]');
     expect(await evaluate(`(() => {
-      const [cancel, create] = document.querySelectorAll('.redaction-dialog-actions button');
+      const [cancel, create] = document.querySelectorAll('.document-inline-redaction-actions button');
       const left = cancel.getBoundingClientRect(), right = create.getBoundingClientRect();
       return [cancel.getAttribute('aria-label'), create.getAttribute('aria-label'), left.right <= right.left, right.bottom <= innerHeight, !create.disabled];
-    })()`)).toEqual(['Cancel','Use redacted copy',true,true,true]);
-    expect(await evaluate(`Array.from(document.querySelectorAll('.document-redaction-dialog .redaction-edit-actions button, .redaction-dialog-actions button')).every(button => !button.textContent.trim() && !!button.querySelector('svg[aria-hidden="true"]') && button.getBoundingClientRect().width >= 44)`)).toBe(true);
-    await browser('screenshot', `${evidence}/redact-${width}.png`);
-    await browser('hover','button[aria-label="Clear area"]');
-    const clearTooltip = `Array.from(document.querySelectorAll('[data-slot="tooltip-content"]')).some(tip => tip.textContent === 'Clear area' && tip.checkVisibility())`;
-    await wait(clearTooltip);
-    await browser('mouse','move','1','1');
-    await browser('focus',await ref('radio','Use only on this Step'));
-    await browser('press','Tab');
-    expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Clear area');
-    await wait(clearTooltip);
-    await click('button', 'Cancel'); await wait('!document.querySelector(".document-redaction-dialog")');
-    expect(await evaluate('document.activeElement?.getAttribute("aria-label")')).toBe('Screenshot for Step 1');
+    })()`)).toEqual(['Cancel redaction','Save redaction',true,true,true]);
+    expect(await evaluate(`Array.from(document.querySelectorAll('.document-inline-redaction-actions button')).every(button => !button.textContent.trim() && !!button.querySelector('svg[aria-hidden="true"]') && button.getBoundingClientRect().width >= 44)`)).toBe(true);
+    await browser('focus',await ref('button','Save redaction'));
+    expect(await evaluate("document.activeElement?.getAttribute('aria-label')")).toBe('Save redaction');
+    await click('button', 'Cancel redaction'); await wait('!document.querySelector(".document-inline-redaction")');
+    expect(await evaluate('document.activeElement?.closest("#document-screenshot-step")?.id')).toBe('document-screenshot-step');
   }
 },60_000);
 
 native('Library-only redaction checks the original operation and never sends a Step replacement', async () => {
   redactionRequests.length = 0;
-  await open(390, '?image&redaction'); await menu();
-  await click('menuitem','Redact screenshot');
+  await open(390, '?image&library');
+  await click('button','Redact screenshot');
   await wait('document.querySelector(".document-redaction-dialog .crop-controls button")?.disabled===false');
   await click('radio','Save to Media Library');
   expect(await evaluate('!!document.querySelector("#redaction-alt")')).toBe(false);

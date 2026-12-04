@@ -7,10 +7,11 @@ import { DocumentAnnotationWorkbench } from "./DocumentAnnotationWorkbench";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentScreenshotRemovalDialog } from "./DocumentScreenshotRemovalDialog";
 import { DocumentScreenshotAttachmentDialog } from "./DocumentScreenshotAttachmentDialog";
-import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
+import { DocumentInlineRedaction } from "./DocumentInlineRedaction";
 import { checkDocumentScreenshotScope } from "./document-screenshot-scope";
 import { keepScreenshotReturnVisible } from "./screenshot-return-focus";
 import type { DocumentScreenshotAction } from "./DocumentScreenshotActions";
+import type { DocumentScreenshotTool } from "./DocumentScreenshotToolbar";
 
 /** Screenshot workflows retain their own selected Step and focus handoff. */
 export function useDraftScreenshotFlow({
@@ -28,31 +29,27 @@ export function useDraftScreenshotFlow({
   onSelect: (id: string) => void;
   editorHeading: RefObject<HTMLHeadingElement | null>;
 }) {
-  const annotationTrigger = useRef<HTMLButtonElement>(null),
-    wasAnnotating = useRef(false);
   const [annotationStep, setAnnotationStep] = useState<{
     id: string;
     title: string;
+    generation: number;
+    tool: Exclude<DocumentScreenshotTool, "redact" | "crop">;
+    initialCrop: boolean;
+    markId?: string;
   } | null>(null);
-  useEffect(() => {
-    if (annotationStep) wasAnnotating.current = true;
-    else if (wasAnnotating.current) {
-      wasAnnotating.current = false;
-      annotationTrigger.current?.focus();
-    }
-  }, [annotationStep]);
   const [redactionStep, setRedactionStep] = useState<{ id: string; generation: number } | null>(null);
-  const redactionTrigger = useRef<HTMLButtonElement>(null), redactionOpened = useRef(false);
   const pendingRedaction = useRef<typeof redactionStep>(null);
+  const inlineStep = redactionStep?.id ?? annotationStep?.id;
+  const restoreInlineFocus = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (redactionStep) redactionOpened.current = true;
-    else if (redactionOpened.current) {
-      redactionOpened.current = false;
-      const target = redactionTrigger.current;
-      (target ?? editorHeading.current)?.focus();
-      if (target) return keepScreenshotReturnVisible(target);
+    if (inlineStep) restoreInlineFocus.current = inlineStep;
+    else if (restoreInlineFocus.current) {
+      const target = document.getElementById(`document-screenshot-${restoreInlineFocus.current}`)
+        ?.querySelector<HTMLButtonElement>("[data-screenshot-tool]:not(:disabled)");
+      restoreInlineFocus.current = undefined;
+      (target ?? editorHeading.current)?.focus({ preventScroll: true });
     }
-  }, [redactionStep, editorHeading]);
+  }, [inlineStep, editorHeading]);
   const [replacement, setReplacement] = useState<{
     id: string;
     title: string;
@@ -107,12 +104,14 @@ export function useDraftScreenshotFlow({
   async function open(
     active: Group | undefined,
     unresolved: boolean,
-    action: Exclude<DocumentScreenshotAction, "capture">,
+    action: Exclude<DocumentScreenshotAction, "capture"> | "annotate" | "redact",
     capture?: StepScreenshotCaptureAttachmentDestination,
     current = () => true,
+    tool: DocumentScreenshotTool = "select",
+    markId?: string,
   ) {
     if (
-      !active || preparing.current || unresolved ||
+      !active || preparing.current || inlineStep || unresolved ||
       !collaboration.connected || !collaboration.synced ||
       (action === "attach" ? active.assetId !== null : !active.assetId)
       || !current() || capture && (!collaboration.sourceReady || collaboration.attachment.unknown || collaboration.attachment.pending)
@@ -131,12 +130,9 @@ export function useDraftScreenshotFlow({
       if (!alive.current || !current()) return false;
       onSelect(candidate.id);
       if (action === "attach") setAttachment({ ...candidate, capture });
-      else if (action === "annotate") setAnnotationStep(candidate);
-      else if (action === "redact") {
-        const review = { id: candidate.id, generation: receipt.content.generation };
-        pendingRedaction.current = review;
-        setRedactionStep(review);
-      }
+      else if (action === "annotate") setAnnotationStep({ ...candidate, generation: receipt.content.generation,
+        tool: tool === "crop" || tool === "redact" ? "select" : tool, initialCrop: tool === "crop", markId });
+      else if (action === "redact") beginRedaction(candidate.id, receipt.content.generation);
       else if (action === "replace" && candidate.assetId) setReplacement({ ...candidate, assetId: candidate.assetId });
       else setRemoval(candidate);
       collaboration.focus(null); return true;
@@ -144,6 +140,12 @@ export function useDraftScreenshotFlow({
       if (alive.current) onNotice(reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.");
       return false;
     } finally { preparing.current = false; if (alive.current) setPreparing(false); }
+  }
+  function beginRedaction(id: string, generation: number) {
+    const review = { id, generation };
+    pendingRedaction.current = review;
+    setAnnotationStep(null);
+    setRedactionStep(review);
   }
   function closeRedaction() {
     pendingRedaction.current = null;
@@ -154,7 +156,7 @@ export function useDraftScreenshotFlow({
     closeRedaction();
     onAccessLost();
   }
-  let view: ReactNode = null;
+  let view: ReactNode = null, inlineView: ReactNode = null;
   if (removal)
     view = (
       <DocumentScreenshotRemovalDialog
@@ -220,9 +222,9 @@ export function useDraftScreenshotFlow({
         }
       />
     );
-  else if (redactionStep)
-    view = (
-      <DocumentRedactionDialog
+  if (redactionStep)
+    inlineView = (
+      <DocumentInlineRedaction
         contentId={receipt.content.id}
         projectId={receipt.content.projectId}
         generation={redactionStep.generation}
@@ -244,15 +246,14 @@ export function useDraftScreenshotFlow({
           onNotice("Redacted copy saved.");
         }}
         onReconnect={collaboration.retry}
-        finalFocus={() => redactionTrigger.current ?? editorHeading.current}
       />
     );
   else if (annotationStep)
-    view = (
+    inlineView = (
       <DocumentAnnotationWorkbench
         contentId={receipt.content.id}
         projectId={receipt.content.projectId}
-        generation={receipt.content.generation}
+        generation={annotationStep.generation}
         stepId={annotationStep.id}
         stepTitle={annotationStep.title}
         presence={collaboration.presence}
@@ -262,7 +263,12 @@ export function useDraftScreenshotFlow({
           !collaboration.invalidLabels &&
           collaboration.pending === 0
         }
-        stale={collaboration.stale}
+        stale={collaboration.stale || receipt.content.generation !== annotationStep.generation}
+        inlineTool={annotationStep.tool}
+        inlineSelectedId={annotationStep.markId}
+        inlineInitialCrop={annotationStep.initialCrop}
+        onInlineRedact={() => beginRedaction(annotationStep.id, annotationStep.generation)}
+        onInlineToolChange={tool => setAnnotationStep(previous => previous ? { ...previous, tool } : previous)}
         onClose={() => setAnnotationStep(null)}
         onUnavailable={() => {
           setAnnotationStep(null);
@@ -315,7 +321,10 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, open, openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, annotationTrigger, redactionTrigger, replacementTrigger,
+    view, inlineView, inlineStep, redacting: !!redactionStep, open,
+    openInline: (group: Group | undefined, unresolved: boolean, tool: DocumentScreenshotTool, markId?: string) =>
+      open(group, unresolved, tool === "redact" ? "redact" : "annotate", undefined, undefined, tool, markId),
+    openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, replacementTrigger,
     removalTrigger, attachmentTrigger, screenshotHeading,
   };
 }

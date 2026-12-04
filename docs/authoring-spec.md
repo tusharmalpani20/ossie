@@ -275,9 +275,12 @@ vertical arrows; its operation and protected final Section are unchanged.
 
 Document canvas titles edit directly in Step, Header and Section fields. The
 Image descriptions are optional screenshot settings; the separate Step source-link editor is retired.
-Screenshot commands are consolidated into the card's top image menu, preserving
-the existing attachment/capture/annotation/replacement/removal flows and return
-focus. Canvas Tip/Alert labels occur once; reader labeling is unchanged. Divider
+In Edit mode, screenshots show drawing, crop and redaction tools above the image.
+Selecting a mark opens its label, appearance and removal controls beside it, and
+onscreen handles support moving and resizing. Redaction previews the opaque area
+in the Step and uses an inline Save to apply a new derivative. The screenshot
+menu keeps image description, replacement and removal together. Empty Steps
+offer attachment and capture. Canvas Tip/Alert labels occur once. Divider
 creation is hidden from the insertion palette, while existing authored Dividers
 remain supported by reading, movement, duplication, deletion and Undo. No saved
 blocks are removed by this presentation cleanup.

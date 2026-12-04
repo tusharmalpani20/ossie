@@ -9,7 +9,7 @@ import {
 } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Crop, EyeOff, ImagePlus, Plus, Redo2, Trash2, Save, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Blend, Crop, EyeOff, Highlighter, ImagePlus, MousePointer2, Plus, Redo2, Square, Trash2, Save, Undo2, X } from "lucide-react";
 import "./document-option-dialog.css";
 import {
   Dialog,
@@ -29,6 +29,7 @@ import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
 import { AnnotationInspector } from "./AnnotationInspector";
+import { DocumentAnnotationContext } from "./DocumentAnnotationContext";
 import { annotationKind } from "./AnnotationOverlay";
 import { adjustAnnotation, type MarkAdjustment } from "./annotation-geometry";
 import "./document-annotations.css";
@@ -37,6 +38,14 @@ const empty: DocumentAnnotationBaseline = {
   altText: "",
   decorative: false,
 };
+const inlineTools = [
+  ["select", "Select annotation", MousePointer2],
+  ["highlight", "Highlight", Highlighter],
+  ["arrow", "Arrow", ArrowUpRight],
+  ["box", "Box", Square],
+  ["blur", "Blur", Blend],
+] as const;
+type InlineTool = typeof inlineTools[number][0];
 export function DocumentAnnotationWorkbench({
   contentId,
   projectId,
@@ -53,6 +62,11 @@ export function DocumentAnnotationWorkbench({
   onReconnect,
   presence,
   stepTitle,
+  inlineTool,
+  inlineSelectedId,
+  onInlineToolChange,
+  onInlineRedact,
+  inlineInitialCrop,
 }: {
   presence: readonly { id: string; name: string; field: string | null }[];
   stepTitle: string;
@@ -69,10 +83,16 @@ export function DocumentAnnotationWorkbench({
   onReplacementAccepted: (value: DocumentReplacementStatus) => Promise<void>;
   onSaved: (value: DocumentAnnotationStatus) => void;
   onReconnect: () => void;
+  inlineTool?: InlineTool;
+  inlineSelectedId?: string;
+  onInlineToolChange?: (tool: InlineTool) => void;
+  onInlineRedact?: () => void;
+  inlineInitialCrop?: boolean;
 }) {
   const [tool, setTool] = useState<DocumentAnnotation["type"]>("highlight");
+  const inline = inlineTool !== undefined;
   const [, render] = useState(0),
-    [selected, setSelected] = useState<string | null>(null),
+    [selected, setSelected] = useState<string | null>(inlineSelectedId ?? null),
     [imageLoaded, setImageLoaded] = useState(false),
     [imageFailed, setImageFailed] = useState(false),
     [imageRetry, setImageRetry] = useState(0),
@@ -84,6 +104,8 @@ export function DocumentAnnotationWorkbench({
     [denied, setDenied] = useState(false),
     [conflict, setConflict] = useState(false);
   const alive = useRef(false),
+    openInitialCrop = useRef(!!inlineInitialCrop),
+    focusedInlineStage = useRef(false),
     controller = useRef<AnnotationSaveController | null>(null),
     history = useRef<AnnotationHistory<DocumentAnnotationBaseline> | null>(
       null,
@@ -96,6 +118,7 @@ export function DocumentAnnotationWorkbench({
     label = useRef<HTMLInputElement>(null),
     alt = useRef<HTMLTextAreaElement>(null),
     stage = useRef<HTMLDivElement>(null),
+    inlineLeavePrompt = useRef<HTMLDivElement>(null),
     pendingLeave = useRef<(() => void) | null>(null),
     focusLabel = useRef(false),
     authorityRef = useRef<() => Promise<"allowed" | "stale" | "denied">>(
@@ -143,6 +166,7 @@ export function DocumentAnnotationWorkbench({
     Object.keys(errors).length > 0;
   const selectedMark =
     value.annotations.find((mark) => mark.id === selected) ?? null;
+  const currentTool = inlineTool && inlineTool !== "select" ? inlineTool : tool;
   function refresh() {
     if (alive.current) render((value) => value + 1);
   }
@@ -288,11 +312,24 @@ export function DocumentAnnotationWorkbench({
     };
   }, [contentId, projectId, generation, stepId]);
   useEffect(() => {
-    if (focusLabel.current && selectedMark) {
+    if (focusLabel.current && selectedMark && label.current) {
       focusLabel.current = false;
-      label.current?.focus();
+      label.current.focus({ preventScroll: inline });
+      if (inline) label.current.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
-  }, [selected]);
+  });
+  useEffect(() => {
+    if (inline && openInitialCrop.current && !disabled && review) {
+      openInitialCrop.current = false;
+      setCropOpen(true);
+    } else if (inline && !disabled && !cropOpen && !focusedInlineStage.current) {
+      focusedInlineStage.current = true;
+      stage.current?.focus({ preventScroll: true });
+    }
+  }, [inline, disabled, review, cropOpen]);
+  useEffect(() => {
+    if (inline && leave) inlineLeavePrompt.current?.focus();
+  }, [inline, leave]);
   function validate() {
     const fields: Record<string, string> = {};
     const invalid = value.annotations.find(
@@ -369,35 +406,37 @@ export function DocumentAnnotationWorkbench({
     commit();
   }
   function add() {
-    if (value.annotations.length >= 200) return;
+    if (disabled || value.annotations.length >= 200) return;
     const id = createId();
+    const viewport = inline && value.crop ? value.crop : { x: 0, y: 0, width: 1, height: 1 };
     grouped((value) => ({
       ...value,
       annotations: [
         ...value.annotations,
-        tool === "arrow"
+        currentTool === "arrow"
           ? {
             id,
             type: "arrow",
-            x: 0.25,
-            y: 0.3,
-            endX: 0.7,
-            endY: 0.65,
+            x: viewport.x + viewport.width * 0.25,
+            y: viewport.y + viewport.height * 0.3,
+            endX: viewport.x + viewport.width * 0.7,
+            endY: viewport.y + viewport.height * 0.65,
             label: "",
           }
           : {
             id,
-            type: tool,
-            x: 0.25,
-            y: 0.25,
-            width: 0.25,
-            height: 0.15,
+            type: currentTool,
+            x: viewport.x + viewport.width * 0.25,
+            y: viewport.y + viewport.height * 0.25,
+            width: viewport.width * 0.25,
+            height: viewport.height * 0.15,
             label: "",
           },
       ],
     }));
     setSelected(id);
     focusLabel.current = true;
+    if (inline) onInlineToolChange?.("select");
   }
   function nudge(dx: number, dy: number, adjustment: MarkAdjustment) {
     if (!selectedMark || !review) return;
@@ -436,6 +475,47 @@ export function DocumentAnnotationWorkbench({
     setErrors({});
     refresh();
   }
+  function select(id: string | null) {
+    setSelected(id);
+    if (inline && id && history.current?.value.annotations.some(mark => mark.id === id))
+      onInlineToolChange?.("select");
+  }
+  function chooseInlineTool(next: InlineTool) {
+    commit();
+    setSelected(null);
+    onInlineToolChange?.(next);
+    stage.current?.focus({ preventScroll: true });
+  }
+  function focusNewInlineLabel() {
+    focusLabel.current = true;
+    onInlineToolChange?.("select");
+  }
+  const inspector = review && <AnnotationInspector
+    value={value} selected={selectedMark} onChange={change} onBegin={begin} onCommit={commit}
+    onNudge={nudge} onRemove={remove} disabled={disabled} errors={errors} labelRef={label} altRef={alt}
+    compact={inline}
+  />;
+  const leaveActions = <>
+    <IconButton label="Stay here" variant="neutral" onClick={() => {
+      pendingLeave.current = null;
+      setLeave(false);
+      if (inline) stage.current?.focus({ preventScroll: true });
+    }}><ArrowLeft aria-hidden="true" /></IconButton>
+    <IconButton label="Discard annotations" variant="danger" disabled={locked} onClick={() => {
+      const proceed = pendingLeave.current;
+      pendingLeave.current = null;
+      controller.current?.destroy();
+      history.current = null;
+      baseline.current = null;
+      setLeave(false);
+      if (proceed) proceed();
+      else discard();
+    }}><Trash2 aria-hidden="true" /></IconButton>
+    <IconButton label="Save and leave" disabled={saveDisabled} onClick={() => {
+      setLeave(false);
+      void save();
+    }}><Save aria-hidden="true" /></IconButton>
+  </>;
   if (denied)
     return (
       <section className="collection-state">
@@ -446,7 +526,7 @@ export function DocumentAnnotationWorkbench({
     );
   return (
     <section
-      className="annotation-workbench"
+      className={`annotation-workbench${inline ? " document-inline-annotations" : ""}`}
       onKeyDown={(event) => {
         if (
           !leave &&
@@ -462,11 +542,29 @@ export function DocumentAnnotationWorkbench({
         }
       }}
     >
+      {inline ? <div className="document-inline-annotation-toolbar" role="group" aria-label="Screenshot tools">
+        <div className="document-inline-annotation-tools">
+          {inlineTools.map(([kind, name, Icon]) => <IconButton key={kind} label={name} density="compact"
+            disabled={disabled} variant={inlineTool === kind ? "default" : "neutral"}
+            aria-pressed={inlineTool === kind} onClick={() => chooseInlineTool(kind)}><Icon aria-hidden="true" /></IconButton>)}
+          <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} density="compact" variant="neutral"
+            disabled={disabled} onClick={() => { commit(); setCropOpen(true); }}><Crop aria-hidden="true" /></IconButton>
+          {onInlineRedact && <IconButton label="Redact screenshot" density="compact" variant="neutral"
+            disabled={disabled || dirty || !connected} onClick={onInlineRedact}><EyeOff aria-hidden="true" /></IconButton>}
+        </div>
+        <div className="document-inline-annotation-tools">
+          <IconButton label="Undo annotation edit" density="compact" variant="neutral" disabled={disabled || !history.current?.undoCount}
+            onClick={() => undo("undo")}><Undo2 aria-hidden="true" /></IconButton>
+          <IconButton label="Redo annotation edit" density="compact" variant="neutral" disabled={disabled || !history.current?.redoCount}
+            onClick={() => undo("redo")}><Redo2 aria-hidden="true" /></IconButton>
+          <IconButton label="Close annotation tools" density="compact" variant="neutral" disabled={locked}
+            onClick={leaveNow}><X aria-hidden="true" /></IconButton>
+          <IconButton label={view?.phase === "pending" ? "Saving annotations…" : "Save annotations"} density="compact"
+            disabled={saveDisabled || !dirty} onClick={() => void save()}><Save aria-hidden="true" /></IconButton>
+        </div>
+      </div> : <>
       <div className="collection-heading">
         <div>
-          <Button variant="neutral" disabled={locked} onClick={leaveNow}>
-            Back to Step editor
-          </Button>
           <h1 ref={heading} tabIndex={-1}>
             Annotate screenshot
           </h1>
@@ -477,14 +575,13 @@ export function DocumentAnnotationWorkbench({
           </p>
         </div>
         <div className="annotation-actions">
-          <Button variant="neutral" disabled={locked} onClick={leaveNow}>
-            Cancel
-          </Button>
-          <Button disabled={saveDisabled || !dirty} onClick={() => void save()}>
-            {view?.phase === "pending"
-              ? "Saving annotations…"
-              : "Save annotations"}
-          </Button>
+          <IconButton label="Back to Step editor" variant="neutral" disabled={locked} onClick={leaveNow}>
+            <ArrowLeft aria-hidden="true" />
+          </IconButton>
+          <IconButton label={view?.phase === "pending" ? "Saving annotations…" : "Save annotations"}
+            disabled={saveDisabled || !dirty} onClick={() => void save()}>
+            <Save aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
       <p className="draft-editor-presence">
@@ -492,6 +589,7 @@ export function DocumentAnnotationWorkbench({
           ? presence.map((person) => person.name).join(", ") + " also here"
           : "You are the only collaborator here"}
       </p>
+      </>}
       {conflict && (
         <div className="form-error" role="alert">
           <p>
@@ -547,6 +645,11 @@ export function DocumentAnnotationWorkbench({
           editing or leaving.
         </p>
       )}
+      {inline && leave && <div ref={inlineLeavePrompt} tabIndex={-1} className="document-inline-annotation-toolbar"
+        role="group" aria-label="Leave with unsaved annotations?">
+        <span>Leave with unsaved annotations?</span>
+        <div className="document-inline-annotation-tools">{leaveActions}</div>
+      </div>}
       {(stale || view?.phase === "stale") && (
         <p role="alert" className="content-note">
           This Draft was replaced. Your staged annotations remain here, but
@@ -554,13 +657,12 @@ export function DocumentAnnotationWorkbench({
           editor and reopen the current Draft.
         </p>
       )}
-      {tool === "blur" && (
+      {(!inline && tool === "blur" || inlineTool === "blur") && (
         <p className="content-note" role="note">
-          Blur changes appearance only. The original screenshot still contains
-          these pixels.
+          Blur changes appearance only. The original image still contains these pixels.
         </p>
       )}
-      <div className="annotation-toolbar">
+      {!inline && <div className="annotation-toolbar">
         <IconButton
           label={`Add ${annotationKind(tool)}`}
           variant="neutral"
@@ -625,8 +727,8 @@ export function DocumentAnnotationWorkbench({
             ? `${value.annotations.length} mark${value.annotations.length === 1 ? "" : "s"}${dirty ? " · Unsaved annotations" : ""}`
             : "Loading saved mark state…"}
         </span>
-      </div>
-      {dirty && (
+      </div>}
+      {!inline && dirty && (
         <p className="content-note">
           Save or discard your staged annotation and crop edits before opening
           redaction or replacing this screenshot.
@@ -640,26 +742,27 @@ export function DocumentAnnotationWorkbench({
           </Button>
         </p>
       )}
-      {imageLoaded && !value.annotations.length && (
+      {!inline && imageLoaded && !value.annotations.length && (
         <p className="content-note">
           No annotations yet. Choose Highlight, Arrow, Box or Blur, draw on the
           screenshot or use Add, then describe the marked area.
         </p>
       )}
-      <div className="annotation-layout">
-        <div className="workspace-card annotation-stage-card">
+      <div className={inline ? "document-inline-annotation-layout" : "annotation-layout"}>
+        <div className={inline ? "document-inline-annotation-image" : "workspace-card annotation-stage-card"}>
           {review && !imageFailed ? (
             <>
               <AnnotationStage
-                tool={tool}
+                compactControls
+                tool={currentTool}
                 onTool={setTool}
                 stageRef={stage}
                 key={imageRetry}
                 src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
-                altText={value.decorative ? "" : value.altText}
+                altText={value.decorative ? "" : value.altText.trim() || review.step.title}
                 annotations={value.annotations}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={select}
                 onChange={(annotations) =>
                   change({ ...history.current!.value, annotations })
                 }
@@ -668,6 +771,13 @@ export function DocumentAnnotationWorkbench({
                 onCancel={gestureCancel}
                 disabled={disabled}
                 source={review.source}
+                inline={inline ? {
+                  drawing: inlineTool !== "select",
+                  crop: value.crop,
+                  onDrawEnd: focusNewInlineLabel,
+                  onKeyboardDraw: add,
+                  selection: selectedMark && <DocumentAnnotationContext mark={selectedMark} stageRef={stage} crop={value.crop}>{inspector}</DocumentAnnotationContext>,
+                } : undefined}
                 onLoaded={() => setImageLoaded(true)}
                 onFailed={() => {
                   setImageFailed(true);
@@ -701,9 +811,6 @@ export function DocumentAnnotationWorkbench({
               >
                 Retry screenshot
               </Button>
-              <Button variant="neutral" disabled={locked} onClick={leaveNow}>
-                Back to Step editor
-              </Button>
             </div>
           ) : view?.phase === "failed" ? (
             <div className="collection-state">
@@ -712,9 +819,6 @@ export function DocumentAnnotationWorkbench({
               <p>{view.error}</p>
               <Button onClick={() => void current?.review()}>
                 Retry review
-              </Button>
-              <Button variant="neutral" onClick={leaveNow}>
-                Back to Step editor
               </Button>
             </div>
           ) : (
@@ -725,23 +829,9 @@ export function DocumentAnnotationWorkbench({
             </div>
           )}
         </div>
-        {review && (
-          <AnnotationInspector
-            value={value}
-            selected={selectedMark}
-            onChange={change}
-            onBegin={begin}
-            onCommit={commit}
-            onNudge={nudge}
-            onRemove={remove}
-            disabled={disabled}
-            errors={errors}
-            labelRef={label}
-            altRef={alt}
-          />
-        )}
+        {!inline && inspector}
       </div>
-      {review && view?.phase === "ready" && dirty && (
+      {!inline && review && view?.phase === "ready" && dirty && (
         <p className="content-note">
           Reviewed saved Step: {review.step.annotations.length} marks;
           screenshot purpose{" "}
@@ -829,7 +919,7 @@ export function DocumentAnnotationWorkbench({
           }}
         />
       )}
-      <Dialog
+      {!inline && <Dialog
         open={leave}
         onOpenChange={(open) => {
           setLeave(open);
@@ -845,44 +935,9 @@ export function DocumentAnnotationWorkbench({
             leave continues only after confirmed success.
           </DialogDescription>
           </div>
-          <div className="document-option-footer">
-            <IconButton
-              label="Stay here" variant="neutral"
-              onClick={() => {
-                pendingLeave.current = null;
-                setLeave(false);
-              }}
-            >
-              <ArrowLeft aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              label="Discard annotations" variant="danger"
-              disabled={locked}
-              onClick={() => {
-                const proceed = pendingLeave.current;
-                pendingLeave.current = null;
-                controller.current?.destroy();
-                history.current = null;
-                baseline.current = null;
-                setLeave(false);
-                if (proceed) proceed();
-                else discard();
-              }}
-            >
-              <Trash2 aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              label="Save and leave" disabled={saveDisabled}
-              onClick={() => {
-                setLeave(false);
-                void save();
-              }}
-            >
-              <Save aria-hidden="true" />
-            </IconButton>
-          </div>
+          <div className="document-option-footer">{leaveActions}</div>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
     </section>
   );
 }

@@ -1,0 +1,24 @@
+.document-inline-redaction {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.document-inline-redaction-stage {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+}
+
+.document-inline-redaction-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.document-inline-redaction-status {
+  flex: 1 1 14rem;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}

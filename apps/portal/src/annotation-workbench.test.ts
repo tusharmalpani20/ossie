@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { DocumentAnnotation } from "@ossie/shared";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
+import { AnnotationStage } from "./annotation-stage";
 import { expect, test } from "bun:test";
 import {
   adjustRectangle,
@@ -10,8 +11,30 @@ import {
   displayedArrow,
   drawnRectangle,
   sourcePoint,
+  visibleAnnotationArrowMidpoint,
 } from "./annotation-geometry";
 import { AnnotationHistory } from "./annotation-history";
+
+test("the inline crop omits hidden mark controls and keeps intersecting arrows keyboard reachable", () => {
+  const crop = { x: .1, y: .2, width: .25, height: .35 };
+  const arrow = { id: "crossing", type: "arrow", x: .05, y: .3, endX: .85, endY: .3, label: "Crossing arrow" } as const;
+  const annotations: DocumentAnnotation[] = [
+    { id: "hidden", type: "box", x: .75, y: .2, width: .1, height: .25, label: "Fully cropped box" },
+    arrow,
+  ];
+  expect(visibleAnnotationArrowMidpoint(arrow, crop)?.x).toBeCloseTo(.225);
+  const noop = () => {};
+  const markup = renderToStaticMarkup(createElement(AnnotationStage, {
+    tool: "box", onTool: noop, src: "/screenshot", altText: "Screenshot", annotations,
+    selected: arrow.id, onSelect: noop, onChange: noop, onBegin: noop, onCommit: noop,
+    onCancel: noop, disabled: false, source: { width: 800, height: 400 }, onLoaded: noop,
+    onFailed: noop, inline: { drawing: false, crop },
+  }));
+  expect(markup).toContain("Move Arrow.");
+  expect(markup).not.toContain("Fully cropped box");
+  expect(markup).not.toContain("Adjust Arrow 2");
+  expect(markup).not.toContain("Fit image");
+});
 test("reverse drawing and source-pixel moves/resizes remain bounded independently of zoom", () => {
   expect(drawnRectangle({ x: 0.8, y: 0.6 }, { x: 0.2, y: 0.1 })).toEqual({
     x: 0.2,

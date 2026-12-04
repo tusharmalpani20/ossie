@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { DocumentBlock } from '@ossie/shared';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { DeleteActionIcon, DuplicateActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { Menu, MenuTrigger, MenuContent, MenuItem } from '@ossie/ui/components/menu';
@@ -17,13 +16,13 @@ export function DocumentBlockActionIcon({ kind }: { kind: 'image' | 'up' | 'down
   </svg>;
 }
 
-export function DocumentBlockActions({ block, name, disabled, moveDisabled, onImage, onDelete, onDuplicate, onMove, screenshotActions }: {
+export function DocumentBlockActions({ name, disabled, moveDisabled, onDelete, onDuplicate, onMove, screenshotActions }: {
   screenshotActions?: ReactNode;
-  block: DocumentBlock; name: string; disabled: boolean; moveDisabled: boolean;
-  onImage(): void; onDelete(): void; onDuplicate(): void; onMove(): void;
+  name: string; disabled: boolean; moveDisabled: boolean;
+  onDelete(): void; onDuplicate(): void; onMove(): void;
 }) {
   return <div className="document-editor-block-actions" role="group" aria-label={`Actions for ${name}`}>
-    {block.type === 'step' && (screenshotActions ?? <IconButton variant="neutral" label={`${block.assetId ? 'Edit' : 'Add'} screenshot for ${name}`} disabled={disabled} onClick={onImage}><DocumentBlockActionIcon kind="image" /></IconButton>)}
+    {screenshotActions}
     <IconButton variant="danger" label={`Delete ${name}`} disabled={disabled} onClick={onDelete}><DeleteActionIcon /></IconButton>
     <Menu><MenuTrigger disabled={disabled} render={<IconButton variant="neutral" label={`More actions for ${name}`} />}><DocumentBlockActionIcon kind="more" /></MenuTrigger>
       <MenuContent align="end" aria-label={`More actions for ${name}`}>

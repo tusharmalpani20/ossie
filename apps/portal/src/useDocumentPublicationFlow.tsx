@@ -16,6 +16,7 @@ type Inputs = {
   contentId: string; projectId: string; generation: number; draft: DocumentDraft | null;
   editorHeading: RefObject<HTMLHeadingElement | null>;
   showPreview?: boolean;
+  editorBusy?: boolean;
   returnLabel?: string;
   connected: boolean; savedSafe: () => boolean; currentDraft: () => Draft | null;
   onAccessLost: () => void; onSelect: (id: string, issue?: DocumentPublicationReviewIssue) => void; boundary: () => void;
@@ -170,7 +171,7 @@ export function useDocumentPublicationFlow(inputs: Inputs) {
   const toolbar = <div className="document-publication-editor-actions">
     {inputs.showPreview !== false && <IconButton ref={previewTrigger} label="Preview Document" variant="neutral" disabled={!inputs.draft || !inputs.savedSafe() || blocked} onClick={() => preview(false)}><PreviewActionIcon /></IconButton>}
     <IconButton ref={trigger} label="Publish" disabled={blocked || !online || !inputs.connected || !inputs.savedSafe()} onClick={() => void review()}><PublishActionIcon /></IconButton>
-    <IconButton ref={shareTrigger} label="Share Document" variant="neutral" disabled={blocked} onClick={() => share()}><ShareActionIcon /></IconButton>
+    <IconButton ref={shareTrigger} label="Share Document" variant="neutral" disabled={blocked || inputs.editorBusy} onClick={() => share()}><ShareActionIcon /></IconButton>
     {!open && error && <p className="form-error" role="alert">{error}</p>}
   </div>;
   const dialog = <><DocumentPublicationDialog open={open} view={publication.view} preparing={publication.preparing || reading} online={online} readError={error} returnLabel={inputs.returnLabel}

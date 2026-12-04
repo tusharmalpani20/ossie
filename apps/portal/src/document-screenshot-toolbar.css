@@ -1,0 +1,23 @@
+.document-editor-screenshot {
+  display: grid;
+  min-width: 0;
+  gap: .625rem;
+  margin-block-start: .875rem;
+}
+.document-screenshot-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  padding-block-end: 2px;
+}
+.document-editor-screenshot .draft-screenshot-panel {
+  margin: 0;
+}
+.document-annotated-source [data-selectable-annotation] {
+  cursor: pointer;
+  pointer-events: all;
+}
+.document-annotated-source [data-selectable-annotation] .annotation-arrow-pointer {
+  pointer-events: stroke;
+}

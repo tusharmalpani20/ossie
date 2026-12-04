@@ -58,30 +58,92 @@
 .annotation-workbench .collection-heading {
   align-items: start;
 }
+.annotation-workbench .annotation-stage-area[data-compact="true"] .annotation-stage-tools {
+  order: -1;
+  justify-content: flex-start;
+}
 .annotation-workbench .form-error button {
   max-width: 100%;
   white-space: normal;
 }
+.document-inline-annotations,
+.document-inline-annotations .annotation-stage-area {
+  gap: 8px;
+}
+.document-inline-annotation-toolbar,
+.document-inline-annotation-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.document-inline-annotation-toolbar {
+  justify-content: space-between;
+}
+.document-inline-annotations .annotation-stage-area {
+  position: relative;
+}
+.document-inline-annotations .annotation-stage-scroll {
+  position: relative;
+  max-height: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+}
+.document-inline-annotations .annotation-mark-move-indicator {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--main-foreground);
+  background: var(--main);
+  pointer-events: none;
+}
+.document-inline-annotations .annotation-arrow-hit .annotation-mark-move-indicator {
+  inset: 13px auto auto 13px;
+}
+.document-annotation-context {
+  width: min(310px, 100%);
+}
+.document-annotation-context[data-positioned="true"] {
+  position: absolute;
+  z-index: 3;
+}
+.annotation-context-card {
+  gap: 8px;
+  padding: 10px;
+}
+.annotation-context-heading,
+.annotation-context-appearance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.annotation-context-appearance > * {
+  flex: 1;
+  min-width: 0;
+}
+.annotation-context-card :is(label, strong) {
+  font-size: .8125rem;
+}
 @media (max-width: 760px) {
-  .annotation-workbench {
+  .annotation-workbench:not(.document-inline-annotations) {
     padding-bottom: calc(132px + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(132px + env(safe-area-inset-bottom));
   }
-  /* Reuse the existing action pair; leave-dialog actions stay inside its portal. */
   .annotation-workbench > .collection-heading > .annotation-actions {
     position: fixed;
     inset: auto 0 0;
     z-index: 30;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: flex-end;
     gap: 12px;
     padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
     border-top: 2px solid var(--border);
     background: var(--background);
-  }
-  .annotation-workbench > .collection-heading > .annotation-actions > button {
-    width: 100%;
-    min-width: 0;
   }
   .annotation-layout {
     grid-template-columns: minmax(0, 1fr);
