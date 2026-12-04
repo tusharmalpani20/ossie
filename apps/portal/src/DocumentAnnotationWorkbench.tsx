@@ -544,22 +544,22 @@ export function DocumentAnnotationWorkbench({
     >
       {inline ? <div className="document-inline-annotation-toolbar" role="group" aria-label="Screenshot tools">
         <div className="document-inline-annotation-tools">
-          {inlineTools.map(([kind, name, Icon]) => <IconButton key={kind} label={name} density="compact"
+          {inlineTools.map(([kind, name, Icon]) => <IconButton key={kind} label={name}
             disabled={disabled} variant={inlineTool === kind ? "default" : "neutral"}
             aria-pressed={inlineTool === kind} onClick={() => chooseInlineTool(kind)}><Icon aria-hidden="true" /></IconButton>)}
-          <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} density="compact" variant="neutral"
+          <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} variant="neutral"
             disabled={disabled} onClick={() => { commit(); setCropOpen(true); }}><Crop aria-hidden="true" /></IconButton>
-          {onInlineRedact && <IconButton label="Redact screenshot" density="compact" variant="neutral"
+          {onInlineRedact && <IconButton label="Redact screenshot" variant="neutral"
             disabled={disabled || dirty || !connected} onClick={onInlineRedact}><EyeOff aria-hidden="true" /></IconButton>}
         </div>
         <div className="document-inline-annotation-tools">
-          <IconButton label="Undo annotation edit" density="compact" variant="neutral" disabled={disabled || !history.current?.undoCount}
+          <IconButton label="Undo annotation edit" variant="neutral" disabled={disabled || !history.current?.undoCount}
             onClick={() => undo("undo")}><Undo2 aria-hidden="true" /></IconButton>
-          <IconButton label="Redo annotation edit" density="compact" variant="neutral" disabled={disabled || !history.current?.redoCount}
+          <IconButton label="Redo annotation edit" variant="neutral" disabled={disabled || !history.current?.redoCount}
             onClick={() => undo("redo")}><Redo2 aria-hidden="true" /></IconButton>
-          <IconButton label="Close annotation tools" density="compact" variant="neutral" disabled={locked}
+          <IconButton label="Close annotation tools" variant="neutral" disabled={locked}
             onClick={leaveNow}><X aria-hidden="true" /></IconButton>
-          <IconButton label={view?.phase === "pending" ? "Saving annotations…" : "Save annotations"} density="compact"
+          <IconButton label={view?.phase === "pending" ? "Saving annotations…" : "Save annotations"}
             disabled={saveDisabled || !dirty} onClick={() => void save()}><Save aria-hidden="true" /></IconButton>
         </div>
       </div> : <>

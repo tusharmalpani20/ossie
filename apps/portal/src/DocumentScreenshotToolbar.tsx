@@ -22,7 +22,7 @@ export function DocumentScreenshotToolbar({ disabled, selected, onTool, children
   children?: ReactNode;
 }) {
   return <div className="document-screenshot-toolbar" role="group" aria-label="Screenshot tools">
-    {tools.map(([tool, label, Icon]) => <IconButton key={tool} label={label} density="compact"
+    {tools.map(([tool, label, Icon]) => <IconButton key={tool} label={label}
       variant={selected === tool ? "default" : "neutral"} disabled={disabled}
       aria-pressed={selected === tool} data-screenshot-tool={tool} onClick={() => onTool(tool)}>
       <Icon aria-hidden="true" />

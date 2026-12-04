@@ -12,7 +12,7 @@ export function DocumentScreenshotActions({ name, hasImage, disabled, captureDis
 }) {
   return <Menu onOpenChange={open => { if (open) onOpen(); }}>
     <MenuTrigger disabled={disabled} render={<IconButton ref={triggerRef} data-document-screenshot-trigger variant="neutral"
-      density={hasImage ? "compact" : "comfortable"} label={`Screenshot for ${name}`} />}>
+      label={`Screenshot for ${name}`} />}>
       <DocumentBlockActionIcon kind={hasImage ? "more" : "image"} />
     </MenuTrigger>
     <MenuContent align="end" aria-label={`Screenshot for ${name}`}>
