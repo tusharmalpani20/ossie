@@ -13,7 +13,6 @@ export type DocumentCalloutPosition = Rect & {
 const sides: Side[] = ["right", "bottom", "top", "left"];
 const inset = 6;
 const gap = 12;
-const badgeSize = 22;
 const fullImage = { x: 0, y: 0, width: 1, height: 1 };
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -87,7 +86,7 @@ function arrowCrosses(mark: DocumentAnnotation, rect: Rect, stage: Size, crop: D
 }
 
 export function layoutDocumentCallouts(
-  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage,
+  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage, badgeSize = 24,
 ): (DocumentCalloutPosition | null)[] {
   const targets = marks.map(mark => targetOf(mark, stage, crop));
   const placed: Rect[] = [];
@@ -112,7 +111,7 @@ export function layoutDocumentCallouts(
     return null;
   });
 
-  // A tiny target may not even fit a number. Its full label still remains below the image.
+  // Targets that cannot fit a number get a separate trigger at the image edge.
   const badge = { width: badgeSize, height: badgeSize };
   return result.map((position, index) => {
     const target = targets[index];

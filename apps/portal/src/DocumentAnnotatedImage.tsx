@@ -1,7 +1,7 @@
 import { AnnotationOverlay } from "./AnnotationOverlay";
-import { DocumentAnnotationLabels } from "./DocumentAnnotationLabels";
+import { DocumentAnnotationLabels, DocumentBlurWarning } from "./DocumentAnnotationLabels";
 import { useRef, useState, type SyntheticEvent } from "react";
-import { DocumentImageCallouts, useDocumentImageCallouts } from "./DocumentImageCallouts";
+import { DocumentImageCallouts, DocumentUnplacedCallouts, useDocumentImageCallouts } from "./DocumentImageCallouts";
 import { cropProjection } from "./document-crop";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import "./document-annotated-image.css";
@@ -41,7 +41,6 @@ export function DocumentAnnotatedImage({
   const imageStage = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
   const positions = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
     readerPresentation && !!dimensions && (!crop || !!projection));
-  const inlineLabels = annotations.filter(mark => positions[mark.id]?.kind === "callout").map(mark => mark.id);
   const source = (
     <div
       className="document-annotated-source"
@@ -104,6 +103,9 @@ export function DocumentAnnotatedImage({
           <DocumentImageCallouts annotations={annotations} positions={positions} contentLanguage={contentLanguage} />
         </>}
       </div>
+      {readerPresentation && !!annotations.length && !!dimensions && (
+        <DocumentUnplacedCallouts annotations={annotations} positions={positions} contentLanguage={contentLanguage} />
+      )}
       {crop && !dimensions && <p role="status">Loading cropped screenshot…</p>}
       {crop && dimensions && !projection && (
         <p role="status">
@@ -111,8 +113,12 @@ export function DocumentAnnotatedImage({
         </p>
       )}
       {!!annotations.length && (
-        <figcaption className={inlineLabels.length === annotations.length ? "document-highlight-labels sr-only" : "document-highlight-labels"}>
-          <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} inlineLabels={inlineLabels} />
+        <figcaption className={readerPresentation && !annotations.some(mark => mark.type === "blur")
+          ? "sr-only" : "document-highlight-labels"}>
+          {readerPresentation && annotations.some(mark => mark.type === "blur") && <DocumentBlurWarning />}
+          <div className={readerPresentation ? "sr-only" : undefined}>
+            <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} showBlurWarning={!readerPresentation} />
+          </div>
         </figcaption>
       )}
     </figure>
