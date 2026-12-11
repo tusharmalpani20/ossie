@@ -12,13 +12,17 @@ export function documentPdfStyles(pdf: DocumentExportPdfOptions) {
       html { print-color-adjust: ${pdf.printBackground ? "exact" : "economy"}; -webkit-print-color-adjust: ${pdf.printBackground ? "exact" : "economy"}; background: ${pdf.printBackground ? "var(--background)" : "#fff"}; }
       body { padding: 0; margin: 0; font-size: 11pt; }
       main { max-width: none; margin: 0; }
-      h1 { font-size: 30pt; } h2 { font-size: 20pt; } h3 { font-size: 15pt; }
+      h1 { font-size: 27pt; } h2 { font-size: 18pt; } h3 { font-size: 15pt; }
       h1, h2, h3, .callout-label { break-after: avoid-page; }
       p, li { orphans: 3; widows: 3; }
-      section { margin-block: 18pt; }
+      .source-label { font-size: 10pt; margin-block: 0 6pt; }
+      header > p { margin-block: 6pt 10pt; }
+      section { margin-block: 14pt; }
       article, .callout, figure, figcaption, nav { break-inside: auto; box-shadow: none; }
-      article, .callout { padding: 10pt; margin-block: 12pt; }
-      figure { margin-block: 12pt; break-inside: avoid-page; }
+      article, .callout, nav { padding: 9pt; margin-block: 10pt; }
+      article > h3, nav > h2 { margin-block: 0 6pt; }
+      nav > ol { margin-block: 0; }
+      figure { margin-block: 8pt; break-inside: avoid-page; }
       .pdf-short-step { break-inside: avoid-page; }
       .pdf-source-link { break-before: avoid-page; font-size: 11pt; }
       figcaption { padding: 8pt 0; break-inside: avoid-page; }
@@ -30,8 +34,8 @@ export function documentPdfStyles(pdf: DocumentExportPdfOptions) {
       .document-cover { ${pdf.includeCover ? "" : "display: none;"} }
       .document-cover img { max-height: ${imageHeight * .5}px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       .pdf-cover { min-height: ${printableHeight - 16}px; padding-top: ${printableHeight * .15}px; break-after: page; }
+      .pdf-cover h1 { font-size: 30pt; }
       .pdf-cover > :last-child { margin-bottom: 0; }
-      nav { break-after: page; }
       .pdf-animation-note { font-size: 10pt; color: var(--muted-ink); }
       body.pdf-paper, body.pdf-paper main { background: transparent; }
       .document-annotated-source, .gif img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

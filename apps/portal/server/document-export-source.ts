@@ -15,6 +15,7 @@ export type DocumentExportScope = { id: string; projectId: string; organizationI
   draftGeneration: number; draftRevision: number; schemaVersion: number; state: Uint8Array; savedAt: Date; theme: DocumentExportTheme; fontPair: DocumentExportInput['fontPair'] };
 export type DocumentExportActor = { assertCurrent(tx: TransactionSQL): Promise<void> };
 const unavailable = () => new ApiError(404, 'This Document is unavailable.');
+const exportDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 export function assertExportNotAborted(signal: AbortSignal) {
   if (signal.aborted) throw new ApiError(408, 'Export preparation was cancelled.');
 }
@@ -118,12 +119,12 @@ export async function prepareDocumentExportForActor<T>(tx: TransactionSQL, stora
     let draft: DocumentDraft, sourceLabel: string;
     if (proposal.source.kind === 'publication') {
       const copy = await readStoredDocumentPublication(tx, scope, proposal.source.publicationId);
-      draft = copy.draft; sourceLabel = `Publication published ${copy.publication.publishedAt}`;
+      draft = copy.draft; sourceLabel = `Publication published ${exportDate.format(new Date(copy.publication.publishedAt))}`;
     } else {
       draft = savedDraft(scope);
       if (JSON.stringify(draftSource(scope, draft)) !== JSON.stringify(proposal.source))
         throw new ApiError(409, 'The saved Draft changed. Review the export again.');
-      sourceLabel = `Unpublished saved Draft from ${scope.savedAt.toISOString()}`;
+      sourceLabel = `Unpublished saved Draft · ${exportDate.format(scope.savedAt)}`;
     }
     const assets = await sourceAssets(tx, storage, scope, actor, draft, proposal, limits, signal);
     await actor.assertCurrent(tx); assertExportNotAborted(signal);

@@ -181,6 +181,37 @@ test("real sandboxed Chromium prints A4 fonts, literal text, source links, struc
   expect(proof.text.indexOf("First step")).toBeLessThan(proof.text.indexOf("Last callout"));
   expect(Buffer.from(input.assets[0]!.bytes)).toEqual(before);
 });
+test("compact PDF starts the guide on page one and retains the source screenshot pixels at print density", async () => {
+  const input = await fixture();
+  const section = input.draft.sections[0]!, step = section.blocks[0]!, asset = input.assets[0]!;
+  if (step.type !== "step") throw new Error("fixture");
+  step.crop = undefined;
+  step.annotations = [];
+  step.body = { type: "doc", content: [] };
+  section.blocks = [step];
+  asset.width = 620;
+  asset.height = 670;
+  asset.bytes = await sharp({ create: { width: 620, height: 670, channels: 3, background: "#eee" } }).png().toBuffer();
+
+  const pdf = await buildDocumentPdf(input, { ...options, includeCover: false });
+  const proof = await inspect(pdf.bytes);
+  const firstPage = proof.text.split("\f")[0]!;
+  expect(firstPage).toContain("Safe summary");
+  expect(firstPage).toContain("Contents");
+  expect(firstPage).toContain("First step");
+  const images = Bun.spawn(["pdfimages", "-list", "-"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  images.stdin.write(pdf.bytes);
+  images.stdin.end();
+  const imageList = await new Response(images.stdout).text();
+  expect(await images.exited).toBe(0);
+  expect(imageList).toMatch(/^\s*1\s+\d+\s+image\s+620\s+670\s+.+\s120\s+120\s/m);
+
+  const withCover = await inspect((await buildDocumentPdf(input, options)).bytes);
+  const [cover, firstBodyPage] = withCover.text.split("\f");
+  expect(cover).toContain("Safe summary");
+  expect(firstBodyPage).toContain("Contents");
+  expect(firstBodyPage).toContain("First step");
+});
 test("Letter landscape without cover prints long content across pages and dark theme remains readable without backgrounds", async () => {
   const input = await fixture();
   input.theme = "midnight-signal";
@@ -639,6 +670,10 @@ test("native pagination keeps a short Step title and screenshot together and ret
 
 test("actual Midnight PDF paper mode prints a white canvas and dark readable text while preserving screenshot pixels", async () => {
   const input = await fixture();
+  const asset = input.assets[0]!;
+  asset.width = 320;
+  asset.height = 160;
+  asset.bytes = await sharp({ create: { width: 320, height: 160, channels: 3, background: "#f753a4" } }).png().toBuffer();
   input.theme = "midnight-signal";
   input.options.includeContents = false;
   input.options.includeCaptions = false;

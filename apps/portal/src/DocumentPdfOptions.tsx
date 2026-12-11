@@ -4,7 +4,7 @@ import { Field } from '@ossie/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
 
 export const defaultDocumentPdfOptions: DocumentExportPdfOptions = {
-  pageSize: 'a4', orientation: 'portrait', includeCover: true, printBackground: true, imageQuality: 'original',
+  pageSize: 'a4', orientation: 'portrait', includeCover: false, printBackground: true, imageQuality: 'original',
 };
 
 export function DocumentPdfOptions({ id, value, disabled, onChange }: {

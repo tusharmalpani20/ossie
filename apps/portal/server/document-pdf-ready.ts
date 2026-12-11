@@ -17,7 +17,7 @@ export async function assertDocumentPdfReady(page: Page) {
 
 /** Width and natural aspect stay coupled, so tall images and SVG overlays never letterbox. */
 export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
-  await page.evaluate(async maxHeight => {
+  await page.evaluate(async ({ maxHeight, pixelsPerCssPixel }) => {
     for (const source of document.querySelectorAll<HTMLElement>(".document-annotated-source")) {
       const image = source.querySelector("img")!;
       const crop = source.parentElement!.classList.contains("document-crop-viewport");
@@ -25,14 +25,15 @@ export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
       const bounds = viewport.getBoundingClientRect();
       const ratio = crop ? bounds.width / bounds.height : image.naturalWidth / image.naturalHeight;
       if (!Number.isFinite(ratio) || ratio <= 0) throw new Error("Invalid screenshot layout");
-      // Clamp width and retain natural aspect. A height-only cap would letterbox
-      // screenshots while normalized SVG marks still fill the full source width.
+      // Use only the pixels visible after cropping. Clamping the viewport width
+      // retains its aspect and keeps normalized marks aligned with the image.
+      const visiblePixels = crop ? image.naturalWidth * bounds.width / source.getBoundingClientRect().width : image.naturalWidth;
       const frame = viewport.closest<HTMLElement>(".document-annotated-stage") ?? viewport;
-      frame.style.width = Math.min(bounds.width, maxHeight * ratio) + "px";
+      frame.style.width = Math.min(bounds.width, maxHeight * ratio, visiblePixels / pixelsPerCssPixel) + "px";
       frame.classList.add("pdf-image-wrapper");
     }
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  }, maxHeight);
+  }, { maxHeight, pixelsPerCssPixel: 120 / 96 });
 }
 
 /** Group only Steps that fit a page; longer bodies and captions remain fragmentable. */
