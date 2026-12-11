@@ -1,9 +1,10 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { layoutDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
+import { documentCalloutGutter, layoutDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
 import "./document-image-callouts.css";
 
 type Positions = Record<string, DocumentCalloutPosition>;
+const emptyLayout = { positions: {} as Positions, gutter: 0 };
 
 export function useDocumentImageCallouts(
   imageStage: RefObject<HTMLDivElement | null>,
@@ -12,11 +13,12 @@ export function useDocumentImageCallouts(
   crop: DocumentCrop | undefined,
   ready: boolean,
 ) {
-  const [positions, setPositions] = useState<Positions>({});
+  const [layout, setLayout] = useState(emptyLayout);
   useLayoutEffect(() => {
     const stage = imageStage.current, ruler = labels.current;
-    if (!ready || !stage || !ruler) {
-      setPositions(previous => Object.keys(previous).length ? {} : previous);
+    const viewport = stage?.firstElementChild;
+    if (!ready || !viewport || !ruler) {
+      setLayout(emptyLayout);
       return;
     }
     const nodes = Array.from(ruler.children);
@@ -25,21 +27,22 @@ export function useDocumentImageCallouts(
         const { width, height } = node.getBoundingClientRect();
         return { width, height };
       });
-      const bounds = stage.getBoundingClientRect();
-      const layout = layoutDocumentCallouts(bounds, annotations, sizes, crop);
-      const next: Positions = {};
-      layout.forEach((position, index) => {
-        if (position) next[annotations[index]!.id] = position;
+      const bounds = viewport.getBoundingClientRect();
+      const placed = layoutDocumentCallouts(bounds, annotations, sizes, crop);
+      const positions: Positions = {};
+      placed.forEach((position, index) => {
+        if (position) positions[annotations[index]!.id] = position;
       });
-      setPositions(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+      const next = { positions, gutter: documentCalloutGutter(bounds.height, placed) };
+      setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(stage);
+    observer.observe(viewport);
     nodes.forEach(node => observer.observe(node));
     measure();
     return () => observer.disconnect();
   }, [imageStage, labels, annotations, crop, ready]);
-  return positions;
+  return layout;
 }
 
 export function DocumentImageCallouts({ annotations, positions, contentLanguage }: {

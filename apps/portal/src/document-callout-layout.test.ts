@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { layoutDocumentCallouts } from "./document-callout-layout";
+import { documentCalloutGutter, layoutDocumentCallouts } from "./document-callout-layout";
 
 const box = (id: string, x: number, y: number, width: number, height: number) =>
   ({ id, type: "box" as const, x, y, width, height, label: id });
@@ -25,6 +25,30 @@ test("uses spaced numbered markers when full labels cannot fit without obstructi
   ]);
   expect(layout.map(item => item?.kind)).toEqual(["number", "number"]);
   expect(layout[1]!.top - layout[0]!.top).toBeGreaterThanOrEqual(22);
+});
+
+test("gives every visible narrow row a matching number, even when only the screenshot edge is clear", () => {
+  const stage = { width: 300, height: 110 };
+  const marks = Array.from({ length: 6 }, (_, index) =>
+    box(String(index), .02, .07 + index * .13, .96, .13));
+  const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 170, height: 70 })));
+  expect(layout.map(item => item?.kind)).toEqual(marks.map(() => "number"));
+  const rail = layout.filter(item => item && item.top >= stage.height);
+  expect(rail.length).toBeGreaterThan(1);
+  expect(rail.every(item => item!.anchor?.y && item!.anchor.y < stage.height)).toBe(true);
+  expect(documentCalloutGutter(stage.height, layout)).toBeGreaterThan(24);
+});
+
+test("reads browser DOMRect dimensions when checking callout collisions", () => {
+  const marks = [
+    { ...box("one", .2, .35, .2, .15), placement: "right" as const },
+    box("two", .45, .35, .12, .15),
+  ];
+  // DOMRect width and height are prototype getters rather than own values.
+  const size = Object.create({ width: 90, height: 28 });
+  const [first] = layoutDocumentCallouts({ width: 400, height: 200 }, marks, [size, size]);
+  expect(first).toMatchObject({ kind: "callout", width: 90, height: 28 });
+  expect(first?.left).not.toBe(172);
 });
 
 test("projects marks in a crop, leaves fully cropped marks in the caption, and anchors arrows at their tips", () => {

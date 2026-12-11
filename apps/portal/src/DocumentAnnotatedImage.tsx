@@ -39,7 +39,7 @@ export function DocumentAnnotatedImage({
   const projection =
     crop && dimensions ? cropProjection(dimensions, crop) : null;
   const imageStage = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
-  const positions = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
+  const { positions, gutter } = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
     readerPresentation && !!dimensions && (!crop || !!projection));
   const showCaption = annotations.some(mark => positions[mark.id]?.kind !== "callout");
   const source = (
@@ -84,7 +84,7 @@ export function DocumentAnnotatedImage({
     <figure className={`document-annotated-image ${className ?? ""}`}
       style={readerPresentation && dimensions && (!crop || projection)
         ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) } : undefined}>
-      <div ref={imageStage} className="document-annotated-stage">
+      <div ref={imageStage} className="document-annotated-stage" style={gutter ? { paddingBottom: gutter } : undefined}>
         {crop ? (
           <div
             className="document-crop-viewport"

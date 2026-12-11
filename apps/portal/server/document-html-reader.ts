@@ -1,6 +1,6 @@
 import { displayedDocumentArrow } from "@ossie/shared";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { layoutDocumentCallouts } from "../src/document-callout-layout";
+import { documentCalloutGutter, layoutDocumentCallouts } from "../src/document-callout-layout";
 for (const source of document.querySelectorAll<HTMLElement>(".document-annotated-source")) {
   const svg = source.querySelector("svg");
   if (!svg)
@@ -8,6 +8,7 @@ for (const source of document.querySelectorAll<HTMLElement>(".document-annotated
   const marks = JSON.parse(source.dataset.annotations ?? "[]") as DocumentAnnotation[];
   const stage = source.closest<HTMLElement>(".document-annotated-stage");
   if (stage) {
+    const viewport = stage.firstElementChild!;
     const caption = stage.nextElementSibling!;
     const entries = [...caption.querySelectorAll("li")];
     const measured = [...stage.querySelectorAll(".document-callout-measurer > span")];
@@ -21,9 +22,10 @@ for (const source of document.querySelectorAll<HTMLElement>(".document-annotated
     connectors.append(...lines);
     callouts.append(connectors, ...labels);
     const place = () => {
-      const bounds = stage.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
       if (bounds.width <= 0 || bounds.height <= 0) return;
       const positions = layoutDocumentCallouts(bounds, marks, measured.map(node => node.getBoundingClientRect()), crop);
+      stage.style.paddingBottom = `${documentCalloutGutter(bounds.height, positions)}px`;
       positions.forEach((position, index) => {
         const label = labels[index]!, line = lines[index]!;
         entries[index]!.classList.toggle("document-callout-screen-reader", position?.kind === "callout");
@@ -48,7 +50,7 @@ for (const source of document.querySelectorAll<HTMLElement>(".document-annotated
       caption.classList.toggle("document-callout-screen-reader", positions.every(position => position?.kind === "callout"));
     };
     const observer = new ResizeObserver(place);
-    observer.observe(stage);
+    observer.observe(viewport);
     measured.forEach(label => observer.observe(label));
     place();
   }

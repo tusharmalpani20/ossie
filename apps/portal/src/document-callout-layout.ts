@@ -53,7 +53,7 @@ function candidate(stage: Size, target: Rect, label: Size, side: Side): Document
     x: horizontal ? side === "left" ? left + label.width : left : clamp(anchor.x, left + 5, left + label.width - 5),
     y: horizontal ? clamp(anchor.y, top + 5, top + label.height - 5) : side === "top" ? top + label.height : top,
   };
-  return { ...label, left, top, anchor, edge, kind: "callout" };
+  return { width: label.width, height: label.height, left, top, anchor, edge, kind: "callout" };
 }
 
 function connectorBounds(anchor: Point, edge: Point): Rect {
@@ -111,11 +111,12 @@ export function layoutDocumentCallouts(
     return null;
   });
 
-  // Targets that cannot fit a number get a separate trigger at the image edge.
+  // Prefer a badge near its mark. Targets that still cannot fit one use the
+  // space just below the image, where the number cannot obscure its contents.
   const badge = { width: badgeSize, height: badgeSize };
-  return result.map((position, index) => {
+  const positions = result.map<DocumentCalloutPosition | null>((position, index) => {
     const target = targets[index];
-    if (position || !target || marks[index]?.type === "blur") return position;
+    if (position || !target) return position;
     if (stage.width < badgeSize + inset * 2 || stage.height < badgeSize + inset * 2) return null;
     const adjacent = sides.flatMap(side => {
       const option = candidate(stage, target, badge, side);
@@ -141,4 +142,44 @@ export function layoutDocumentCallouts(
     }
     return null;
   });
+  const pending = targets.flatMap((target, index) => {
+    if (!target || positions[index]) return [];
+    const y = target.top + target.height;
+    const center = target.left + target.width / 2;
+    const corner = Math.min(1, target.width / 2);
+    // If another row sits underneath the target, attach the line near the
+    // target's corner instead of drawing through the row's contents.
+    const makeLine = (x: number) => connectorBounds({ x, y }, { x, y: stage.height });
+    const corners = [target.left + corner, target.left + target.width - corner];
+    const clearOfLabels = [center, ...corners].filter(x => !placed.some(label => intersects(makeLine(x), label, 1)));
+    const x = clearOfLabels.find(x => !targets.some((other, i) => i !== index && other && intersects(makeLine(x), other, 1)))
+      ?? corners.find(x => clearOfLabels.includes(x)) ?? clearOfLabels[0] ?? center;
+    return [{ index, x, y }];
+  });
+  pending.sort((a, b) => a.x - b.x || a.index - b.index);
+  const width = Math.min(badgeSize, stage.width);
+  const spacing = width + inset;
+  const columns = Math.max(1, Math.floor((stage.width - inset) / spacing));
+  let nextLeft = inset;
+  pending.forEach(({ index, x, y }, order) => {
+    const column = order % columns;
+    const row = Math.floor(order / columns);
+    const remaining = Math.min(columns - column, pending.length - order) - 1;
+    const maxLeft = Math.max(0, stage.width - inset - width - remaining * spacing);
+    const left = clamp(x - width / 2, column ? nextLeft : Math.min(inset, maxLeft), maxLeft);
+    const top = stage.height + inset + row * (badgeSize + inset);
+    positions[index] = {
+      kind: "number", width, height: badgeSize, left, top,
+      anchor: { x, y }, edge: { x: left + width / 2, y: top },
+    };
+    nextLeft = left + spacing;
+  });
+  return positions;
+}
+
+export function documentCalloutGutter(
+  imageHeight: number, positions: readonly (DocumentCalloutPosition | null)[],
+): number {
+  return positions.reduce((height, position) => position && position.top >= imageHeight
+    ? Math.max(height, position.top + position.height + inset - imageHeight) : height, 0);
 }
