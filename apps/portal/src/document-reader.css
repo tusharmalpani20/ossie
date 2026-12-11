@@ -5,6 +5,8 @@
 .document-reader-screenshot { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .saved-document-block-step > .document-reader-screenshot { margin-block-start: 1rem; }
 .document-reader-screenshot > .document-annotated-image {
+ width: 100%;
+ justify-self: center;
  border: 1px solid var(--border);
  border-radius: var(--radius-base);
  background: var(--secondary-background);
