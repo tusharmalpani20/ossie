@@ -121,13 +121,13 @@ export function layoutDocumentCallouts(
       const option = candidate(stage, target, badge, side);
       return option ? [option] : [];
     });
-    const inside: DocumentCalloutPosition = {
-      ...badge,
-      kind: "number",
-      left: clamp(target.left + (target.width - badgeSize) / 2, inset, stage.width - inset - badgeSize),
-      top: clamp(target.top + (target.height - badgeSize) / 2, inset, stage.height - inset - badgeSize),
-    };
-    for (const spot of [...adjacent, inside]) {
+    const inside = [badgeSize, 16].filter(size => size <= target.width && size <= target.height)
+      .map((size): DocumentCalloutPosition => ({
+        width: size, height: size, kind: "number",
+        left: clamp(target.left + (target.width - size) / 2, inset, stage.width - inset - size),
+        top: clamp(target.top + (target.height - size) / 2, inset, stage.height - inset - size),
+      }));
+    for (const spot of [...adjacent, ...inside]) {
       const connector = spot.anchor && spot.edge
         ? connectorBounds(spot.anchor, spot.edge) : null;
       if (targets.some((other, i) => other && i !== index

@@ -23,58 +23,6 @@
   overflow-wrap: anywhere;
 }
 
-.document-callout-measurer,
-.document-image-callouts,
-.document-callout-connectors {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.document-callout-measurer { visibility: hidden; }
-.document-callout-connectors { width: 100%; height: 100%; }
-.document-callout-connectors line { stroke: var(--foreground); stroke-width: 1.5; }
-.document-callout-label,
-.document-callout-number {
-  position: absolute;
-  box-sizing: border-box;
-  border: 1px solid var(--border);
-  color: var(--foreground);
-  background: var(--secondary-background);
-}
-.document-callout-label {
-  inset: auto;
-  width: max-content;
-  max-width: min(190px, 56%);
-  padding: 5px 8px;
-  border-radius: var(--radius-base);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  font-size: .8125rem;
-  line-height: 1.35;
-}
-.document-annotated-image button.document-callout-number {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--highlight);
-  color: var(--highlight-foreground, var(--foreground));
-  font-size: .6875rem;
-  font-weight: 700;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.document-callout-number:focus-visible { outline: 2px solid var(--foreground); outline-offset: -3px; }
-.document-unplaced-callouts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 6px 8px; }
-.document-unplaced-callouts .document-callout-number { position: static; }
-.document-callout-popover p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (pointer: coarse) {
-  .document-annotated-image button.document-callout-number { width: 44px; height: 44px; }
-}
-
 .document-crop-viewport {
   position: relative;
   overflow: hidden;

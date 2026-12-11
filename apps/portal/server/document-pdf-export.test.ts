@@ -212,6 +212,30 @@ test("Letter landscape without cover prints long content across pages and dark t
   expect(proof.text).toContain("Paragraph 60:");
   expect(proof.text).toContain("Last callout");
 });
+test("PDF prints crowded screenshot annotation labels once and beside their screenshot", async () => {
+  const input = await fixture();
+  const step = input.draft.sections[0]!.blocks[0]!;
+  if (step.type !== "step")
+    throw new Error("fixture");
+  delete step.crop;
+  const asset = input.assets[0]!;
+  asset.width = 960;
+  asset.height = 300;
+  asset.bytes = await sharp({
+    create: { width: asset.width, height: asset.height, channels: 3, background: "#f5f3ff" }
+  }).png().toBuffer();
+  const labels = ["Verify the item quantity", "Crate row added automatically", "Verify the source warehouse"];
+  step.annotations = labels.map((label, index) => ({
+    id: `row-${index}`, type: "box", x: 0.04, y: 0.27 + index * 0.14, width: 0.92, height: 0.14, label
+  }));
+
+  const { text } = await inspect((await buildDocumentPdf(input, { ...options, includeCover: false })).bytes);
+  const screenshotPage = text.split("\f").find(page => page.includes(step.title))!;
+  const normalized = screenshotPage.replace(/\s+/g, " ");
+  for (const label of labels)
+    expect(normalized.split(label)).toHaveLength(2);
+  expect(screenshotPage).toMatch(/^\s*2\s+Crate row added automatically/m);
+});
 test("missing executable is safe actionable runtime failure; bounded output and cancellation return no PDF", async () => {
   const input = await fixture(), prior = Bun.env.PDF_CHROMIUM_EXECUTABLE;
   Bun.env.PDF_CHROMIUM_EXECUTABLE = "/tmp/ossie-missing-chromium-076";

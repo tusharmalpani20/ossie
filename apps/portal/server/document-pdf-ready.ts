@@ -27,8 +27,9 @@ export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
       if (!Number.isFinite(ratio) || ratio <= 0) throw new Error("Invalid screenshot layout");
       // Clamp width and retain natural aspect. A height-only cap would letterbox
       // screenshots while normalized SVG marks still fill the full source width.
-      viewport.style.width = Math.min(bounds.width, maxHeight * ratio) + "px";
-      viewport.classList.add("pdf-image-wrapper");
+      const frame = viewport.closest<HTMLElement>(".document-annotated-stage") ?? viewport;
+      frame.style.width = Math.min(bounds.width, maxHeight * ratio) + "px";
+      frame.classList.add("pdf-image-wrapper");
     }
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   }, maxHeight);

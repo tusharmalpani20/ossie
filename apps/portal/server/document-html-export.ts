@@ -139,7 +139,9 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     fontCss += rewritten + "\n";
   }
   const themeCss = await Bun.file(Bun.resolveSync("@ossie/ui/themes.css", import.meta.dir)).text();
-  add("styles.css", strToU8(fontCss + (input.options.themeColors ? themeCss : neutralThemeCss(themeCss)) + "\n" + await Bun.file(resolve(import.meta.dir, "document-html-export.css")).text()));
+  const calloutCss = await Bun.file(resolve(import.meta.dir, "../src/document-image-callouts.css")).text();
+  add("styles.css", strToU8(fontCss + (input.options.themeColors ? themeCss : neutralThemeCss(themeCss)) +
+    "\n" + await Bun.file(resolve(import.meta.dir, "document-html-export.css")).text() + "\n" + calloutCss));
   add("reader.js", await readerScript());
   let imageNumber = 0, stepNumber = 0;
   function image(step: DocumentStep): string {
@@ -164,8 +166,14 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
       return `<rect data-mark="${i}" class="${m.type === "box" ? "document-box" : "document-highlight"}"${appearance} x="${m.x * asset.width}" y="${m.y * asset.height}" width="${m.width * asset.width}" height="${m.height * asset.height}"/>`;
     }).join("");
     const source = `<div class="document-annotated-source" data-number="${number}" data-annotations="${escape(JSON.stringify(step.annotations))}"${projection ? ` style="position:absolute;width:${projection.width};height:${projection.height};left:${projection.left};top:${projection.top}"` : ""}><img src="${src}" width="${asset.width}" height="${asset.height}" alt="${escape(documentStepImageDescription(step))}"><svg viewBox="0 0 ${asset.width} ${asset.height}" preserveAspectRatio="none" aria-hidden="true">${defs}${marks}</svg></div>`;
-    const captions = input.options.includeCaptions && step.annotations.length ? `<figcaption lang="en"><strong>Annotations:</strong>${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol>${step.annotations.map((m, i) => `<li>${m.type === "arrow" ? "Arrow" : m.type === "box" ? "Box" : m.type === "blur" ? "Blur" : "Highlight"} ${i + 1}: <span lang="${escape(input.draft.locale)}">${escape(m.label)}</span></li>`).join("")}</ol></figcaption>` : "";
-    return `<figure>${projection ? `<div class="document-crop-viewport" style="aspect-ratio:${projection.aspectRatio}">${source}</div>` : source}${captions}</figure>`;
+    const screenshot = projection ? `<div class="document-crop-viewport" style="aspect-ratio:${projection.aspectRatio}">${source}</div>` : source;
+    if (!input.options.includeCaptions || !step.annotations.length) return `<figure>${screenshot}</figure>`;
+    const locale = escape(input.draft.locale);
+    const crop = step.crop ? ` data-callout-crop="${escape(JSON.stringify(step.crop))}"` : "";
+    const captions = step.annotations.map((mark, index) =>
+      `<li value="${index + 1}"><span class="document-callout-number" aria-hidden="true">${index + 1}</span><span lang="${locale}">${escape(mark.label)}</span></li>`).join("");
+    const labels = step.annotations.map(mark => `<span class="document-callout-label">${escape(mark.label)}</span>`).join("");
+    return `<figure><div class="document-annotated-stage"${crop}>${screenshot}<div class="document-callout-measurer" aria-hidden="true" lang="${locale}">${labels}</div><div class="document-image-callouts" aria-hidden="true" lang="${locale}"></div></div><figcaption lang="en">${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol class="document-callout-caption-list" aria-label="Screenshot annotations">${captions}</ol></figcaption></figure>`;
   }
   const sections = input.draft.sections.map((section, index) => `<section id="section-${index + 1}"><h2>${escape(section.title)}</h2>${section.blocks.map(block => {
     if (block.type === "divider")
