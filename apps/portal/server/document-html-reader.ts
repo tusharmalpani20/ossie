@@ -1,6 +1,6 @@
 import { displayedDocumentArrow } from "@ossie/shared";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { documentCalloutGutter, layoutDocumentCallouts } from "../src/document-callout-layout";
+import { crowdedDocumentRows, documentCalloutConnector, documentCalloutGutter, documentRowMarkerGutter, layoutDocumentCallouts } from "../src/document-callout-layout";
 for (const source of document.querySelectorAll<HTMLElement>(".document-annotated-source")) {
   const svg = source.querySelector("svg");
   if (!svg)
@@ -14,11 +14,12 @@ for (const source of document.querySelectorAll<HTMLElement>(".document-annotated
     const measured = [...stage.querySelectorAll(".document-callout-measurer > span")];
     const callouts = stage.querySelector(".document-image-callouts")!;
     const crop = stage.dataset.calloutCrop ? JSON.parse(stage.dataset.calloutCrop) as DocumentCrop : undefined;
+    if (crowdedDocumentRows(marks, crop).length) stage.style.paddingRight = `${documentRowMarkerGutter}px`;
     const namespace = "http://www.w3.org/2000/svg";
     const connectors = document.createElementNS(namespace, "svg");
     connectors.classList.add("document-callout-connectors");
     const labels = marks.map(() => document.createElement("span"));
-    const lines = marks.map(() => document.createElementNS(namespace, "line"));
+    const lines = marks.map(() => document.createElementNS(namespace, "polyline"));
     connectors.append(...lines);
     callouts.append(connectors, ...labels);
     const place = () => {
@@ -38,14 +39,9 @@ for (const source of document.querySelectorAll<HTMLElement>(".document-annotated
           label.style.height = `${position.height}px`;
           label.textContent = position.kind === "callout" ? marks[index]!.label : String(index + 1);
         }
-        const { anchor, edge } = position ?? {};
-        line.style.display = anchor && edge ? "" : "none";
-        if (anchor && edge) {
-          line.setAttribute("x1", String(anchor.x));
-          line.setAttribute("y1", String(anchor.y));
-          line.setAttribute("x2", String(edge.x));
-          line.setAttribute("y2", String(edge.y));
-        }
+        const points = documentCalloutConnector(position);
+        line.style.display = points ? "" : "none";
+        if (points) line.setAttribute("points", points);
       });
       caption.classList.toggle("document-callout-screen-reader", positions.every(position => position?.kind === "callout"));
     };

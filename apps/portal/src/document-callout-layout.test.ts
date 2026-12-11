@@ -28,15 +28,38 @@ test("uses spaced numbered markers when full labels cannot fit without obstructi
 });
 
 test("gives every visible narrow row a matching number, even when only the screenshot edge is clear", () => {
-  const stage = { width: 300, height: 110 };
   const marks = Array.from({ length: 6 }, (_, index) =>
     box(String(index), .02, .07 + index * .13, .96, .13));
-  const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 170, height: 70 })));
-  expect(layout.map(item => item?.kind)).toEqual(marks.map(() => "number"));
-  const rail = layout.filter(item => item && item.top >= stage.height);
-  expect(rail.length).toBeGreaterThan(1);
-  expect(rail.every(item => item!.anchor?.y && item!.anchor.y < stage.height)).toBe(true);
-  expect(documentCalloutGutter(stage.height, layout)).toBeGreaterThan(24);
+  for (const stage of [{ width: 300, height: 110 }, { width: 800, height: 293 }]) {
+    const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 170, height: 70 })));
+    layout.forEach((item, index) => {
+      const mark = marks[index]!;
+      expect(item).toMatchObject({ kind: "number", left: stage.width + 16, width: 18 });
+      expect(item!.anchor!.y).toBeCloseTo((mark.y + mark.height / 2) * stage.height);
+      expect(item!.via).toEqual({ x: stage.width, y: item!.anchor!.y });
+      expect(item!.edge!.x).toBe(item!.left);
+      if (index) expect(item!.top).toBeGreaterThan(layout[index - 1]!.top + 18);
+    });
+    if (stage.width === 300) expect(documentCalloutGutter(stage.height, layout)).toBeGreaterThan(0);
+  }
+});
+
+test("neighboring rows use the same markers at reader and print sizes while an isolated callout stays clear", () => {
+  const marks = [
+    box("item", .03, .29, .935, .075),
+    box("crate", .02, .365, .925, .075),
+    box("third", .01, .44, .925, .075),
+    box("confirmation", .59, .70, .37, .14),
+  ];
+  for (const width of [600, 900]) {
+    const stage = { width, height: width * .328 };
+    const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 175, height: 32 })));
+    expect(layout.map(item => item?.kind)).toEqual(["number", "number", "number", "callout"]);
+    for (const row of layout.slice(0, 3)) {
+      expect(row!.anchor!.y).toBeLessThan(layout[3]!.top);
+      expect(row!.via!.x).toBe(stage.width);
+    }
+  }
 });
 
 test("reads browser DOMRect dimensions when checking callout collisions", () => {

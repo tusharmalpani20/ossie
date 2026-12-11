@@ -3,6 +3,7 @@ import { DocumentAnnotationLabels, DocumentBlurWarning } from "./DocumentAnnotat
 import { useRef, useState, type SyntheticEvent } from "react";
 import { DocumentImageCallouts, useDocumentImageCallouts } from "./DocumentImageCallouts";
 import { cropProjection } from "./document-crop";
+import { crowdedDocumentRows, documentRowMarkerGutter } from "./document-callout-layout";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import "./document-annotated-image.css";
 export function DocumentAnnotatedImage({
@@ -41,6 +42,8 @@ export function DocumentAnnotatedImage({
   const imageStage = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
   const { positions, gutter } = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
     readerPresentation && !!dimensions && (!crop || !!projection));
+  const rowGutter = readerPresentation && crowdedDocumentRows(annotations, crop ?? undefined).length
+    ? documentRowMarkerGutter : 0;
   const showCaption = annotations.some(mark => positions[mark.id]?.kind !== "callout");
   const source = (
     <div
@@ -83,8 +86,9 @@ export function DocumentAnnotatedImage({
   return (
     <figure className={`document-annotated-image ${className ?? ""}`}
       style={readerPresentation && dimensions && (!crop || projection)
-        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) } : undefined}>
-      <div ref={imageStage} className="document-annotated-stage" style={gutter ? { paddingBottom: gutter } : undefined}>
+        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) + rowGutter } : undefined}>
+      <div ref={imageStage} className="document-annotated-stage"
+        style={gutter || rowGutter ? { paddingBottom: gutter, paddingRight: rowGutter } : undefined}>
         {crop ? (
           <div
             className="document-crop-viewport"

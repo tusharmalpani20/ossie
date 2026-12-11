@@ -29,7 +29,8 @@ export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
       // retains its aspect and keeps normalized marks aligned with the image.
       const visiblePixels = crop ? image.naturalWidth * bounds.width / source.getBoundingClientRect().width : image.naturalWidth;
       const frame = viewport.closest<HTMLElement>(".document-annotated-stage") ?? viewport;
-      frame.style.width = Math.min(bounds.width, maxHeight * ratio, visiblePixels / pixelsPerCssPixel) + "px";
+      const markerGutter = parseFloat(getComputedStyle(frame).paddingRight);
+      frame.style.width = Math.min(bounds.width, maxHeight * ratio, visiblePixels / pixelsPerCssPixel) + markerGutter + "px";
       frame.classList.add("pdf-image-wrapper");
     }
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));

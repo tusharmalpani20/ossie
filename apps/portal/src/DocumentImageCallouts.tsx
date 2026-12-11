@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { documentCalloutGutter, layoutDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
+import { documentCalloutConnector, documentCalloutGutter, layoutDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
 import "./document-image-callouts.css";
 
 type Positions = Record<string, DocumentCalloutPosition>;
@@ -52,9 +52,10 @@ export function DocumentImageCallouts({ annotations, positions, contentLanguage 
 }) {
   return <div className="document-image-callouts" aria-hidden="true" lang={contentLanguage}>
     {Object.values(positions).some(position => position.anchor) && <svg className="document-callout-connectors" aria-hidden="true">
-      {Object.entries(positions).map(([id, { anchor, edge }]) => anchor && edge && (
-        <line key={id} x1={anchor.x} y1={anchor.y} x2={edge.x} y2={edge.y} />
-      ))}
+      {Object.entries(positions).map(([id, position]) => {
+        const points = documentCalloutConnector(position);
+        return points && <polyline key={id} points={points} />;
+      })}
     </svg>}
     {annotations.map((mark, index) => {
       const position = positions[mark.id];

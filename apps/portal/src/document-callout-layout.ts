@@ -7,6 +7,7 @@ type Side = "top" | "right" | "bottom" | "left";
 export type DocumentCalloutPosition = Rect & {
   kind: "callout" | "number";
   anchor?: Point;
+  via?: Point;
   edge?: Point;
 };
 
@@ -14,7 +15,14 @@ const sides: Side[] = ["right", "bottom", "top", "left"];
 const inset = 6;
 const gap = 12;
 const fullImage = { x: 0, y: 0, width: 1, height: 1 };
+export const documentRowMarkerGutter = 40;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+export function documentCalloutConnector(position?: DocumentCalloutPosition | null) {
+  if (!position?.anchor || !position.edge) return null;
+  return [position.anchor, ...(position.via ? [position.via] : []), position.edge]
+    .map(({ x, y }) => `${x},${y}`).join(" ");
+}
 
 function intersects(a: Rect, b: Rect, space = 0) {
   return a.left + a.width + space > b.left && b.left + b.width + space > a.left
@@ -32,6 +40,21 @@ function targetOf(mark: DocumentAnnotation, stage: Size, crop: DocumentCrop): Re
   const left = Math.max(0, x(mark.x)), right = Math.min(stage.width, x(mark.x + mark.width));
   const top = Math.max(0, y(mark.y)), bottom = Math.min(stage.height, y(mark.y + mark.height));
   return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
+}
+
+// Detect neighboring wide, shallow marks in source coordinates so reader and
+// print agree even when their measured label sizes and screenshot widths differ.
+export function crowdedDocumentRows(marks: readonly DocumentAnnotation[], crop = fullImage) {
+  const rows = marks.map(mark => {
+    const target = targetOf(mark, { width: 1, height: 1 }, crop);
+    return mark.type !== "arrow" && mark.type !== "blur" && target && target.width >= .5 && target.height <= .29
+      ? target : null;
+  });
+  return rows.flatMap((row, index) => row && rows.some((other, i) =>
+    other && i !== index && Math.min(row.left + row.width, other.left + other.width) - Math.max(row.left, other.left) >= .4
+    && Math.abs(row.top + row.height / 2 - other.top - other.height / 2) >= Math.min(row.height, other.height) / 2
+    && Math.max(row.top, other.top) - Math.min(row.top + row.height, other.top + other.height) <= .04
+  ) ? [index] : []);
 }
 
 function candidate(stage: Size, target: Rect, label: Size, side: Side): DocumentCalloutPosition | null {
@@ -89,9 +112,33 @@ export function layoutDocumentCallouts(
   stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage, badgeSize = 24,
 ): (DocumentCalloutPosition | null)[] {
   const targets = marks.map(mark => targetOf(mark, stage, crop));
+  const crowded = crowdedDocumentRows(marks, crop);
   const placed: Rect[] = [];
   const connectors: Rect[] = [];
+  const rows = new Map<number, DocumentCalloutPosition>();
+  const badgeHeight = 18;
+  const orderedRows = crowded.map(index => ({ index, target: targets[index]! }))
+    .sort((a, b) => a.target.top + a.target.height / 2 - (b.target.top + b.target.height / 2) || a.index - b.index);
+  let nextTop = 0;
+  for (const { index, target } of orderedRows) {
+    const anchor = { x: target.left + target.width, y: target.top + target.height / 2 };
+    const top = Math.max(nextTop, anchor.y - badgeHeight / 2);
+    const left = stage.width + 16;
+    const via = { x: stage.width, y: anchor.y };
+    const edge = { x: left, y: top + badgeHeight / 2 };
+    const corridor = connectorBounds(anchor, via);
+    const clear = !targets.some((other, i) => other && i !== index && intersects(corridor, other, 1));
+    if (clear) connectors.push(corridor);
+    rows.set(index, {
+      kind: "number", left, top, width: badgeHeight, height: badgeHeight,
+      ...(clear ? { anchor, via, edge } : {}),
+    });
+    nextTop = top + badgeHeight + 4;
+  }
+
   const result = marks.map<DocumentCalloutPosition | null>((mark, index) => {
+    const row = rows.get(index);
+    if (row) return row;
     const target = targets[index], label = sizes[index];
     if (mark.type === "blur" || !target || !label?.width || !label.height) return null;
     const order = mark.placement ? [mark.placement, ...sides.filter(side => side !== mark.placement)] : sides;
@@ -168,9 +215,13 @@ export function layoutDocumentCallouts(
     const maxLeft = Math.max(0, stage.width - inset - width - remaining * spacing);
     const left = clamp(x - width / 2, column ? nextLeft : Math.min(inset, maxLeft), maxLeft);
     const top = stage.height + inset + row * (badgeSize + inset);
+    const anchor = { x, y }, edge = { x: left + width / 2, y: top };
+    const line = connectorBounds(anchor, edge);
+    const clear = !targets.some((other, i) => other && i !== index && intersects(line, other, 1))
+      && !placed.some(label => intersects(line, label, 1)) && !connectors.some(other => intersects(line, other, 1));
+    if (clear) connectors.push(line);
     positions[index] = {
-      kind: "number", width, height: badgeSize, left, top,
-      anchor: { x, y }, edge: { x: left + width / 2, y: top },
+      kind: "number", width, height: badgeSize, left, top, ...(clear ? { anchor, edge } : {}),
     };
     nextLeft = left + spacing;
   });
@@ -180,6 +231,6 @@ export function layoutDocumentCallouts(
 export function documentCalloutGutter(
   imageHeight: number, positions: readonly (DocumentCalloutPosition | null)[],
 ): number {
-  return positions.reduce((height, position) => position && position.top >= imageHeight
+  return positions.reduce((height, position) => position && position.top + position.height > imageHeight
     ? Math.max(height, position.top + position.height + inset - imageHeight) : height, 0);
 }
