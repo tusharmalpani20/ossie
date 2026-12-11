@@ -4,16 +4,19 @@ import { resolve } from "node:path";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { canonicalDocumentExportProposal } from "@ossie/shared";
+import { buildBlankDraft, canonicalDocumentExportProposal } from "@ossie/shared";
 import { runFreshSourceProcess } from "./fresh-source-process";
+import { buildDocumentPdf } from "./document-pdf-export";
 
 // Real controllers/components/CSS with modeled export bytes and validation errors.
 // Geometry/focus proof; real artifact/authentication acceptance is separate.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === "1", native = enabled ? test : test.skip;
 const session = `ossie-dialog-actions-${crypto.randomUUID().slice(0, 8)}`;
 const contentId = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW";
-const review = { content: { id: contentId, projectId, title: "Layout fixture" }, draft: { source: { kind: "draft", generation: 1, revision: 1, draftDigest: "a".repeat(64) }, title: "Layout fixture", savedAt: "2026-10-30T00:00:00.000Z" }, publication: null, publicationTheme: "ossie-pop", publicationFontPair: "ossie-pop", canExportDraft: true };
+const review = { content: { id: contentId, projectId, title: "Layout fixture" }, draft: { source: { kind: "draft" as const, generation: 1, revision: 1, draftDigest: "a".repeat(64) }, title: "Layout fixture", savedAt: "2026-10-30T00:00:00.000Z" }, publication: null, publicationTheme: "ossie-pop", publicationFontPair: "ossie-pop", canExportDraft: true };
 let root: string, server: ReturnType<typeof Bun.serve>, started = false, hold = false, prepareFailure = false, release: (() => void) | null = null;
+let previewBytes: Uint8Array<ArrayBuffer> | undefined;
+let previewPreparations = 0;
 async function browser(...args: string[]) {
   started = true;
   const r = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30_000, maxBytes: 1024 * 1024 });
@@ -67,7 +70,9 @@ createRoot(document.getElementById('root')).render(<App/>);
     if (path.endsWith("/exports/review")) return Response.json(review);
     if (path.includes("/exports/") && req.method === "POST") {
       const proposal = await req.json(); if(prepareFailure)return Response.json({error:"Synthetic preparation failed. Refresh source review."},{status:422}); if (hold) await new Promise<void>(r => release = r);
-      const bytes = new Uint8Array(proposal.format === "pdf" ? [0x25, 0x50, 0x44, 0x46, 0x2d, 1] : [0x50, 0x4b, 3, 4, 1]);
+      const bytes = previewBytes && proposal.format === "pdf" ? previewBytes
+        : new Uint8Array(proposal.format === "pdf" ? [0x25, 0x50, 0x44, 0x46, 0x2d, 1] : [0x50, 0x4b, 3, 4, 1]);
+      if (bytes === previewBytes) previewPreparations++;
       return new Response(bytes, { headers: { "Content-Type": proposal.format === "pdf" ? "application/pdf" : "application/zip", "Content-Length": String(bytes.length), "X-Ossie-Export-Request": path.split("/").at(-1)!, "X-Ossie-Export-Proposal": await hash(canonicalDocumentExportProposal(proposal)), "X-Ossie-Export-Sha256": await hash(bytes), "X-Ossie-Export-Filename": `layout-unpublished-draft-${proposal.format}.${proposal.format === "pdf" ? "pdf" : "zip"}` } });
     }
     if (path.endsWith("/projects") && req.method === "POST") return Response.json({ error: "Check the highlighted field.", fields: { description: "Description is too long for this Project." } }, { status: 422 });
@@ -100,6 +105,46 @@ native("ready status and Download share the footer without moving existing focus
     expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
   }
 }, 90000);
+
+native("PDF preview renders authorized bytes and downloads the same file without re-rendering", async () => {
+  const draft = buildBlankDraft("document", "Preview fixture", "").canonical;
+  if (draft.kind !== "document") throw new Error("Expected a Document draft");
+  const print = await buildDocumentPdf({
+    draft, source: review.draft.source,
+    sourceLabel: "Unpublished saved Draft", theme: "ossie-pop", fontPair: "ossie-pop", assets: [],
+    options: { includeContents: false, includeSourceLinks: false, includeCaptions: true, themeColors: true },
+  }, { pageSize: "a4", orientation: "portrait", includeCover: false, printBackground: true, imageQuality: "original" });
+  previewBytes = print.bytes;
+  previewPreparations = 0;
+  try {
+    await fresh();
+    await browser("wait", 'button[aria-label="Preview PDF"]:enabled');
+    await evaluate(`(() => {
+      document.addEventListener("click", event => {
+        const link = event.target.closest("a[download]");
+        if (!link) return;
+        event.preventDefault();
+        window.previewDownload = "";
+        void fetch(link.href).then(response => response.arrayBuffer()).then(bytes =>
+          crypto.subtle.digest("SHA-256", bytes)).then(digest => {
+            window.previewDownload = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+          });
+      });
+      return true;
+    })()`);
+    await click("Preview PDF");
+    await browser("wait", '.document-pdf-preview-dialog canvas:not([hidden])');
+    expect(await evaluate("typeof window.previewDownload")).toBe("undefined");
+    await click("Download PDF");
+    await browser("wait", "--fn", "Boolean(window.previewDownload)");
+    expect(await evaluate("window.previewDownload")).toBe(await hash(print.bytes));
+    expect(previewPreparations).toBe(1);
+    await browser("press", "Escape");
+    expect(await evaluate("document.activeElement.ariaLabel")).toBe("Preview PDF");
+  } finally {
+    previewBytes = undefined;
+  }
+}, 60000);
 
 native("short-height review and both Restore footers retain all reachable actions", async () => {
   for (const mode of ["publication","document-publication","restore","demo-restore"]) {

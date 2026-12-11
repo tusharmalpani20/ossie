@@ -1,6 +1,6 @@
 import { publishedVersionLabel } from "./published-version-label";
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { DownloadActionIcon, DownloadFormatIcon } from '@ossie/ui/components/ossie-action-icons';
+import { DownloadActionIcon, DownloadFormatIcon, PreviewActionIcon } from '@ossie/ui/components/ossie-action-icons';
 import { formatFileSize } from "@ossie/ui/lib/file-size";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState } from 'react';
@@ -10,7 +10,8 @@ import { appearancePresets, appearanceFontPairs } from '@ossie/ui/lib/appearance
 import { Checkbox } from '@ossie/ui/components/checkbox';
 import { Field } from '@ossie/ui/components/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
-import { DocumentExportController, type DocumentExportView } from './document-export-controller';
+import { DocumentExportController, type DocumentExportArtifact, type DocumentExportView } from './document-export-controller';
+import { DocumentPdfPreview } from './DocumentPdfPreview';
 import { DocumentPdfOptions, defaultDocumentPdfOptions } from './DocumentPdfOptions';
 import './document-export.css';
 
@@ -26,6 +27,8 @@ export function DocumentExportPanel(props: Props) {
   const [format, setFormat] = useState<DocumentExportFormat>('pdf');
   const [pdf, setPdf] = useState(defaultDocumentPdfOptions);
   const [downloadStatus, setDownloadStatus] = useState('');
+  const [previewArtifact, setPreviewArtifact] = useState<DocumentExportArtifact | null>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
   const controller = useRef<DocumentExportController | null>(null);
   const objectUrls = useRef(new Set<string>());
   const initialPublication = useRef(props.initialPublicationId);
@@ -38,18 +41,18 @@ export function DocumentExportPanel(props: Props) {
       if (mounted.current) setView({ ...runtime.view });
     }, () => lost.current());
     controller.current = runtime;
-    setSource(null); setOptions(defaults); setFormat('pdf'); setPdf(defaultDocumentPdfOptions); setDownloadStatus(''); setView({ ...runtime.view });
+    setSource(null); setOptions(defaults); setFormat('pdf'); setPdf(defaultDocumentPdfOptions); setDownloadStatus(''); setPreviewArtifact(null); setView({ ...runtime.view });
     return () => { mounted.current = false; runtime.dispose(); for (const url of objectUrls.current) URL.revokeObjectURL(url); objectUrls.current.clear(); if (controller.current === runtime) controller.current = null; };
   }, [props.contentId, props.projectId]);
   useEffect(() => {
     if (initialPublication.current === props.initialPublicationId) return;
     initialPublication.current = props.initialPublicationId;
-    controller.current?.cancel(); setSource(null); setDownloadStatus('');
+    controller.current?.cancel(); setSource(null); setDownloadStatus(''); setPreviewArtifact(null);
   }, [props.initialPublicationId]);
   useEffect(() => {
     const runtime = controller.current;
     if (!runtime) return;
-    if (!props.active) { runtime.pause(); setDownloadStatus(''); return; }
+    if (!props.active) { runtime.pause(); setDownloadStatus(''); setPreviewArtifact(null); return; }
     void runtime.loadReview();
     const refresh = () => { if (active.current && document.visibilityState === 'visible') void runtime.loadReview(); };
     window.addEventListener('focus', refresh); window.addEventListener('online', refresh); document.addEventListener('visibilitychange', refresh);
@@ -75,9 +78,13 @@ export function DocumentExportPanel(props: Props) {
   const formatLabel = format === 'pdf' ? 'PDF' : format === 'html' ? 'HTML' : 'Markdown';
   const downloadLabel = format === 'pdf' ? 'PDF' : `${formatLabel} ZIP`;
   const outputName = source && review ? documentExportFilename(chosen?.title ?? review.draft.title, source, format) : '';
+  const canPrepare = !!(review && source && !staleDraft && !view.reviewLoading && !view.error);
+  const currentPdf = view.artifact?.proposal.format === 'pdf' ? view.artifact : null;
+  const preview = props.active && previewArtifact && previewArtifact === currentPdf &&
+    (previewArtifact.proposal.source.kind === 'publication' || review?.canExportDraft) ? previewArtifact : null;
   function changedConfiguration() {
     const runtime = controller.current;
-    runtime?.cancel(); setDownloadStatus('');
+    runtime?.cancel(); setDownloadStatus(''); setPreviewArtifact(null);
     // Cancellation after a failed response must not leave preparation with an unverified review.
     if (props.active && runtime) void runtime.loadReview();
   }
@@ -85,14 +92,18 @@ export function DocumentExportPanel(props: Props) {
     changedConfiguration();
     setSource(value === 'draft' ? review?.canExportDraft ? { ...review.draft.source } : null : { kind: 'publication', publicationId: value });
   }
-  async function prepare() {
+  async function prepare(openPreview = false) {
     const runtime = controller.current;
     if (!active.current || !runtime || !source || !review) return;
     setDownloadStatus('');
     // Legacy Publications may retain source URLs; the current Download UI never includes them.
     const common = { source, publicationTheme: review.publicationTheme, publicationFontPair: review.publicationFontPair, options: { ...options, includeSourceLinks: false } };
-    const artifact = await runtime.prepare(format === 'pdf' ? { ...common, format, pdf } : { ...common, format });
-    if (artifact) await download();
+    const artifact = openPreview && currentPdf
+      ? await runtime.authorizeDownload()
+      : await runtime.prepare(format === 'pdf' ? { ...common, format, pdf } : { ...common, format });
+    if (!artifact || !mounted.current || !active.current || runtime !== controller.current || runtime.view.artifact !== artifact) return;
+    if (openPreview) setPreviewArtifact(artifact);
+    else await download();
   }
   async function download() {
     const runtime = controller.current;
@@ -117,7 +128,7 @@ export function DocumentExportPanel(props: Props) {
           not take focus back if the user moves to another dialog control. */}
       <IconButton label={view.phase === 'checking-download' ? 'Checking download access…' : `Download ${downloadLabel}`} disabled={disabled || view.reviewLoading} focusableWhenDisabled={view.phase === 'checking-download'} onClick={() => void download()}><DownloadActionIcon /></IconButton></div>}
     {downloadStatus && <p role="status">{downloadStatus}</p>}
-    {!view.artifact && view.phase !== 'preparing' && <IconButton label={`Download ${downloadLabel}`} disabled={disabled || !review || !source || !!staleDraft || view.reviewLoading || !!view.error} onClick={() => void prepare()}><DownloadActionIcon /></IconButton>}
+    {!view.artifact && view.phase !== 'preparing' && <IconButton label={`Download ${downloadLabel}`} disabled={disabled || !canPrepare} onClick={() => void prepare()}><DownloadActionIcon /></IconButton>}
   </div>;
   return <section className="document-export-panel" aria-label="Document Export configuration">
     <p>{format === 'pdf' ? 'PDF is ready to read or print. GIFs appear as still images.' : format === 'html' ? 'Unzip the download and open index.html in your browser.' : 'Unzip the download to get editable Markdown and images.'}</p>
@@ -137,6 +148,10 @@ export function DocumentExportPanel(props: Props) {
           onClick={() => { if (format !== value) { changedConfiguration(); setFormat(value); } }}><DownloadFormatIcon format={value} /><strong>{value === 'pdf' ? 'PDF' : value === 'html' ? 'HTML' : 'Markdown'}</strong></Button>)}
       </div>
     </fieldset>
+    {format === 'pdf' && <div className="document-export-preview-action">
+      <IconButton ref={previewTrigger} label="Preview PDF" variant="neutral" disabled={disabled || view.reviewLoading || (!currentPdf && !canPrepare)} onClick={() => void prepare(true)}><PreviewActionIcon /></IconButton>
+      <span aria-hidden="true">Preview PDF</span>
+    </div>}
     <details className="document-export-settings"><summary>Options</summary>
       <div className="document-export-settings-body">
         {format === 'pdf' && <DocumentPdfOptions id={id} value={pdf} disabled={disabled} onChange={value => { changedConfiguration(); setPdf(value); }} />}
@@ -150,5 +165,7 @@ export function DocumentExportPanel(props: Props) {
     {view.reviewLoading && <p role="status">Checking saved versions…</p>}
     {view.artifact && <p className="document-export-source-note document-export-artifact-info">{view.artifact.filename} · {formatFileSize(view.artifact.bytes.byteLength)}</p>}
     {props.active && (props.actionContainer ? createPortal(actions, props.actionContainer) : actions)}
+    {preview && <DocumentPdfPreview key={preview.requestId} bytes={preview.bytes} checking={view.phase === 'checking-download' || view.reviewLoading}
+      downloadError={view.error} downloadStatus={downloadStatus} onClose={() => setPreviewArtifact(null)} onDownload={() => void download()} returnFocus={() => previewTrigger.current} />}
   </section>;
 }

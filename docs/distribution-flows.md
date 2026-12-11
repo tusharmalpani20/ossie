@@ -66,6 +66,8 @@ Any website may embed the public reader route; the host website's origin does no
 
 Download defaults to the selected Publication and shows its timestamp. Version and Format are visible; advanced settings are collapsed under Options. One Download action prepares the file and rechecks access before releasing it. An editor can choose Draft only through a visibly separate unpublished option. The first release offers PDF, packaged HTML, and packaged Markdown. PDF options include page size, orientation, cover/Contents, screenshot captions, source links, publication-theme colors/backgrounds, and output filename preview. HTML/Markdown package their referenced media and explain the resulting file/folder format. DOCX is later. Demo link/embed are primary; video/audio/GIF export is deferred and Remotion is not a core dependency.
 
+Preview PDF opens the prepared pages with page and zoom controls. Download from the preview rechecks access and uses the same prepared file. The default PDF starts with the title and guide content, with an optional full cover page.
+
 | Export state | Required display | Action |
 | --- | --- | --- |
 | Configuring | Source, format, relevant options, estimated output | Export |

@@ -33,6 +33,34 @@
 .document-export-info { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--muted-ink); font-size: 12px; line-height: 1.5; }
 
 .document-export-actions > span { justify-self: end; }
+.document-export-preview-action { display: flex; align-items: center; gap: .75rem; }
+
+.document-pdf-preview-dialog[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, calc(100% - 2rem));
+  max-width: none;
+  height: calc(100dvh - 2rem);
+  padding: clamp(12px, 3vw, 24px);
+}
+.document-pdf-preview-dialog > [data-slot="dialog-title"] { font-family: var(--font-display); font-weight: 800; }
+.document-pdf-preview-toolbar,
+.document-pdf-preview-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.document-pdf-preview-toolbar > span { margin-inline-start: auto; }
+.document-pdf-preview-toolbar > div > span:not(:has(button)) { min-inline-size: 3.5rem; text-align: center; }
+.document-pdf-preview-viewport {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-gutter: stable both-edges;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base);
+  background: var(--secondary-background);
+  padding: clamp(4px, 2vw, 16px);
+}
+.document-pdf-preview-page { min-width: 0; }
+.document-pdf-preview-page canvas:not([hidden]) { display: block; max-width: none; margin-inline: auto; background: white; }
 
 .document-share-dialog .document-export-format-card { width: 100%; min-height: 100px; height: auto; flex-direction: column; gap: 10px; padding: 14px 8px; }
 
