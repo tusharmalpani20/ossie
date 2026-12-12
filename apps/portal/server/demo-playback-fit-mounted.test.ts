@@ -89,6 +89,17 @@ nativeTest('mixed capture sizes use available width, keep navigation stable and 
   await click('Skip Screen');
   const wide=await measure('Confirm the transfer');
   await browser('wait','--fn',"!!document.querySelector('.demo-guide-bubble')");
+  await click('Move instructions below screenshot');
+  const instructionPosition = () => evaluate(`(() => {
+    const bubble=document.querySelector('.demo-guide-bubble');
+    const copy=document.querySelector('.demo-preview-instruction-copy');
+    return { onImage:getComputedStyle(bubble).visibility==='visible',
+      below:copy.offsetHeight>0 && copy.textContent===bubble.textContent };
+  })()`);
+  expect(await instructionPosition()).toEqual({onImage:false, below:true});
+  expect((await measure('Confirm the transfer')).navigation).toBeCloseTo(wide.navigation, 0);
+  await click('Show instructions on screenshot');
+  expect(await instructionPosition()).toEqual({onImage:true, below:false});
   await click('Skip Screen');
   await measure('Check the status');
   await browser('wait','--fn',"!!document.querySelector('.demo-cta-button span')?.style.translate");

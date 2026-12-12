@@ -1,7 +1,7 @@
 import { DemoPlayerSize } from "./DemoPlayerSize";
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowRight, Check, SkipForward, X } from "lucide-react";
+import { ArrowRight, Check, PanelBottomClose, PanelBottomOpen, SkipForward, X } from "lucide-react";
 import { demoNavigation, resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -65,6 +65,7 @@ function Playback(props: Props) {
   const [selectedGuide, setSelectedGuide] = useState<string | null>(startOverlay?.id ?? null);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [instructionsBelow, setInstructionsBelow] = useState(false);
   const [guideClipped, setGuideClipped] = useState(false);
   const [chapterOpen, setChapterOpen] = useState(false);
   const scope = usePublicationAppearanceScope();
@@ -182,7 +183,7 @@ function Playback(props: Props) {
         selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready || ("cardKind" in current.screen && destination?.status === "broken")} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
         playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready && resolveDemoGuideDestination(draft, id).status !== "broken") act({ type: "guide", guideId: id }); } }} /></div>
-      {(!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${guideClipped || pointOutsideCrop ? " demo-preview-needs-fallback" : ""}${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
+      {(!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${guideClipped || pointOutsideCrop || (instructionsBelow && guide?.type === "guide") ? " demo-preview-needs-fallback" : ""}${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
         {guide ? <>{!showButtonLabel && <div className="demo-preview-instruction-copy"><h3>{guide.title}</h3>{guide.type === "guide" && guide.body && <DemoGuideBody body={guide.body} />}</div>}
           {destination?.status === "external" ? <><p>External destination · Opens a new tab</p>{guide.type === "cta" && <p>Destination: {destination.url}</p>}{guide.type === "cta" ? <Button variant={guide.style === "neutral" ? "neutral" : "default"} disabled={!ready} nativeButton={false} render={<a href={ready ? destination.url! : undefined} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} aria-label={guide.accessibleText}>{guide.title}<span className="sr-only"> · Opens a new tab</span></Button> : <a className="demo-preview-outbound" href={ready ? destination.url! : undefined} aria-disabled={!ready} target="_blank" rel="noopener noreferrer">{destination.url}</a>}</>
             : destination?.status === "stay" ? <p>Stay on this screen</p> : showButtonLabel && guide.type === "cta"
@@ -209,6 +210,12 @@ function Playback(props: Props) {
           : <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>)}</div>
       {focusedPreview && <DemoPlayerSize player={player} phone={phone}
         onPhone={!readOnly ? () => setPhone(value => !value) : undefined} />}
+      {focusedPreview && !result.state.complete && guide?.type === "guide" && !phone && !pointOutsideCrop &&
+        <IconButton className="demo-instruction-placement" disabled={!ready || guideClipped}
+          label={instructionsBelow ? "Show instructions on screenshot" : "Move instructions below screenshot"}
+          variant={instructionsBelow ? "default" : "neutral"} onClick={() => setInstructionsBelow(value => !value)}>
+          {instructionsBelow ? <PanelBottomClose /> : <PanelBottomOpen />}
+        </IconButton>}
       {props.navigationMetadata && <div className="demo-preview-navigation-metadata">{props.navigationMetadata}</div>}
       {!readOnly && !historical && !result.state.complete && index === sequence.length - 1 && index >= 0 && !demoNavigation(draft).reachableFinish && <p className="demo-preview-finish-note">Viewers can’t reach Finish from the first screen without skipping. Check the links in the editor.</p>}
       {!focusedPreview && chapterNavigation}{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}

@@ -26,6 +26,7 @@
 .demo-preview-media-unready .demo-preview-instruction-copy { display: block; }
 @media (max-width: 640px) {
   .demo-private-preview { gap: 16px; }
+  .demo-preview-focused .demo-instruction-placement { display: none; }
   .demo-private-preview h1 { font-size: 26px; }
   body:has(.demo-private-preview:not(.saved-demo-playback)) .workspace-header > span { display: none; }
   .demo-preview-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
