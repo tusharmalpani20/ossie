@@ -14,8 +14,8 @@
 
 .demo-card-inline-title { width: 100%; }
 .demo-card-inline-title :is(label,small) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.demo-card-inline-title input { width: 100%; height: auto; min-height: 44px; padding: 4px 0; font-size: clamp(1.5rem,3vw,2.25rem); line-height: 1.15; font-family: var(--font-display); font-weight: 700; cursor: text; }
-.demo-card-inline-title input:not(:hover):not(:focus):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
+.demo-card-inline-title textarea { width: 100%; height: auto; field-sizing: content; resize: none; min-height: 44px; padding: 4px 0; font-size: clamp(1.5rem,3vw,2.25rem); line-height: 1.15; font-family: var(--font-display); font-weight: 700; cursor: text; }
+.demo-card-inline-title textarea:not(:hover):not(:focus):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
 .demo-card-stage-body > .document-body-editor { width: 100%; }
 
 /* Keep the card and its toolbar on the same centered canvas as captured Screens. */

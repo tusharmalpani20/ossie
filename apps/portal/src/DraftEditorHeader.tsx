@@ -3,7 +3,7 @@ import { useDraftHeaderClearance } from "./useDraftHeaderClearance";
 import "./draft-editor-header.css";
 
 /** One Draft identity/status owner; action guards remain in the coordinator. */
-export function DraftEditorHeader({ kind, title, heading, children, summary, status, presence, collaborators, help }: {
+export function DraftEditorHeader({ kind, title, heading, children, summary, status, presence, collaborators, help, history }: {
   kind: "document" | "demo";
   title: string;
   heading: RefObject<HTMLHeadingElement | null>;
@@ -13,6 +13,7 @@ export function DraftEditorHeader({ kind, title, heading, children, summary, sta
   presence: ReactNode;
   collaborators?: ReactNode;
   help?: ReactNode;
+  history?: ReactNode;
 }) {
   const bar = useRef<HTMLElement>(null);
   useDraftHeaderClearance(bar);
@@ -31,6 +32,7 @@ export function DraftEditorHeader({ kind, title, heading, children, summary, sta
       </div>
       {kind === "document" && details}
       <div className="draft-editor-header-actions">{collaborators}{children}</div>
+      {history}
     </div>
     </header>
     {kind === "demo" && details}

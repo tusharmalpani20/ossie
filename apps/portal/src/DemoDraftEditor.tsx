@@ -228,16 +228,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }, [active?.id, collaboration.stale, guidePlacement, guideReview]);
   useEffect(() => {
     if (ctaPlacement && !ctaReview && (active?.id !== ctaPlacement.screenId || collaboration.stale)) setCtaPlacement(null);
-    if (collaboration.stale && !collaboration.demoCta.unknown && !collaboration.demoCta.pending) { setCtaPlacement(null); setCtaReview(false); }
-  }, [active?.id, collaboration.stale, collaboration.demoCta.unknown, collaboration.demoCta.pending, ctaPlacement, ctaReview]);
+  }, [active?.id, collaboration.stale, ctaPlacement, ctaReview]);
   useEffect(() => {
     if (ctaSettings && !ctaSettingsReview && (active?.id !== ctaSettings.ctaId || collaboration.stale)) setCtaSettings(null);
     if (collaboration.stale && !collaboration.demoCtaSave.pending && !collaboration.demoCtaSave.unknown) { setCtaSettings(null); setCtaSettingsReview(false); }
   }, [active?.id, collaboration.stale, collaboration.demoCtaSave.pending, collaboration.demoCtaSave.unknown, ctaSettings, ctaSettingsReview]);
   useEffect(() => {
     if (highlightPlacement && !highlightReview && (active?.id !== highlightPlacement.screenId || collaboration.stale)) setHighlightPlacement(null);
-    if (collaboration.stale && !collaboration.demoHighlight.unknown && !collaboration.demoHighlight.pending) { setHighlightPlacement(null); setHighlightReview(false); }
-  }, [active?.id, collaboration.stale, collaboration.demoHighlight.unknown, collaboration.demoHighlight.pending, highlightPlacement, highlightReview]);
+  }, [active?.id, collaboration.stale, highlightPlacement, highlightReview]);
   useEffect(() => {
     if (highlightSettings && !highlightSettingsReview && (active?.id !== highlightSettings.highlightId || collaboration.stale)) setHighlightSettings(null);
     if (collaboration.stale && !collaboration.demoHighlightSave.pending && !collaboration.demoHighlightSave.unknown) { setHighlightSettings(null); setHighlightSettingsReview(false); }
@@ -362,7 +360,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (!focusInserted.current || active?.id !== focusInserted.current.id) return;
     if (["cta", "text-note", "highlight"].includes(focusInserted.current.type)) {
       if (insertionDisabled || loadedScreen !== screen?.id) return;
-      const id = focusInserted.current.id; focusInserted.current = null; inspectOverlay(id); return;
+      const { id, type } = focusInserted.current;
+      focusInserted.current = null;
+      const target = document.querySelector<HTMLButtonElement>(`button[data-demo-overlay-id="${CSS.escape(id)}"]`);
+      if (type === "text-note" || !target || target.disabled) inspectOverlay(id);
+      else target.focus({ preventScroll: true });
+      return;
     }
     if (focusInserted.current.type === "screen" && screen && !("cardKind" in screen)) {
       focusInserted.current = null;
@@ -388,7 +391,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         if (positionFocusScope.current !== inspectorScope) return;
         const input = document.getElementById(`demo-label-screen-${id}-title`);
         input?.focus();
-        if (rename && input instanceof HTMLInputElement) input.select();
+        if (rename && (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) input.select();
       });
       return;
     }
@@ -656,7 +659,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   const coverBlocked = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings || !!collaboration.error || publication.blocked || publication.overlayOpen || stagedDialogOpen;
   const cardEditor = screen && "cardKind" in screen ? {
-    title: <DemoDraftLabelFields fields={all.find(group => group.id === screen.id)?.fields ?? []} proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || inspectorSuspended} onEdit={edit} />,
+    title: <DemoDraftLabelFields cardTitle fields={all.find(group => group.id === screen.id)?.fields ?? []} proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || inspectorSuspended} onEdit={edit} />,
     body: cardBody ? <DemoCardBodyEditor
             key={`${receipt.content.generation}:${screen.id}`} body={cardBody} screenId={screen.id}
             connected={collaboration.connected && collaboration.synced} stale={collaboration.stale} disabled={moving}
@@ -697,6 +700,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   return <section className="draft-editor demo-draft-editor" onKeyDown={demoEditorShortcut}>
     <DraftEditorHeader kind="demo" summary={status === "All changes saved" && !collaboration.pendingRecovery ? "✓ Saved" : undefined} title={draft?.title ?? receipt.draft.title} heading={heading}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
+      history={<div className="demo-header-history" role="group" aria-label="Edit history">{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
+        disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
+        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>}
       collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
       presence={null}
       help={onHistory && <p id={historyHelpId} className="sr-only">Opening saved history ends this editor’s in-memory Undo session. Saved changes remain available in history.</p>}>
@@ -728,14 +734,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           if (deleteDisabled || !readyToDelete()) return false;
           onDelete(invoker); return true;
         })} />
-      {screen && orderedScreens[0]?.id !== screen.id && <IconButton label="Preview from this screen" variant="neutral"
+      {screen && orderedScreens[0]?.id !== screen.id && <IconButton className="demo-preview-here" label="Preview from this screen" variant="neutral"
         disabled={publication.blocked || insertionDisabled || !!collaboration.error}
         onClick={() => { setPreviewStart(screen.id); preview.open(); }}><Play /></IconButton>}
       <IconButton label="Preview Demo" variant="neutral" disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={() => { setPreviewStart(undefined); preview.open(); }}><PreviewActionIcon /></IconButton>
       {publication.toolbar}
-      <div className="demo-header-history" role="group" aria-label="Edit history">{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
-        disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
-        onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>
     </DraftEditorHeader>
     {collaboration.stale && <Button className="draft-editor-reopen" variant="neutral" disabled={moving || publication.blocked} onClick={() => setDiscard(true)}>Discard old proposals and reopen current Draft</Button>}
     {historyNotice && !collaboration.error && <p className="content-note" role="status">{historyNotice}</p>}
@@ -801,7 +804,6 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
               onCancel:cancelNoteSettings,disabled:moving||noteSettingsReview||!collaboration.connected||!collaboration.synced,
             }:null}
             highlightPlacement={highlightPlacement?.screenId===screen.id&&highlightReview&&!collaboration.stale?{
-              controls:<><IconButton label="Cancel Highlight" variant="neutral" onClick={cancelHighlightPlacement}><X /></IconButton><IconButton label="Highlight settings" disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==screen.id} onClick={()=>setHighlightReview(true)}><Settings2 /></IconButton></>,
               rect:highlightPlacement.rect,onRect:rect=>setHighlightPlacement(previous=>previous?{...previous,rect}:null),
               onReview:()=>{if(!moving&&collaboration.connected&&collaboration.synced&&loadedScreen===screen.id)setHighlightReview(true);},
               onCancel:cancelHighlightPlacement,disabled:moving||!collaboration.connected||!collaboration.synced,

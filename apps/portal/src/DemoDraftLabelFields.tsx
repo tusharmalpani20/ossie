@@ -8,7 +8,7 @@ import type { Field } from "./draft-editor-fields";
 import { labelKey, type useDraftCollaboration } from "./useDraftCollaboration";
 
 /** The same native label binding has one mounted owner, on the canvas or in settings. */
-export function DemoDraftLabelFields({ fields, proposals, errors, collaboration, disabled, onEdit, compact = false, inlineGuide = false }: {
+export function DemoDraftLabelFields({ fields, proposals, errors, collaboration, disabled, onEdit, compact = false, inlineGuide = false, cardTitle = false }: {
   fields: Field[];
   proposals: Record<string, string>;
   errors: Record<string, string>;
@@ -17,6 +17,7 @@ export function DemoDraftLabelFields({ fields, proposals, errors, collaboration,
   onEdit(field: Field, value: string): void;
   compact?: boolean;
   inlineGuide?: boolean;
+  cardTitle?: boolean;
 }) {
   const [expandedBody, setExpandedBody] = useState<string | null>(null);
   return fields.map(field => {
@@ -36,6 +37,9 @@ export function DemoDraftLabelFields({ fields, proposals, errors, collaboration,
     return <div className={`draft-label-field${compact ? ' demo-settings-field' : ''}`} key={key}><label htmlFor={id}>{compact ? field.path.field === 'title' ? 'Title' : 'Description' : field.label}{field.optional ? " (optional)" : ""}</label>
       {field.path.type === "guide" && field.path.field === "body"
         ? <MarkdownTextField {...attributes} inline={inlineGuide} initiallyEditing={inlineGuide && expandedBody === key} onValueChange={value => onEdit(field,value)} />
+        : cardTitle ? <Textarea {...attributes} rows={1}
+          onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault(); }}
+          onChange={event => onEdit(field, event.target.value.replace(/[\r\n]+/g, " "))} />
         : inlineGuide ? <Textarea {...attributes} className="demo-guide-inline-title" rows={1} placeholder="Instruction" />
         : field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
       <small id={`${id}-help`} className={!errors[key] && collaboration.connected && collaboration.synced ? 'sr-only' : undefined}>{preparingBody ? "Waiting for the body editor to connect…" : `${(noteName ? Array.from(value).length : value.length).toLocaleString("en")}/${field.maximum.toLocaleString("en")} characters. ${errors[key] ? "Local text; not saved. Your text is retained for correction." : !collaboration.connected || !collaboration.synced ? "Local text; save not confirmed. Keep this editor open while reconnecting." : "Changes save automatically."}`}
