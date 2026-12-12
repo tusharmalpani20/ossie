@@ -958,3 +958,41 @@ nativeTest('selected rectangular Overlay position editing is reachable directly 
         expect(nudgeFocus).toEqual({label:'Move proposed Text note rectangle',tag:'BUTTON',visible:true});
     } catch (error) { await failure(); throw error; }
 }, 180000);
+
+nativeTest('Demo redaction reviews a private copy, changes only one screen and supports Undo', async () => {
+    const s = await setup('demo-redaction', true), before = await pin(s);
+    const readDemo = (row: typeof before) => {
+        const draft = decodeDraft(new Uint8Array(row.draft.encoded_state));
+        if (draft.kind !== 'demo') throw Error('Expected a Demo');
+        return draft;
+    };
+    try {
+        await open(s, 1280);
+        await click('Redact screenshot');
+        await cancelStageReview('Redact screenshot', 'Redact screenshot');
+        expect(await pin(s)).toEqual(before);
+        await browser('set', 'viewport', '320', '800');
+        await stageMenu('Screen actions');
+        await browser('find', 'role', 'menuitem', 'click', '--name', 'Redact screenshot', '--exact');
+        await click('Add area'); await click('Save redacted copy');
+        await browser('wait', '#demo-replacement-alt:not(:disabled)');
+        expect(await evaluate("document.querySelector('#demo-replacement-alt').value")).toBe('');
+        expect(await evaluate("document.querySelector('.demo-replacement-body').scrollWidth <= innerWidth")).toBe(true);
+        const review = await pin(s);
+        expect(review.draft.revision).toBe(before.draft.revision);
+        expect(review.media).toHaveLength(2);
+        const copy = review.media.find((row: {source_asset_id: string}) => row.source_asset_id === s.asset);
+        const pixel = await sharp(join(root, copy.original_key)).extract({left:40, top:24, width:1, height:1}).ensureAlpha().raw().toBuffer();
+        expect([...pixel]).toEqual([0, 0, 0, 255]);
+        await browser('fill', '#demo-replacement-alt', 'Transfer with contact hidden');
+        await browser('press', 'Escape'); await click('Keep editing');
+        expect(await evaluate("document.querySelector('#demo-replacement-alt').value")).toBe('Transfer with contact hidden');
+        await click('Apply redaction'); await boundarySaved(s, before.draft.revision + 1);
+        const expected = readDemo(before);
+        Object.assign(expected.chapters[0]!.screens[0]!, {assetId: copy.id, altText: 'Transfer with contact hidden'});
+        expect(readDemo(await pin(s))).toEqual(expected);
+        expect(await readFile(s.path)).toEqual(s.bytes);
+        await click('Undo'); await boundarySaved(s, before.draft.revision + 2);
+        expect(readDemo(await pin(s))).toEqual(readDemo(before));
+    } catch (error) { await failure(); throw error; }
+}, 60000);
