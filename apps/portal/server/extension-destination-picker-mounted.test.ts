@@ -49,6 +49,12 @@ const existingContent={id:id(6),projectId:project.id,kind,title:'Sample capture 
 const parents=[{id:id(11),title:'Workflow',position:1,entryCount:1},{id:id(12),title:'Another workflow',position:2,entryCount:2}];
 const f=window.fixture={queries:[],state,capture:query.has('saved')?receipt:null,clearSavedCalls:0,captureReads:0,verifyStatus:0,refreshReads:0,storedReads:0,starts:[]};
 const storageListeners=new Set();
+// A reload recreates the popup but retains the simulated extension session.
+const reviewSession={
+ async get(key){const value=sessionStorage.getItem(key);return value===null?{}:{[key]:JSON.parse(value)};},
+ async set(values){for(const [key,value] of Object.entries(values))sessionStorage.setItem(key,JSON.stringify(value));},
+ async remove(key){sessionStorage.removeItem(key);}
+};
 f.choosePeerProject=()=>{
  state.project={...project,id:id(11),name:'Project selected in popup'};
  for (const listener of storageListeners) listener({'ossie.connection':{}},'local');
@@ -62,13 +68,13 @@ if(query.has('signed-out'))Object.assign(state,{user:null,organization:null,proj
 if(query.has('new-instance'))Object.assign(state,{instance:null,user:null,organization:null,project:null,sessionExpiresAt:null});
 if(query.has('another-account'))state.user={...state.user,id:id(7)};
 if(query.has('review'))f.capture={...receipt,status:'reviewing',saved:null,session:{...receipt.session,state:'paused',contentId:null}};
-window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{onChanged:{addListener(fn){storageListeners.add(fn);},removeListener(fn){storageListeners.delete(fn);}}},runtime:{sendMessage:async message=>{
+window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{session:query.has('review')?reviewSession:undefined,onChanged:{addListener(fn){storageListeners.add(fn);},removeListener(fn){storageListeners.delete(fn);}}},runtime:{sendMessage:async message=>{
  if(message.action==='refresh'||message.action==='state'){if(message.action==='refresh')f.refreshReads++;else f.storedReads++;return {ok:true,data:structuredClone(state)};}
  if(message.action==='captureStart'){f.starts.push(structuredClone(message));return {ok:true,data:null};}
  if(message.action==='verify')return {ok:false,status:f.verifyStatus,error:f.verifyStatus===403?'Allow access to this instance.':f.verifyStatus===422?'This is not a compatible Ossie instance.':'The instance could not confirm the result. Retry or check this same instance.'};
  if(message.action==='captureState'){f.captureReads++;return {ok:true,data:f.capture};}
  if(message.action==='captureActions')return {ok:true,data:{total:1,page:1,pageSize:25,items:[{
-   id:id(9),assetId:id(10),sequence:1,instruction:'Select the project',pageTitle:'Projects',sourceUrl:null,
+   id:id(9),assetId:id(10),sequence:1,instruction:'Select the project',pageTitle:'Private source title',sourceUrl:'https://source.invalid/private-path',
    viewport:{width:100,height:80},click:{x:0.5,y:0.5},capturedAt:'2026-01-01T00:00:00.000Z'
  }]}};
  if(message.action==='capturePreview')return {ok:true,data:{dataUrl:document.createElement('canvas').toDataURL()}};
@@ -272,6 +278,32 @@ mounted('unsaved popup edits block leaving for the side panel or workspace until
   await browser('find', 'label', 'Instruction', 'fill', 'Select the project');
   await browser('wait', '--fn', canSwitch);
   expect(await evaluate(canSwitch)).toBe(true);
+}, 30000);
+
+mounted('reopening the popup recovers review edits without source metadata until Leave review is confirmed', async () => {
+  await browser('open', `${server.url.href}?popup=1&review=1`);
+  const input = 'document.querySelector("#capture-review-instruction:enabled")';
+  const edited = 'Review the selected destination before saving';
+  const stored = `JSON.stringify(sessionStorage).includes('${edited}')`;
+  await browser('wait', '--fn', `${input}?.value==='Select the project'`);
+  await browser('find', 'label', 'Instruction', 'fill', edited);
+  await browser('wait', '--fn', stored);
+  const storage = await evaluate('JSON.stringify(sessionStorage)');
+  for (const metadata of ['Private source title', 'source.invalid', 'sourceUrl', 'viewport', 'capturedAt', 'assetId', 'data:image/']) {
+    expect(storage).not.toContain(metadata);
+  }
+
+  await browser('reload');
+  await browser('wait', '--fn', `${input}?.value==='${edited}'`);
+  expect(await evaluate(`${input}.value`)).toBe(edited);
+  await browser('find', 'role', 'button', 'click', '--name', 'Back to capture', '--exact');
+  await browser('wait', '--text', 'Leave review?');
+  expect(await evaluate(stored)).toBe(true);
+  await browser('find', 'role', 'button', 'click', '--name', 'Leave review', '--exact');
+  await browser('wait', '--fn', `!${input} && !${stored}`);
+  await browser('reload');
+  await browser('wait', '--fn', `${input}?.value==='Select the project'`);
+  expect(await evaluate(stored)).toBe(false);
 }, 30000);
 
 mounted('side panel failures are visible before sign-in and clear when a retry succeeds', async () => {
