@@ -94,7 +94,7 @@ window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>
 }}};
 createRoot(document.getElementById('root')).render(query.has('popup')?<Popup/>:query.has('existing')?
  <CaptureExistingDestinationChooser kind={kind} connection={state} disabled={false} onAuthorityLost={()=>{}} onChooseNew={()=>{}} onChecked={()=>{}}/>:
- <DestinationPicker kind={kind} state={state} busy={false} mutationError="" onSelect={async()=>{}} onAuthorityLost={()=>{}} onClose={()=>{}} finalFocus={()=>null}/>);`);
+ <DestinationPicker kind={kind} state={state} busy={false} mutationError="" onOpenWorkspace={()=>{}} onSelect={async()=>{}} onAuthorityLost={()=>{}} onClose={()=>{}} finalFocus={()=>null}/>);`);
   await Bun.write(`${root}/index.html`, '<!doctype html><html><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
   await build({ configFile: false, root, logLevel: 'warn', plugins: [react(), tailwindcss()], resolve: { alias: { react: resolve('apps/extension/node_modules/react'), 'react-dom': resolve('apps/extension/node_modules/react-dom') } }, build: { outDir: `${root}/dist` } });
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
@@ -136,7 +136,7 @@ mounted('successful label and destination mutations return focus after their con
     const path = surface === 'sidepanel' ? 'sidepanel.html' : '';
     await browser('open', `${server.url.href}${path}?popup=1&first-use=1&recent=1`);
     const screenshot = async (stage: string) => {
-      await browser('wait', '--fn', 'document.fonts.status==="loaded" && !document.querySelector("[data-starting-style],[data-ending-style]")');
+      await browser('wait', '--fn', 'document.fonts.status==="loaded" && document.getAnimations().every(a=>a.playState!=="running" || a.effect.getTiming().iterations===Infinity) && !document.querySelector("[data-starting-style],[data-ending-style]")');
       await browser('screenshot', `${evidence}/${surface}-${width}-${stage}.png`);
     };
     try { await browser('wait', '--fn', `!![...document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='Account settings'&&!button.disabled)`); } catch (error) { console.warn(await browser('snapshot', '-i')); throw error; }
@@ -155,14 +155,14 @@ mounted('successful label and destination mutations return focus after their con
     await browser('wait', '--fn', `!!document.querySelector('[aria-label="Organization destinations"] button:not(:disabled)')`);
     await screenshot('organization');
     await browser('find', 'role', 'button', 'click', '--name', 'Hopnet Communications LLP Organization Admin', '--exact');
-    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.textContent.startsWith('Organization')`);
+    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.querySelector('.destination-label')?.textContent.startsWith('Organization')`);
     expect(await evaluate("document.activeElement.textContent")).toContain('Organization');
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Project Choose a Project', '--exact');
     await browser('wait', '--fn', `!!document.querySelector('[aria-label="Project destinations"] button:not(:disabled)')`);
     await screenshot('project');
     await browser('find', 'role', 'button', 'click', '--name', 'SF Inventory Project Owner', '--exact');
-    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.textContent.startsWith('Project')`);
+    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.querySelector('.destination-label')?.textContent.startsWith('Project')`);
     expect(await evaluate("document.activeElement.textContent")).toContain('Project');
     await browser('wait', '--text', 'First guide');
     const ready = `!!document.querySelector('[aria-label="Start Document capture"]:enabled')`;
