@@ -83,6 +83,7 @@ function SelectScrollDownButton({
 }
 
 function SelectContent({
+  portalContainer,
   className,
   children,
   side = "bottom",
@@ -92,12 +93,13 @@ function SelectContent({
   alignItemWithTrigger = false,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Popup> &
+  { portalContainer?: React.ComponentProps<typeof SelectPrimitive.Portal>["container"] } &
   Pick<
     React.ComponentProps<typeof SelectPrimitive.Positioner>,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={portalContainer}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

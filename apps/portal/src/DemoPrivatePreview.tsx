@@ -7,8 +7,8 @@ import { DemoPlayback } from "./DemoPlayback";
 import type { DemoPreviewSnapshotState } from "./demo-preview-snapshot";
 import "./demo-private-preview.css";
 
-export function DemoPrivatePreview({ state, verified, outdated, onClose, onReload, onFailure }: {
-  state: DemoPreviewSnapshotState; verified: boolean; outdated: boolean;
+export function DemoPrivatePreview({ initialNodeId, state, verified, outdated, onClose, onReload, onFailure }: {
+  initialNodeId?: string; state: DemoPreviewSnapshotState; verified: boolean; outdated: boolean;
   onClose: () => void; onReload: () => void; onFailure: (reason: unknown) => Promise<boolean>;
 }) {
   const root = useRef<HTMLElement>(null);
@@ -20,7 +20,7 @@ export function DemoPrivatePreview({ state, verified, outdated, onClose, onReloa
   }, [state.status]);
   return <section ref={root} className="demo-private-preview" aria-label="Private Demo Draft preview">
     <header className="demo-preview-header">
-      <div><strong>Private preview</strong><p>Existing shared links stay unchanged.</p></div>
+      <div><strong>Private preview</strong></div>
       <IconButton label="Back to editor" variant="neutral" onClick={onClose}><BackActionIcon /></IconButton>
     </header>
     <p className="sr-only">Preview of the saved Working Draft, visible only to Project editors. No public analytics are collected.</p>
@@ -32,7 +32,7 @@ export function DemoPrivatePreview({ state, verified, outdated, onClose, onReloa
     </div> : <>
       {!verified && <p className="form-error" role="status">Connection or saved state is unconfirmed. Playback is paused; return to the editor to reconnect and check.</p>}
       {outdated && <div className="demo-preview-update" role="status"><p>A newer saved version is available.</p><IconButton label="Reload saved Preview" variant="neutral" disabled={!verified} onClick={onReload}><RefreshAnalyticsIcon /></IconButton></div>}
-      <DemoPlayback focusedPreview initialFocusPreventScroll draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
+      <DemoPlayback initialNodeId={initialNodeId} focusedPreview initialFocusPreventScroll draft={state.receipt.draft as DemoDraft} projectId={state.receipt.content.projectId} snapshotKey={`${state.receipt.content.generation}:${state.receipt.content.revision}`} verified={verified} onClose={onClose} onFailure={onFailure} />
     </>}
   </section>;
 }

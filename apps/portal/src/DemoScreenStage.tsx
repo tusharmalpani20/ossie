@@ -271,7 +271,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     <span aria-hidden="true" className="demo-public-guide-fit-space">{Object.values(fitCopy).join(" ")}</span>
     <span>{loaded ? Object.entries(fitCopy).filter(([key]) => bubbleFit[key as keyof typeof bubbleFit]).map(([, text]) => text).join(" ") : null}</span>
   </span> : null;
-  return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`} style={{ "--demo-stage-aspect": visibleWidth / visibleHeight } as CSSProperties}>
+  return <figure className={`demo-screen-stage${publicMediaBase !== undefined ? " demo-screen-public" : ""}`} style={{ "--demo-stage-aspect": visibleWidth / visibleHeight, "--demo-source-width": `${visibleWidth}px` } as CSSProperties}>
     {rectangleDrag.error && <p role="alert" className="form-error">{rectangleDrag.error}</p>}
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />

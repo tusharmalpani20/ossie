@@ -19,7 +19,7 @@ test('focused private preview retains named keyboard controls and cannot advance
   expect(html).toContain('aria-label="Previous"');
   expect(html).toContain('aria-label="Finish Demo"');
   expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Finish Demo"/);
-  expect(html).toContain('Chapter');
+  expect(html).not.toContain('id="demo-preview-chapter"');
   expect(html).not.toContain('Screen 1 of 1 · Draft');
 });
 
@@ -30,7 +30,7 @@ test('shared and saved Demo viewers use the same focused controls without bypass
     expect(html).toContain('aria-label="Previous"');
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Finish Demo"/);
     expect(html).not.toContain('<h1');
-    expect(html).toContain('<label for="demo-preview-chapter">Chapter</label>');
+    expect(html).not.toContain('id="demo-preview-chapter"');
   }
 });
 
@@ -58,8 +58,9 @@ test('focused notes start collapsed while preserving complete readable content',
 });
 
 
-test('focused chapter picker precedes the screen and appears only once', () => {
-  const html = renderToStaticMarkup(<DemoPlayback {...props} focusedPreview hideIdentity />);
+test('focused chapter picker precedes the screen and appears only once for multiple chapters', () => {
+  const chapters = [...draft.chapters, { ...draft.chapters[0]!, id: 'second', title: 'Second', screens: [] }];
+  const html = renderToStaticMarkup(<DemoPlayback {...props} draft={{ ...draft, chapters }} focusedPreview hideIdentity />);
   expect(html.indexOf('demo-preview-chapter-navigation')).toBeLessThan(html.indexOf('demo-preview-screen-heading'));
   expect(html.match(/id="demo-preview-chapter"/g)).toHaveLength(1);
 });

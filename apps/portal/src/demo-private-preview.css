@@ -123,7 +123,9 @@
 .demo-preview-focused .demo-preview-screen-heading { min-height: 27px; }
 .demo-preview-focused .demo-preview-screen-heading > span { margin-inline-start: auto; }
 .demo-playback-stage {
- width: min(100%, 960px);
+ width: min(100%, calc(max(240px, 100dvh - var(--demo-player-reserved, 340px)) * var(--demo-playback-aspect)));
+ grid-template-columns: minmax(0, 1fr);
+ grid-template-rows: minmax(0, 1fr);
  aspect-ratio: var(--demo-playback-aspect);
  min-width: 0;
  margin-inline: auto;
@@ -138,6 +140,33 @@
    crop needs a narrower width to stay within a landscape canvas's height. */
 .demo-preview-focused .demo-playback-stage .demo-screen-image,
 .demo-preview-focused .demo-playback-stage .demo-screenshot-status {
- max-width: min(100%, calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
+ max-width: min(100%, var(--demo-source-width), calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
 }
 .demo-playback-stage .demo-card-stage h2 { font-size: clamp(1.25rem, 2vw, 2rem); }
+
+.demo-preview-focused { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+.demo-preview-focused:has(.demo-preview-chapter-navigation) { --demo-player-reserved: 396px; }
+.demo-preview-focused .demo-preview-title h1 { font-size: 24px; line-height: 1.2; margin: 0; }
+.demo-preview-focused .demo-preview-title p { margin: 4px 0 0; }
+.demo-preview-focused .demo-preview-screen-title:focus { outline: none; }
+.demo-preview-focused .demo-preview-screen-title:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.demo-preview-focused:fullscreen {
+  background: var(--background);
+  padding: 16px;
+  overflow: auto;
+  --demo-player-reserved: 230px;
+  max-width: none;
+}
+.demo-preview-focused[data-phone] { width: min(100%, 390px); margin-inline: auto; }
+.demo-preview-focused[data-phone] .demo-preview-instruction-copy { display: block; }
+.demo-preview-focused[data-phone] .demo-preview-guide-action {
+  position: static !important; width: auto !important; height: auto !important;
+  overflow: visible !important; clip-path: none !important; justify-self: start;
+}
+.demo-preview-focused[data-phone] :is(.demo-guide-bubble,.demo-guide-bubble-pointer) { display: none; }
+.demo-preview-focused .demo-preview-navigation { align-items: center; gap: 12px; }
+.demo-preview-focused .demo-preview-complete { max-width: 480px; margin: 5vh auto; width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo-preview-focused .demo-playback-stage > * { animation: demo-enter 160ms ease-out; }
+  @keyframes demo-enter { from { opacity: .65; } }
+}

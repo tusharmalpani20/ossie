@@ -1,7 +1,7 @@
 import { defaultDemoCardPlacement } from "./demo-card-defaults";
 import "./document-option-dialog.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Check, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Play, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
 import { PreviewActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { DemoEditorContents } from "./DemoEditorContents";
 import { DemoDraftLabelFields } from "./DemoDraftLabelFields";
@@ -286,6 +286,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (selected !== 'draft') settingsSelection.current = selected;
     titleFocusScope.current = inspectorScope; collaboration.boundary(); setSelected('draft'); setInspectorOpen(true);
   }
+  const [previewStart, setPreviewStart] = useState<string>();
   const preview = useDemoPreview({ receipt, eligible: !insertionDisabled && !collaboration.error,
     canEnter: () => !cover.hasProposals() && !guarded.current && !collaboration.hasUnconfirmedChanges(),
     onDenied: onAccessLost, onGenerationChanged: () => { setPreviewGenerationChanged(true); collaboration.retry(); }, boundary: collaboration.boundary });
@@ -687,7 +688,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const status = demoEditorStatus(collaboration,{lifecycleOpen,moving:operationPending,cropProposal:crop.view?.phase==="proposal",cropReview:!!crop.view,coverPending:cover.pending,labelProposals:Object.keys(proposals).length>0,destinationDirty,
     noteSettings:!!noteSettings,notePlacement:!!notePlacement,highlightSettings:!!highlightSettings,highlightPlacement:!!highlightPlacement,ctaSettings:!!ctaSettings,ctaPlacement:!!ctaPlacement,guidePlacement:!!guidePlacement,
     positionDirty:guidePosition.dirty,appearanceDirty:guideAppearance.dirty,hasDraft:!!draft});
-  if (preview.requested) return <DemoPrivatePreview state={preview.state} verified={!insertionDisabled && !collaboration.error}
+  if (preview.requested) return <DemoPrivatePreview initialNodeId={previewStart} state={preview.state} verified={!insertionDisabled && !collaboration.error}
     outdated={preview.state.status === "ready" && !!draft && JSON.stringify(preview.state.receipt.draft) !== JSON.stringify(draft)}
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
@@ -725,7 +726,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           if (deleteDisabled || !readyToDelete()) return false;
           onDelete(invoker); return true;
         })} />
-      <IconButton label="Preview Demo" variant="neutral" disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={preview.open}><PreviewActionIcon /></IconButton>
+      {screen && orderedScreens[0]?.id !== screen.id && <IconButton label="Preview from this screen" variant="neutral"
+        disabled={publication.blocked || insertionDisabled || !!collaboration.error}
+        onClick={() => { setPreviewStart(screen.id); preview.open(); }}><Play /></IconButton>}
+      <IconButton label="Preview Demo" variant="neutral" disabled={publication.blocked || insertionDisabled || !!collaboration.error || !orderedScreens.length} onClick={() => { setPreviewStart(undefined); preview.open(); }}><PreviewActionIcon /></IconButton>
       {publication.toolbar}
       <div className="demo-header-history" role="group" aria-label="Edit history">{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
         disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}

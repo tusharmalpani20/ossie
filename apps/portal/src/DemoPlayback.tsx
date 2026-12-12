@@ -1,3 +1,4 @@
+import { DemoPlayerSize } from "./DemoPlayerSize";
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SkipForward } from "lucide-react";
@@ -44,6 +45,8 @@ function Playback(props: Props) {
   const { draft, snapshotKey, verified, onClose, onFailure, historical = false, onLibrary, context, closeLabel, onScreenReady, onFinish } = props;
   const mediaScope: DemoScreenMediaScope = props.publicMediaBase !== undefined ? { publicMediaBase: props.publicMediaBase }
     : props.privatePreviewMediaBase !== undefined ? { privatePreviewMediaBase: props.privatePreviewMediaBase } : { projectId: props.projectId };
+  const player = useRef<HTMLDivElement>(null);
+  const [phone, setPhone] = useState(false);
   const initialNode = props.initialNodeId;
   const startChapter = initialNode ? draft.chapters.find(chapter => chapter.id === initialNode) : undefined;
   const startScreen = startChapter?.screens[0] ?? (initialNode ? draft.chapters.flatMap(chapter => chapter.screens)
@@ -68,7 +71,7 @@ function Playback(props: Props) {
   const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
   // One canvas for the whole journey prevents card/capture transitions from moving navigation.
   const capture = sequence.map(item => item.screen).find(screen => !("cardKind" in screen));
-  const stageAspect = capture && "width" in capture ? capture.width / capture.height : 16 / 10;
+  const stageAspect = capture && "width" in capture ? Math.min(2, Math.max(0.9, capture.width / capture.height)) : 16 / 10;
   const current = sequence.find(item => item.screen.id === result.state.screenId);
   const index = sequence.findIndex(item => item.screen.id === result.state.screenId);
   const overlays: DemoOverlay[] = current?.screen.overlays ?? [];
@@ -120,7 +123,7 @@ function Playback(props: Props) {
   }
   const chapterNavigation = <>
     <label htmlFor="demo-preview-chapter">{focusedPreview ? "Chapter" : "Chapter navigation"}</label><Select open={verified && !result.state.complete && chapterOpen} onOpenChange={setChapterOpen} items={draft.chapters.map(chapter => ({ value: chapter.id, label: `${chapter.title}${chapter.screens.length ? "" : " · Empty"}` }))} disabled={!verified || result.state.complete} value={current?.chapter.id ?? null} onValueChange={value => { if (value) act({ type: "chapter", chapterId: value }); }}>
-        <SelectTrigger id="demo-preview-chapter"><SelectValue placeholder="Choose a Chapter" /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{chapter.screens.length ? "" : " · Empty"}</SelectItem>)}</SelectContent>
+        <SelectTrigger id="demo-preview-chapter"><SelectValue placeholder="Choose a Chapter" /></SelectTrigger><SelectContent portalContainer={focusedPreview ? player : undefined} {...scope} hidden={!verified}>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{chapter.screens.length ? "" : " · Empty"}</SelectItem>)}</SelectContent>
       </Select>
   </>;
   const content = <>
@@ -131,12 +134,12 @@ function Playback(props: Props) {
         : props.privatePreviewMediaBase !== undefined ? props.privatePreviewMediaBase : `/api/projects/${encodeURIComponent(props.projectId)}/media`;
       return `${base}/${encodeURIComponent(assetId)}/original`;
     }} />
-    {focusedPreview && <div className="demo-preview-chapter-navigation">{chapterNavigation}</div>}
+    {focusedPreview && draft.chapters.length > 1 && !result.state.complete && <div className="demo-preview-chapter-navigation">{chapterNavigation}</div>}
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
-      {readOnly && <EmptyStateIllustration kind="demos" />}
+      {readOnly && !focusedPreview && <EmptyStateIllustration kind="demos" />}
       <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{focusedPreview ? "Demo complete" : "You reached Finish"}</h2><p className={focusedPreview ? "sr-only" : undefined}>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : context === "public-link" ? "You completed this Demo through a Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
-      <p>{new Set(result.state.visited).size} of {sequence.length} Screens along the current path.</p>
+      <p>{new Set(result.state.visited).size} of {sequence.length} screens visited</p>
       <div className="demo-preview-actions">{focusedPreview ? <><IconButton label="Restart Demo" disabled={!verified} onClick={() => act({ type: "restart" })}><RefreshAnalyticsIcon /></IconButton><IconButton label={returnLabel} variant="neutral" onClick={onClose}><BackActionIcon /></IconButton></> : <><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></>}</div>
     </div> : current ? <>
       <div className={focusedPreview ? "demo-preview-screen-heading" : undefined}>
@@ -152,8 +155,8 @@ function Playback(props: Props) {
           {destination?.status === "external" ? <><p>External destination · Opens a new tab</p>{guide.type === "cta" && <p>Destination: {destination.url}</p>}{guide.type === "cta" ? <Button variant={guide.style === "neutral" ? "neutral" : "default"} disabled={!ready} nativeButton={false} render={<a href={ready ? destination.url! : undefined} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} aria-label={guide.accessibleText}>{guide.title}<span className="sr-only"> · Opens a new tab</span></Button> : <a className="demo-preview-outbound" href={ready ? destination.url! : undefined} aria-disabled={!ready} target="_blank" rel="noopener noreferrer">{destination.url}</a>}</>
             : destination?.status === "stay" ? <p>Stay on this screen</p> : focusedPreview ? <IconButton className="demo-preview-guide-action" label={guide.type === "cta" ? guide.title : destination?.status === "finish" ? "Finish Demo" : `Follow Guide: ${guide.accessibleText}`} disabled={!ready || destination?.status === "broken"} onClick={() => act({ type: "guide", guideId: guide.id })}><span className="demo-preview-next-icon"><BackActionIcon /></span></IconButton> : <Button disabled={!ready || destination?.status === "broken"} onClick={() => act({ type: "guide", guideId: guide.id })}>{guide.type === "cta" ? guide.title : destination?.status === "finish" ? "Finish Demo" : `Follow Guide: ${guide.accessibleText}`}</Button>}
           {destination?.status === "broken" && <p className="form-error" role="alert">This {guide.type === "cta" ? "CTA" : "Guide"} destination is unavailable ({destination.issue}). {readOnly ? "This saved copy is read-only. Browse another Screen or return to the review." : historical ? "This historical Draft is read-only; return to the saved change to inspect it." : "Return to the editor to repair it."}</p>}
-          {actions.length > 1 && <><label htmlFor="demo-preview-guide">Instruction</label><Select open={verified && guideOpen} onOpenChange={setGuideOpen} disabled={!verified} items={actions.map((item, i) => ({ value: item.id, label: `${i + 1}. ${item.title}` }))} value={guide.id} onValueChange={value => { if (verified) setSelectedGuide(value); }}><SelectTrigger id="demo-preview-guide"><SelectValue /></SelectTrigger><SelectContent {...scope} hidden={!verified}>{actions.map((item, i) => <SelectItem key={item.id} value={item.id}>{i + 1}. {item.title}</SelectItem>)}</SelectContent></Select></>}
-        </> : <p className={focusedPreview ? "demo-preview-no-action" : undefined}>{focusedPreview ? "No action on this screen. Use Skip to continue." : readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
+          {actions.length > 1 && <><label htmlFor="demo-preview-guide">Instruction</label><Select open={verified && guideOpen} onOpenChange={setGuideOpen} disabled={!verified} items={actions.map((item, i) => ({ value: item.id, label: `${i + 1}. ${item.title}` }))} value={guide.id} onValueChange={value => { if (verified) setSelectedGuide(value); }}><SelectTrigger id="demo-preview-guide"><SelectValue /></SelectTrigger><SelectContent portalContainer={focusedPreview ? player : undefined} {...scope} hidden={!verified}>{actions.map((item, i) => <SelectItem key={item.id} value={item.id}>{i + 1}. {item.title}</SelectItem>)}</SelectContent></Select></>}
+        </> : <p className={focusedPreview ? "demo-preview-no-action" : undefined}>{focusedPreview ? index < sequence.length - 1 ? "Use Skip to continue." : "No action on this screen." : readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
       </div>}
       {!('cardKind' in current.screen) && <DemoPlaybackTextNotes key={current.screen.id} collapsed={focusedPreview} notes={overlays.filter((item): item is DemoTextNote => item.type === "text" && !!intersectDemoCropRectangle(item.rect,crop))} />}
       {historical && !('cardKind' in current.screen) && loadedScreen !== current.screen.id && onLibrary && <div className="content-note">
@@ -166,10 +169,29 @@ function Playback(props: Props) {
         {!result.state.complete && (focusedPreview
           ? <IconButton label="Skip Screen" variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}><SkipForward /></IconButton>
           : <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>)}</div>
+      {focusedPreview && <DemoPlayerSize player={player} phone={phone}
+        onPhone={!readOnly ? () => setPhone(value => !value) : undefined} />}
       {props.navigationMetadata && <div className="demo-preview-navigation-metadata">{props.navigationMetadata}</div>}
       {!publicFinishHint && !result.state.complete && index === sequence.length - 1 && index >= 0 && (!focusedPreview || !finishLabels.length) && <p className="demo-preview-finish-note">{focusedPreview ? "Add a Finish action in the editor to complete this Demo." : "The last Screen needs an explicit Finish action to complete the Demo."}</p>}
       {!focusedPreview && chapterNavigation}{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
     </div>
   </>;
-  return focusedPreview ? <div className="demo-preview-focused">{content}</div> : content;
+  return focusedPreview ? <div ref={player} className="demo-preview-focused" data-phone={phone || undefined}
+    onKeyDown={event => {
+      if (!verified || event.defaultPrevented || event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+          (event.target as HTMLElement).closest("button, a, input, textarea, select, [role=combobox], [role=listbox], [role=option], [contenteditable]")) return;
+      if (event.key === "ArrowLeft" && (result.state.complete || result.state.visited.length > 1)) {
+        event.preventDefault();
+        act({ type: "previous" });
+      }
+      if (event.key === "ArrowRight" && ready && !result.state.complete) {
+        if (actions.length === 1 && guide && destination?.targetScreenId) {
+          event.preventDefault();
+          act({ type: "guide", guideId: guide.id });
+        } else if (!actions.length && index < sequence.length - 1) {
+          event.preventDefault();
+          act({ type: "skip" });
+        }
+      }
+    }}>{content}</div> : content;
 }
