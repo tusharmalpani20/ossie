@@ -87,7 +87,7 @@ export function DemoEditorOperationStatus({collaboration,summary,panels}: {colla
   const initialConnection = !collaboration.draft;
   const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale && (!initialConnection || !!collaboration.error);
   const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale);
-  return <div className={summary === "All changes saved" ? "sr-only" : "draft-editor-status"} role="status"><strong>{summary}</strong>
+  return <div className={summary === "All changes saved" && !reconnectVisible ? "sr-only" : "draft-editor-status"} role="status"><strong>{summary}</strong>
       {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
       {reconnectVisible && <Button variant="neutral" onClick={event => {
         rememberRetryFocus(event.currentTarget);

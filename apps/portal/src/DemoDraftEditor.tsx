@@ -1,3 +1,4 @@
+import { demoEditorShortcut } from "./demo-editor-shortcuts";
 import { defaultDemoCardPlacement } from "./demo-card-defaults";
 import "./document-option-dialog.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -692,8 +693,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     outdated={preview.state.status === "ready" && !!draft && JSON.stringify(preview.state.receipt.draft) !== JSON.stringify(draft)}
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
-  return <section className="draft-editor demo-draft-editor">
-    <DraftEditorHeader kind="demo" title={draft?.title ?? receipt.draft.title} heading={heading}
+  return <section className="draft-editor demo-draft-editor" onKeyDown={demoEditorShortcut}>
+    <DraftEditorHeader kind="demo" summary={status === "All changes saved" && !collaboration.pendingRecovery ? "✓ Saved" : undefined} title={draft?.title ?? receipt.draft.title} heading={heading}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
       presence={null}
@@ -782,7 +783,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {crop.view ? <DemoCropSurface controller={crop}
       stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
       disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
-      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage onDeleteGuide={insertionDisabled ? undefined : openGuideDeletion} onPlaceBubble={guideAppearance.place} cardEditor={cardEditor} editorCardAspect={cardStageAspect} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage onDeleteGuide={insertionDisabled ? undefined : openGuideDeletion} onPlaceBubble={guideAppearance.place} cardEditor={cardEditor} editorCardAspect={cardStageAspect} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} guideSettingsDisabled={guideSettingsDisabled} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onDismissGuide={() => { if (screen && !insertionDisabled && !guidePosition.dirty && !guideAppearance.dirty && !destinationDirty) selectItem(screen.id); }}
             guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
             guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields inlineGuide fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
@@ -874,13 +875,13 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced} imageReady={loadedScreen===notePlacement.screenId}
       onRetryImage={()=>{setLoadedScreen(null);setNoteImageRetry(value=>value+1);}}
       onPrepare={collaboration.reviewDemoTextNoteInsertion}
-      onCreate={async(input,anchor,revision)=>{const id=await collaboration.createDemoTextNote(input,anchor,revision);ownNotes.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"text-note"};setNotice("Text note added. Edit its name and rich body with autosave.");}}
+      onCreate={async(input,anchor,revision)=>{const id=await collaboration.createDemoTextNote(input,anchor,revision);ownNotes.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"text-note"};setNotice("");}}
       onCheck={()=>void collaboration.checkDemoTextNote()} onReview={collaboration.dismissDemoTextNote}
       onClose={saved=>{if(!saved){cancelNotePlacement();return;}collaboration.dismissDemoTextNote();setNoteReview(false);setNotePlacement(null);}} />}
     {noteSettingsReview&&noteSettings&&draft&&<DemoTextNoteSaveDialog key={`${receipt.content.id}:${receipt.content.generation}:${noteSettings.noteId}`} draft={draft} noteId={noteSettings.noteId} rect={noteSettings.rect} state={collaboration.demoTextNoteSave}
       generation={receipt.content.generation} imageReady={loadedScreen===noteSettings.screenId} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced}
       onRect={rect=>setNoteSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoTextNoteSave}
-      onSave={async(id,before,after,revision)=>{await collaboration.changeDemoTextNoteSave(id,before,after,revision);setSelected(id);setNotice("Text note position saved. Its name and rich body autosave separately.");}}
+      onSave={async(id,before,after,revision)=>{await collaboration.changeDemoTextNoteSave(id,before,after,revision);setSelected(id);setNotice("");}}
       onCheck={()=>void collaboration.checkDemoTextNoteSave()} onReview={collaboration.dismissDemoTextNoteSave}
       onReturnToPosition={()=>setNoteSettingsReview(false)}
       onDelete={()=>{const id=noteSettings.noteId;cancelNoteSettings();setDeletingNote(id);}}
@@ -889,14 +890,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced} onPrepare={collaboration.reviewDemoTextNoteDeletion}
       onDelete={async review=>{await collaboration.deleteDemoTextNote(review.note.id,review.placement,review.revision,review.note);ownNotes.current.set(review.note.id,review.placement.screenId);
         const current=collaboration.currentDraft();if(current?.kind==="demo")setSelected(current.chapters.some(chapter=>chapter.screens.some(screen=>screen.id===review.placement.screenId))?review.placement.screenId:"draft");
-        focusDeleted.current=true;setNotice("Text note deleted. Its full name, rich body and rectangle remain in Undo and history.");}}
+        focusDeleted.current=true;setNotice("");}}
       onCheck={()=>void collaboration.checkDemoTextNote()} onReview={collaboration.dismissDemoTextNote}
       onClose={()=>{collaboration.dismissDemoTextNote();setDeletingNote(null);}} />}
     {highlightSettingsReview&&highlightSettings&&draft&&<DemoHighlightSaveDialog key={`${receipt.content.id}:${receipt.content.generation}:${highlightSettings.highlightId}`} draft={draft} highlightId={highlightSettings.highlightId} rect={highlightSettings.rect} state={collaboration.demoHighlightSave}
       stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===highlightSettings.screenId}
       onDelete={()=>{const id=highlightSettings.highlightId;cancelHighlightSettings();setDeletingHighlight(id);}}
       onRect={rect=>setHighlightSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoHighlightSave}
-      onSave={async(id,before,after,revision)=>{await collaboration.changeDemoHighlightSave(id,before,after,revision);setSelected(id);if (!positionInvoker.current?.element?.closest('.demo-editor-tools,[data-demo-overlay-id]')) focusInserted.current={id,type:"highlight"};setNotice("Highlight settings saved.");}}
+      onSave={async(id,before,after,revision)=>{await collaboration.changeDemoHighlightSave(id,before,after,revision);setSelected(id);if (!positionInvoker.current?.element?.closest('.demo-editor-tools,[data-demo-overlay-id]')) focusInserted.current={id,type:"highlight"};setNotice("");}}
       onCheck={()=>void collaboration.checkDemoHighlightSave()} onReview={collaboration.dismissDemoHighlightSave}
       onClose={saved=>{if(!saved){cancelHighlightSettings();return;}collaboration.dismissDemoHighlightSave();setHighlightSettingsReview(false);setHighlightSettings(null);restorePositionInvoker(editHighlightTrigger.current);}} />}
     {deletingHighlight&&draft&&<DemoHighlightDeleteDialog key={`${receipt.content.id}:${receipt.content.generation}:${deletingHighlight}`} draft={draft} highlightId={deletingHighlight} state={collaboration.demoHighlight} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced}
@@ -904,11 +905,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.deleteDemoHighlight(review.highlight.id,review.placement,review.revision,review.highlight);
         ownHighlights.current.set(review.highlight.id,review.placement.screenId);
         const current=collaboration.currentDraft();if(current?.kind==="demo")setSelected(current.chapters.some(chapter=>chapter.screens.some(screen=>screen.id===review.placement.screenId))?review.placement.screenId:"draft");
-        focusDeleted.current=true;setNotice("Highlight deleted. Its full settings remain in Undo and history.");
+        focusDeleted.current=true;setNotice("");
       }} onCheck={()=>void collaboration.checkDemoHighlight()} onReview={collaboration.dismissDemoHighlight} onClose={()=>{collaboration.dismissDemoHighlight();setDeletingHighlight(null);}} />}
     {highlightReview&&highlightPlacement&&draft&&<DemoHighlightInsertDialog key={`${receipt.content.id}:${receipt.content.generation}:${highlightPlacement.screenId}`} draft={draft} screenId={highlightPlacement.screenId} rect={highlightPlacement.rect} state={collaboration.demoHighlight} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===highlightPlacement.screenId}
       returnTarget={addHighlightTrigger.current} onRect={rect=>setHighlightPlacement(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoHighlightInsertion}
-      onCreate={async(input,anchor,revision)=>{const id=await collaboration.createDemoHighlight(input,anchor,revision);ownHighlights.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"highlight"};setNotice("Highlight added at the reviewed rectangle and position.");}}
+      onCreate={async(input,anchor,revision)=>{const id=await collaboration.createDemoHighlight(input,anchor,revision);ownHighlights.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"highlight"};setNotice("");}}
       onCheck={()=>void collaboration.checkDemoHighlight()} onReview={collaboration.dismissDemoHighlight}
       onClose={saved=>{if(!saved){cancelHighlightPlacement();return;}collaboration.dismissDemoHighlight();setHighlightReview(false);setHighlightPlacement(null);}} />}
     {ctaSettingsReview&&ctaSettings&&draft&&<DemoCtaSaveDialog draft={draft} ctaId={ctaSettings.ctaId} rect={ctaSettings.rect} state={collaboration.demoCtaSave}
@@ -916,7 +917,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onRect={rect=>setCtaSettings(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaSave}
       onSave={async(id,before,after,revision)=>{
         await collaboration.changeDemoCtaSave(id,before,after,revision);
-        setSelected(id);if (!positionInvoker.current?.element?.closest('.demo-editor-tools,[data-demo-overlay-id]')) focusInserted.current={id,type:"cta"};setNotice(screen && 'cardKind' in screen?'Card button style and action saved.':'CTA position, style and action saved.');
+        setSelected(id);if (!positionInvoker.current?.element?.closest('.demo-editor-tools,[data-demo-overlay-id]')) focusInserted.current={id,type:"cta"};setNotice("");
       }} onCheck={()=>void collaboration.checkDemoCtaSave()} onReview={collaboration.dismissDemoCtaSave}
       onClose={saved=>{
         if (!saved) { cancelCtaSettings(); return; }
@@ -928,12 +929,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         ownCtas.current.set(review.cta.id,review.placement.screenId);
         const current=collaboration.currentDraft();
         if(current?.kind==="demo")setSelected(current.chapters.some(chapter=>chapter.screens.some(screen=>screen.id===review.placement.screenId))?review.placement.screenId:"draft");
-        focusDeleted.current=true;setNotice("CTA removed from the Draft. Its full content remains in Undo and history.");
+        focusDeleted.current=true;setNotice("");
       }} onCheck={()=>void collaboration.checkDemoCta()} onReview={collaboration.dismissDemoCta} onClose={()=>{collaboration.dismissDemoCta();setDeletingCta(null);}} />}
     {ctaReview&&ctaPlacement&&draft&&<DemoCtaInsertDialog returnTarget={addCtaTrigger.current} draft={draft} screenId={ctaPlacement.screenId} rect={ctaPlacement.rect} state={collaboration.demoCta} stale={collaboration.stale} connected={collaboration.connected&&collaboration.synced&&loadedScreen===ctaPlacement.screenId}
       onRect={rect=>setCtaPlacement(previous=>previous?{...previous,rect}:null)} onPrepare={collaboration.reviewDemoCtaInsertion} onCreate={async(input,anchor,revision)=>{
         const id=await collaboration.createDemoCta(input,anchor,revision);
-        ownCtas.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"cta"};setNotice("CTA added at the reviewed rectangle and position.");
+        ownCtas.current.set(id,anchor.screenId);setSelected(id);focusInserted.current={id,type:"cta"};setNotice("");
       }} onCheck={()=>void collaboration.checkDemoCta()} onReview={collaboration.dismissDemoCta} onClose={()=>{collaboration.dismissDemoCta();setCtaReview(false);setCtaPlacement(null);}} />}
     {deletingGuide && draft && <DemoGuideDeleteDialog draft={draft} guideId={deletingGuide}
       state={collaboration.demoGuide} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
@@ -945,7 +946,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           const ownerVisible = current.chapters.some(chapter => chapter.screens.some(screen => screen.id === review.placement.screenId));
           setSelected(previous => previous === review.guide.id ? ownerVisible ? review.placement.screenId : "draft" : previous);
         }
-        focusDeleted.current = true; setNotice("Guide removed from the Draft. Its full content remains in Undo and history.");
+        focusDeleted.current = true; setNotice("");
       }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
       onClose={() => { collaboration.dismissDemoGuide(); setDeletingGuide(null); }} />}
     {guideReview && guidePlacement && draft && <DemoGuideInsertDialog draft={draft} screenId={guidePlacement.screenId} point={guidePlacement.point}
@@ -968,18 +969,18 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {capture.dialog}
     {chapterPlacement && draft && <DemoChapterInsertDialog draft={draft} placement={chapterPlacement} state={collaboration.demoChapter} stale={collaboration.stale}
       onPrepare={collaboration.reviewDemoChapterInsertion} onCreate={async (input, anchor, revision) => {
-        const id = await collaboration.createDemoChapter(input, anchor, revision); focusInserted.current = { id, type: "chapter" }; setSelected(id); setNotice("Chapter added at the reviewed position.");
+        const id = await collaboration.createDemoChapter(input, anchor, revision); focusInserted.current = { id, type: "chapter" }; setSelected(id); setNotice("");
       }} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter} onClose={() => { collaboration.dismissDemoChapter(); setChapterPlacement(null); }} />}
     {movingScreen && draft && <DemoScreenMoveDialog draft={draft} screenId={movingScreen} state={collaboration.demoScreenMove} stale={collaboration.stale}
       disabled={orderingUnavailable} onGestureStart={beginOrdering} scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
       onPrepare={collaboration.reviewDemoScreenMove} onMove={async (value, from, to, revision) => {
-        const id = await collaboration.moveDemoScreen(value, from, to, revision); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("Screen moved to the reviewed position.");
+        const id = await collaboration.moveDemoScreen(value, from, to, revision); focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice("");
       }} onCheck={() => void collaboration.checkDemoScreenMove()} onReview={collaboration.dismissDemoScreenMove}
       onClose={() => { collaboration.dismissDemoScreenMove(); setMovingScreen(null); }} />}
     {movingChapter && draft && <DemoChapterMoveDialog draft={draft} chapterId={movingChapter} state={collaboration.demoChapterMove} stale={collaboration.stale}
       disabled={orderingUnavailable} onGestureStart={beginOrdering} scopeKey={`${receipt.content.id}:${receipt.content.generation}`}
       onPrepare={collaboration.reviewDemoChapterMove} onMove={async (value, from, to, revision) => {
-        await collaboration.moveDemoChapter(value, from, to, revision); setNotice("Chapter moved to the reviewed position.");
+        await collaboration.moveDemoChapter(value, from, to, revision); setNotice("");
       }} onCheck={() => void collaboration.checkDemoChapterMove()} onReview={collaboration.dismissDemoChapterMove}
       onClose={() => { collaboration.dismissDemoChapterMove(); setMovingChapter(null); }} />}
     {replacingScreen && draft && <DemoScreenReplaceDialog projectId={receipt.content.projectId} draft={draft} screenId={replacingScreen}
@@ -992,7 +993,8 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           setSelected(previous => visible.has(previous) ? previous : id);
         }
         focusDeleted.current = true;
-        setNotice(replacement.keepGuides ? "Screenshot replaced. Overlay positions are retained; review them against the new image." : "Screenshot replaced and overlays removed. Their full content remains in Undo and history.");
+        setNotice("");
+        if (replacement.keepGuides) setHistoryNotice("Check that the guides still point to the right places.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreenReplacement()} onReview={collaboration.dismissDemoScreenReplacement}
       onClose={() => { collaboration.dismissDemoScreenReplacement(); setReplacingScreen(null); }} />}
     {duplicatingScreen && draft && <DemoScreenDuplicateDialog projectId={receipt.content.projectId} draft={draft} screenId={duplicatingScreen}
@@ -1000,7 +1002,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onPrepare={collaboration.reviewDemoScreenDuplication} onDuplicate={async review => {
         const id = await collaboration.duplicateDemoScreen(review.screen.id, review.placement, review.revision, review.screen);
         focusInserted.current = { id, type: "screen" }; setSelected(id);
-        setNotice("Screen duplicated at the reviewed position. The independent copy is selected; its source and original image remain available.");
+        setNotice("");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
       onClose={() => { collaboration.dismissDemoScreen(); setDuplicatingScreen(null); }} />}
     {deletingScreen && draft && <DemoScreenDeleteDialog projectId={receipt.content.projectId} draft={draft} screenId={deletingScreen} state={collaboration.demoScreen} stale={collaboration.stale}
@@ -1008,7 +1010,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.deleteDemoScreen(review.screen.id, review.placement, review.revision, review.screen);
         const current = collaboration.currentDraft();
         if (current?.kind === "demo") setSelected(previous => demoDeletionSelection(current, review.screen, review.placement, previous));
-        focusDeleted.current = true; setNotice("Screen removed from the Draft. Its screenshot and overlays remain in Undo and history.");
+        focusDeleted.current = true; setNotice("");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
       onClose={() => { collaboration.dismissDemoScreen(); setDeletingScreen(null); }} />}
     {deletingChapter && draft && <DemoChapterDeleteDialog projectId={receipt.content.projectId} draft={draft} chapterId={deletingChapter} state={collaboration.demoChapter} stale={collaboration.stale}
@@ -1016,7 +1018,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.deleteDemoChapter(review.chapter.id, review.placement, review.revision, review.chapter);
         const current = collaboration.currentDraft();
         if (current?.kind === "demo") setSelected(previous => demoChapterDeletionSelection(current, review.chapter, review.placement, previous));
-        focusDeleted.current = true; setNotice("Chapter removed from the Draft. Its Screens and overlays remain in Undo and history.");
+        focusDeleted.current = true; setNotice("");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoChapter()} onReview={collaboration.dismissDemoChapter}
       onClose={() => { collaboration.dismissDemoChapter(); setDeletingChapter(null); }} />}
     {collaboration.demoScreenCrop.error && !crop.view && <div className="draft-action-error" role="alert"><p>{collaboration.demoScreenCrop.error}</p><Button variant="neutral" disabled={collaboration.demoScreenCrop.pending||collaboration.demoScreenCrop.unknown} onClick={collaboration.dismissDemoScreenCrop}>Dismiss Crop error</Button></div>}

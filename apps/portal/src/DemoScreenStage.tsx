@@ -191,6 +191,9 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     observer.observe(element);
     const toolbar = element.closest("figure")?.querySelector(".demo-editor-tools");
     if (toolbar) observer.observe(toolbar);
+    const editor = element.closest(".demo-draft-editor");
+    editor?.querySelectorAll(".demo-editor-screen-heading,.draft-editor-header,.draft-editor-header-details")
+      .forEach(node => observer.observe(node));
     return () => { observer.disconnect(); window.removeEventListener("resize", measureHeight); };
   }, [editorZoom, loaded]);
   useEffect(() => {
