@@ -274,20 +274,27 @@ test("PDF prints crowded screenshot annotation labels once and beside their scre
 });
 test("exported notes align beside rows for print and pair with row details on narrow screens", async () => {
   const { withDocumentPdfBrowser } = await import("./document-pdf-browser");
+  const { documentPdfStyles } = await import("./document-pdf-styles");
   const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
   const { buildDocumentHtmlFiles } = await import("./document-html-export");
   const { assertDocumentPdfReady, fitDocumentPdfImages } = await import("./document-pdf-ready");
   const { input, labels, step } = await crowdedStep();
+  input.theme = "midnight-signal";
   step.annotations.reverse();
   const files = await buildDocumentHtmlFiles(input);
+  const printCss = Buffer.from(documentPdfStyles({ ...options, printBackground: false }));
+  files["styles.css"] = new Uint8Array(Buffer.concat([files["styles.css"]!, printCss]));
   await withDocumentPdfBrowser(performance.now() + 10000, undefined, async browser => {
     const context = await browser.newContext({ viewport: { width: 700, height: 1000 }, serviceWorkers: "block" });
     await installDocumentPdfResources(context, files);
     const page = await context.newPage();
     await page.emulateMedia({ media: "print" });
     await page.goto(documentPdfOrigin + "/index.html");
+    await page.evaluate(() => document.body.classList.add("pdf-paper"));
     await assertDocumentPdfReady(page);
     await fitDocumentPdfImages(page, 720);
+    expect(await page.locator(".document-image-callouts .document-image-note").first()
+      .evaluate(node => getComputedStyle(node).color)).toBe("rgb(17, 17, 17)");
     const layout = await page.evaluate(() => {
       const image = document.querySelector(".document-annotated-source")!.getBoundingClientRect();
       const notes = [...document.querySelectorAll(".document-image-callouts .document-image-note:not([hidden])")];
@@ -311,6 +318,10 @@ test("exported notes align beside rows for print and pair with row details on na
       expect(Math.abs(note.noteOffset)).toBeLessThan(1);
       if (index) expect(note.top).toBeGreaterThan(layout[index - 1]!.bottom);
     }
+    await fitDocumentPdfImages(page, 80);
+    const height = await page.locator(".document-annotated-source").first().evaluate(node => node.getBoundingClientRect().height);
+    expect(height).toBeLessThanOrEqual(80.1);
+    expect(await page.locator(".document-note-detail:visible").count()).toBe(labels.length);
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 320, height: 720 });
     await page.reload();

@@ -41,6 +41,11 @@ export function documentPdfStyles(pdf: DocumentExportPdfOptions) {
       .document-annotated-source, .gif img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       body.pdf-paper main, body.pdf-paper .source-label, body.pdf-paper a, body.pdf-paper .pdf-animation-note { color: #111; }
       body.pdf-paper nav, body.pdf-paper article, body.pdf-paper .callout { background: transparent; border-color: #777; }
+      body.pdf-paper .document-annotated-stage[data-row-notes] { background: #fff; }
+      body.pdf-paper .document-image-note, body.pdf-paper .document-callout-caption-list > li {
+        color: #111; border-color: #555; background: #fff;
+      }
+      body.pdf-paper .document-callout-connectors polyline { stroke: #555; }
       body.pdf-paper hr { border-color: #777; }
     }
   `;

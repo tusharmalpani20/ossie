@@ -1,4 +1,5 @@
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
+import { annotationIntersectsCrop } from "./annotation-geometry";
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -186,7 +187,8 @@ export function measureDocumentCallouts(
   const bounds = viewport.getBoundingClientRect();
   const sizes = Array.from(labels.children, label => label.getBoundingClientRect());
   const width = frame.getBoundingClientRect().width;
-  const column = !editing && width >= 510 && crowdedDocumentRows(annotations, crop).length > 0;
+  const column = !editing && !frame.hasAttribute("data-compact-notes")
+    && width >= 510 && crowdedDocumentRows(annotations, crop).length > 0;
   const room = column ? labels.getBoundingClientRect().width + noteGap + inset : 0;
   const stage = room && bounds.width
     ? { width: width - room, height: bounds.height * (width - room) / bounds.width }
@@ -206,7 +208,8 @@ export function documentNoteDetails(
   const hasBlur = marks.some(mark => mark.type === "blur");
   return marks.map((mark, index) => {
     const target = targetOf(mark, { width: 1, height: 1 }, crop);
-    if (!target) return { index, outside: true, center: Infinity };
+    // The tip can be clipped while the arrow shaft is still visible.
+    if (!target) return { index, outside: !annotationIntersectsCrop(mark, crop), center: Infinity };
     const center = target.top + target.height / 2;
     if (hasBlur || target.width < .14 || target.height > .35 || !source.width || !source.height)
       return { index, center };

@@ -41,6 +41,13 @@ test("detail strips cannot reveal pixels outside the crop or behind a blur", () 
   expect(blurred.every(detail => !detail.viewBox)).toBe(true);
 });
 
+test("arrows with clipped ends and a visible shaft are still inside the crop", () => {
+  const arrow = { id: "a", type: "arrow" as const, x: .1, y: .5, endX: .9, endY: .5, label: "Visible" };
+  const marks = [arrow, { ...arrow, id: "b", y: .05, endY: .05, label: "Hidden" }];
+  const details = documentNoteDetails(marks, { width: 700, height: 500 }, { x: .25, y: .25, width: .5, height: .5 });
+  expect(details.map(detail => detail.outside)).toEqual([false, true]);
+});
+
 test("adjacent rows and the confirmation share ordered notes at reader and print sizes", () => {
   const marks = [
     box("item", .03, .29, .935, .075),

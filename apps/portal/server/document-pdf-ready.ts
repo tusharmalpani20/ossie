@@ -29,8 +29,15 @@ export async function fitDocumentPdfImages(page: Page, maxHeight: number) {
       // retains its aspect and keeps normalized marks aligned with the image.
       const visiblePixels = crop ? image.naturalWidth * bounds.width / source.getBoundingClientRect().width : image.naturalWidth;
       const frame = viewport.closest<HTMLElement>(".document-annotated-stage") ?? viewport;
-      const markerGutter = parseFloat(getComputedStyle(frame).paddingRight);
-      frame.style.width = Math.min(bounds.width, maxHeight * ratio, visiblePixels / pixelsPerCssPixel) + markerGutter + "px";
+      const noteSpace = parseFloat(getComputedStyle(frame).paddingRight);
+      const width = Math.min(bounds.width, maxHeight * ratio, visiblePixels / pixelsPerCssPixel);
+      // A narrower frame recalculates the notes column. If that column then
+      // collapses, its old width would enlarge the screenshot past the limit.
+      if (noteSpace && width < bounds.width) {
+        frame.dataset.compactNotes = "true";
+        frame.style.paddingRight = "0px";
+      }
+      frame.style.width = (width < bounds.width ? width : width + noteSpace) + "px";
       frame.classList.add("pdf-image-wrapper");
     }
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
