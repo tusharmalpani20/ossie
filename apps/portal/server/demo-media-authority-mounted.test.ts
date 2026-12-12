@@ -974,7 +974,8 @@ nativeTest('Demo redaction reviews a private copy, changes only one screen and s
         await browser('set', 'viewport', '320', '800');
         await stageMenu('Screen actions');
         await browser('find', 'role', 'menuitem', 'click', '--name', 'Redact screenshot', '--exact');
-        await click('Add area'); await click('Save redacted copy');
+        await click('Add area'); await browser('press', 'Escape'); await click('Keep editing');
+        await click('Save redacted copy');
         await browser('wait', '#demo-replacement-alt:not(:disabled)');
         expect(await evaluate("document.querySelector('#demo-replacement-alt').value")).toBe('');
         expect(await evaluate("document.querySelector('.demo-replacement-body').scrollWidth <= innerWidth")).toBe(true);

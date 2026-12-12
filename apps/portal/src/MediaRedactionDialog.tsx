@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DocumentCrop } from "@ossie/shared";
+import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, ArrowUpRight, Check, Plus, RefreshCw, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ossie/ui/components/dialog";
 import { CropStage } from "./CropStage";
+import { beforeNavigateEvent } from "./navigation";
 import type { MediaAsset } from "./media-types";
 import { ProjectMediaRedactionController } from "./project-media-redaction-controller";
 import "./media-redaction.css";
@@ -13,13 +15,14 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
   demo?: { unavailable: string; validCopy: (copy: MediaAsset) => boolean };
   authorityError: string;
   checkAuthority: () => Promise<boolean>;
-  onBusy: (busy: boolean) => void;
+  onBusy?: (busy: boolean) => void;
   onClose: () => void;
   onOpenCopy: (assetId: string, asset: MediaAsset) => void;
   finalFocus: () => HTMLElement | null | false;
 }) {
   const [, redraw] = useState(0);
   const [region, setRegion] = useState<DocumentCrop | null>(null);
+  const [discard, setDiscard] = useState(false);
   const [image, setImage] = useState({ version: 0, loaded: false, failed: false });
   const lastRegion = useRef<DocumentCrop | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -32,6 +35,21 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
   const unknown = view?.phase === "unknown" || view?.phase === "checking";
   const disabled = blocked || !!authorityError || !!demo?.unavailable || !image.loaded;
   const reviewCopy = view?.phase === "saved" && demo?.validCopy(view.asset) ? view.asset : null;
+  const unsavedArea = !!demo && !!region && view?.phase !== "saved";
+  useEffect(() => {
+    if (!unsavedArea) return;
+    const guard = (event: Event) => {
+      event.preventDefault();
+      if (!controller.current?.blocked) setDiscard(true);
+    };
+    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, [unsavedArea]);
   useEffect(() => {
     if (reviewCopy) callbacks.current.onOpenCopy(reviewCopy.id, reviewCopy);
   }, [reviewCopy]);
@@ -39,14 +57,14 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
 
   useEffect(() => {
     const instance = new ProjectMediaRedactionController(asset.projectId, () => {
-      callbacks.current.onBusy(instance.blocked);
+      callbacks.current.onBusy?.(instance.blocked);
       redraw(value => value + 1);
     });
     controller.current = instance;
     return () => {
       instance.destroy();
       controller.current = null;
-      callbacks.current.onBusy(false);
+      callbacks.current.onBusy?.(false);
     };
   }, [asset.projectId]);
   useLayoutEffect(() => {
@@ -55,7 +73,9 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
   }, [view?.phase]);
 
   function close() {
-    if (!controller.current?.blocked) onClose();
+    if (controller.current?.blocked) return;
+    if (unsavedArea) setDiscard(true);
+    else onClose();
   }
 
   return <Dialog open onOpenChange={open => { if (!open) close(); }}>
@@ -131,6 +151,16 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
               }}><Check aria-hidden="true" /></IconButton>}
         </footer>
       </>}
+      {discard && !blocked && <Dialog open onOpenChange={open => { if (!open) setDiscard(false); }}>
+        <DialogContent>
+          <DialogTitle>Discard this redaction?</DialogTitle>
+          <DialogDescription>The selected area will be lost. Your screenshot will stay unchanged.</DialogDescription>
+          <div className="demo-dialog-actions">
+            <Button variant="neutral" onClick={() => setDiscard(false)}>Keep editing</Button>
+            <Button variant="danger" onClick={onClose}>Discard changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>}
     </DialogContent>
   </Dialog>;
 }
