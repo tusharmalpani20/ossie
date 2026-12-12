@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { LogIn, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
@@ -10,6 +10,9 @@ import {
   type ConnectionState,
 } from "./extension-types";
 import { verifyInstance, normalizeInstanceOrigin } from "./runtime-client";
+import { pendingVerification, type VerificationReturn } from "./verification-return";
+
+const hosted = "https://app.ossie.io";
 
 type Props = {
   children?: ReactNode;
@@ -54,13 +57,29 @@ export function InstanceConnection({
   const [code, setCode] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const instance = state.instance;
-  async function verify() {
+  const [returning, setReturning] = useState(false);
+  const started = useRef(false);
+  const popup = typeof document !== "undefined" && document.documentElement.classList.contains("extension-action-popup");
+  useEffect(() => {
+    if (!popup || busy || unknown || started.current) return;
+    let current = true;
+    void pendingVerification(state).then(record => {
+      if (!current || !record || started.current) return;
+      setReturning(true);
+      setCustom(record.origin !== hosted);
+      setUrl(record.origin);
+      void verify(record);
+    });
+    return () => { current = false; };
+  }, [popup, busy, unknown, state]);
+  async function verify(resume?: VerificationReturn) {
+    started.current = true;
     setValidation("");
     setFailure("");
     setNormalization("");
     let normalized: ReturnType<typeof normalizeInstanceOrigin>;
     try {
-      normalized = normalizeInstanceOrigin(custom ? url : "https://app.ossie.io");
+      normalized = normalizeInstanceOrigin(resume?.origin ?? (custom ? url : hosted));
     } catch (reason) {
       setValidation(connectionError(reason));
       input.current?.focus();
@@ -71,10 +90,12 @@ export function InstanceConnection({
         `Using ${normalized.origin}.`,
       );
     onBusy(true);
-    setVerificationPhase("permission");
+    setVerificationPhase(resume ? "discovery" : "permission");
     try {
       // Calling this from the click handler preserves the optional-host-permission gesture.
-      const value = await verifyInstance(normalized.origin, () => setVerificationPhase("discovery"));
+      const value = await verifyInstance(normalized.origin, () => setVerificationPhase("discovery"),
+        popup ? { previous: instance?.origin ?? null, resume } : undefined);
+      setReturning(false);
       onState(value);
     } catch (reason) {
       const status = connectionStatus(reason);
@@ -90,7 +111,7 @@ export function InstanceConnection({
       onBusy(false);
     }
   }
-  if (!instance || connect)
+  if (!instance || connect || (returning && !state.pendingSignIn && !unknown))
     return (
       <>
         <h1>Connect to Ossie</h1>
@@ -127,6 +148,7 @@ export function InstanceConnection({
                 validation,
               )}
               onChange={(event) => {
+                started.current = true;
                 setUrl(event.target.value);
                 setValidation("");
                 setFailure("");
@@ -160,6 +182,7 @@ export function InstanceConnection({
             </Button>
             <Button variant="ghost" type="button" disabled={busy}
               onClick={() => {
+                started.current = true;
                 setCustom(!custom);
                 setValidation("");
                 setFailure("");
