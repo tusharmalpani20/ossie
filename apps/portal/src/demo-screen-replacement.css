@@ -33,3 +33,7 @@
 }
 
 .demo-replacement-body[data-picker] { display: flex; flex-direction: column; overflow: hidden; }
+
+.demo-screen-replace-dialog[data-redaction] { width: min(48rem, 100%); height: auto; }
+.demo-screen-replace-dialog[data-redaction] .demo-replacement-body { padding-top: 12px; gap: 12px; }
+.demo-redaction-preview { width: min(100%, 38rem); min-width: 0; margin-inline: auto; }

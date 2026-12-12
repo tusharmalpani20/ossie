@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Copy, Crop, Ellipsis, Image, Move, Trash2 } from "lucide-react";
+import { Copy, Crop, Ellipsis, EyeOff, Image, Move, Trash2 } from "lucide-react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Menu, MenuContent, MenuGroup, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "@ossie/ui/components/menu";
 
@@ -8,11 +8,11 @@ type Action = () => boolean;
 
 /** Selected-unit operations use the same reviewed flows as the editor toolbar. */
 export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable, insertionDisabled, orderingDisabled,
-  onReplace, onCrop, onClearCrop, cropped, onDuplicate, onMoveScreen, onDeleteScreen, onMoveChapter, onDeleteChapter }: {
+  onReplace, onRedact, onCrop, onClearCrop, cropped, onDuplicate, onMoveScreen, onDeleteScreen, onMoveChapter, onDeleteChapter }: {
   screen: Target | null; chapter: Target | null; screenshot: boolean;
   unavailable: boolean; insertionDisabled: boolean; orderingDisabled: boolean;
   cropped?:boolean; onCrop:Action; onClearCrop:Action;
-  onReplace: Action; onDuplicate: Action; onMoveScreen: Action; onDeleteScreen: Action;
+  onReplace: Action; onRedact?: Action; onDuplicate: Action; onMoveScreen: Action; onDeleteScreen: Action;
   onMoveChapter: Action; onDeleteChapter: Action;
 }) {
   const [open, setOpen] = useState(false);
@@ -29,6 +29,7 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
     {screen && <>
       {screenshot && <IconButton className="demo-stage-wide-action" label="Replace screenshot" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" /></IconButton>}
       {screenshot && <IconButton className="demo-stage-wide-action" label="Crop screenshot" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onCrop)}><Crop aria-hidden="true" /></IconButton>}
+      {screenshot && onRedact && <IconButton className="demo-stage-wide-action" label="Redact screenshot" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onRedact)}><EyeOff aria-hidden="true" /></IconButton>}
       <IconButton className="demo-stage-wide-action" label="Duplicate Screen" variant="neutral" disabled={unavailable || insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" /></IconButton>
     </>}
     <Menu open={open && !unavailable} onOpenChange={value => {
@@ -44,6 +45,7 @@ export function DemoStageActionsMenu({ screen, chapter, screenshot, unavailable,
         <div className="demo-stage-narrow-actions">
           {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onReplace)}><Image aria-hidden="true" />Replace screenshot</MenuItem>}
           {screenshot && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onCrop)}><Crop aria-hidden="true" />Crop screenshot</MenuItem>}
+          {screenshot && onRedact && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onRedact)}><EyeOff aria-hidden="true" />Redact screenshot</MenuItem>}
           <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled, onDuplicate)}><Copy aria-hidden="true" />Duplicate Screen</MenuItem>
         </div>
         {screenshot && cropped && <MenuItem disabled={insertionDisabled} onClick={() => choose(insertionDisabled,onClearCrop)}><Crop aria-hidden="true"/>Clear crop</MenuItem>}
