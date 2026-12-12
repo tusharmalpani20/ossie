@@ -315,3 +315,18 @@ nativeTest('quick review keeps edited instructions with reordered and restored s
  await click('Save Document');await click('Create draft');
  expect(await evaluate('fixture.finish.actions.map(a=>a.instruction)')).toEqual(['Verify delivery','Select Website redesign']);
 },30000);
+
+nativeTest('narrow annotation review validates labels and saves the applied mark',async()=>{
+ await browser('set','viewport','320','568');
+ await reset();
+ await browser('wait','--fn','!!document.querySelector(\'button[aria-label="Annotate screenshot"]:enabled\')');
+ await click('Annotate screenshot');
+ await click('Box');await click('Add Box');await click('Apply marks to review');
+ await wait('Enter a label between');
+ expect(await evaluate("document.activeElement.id")).toBe('capture-annotation-label');
+ await browser('find','label','Box label','fill','Delivery reports');
+ await browser('screenshot',evidence+'/annotation-320.png');
+ expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+ await click('Apply marks to review');await click('Save Document');await click('Create draft');
+ expect(await evaluate('fixture.finish.actions[0].annotations.map(mark=>[mark.type,mark.label])')).toEqual([['box','Delivery reports']]);
+},30000);

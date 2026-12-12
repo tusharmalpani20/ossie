@@ -592,7 +592,7 @@ export function CaptureReview({
                 <IconButton variant="ghost" disabled={reviewLocked} onClick={remove} label="Exclude"><CaptureMinusCircleIcon aria-hidden="true" /></IconButton>
               </div>
               {active.redactionOperationId && <p>Using redacted copy.</p>}
-              {!!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
+              {!!active.annotations?.length && <p>{active.annotations.length} {active.annotations.length === 1 ? "mark" : "marks"} applied.</p>}
               <details key={active.actionId} className="capture-event-metadata"><summary>Capture details</summary>
                 <p>To redact sensitive areas, save the draft and open it in Ossie. The original stays in the Media Library.</p>
                 <p>Captured <time dateTime={active.source.capturedAt}>
@@ -701,8 +701,7 @@ export function CaptureReview({
               <p>Existing title, summary and publications stay unchanged.</p>
             </div>}
             {capture.scope.kind === "document" && proposal.actions.some(action => action.annotations?.length) && <p>
-              {proposal.actions.reduce((count, action) => count + (action.annotations?.length ?? 0), 0)} reviewed screenshot marks included.
-              Original Project images stay unchanged.
+              Your marks will appear in the draft. Original screenshots stay unchanged.
             </p>}
             <DialogFooter>
               <IconButton variant="neutral"

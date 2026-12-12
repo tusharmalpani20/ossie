@@ -1,5 +1,6 @@
+import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, RefreshCw as CaptureRefreshCwIcon, Play as CapturePlayIcon, Image as CaptureImageIcon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, RefreshCw as CaptureRefreshCwIcon, Play as CapturePlayIcon } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { ConnectionError, request } from './runtime-client';
 import { connectionError, type ConnectionState } from './extension-types';
@@ -67,8 +68,8 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
  return <section className="capture-retake" aria-busy={busy}>
  <h2 ref={heading} tabIndex={-1}>{headingText}</h2>
  {comparison?<>
- <div className="capture-retake-comparison"><div><h3>Original capture</h3><Preview action={comparison.source} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div><div><h3>Retake candidate</h3><Preview action={comparison.candidate} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div></div>
- <div className="capture-retake-warning"><strong>Before replacing the screenshot</strong><p>The {unit} keeps its position and instruction. Annotations and redacted-copy selection reset. Review the new screenshot description before finishing. Both images stay saved.</p></div>
+ <div className="capture-retake-comparison"><div><h3>Original</h3><Preview action={comparison.source} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div><div><h3>Retake</h3><Preview action={comparison.candidate} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div></div>
+ <div className="capture-retake-warning"><p>Both images stay saved. The retake keeps your instruction and position. Add any marks, redactions and description again.</p></div>
  </> : retained ? (
    <p>Check whether the retake saved before retrying. The original is still selected.</p>
  ) : pending ? <>
@@ -79,24 +80,25 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
  </> : unsupported ? (
    <p>Continue reviewing your saved captures, or start fresh on a supported tab.</p>
  ) : <>
-   <p>For “{active?.instruction}”, return to the original tab and click the target once. Compare both images here.</p>
+   <p>Start the retake, then click the target once in the original tab. Return here to compare.</p>
    <div className="capture-retake-warning">
-     Using the retake resets annotations and redacted-copy selection. The original stays saved.
+     The original stays saved. Choosing the retake resets marks and redacted-copy selection.
    </div>
  </>}
  {error && <p role="alert" className="field-error">{error}</p>}
  <div className="capture-retake-actions">
    {comparison ? <>
-     <IconButton variant="neutral" disabled={blocked}
-       onClick={() => void act('captureChooseRetake', {operationId:comparison.result.operationId,choice:'original'})}
-       label="Keep original"><CaptureImageIcon aria-hidden="true" /></IconButton>
-     <IconButton disabled={blocked || ready[comparison.source.id] !== context || ready[comparison.candidate.id] !== context}
+     <Button variant="neutral" disabled={blocked}
+       onClick={() => void act('captureChooseRetake', {operationId:comparison.result.operationId,choice:'original'})}>
+       Keep original
+     </Button>
+     <Button aria-label="Use retake" disabled={blocked || ready[comparison.source.id] !== context || ready[comparison.candidate.id] !== context}
        onClick={() => void act('captureChooseRetake', {
          operationId:comparison.result.operationId,
          choice:'candidate',
          replacement:{instruction:active?.instruction ?? '',altText:'',...(capture.scope.kind === 'document' ? {includeSourceLink:false} : {})},
        })}
-       label="Use retake"><CaptureCheckIcon aria-hidden="true" /></IconButton>
+       >Use retake</Button>
    </> : retained ? (
      <IconButton disabled={blocked} onClick={() => void act('captureCheck')}
        label="Check retake outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
@@ -109,9 +111,9 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
    </> : <>
      <IconButton variant="neutral" disabled={busy} onClick={onBack}
        label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-     {!unsupported && <IconButton disabled={blocked || !active || !review}
+     {!unsupported && <Button disabled={blocked || !active || !review}
        onClick={() => void act('captureArmRetake', {sourceActionId:active?.actionId,review})}
-       label="Start retake"><CapturePlayIcon aria-hidden="true" /></IconButton>}
+       ><CapturePlayIcon aria-hidden="true" />Start retake</Button>}
    </>}
  </div></section>;
 }

@@ -126,3 +126,53 @@
   justify-content: space-between;
   align-items: center;
 }
+.capture-review .capture-annotations,
+.capture-review .capture-redaction {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+.capture-review .capture-annotations p,
+.capture-review .capture-redaction p,
+.capture-retake .capture-retake-warning p {
+  font-size: 13px;
+  margin: 0;
+}
+.capture-annotations .annotation-stage-area[data-compact="true"] .annotation-stage-tools {
+  order: -1;
+  justify-content: center;
+}
+.capture-annotations .annotation-zoom-tools {
+  margin-inline: auto;
+}
+.capture-annotations .annotation-stage-help,
+.capture-mark-picker {
+  cursor: pointer;
+  font-size: 13px;
+}
+.capture-review .capture-annotations .capture-reorder:last-child {
+  justify-content: space-between;
+}
+.capture-retake .capture-retake-comparison h3 {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+}
+.capture-retake .capture-retake-warning {
+  border: 0;
+  padding: 10px;
+  font-size: 13px;
+}
+.capture-retake .capture-retake-actions {
+  margin: 0;
+  justify-content: space-between;
+  border-top: none;
+}
+.capture-retake .capture-retake-actions > button {
+  flex: 1;
+  height: auto;
+  padding: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

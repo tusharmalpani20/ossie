@@ -140,7 +140,7 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
   return <section className="capture-redaction" aria-label="Screenshot redaction recovery">
     <h3 ref={heading} tabIndex={-1}>{title}</h3>
     {!denied && (receipt ? <>
-      <p>Use this copy in your draft.</p>
+      <p>Check the redacted area before using this copy. The original stays in the Media Library.</p>
       {currentPreview ? <img className="capture-redaction-preview" src={currentPreview.dataUrl} alt={action.altText || "Redacted screenshot"}
         onLoad={event => {
           if (!control()) return;
@@ -158,7 +158,7 @@ export function CaptureRedaction({ binding, capture, action, original, disabled,
         annotations={[]} source={original.source} previewDimensions={original.previewDimensions} crop={pending.proposal.region}
         regionName="redaction area" opaqueRedaction disabled onBegin={() => {}} onChange={() => {}}
         onCommit={() => {}} onCancel={() => {}} onFailed={() => {}} />}
-    </> : <p>You can redact the screenshot in the portal after saving the draft.</p>)}
+    </> : <p>Save the draft and open it in Ossie to redact this screenshot.</p>)}
     {error && <p className="field-error" role="alert">{error}</p>}
     {!denied && <div className="capture-redaction-actions">
       {!pending && <IconButton variant="neutral" disabled={disabled || working} onClick={() => { if (control()) onCancel(); }}
