@@ -1,0 +1,94 @@
+.document-annotated-image:has(.document-annotation-key) {
+  --key-tint: color-mix(in srgb, var(--main) 12%, var(--surface));
+  --key-accent: color-mix(in srgb, var(--main) 55%, var(--foreground));
+}
+.document-annotated-image:has(.document-annotation-key) :is(.document-annotated-stage, .document-highlight-labels) {
+  background: var(--surface);
+}
+.document-annotated-image:has(.document-annotation-key) .document-highlight-labels {
+  padding: .5rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+}
+.document-annotation-key.document-callout-caption-list { gap: 2px; }
+.document-annotation-key.document-callout-caption-list > li {
+  border: 0;
+  background: transparent;
+}
+.document-annotation-key .document-key-caption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .75rem;
+  align-items: baseline;
+  text-align: start;
+  height: auto;
+  min-height: 36px;
+  width: 100%;
+  padding: .375rem .625rem;
+  border: 0;
+  font-size: .875rem;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.document-annotation-key .document-key-outside { color: var(--muted-ink); }
+.document-annotated-stage .document-key-marker,
+.document-annotation-key .document-key-number {
+  display: inline-grid;
+  place-items: center;
+  min-height: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: var(--key-tint);
+  color: var(--key-accent);
+  border-radius: 50%;
+  border: none;
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.document-annotated-stage .document-key-marker {
+  position: absolute;
+  transition-property: color, background-color;
+}
+.document-annotation-key .document-key-caption[data-active="true"] {
+  background: var(--key-tint);
+}
+.document-annotated-stage .document-key-marker[data-active="true"],
+.document-key-caption[data-active="true"] .document-key-number {
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.document-annotated-source [data-review-mark],
+.document-annotated-source [data-review-mark] .annotation-arrow-pointer {
+  cursor: pointer;
+  pointer-events: all;
+}
+.document-annotated-source [data-review-mark].document-box {
+  stroke-width: 1px;
+  stroke-opacity: .6;
+}
+.document-annotated-source [data-review-mark][data-active="true"]:is(.document-box, .document-highlight) {
+  fill: color-mix(in srgb, var(--main) 13%, transparent);
+  stroke: var(--main);
+  stroke-width: 2.5px;
+  stroke-opacity: 1;
+}
+.document-annotated-source [data-review-mark][data-active="true"] .document-arrow-line {
+  stroke: var(--main);
+  stroke-width: 4px;
+}
+.document-annotated-source [data-review-mark][data-active="true"] .document-arrow-head {
+  fill: var(--main);
+}
+.document-annotated-source .document-review-blur-outline {
+  stroke: var(--main);
+  stroke-width: 4px;
+  fill: none;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .document-annotation-key .document-key-caption { min-height: 44px; }
+}

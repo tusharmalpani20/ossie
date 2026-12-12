@@ -19,6 +19,7 @@ export function AnnotationOverlay({
   onArrowPointerDown,
   onSelect,
   preview,
+  review,
   crop,
 }: {
   annotations: readonly DocumentAnnotation[];
@@ -26,6 +27,7 @@ export function AnnotationOverlay({
   onImageError?: () => void;
   onSelect?: (id: string) => void;
   preview?: { id: string; show: (id: string) => void; hover: (id: string | null) => void };
+  review?: { active: string | null; hover: (id: string | null) => void; toggle: (id: string) => void };
   crop?: DocumentCrop | null;
   onArrowPointerDown?: (
     mark: DocumentArrow,
@@ -54,6 +56,17 @@ export function AnnotationOverlay({
     return () => observer.disconnect();
   }, []);
   function selection(mark: DocumentAnnotation, index: number) {
+    // Reader captions and numbered buttons provide the keyboard targets.
+    // The shape itself stays out of the tab order and never opens the editor.
+    if (review && annotationIntersectsCrop(mark, crop ?? undefined)) return {
+      "data-review-mark": true,
+      "data-active": review.active === mark.id,
+      onPointerEnter: (event: React.PointerEvent) => {
+        if (event.pointerType !== "touch") review.hover(mark.id);
+      },
+      onPointerLeave: () => review.hover(null),
+      onClick: () => review.toggle(mark.id),
+    };
     if (!onSelect || !annotationIntersectsCrop(mark, crop ?? undefined)) return {};
     return {
       "data-selectable-annotation": true,
@@ -133,6 +146,9 @@ export function AnnotationOverlay({
                 filter={`url(#${filterId})`}
                 onError={onImageError}
               />
+              {review?.active === mark.id && <rect className="document-review-blur-outline"
+                x={mark.x * viewport.width} y={mark.y * viewport.height}
+                width={mark.width * viewport.width} height={mark.height * viewport.height} />}
             </g>
           );
         if (mark.type !== "arrow")
@@ -166,7 +182,7 @@ export function AnnotationOverlay({
                 .map((point) => `${point.x},${point.y}`)
                 .join(" ")}
             />
-            {(onArrowPointerDown || onSelect) && (
+            {(onArrowPointerDown || onSelect || review) && (
               <line
                 className="annotation-arrow-pointer"
                 x1={points.start.x}

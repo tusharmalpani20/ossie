@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
-import { documentCalloutConnector, documentNoteDetails, measureDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
+import { documentCalloutConnector, documentNoteDetails, layoutReaderNotes, measureDocumentCallouts,
+  type DocumentCalloutPosition, type ReaderMarker } from "./document-callout-layout";
 import "./document-image-callouts.css";
 
 type Notes = {
@@ -11,14 +12,14 @@ type Notes = {
   contentLanguage?: string;
 };
 type Positions = readonly (DocumentCalloutPosition | null)[];
-const emptyLayout = { positions: [] as Positions, right: 0, bottom: 0, left: 0, top: 0 };
+const emptyLayout = { positions: [] as Positions, markers: [] as ReaderMarker[], right: 0, bottom: 0, left: 0, top: 0 };
 
 export function useDocumentImageCallouts(
   labels: RefObject<HTMLDivElement | null>,
   annotations: Notes["annotations"],
   crop: Notes["crop"],
   ready: boolean,
-  editing = false,
+  readerAspectRatio?: number,
 ) {
   const [layout, setLayout] = useState(emptyLayout);
   useLayoutEffect(() => {
@@ -30,8 +31,22 @@ export function useDocumentImageCallouts(
     }
     const measure = () => {
       const bounds = viewport.getBoundingClientRect(), parent = frame.getBoundingClientRect();
+      // Always try the unsqueezed image. Measuring the previous marker gutter
+      // would keep the key visible after a resize even when labels now fit.
+      const measured = readerAspectRatio
+        ? layoutReaderNotes({ width: parent.width, height: parent.width / readerAspectRatio }, annotations,
+            Array.from(ruler.children, node => node.getBoundingClientRect()), crop)
+        : { ...measureDocumentCallouts(frame, viewport, ruler, annotations, crop, true), markers: [] };
+      // Preserve the keyboard position before a resize removes the focused key.
+      if (readerAspectRatio && !measured.markers.length && parent.width > 0) {
+        const figure = frame.closest("figure");
+        if (figure?.contains(document.activeElement) &&
+            document.activeElement?.matches(".document-key-marker, .document-key-caption")) {
+          figure.focus({ preventScroll: true });
+        }
+      }
       const next = {
-        ...measureDocumentCallouts(frame, viewport, ruler, annotations, crop, editing),
+        ...measured,
         left: bounds.left - parent.left, top: bounds.top - parent.top,
       };
       setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
@@ -42,7 +57,7 @@ export function useDocumentImageCallouts(
     for (const node of ruler.children) observer.observe(node);
     measure();
     return () => observer.disconnect();
-  }, [labels, annotations, crop, ready, editing]);
+  }, [labels, annotations, crop, ready, readerAspectRatio]);
   return layout;
 }
 
@@ -119,7 +134,7 @@ export function DocumentEditorNote({ mark, outside, contentLanguage, onMove, onE
 
 export function DocumentEditingCallouts({ annotations, crop }: Notes) {
   const labels = useRef<HTMLDivElement>(null);
-  const layout = useDocumentImageCallouts(labels, annotations, crop, annotations.length > 0, true);
+  const layout = useDocumentImageCallouts(labels, annotations, crop, annotations.length > 0);
   if (!annotations.length) return null;
   return <>
     <DocumentImageCallouts annotations={annotations} layout={layout} labels={labels} />
