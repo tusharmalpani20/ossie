@@ -1,7 +1,7 @@
 import { DemoPlayerSize } from "./DemoPlayerSize";
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { SkipForward } from "lucide-react";
+import { SkipForward, X } from "lucide-react";
 import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -140,7 +140,7 @@ function Playback(props: Props) {
       {readOnly && !focusedPreview && <EmptyStateIllustration kind="demos" />}
       <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{focusedPreview ? "Demo complete" : "You reached Finish"}</h2><p className={focusedPreview ? "sr-only" : undefined}>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : context === "public-link" ? "You completed this Demo through a Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
       <p>{new Set(result.state.visited).size} of {sequence.length} screens visited</p>
-      <div className="demo-preview-actions">{focusedPreview ? <><IconButton label="Restart Demo" disabled={!verified} onClick={() => act({ type: "restart" })}><RefreshAnalyticsIcon /></IconButton><IconButton label={returnLabel} variant="neutral" onClick={onClose}><BackActionIcon /></IconButton></> : <><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></>}</div>
+      <div className="demo-preview-actions">{focusedPreview ? <><IconButton label="Restart Demo" disabled={!verified} onClick={() => act({ type: "restart" })}><RefreshAnalyticsIcon /></IconButton><IconButton label={returnLabel} variant="neutral" onClick={onClose}>{context === "public-link" ? <X /> : <BackActionIcon />}</IconButton></> : <><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></>}</div>
     </div> : current ? <>
       <div className={focusedPreview ? "demo-preview-screen-heading" : undefined}>
         <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined} className={focusedPreview && "cardKind" in current.screen ? "sr-only" : "demo-preview-screen-title"}>{current.screen.title}</h2>
@@ -185,7 +185,7 @@ function Playback(props: Props) {
         act({ type: "previous" });
       }
       if (event.key === "ArrowRight" && ready && !result.state.complete) {
-        if (actions.length === 1 && guide && destination?.targetScreenId) {
+        if (actions.length === 1 && guide && !pointOutsideCrop && destination?.targetScreenId) {
           event.preventDefault();
           act({ type: "guide", guideId: guide.id });
         } else if (!actions.length && index < sequence.length - 1) {
