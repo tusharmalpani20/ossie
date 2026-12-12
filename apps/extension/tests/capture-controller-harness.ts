@@ -125,7 +125,19 @@ const controller = new CaptureController(storage, transport, async () => structu
 await controller.start("document");
 assert.equal((await controller.state())?.status, "recording");
 
-if (scenario === "badge-review" || scenario === "badge-empty") {
+if (scenario === "shortcut-review") {
+  await controller.event(event(), sender());
+  await controller.toggleRecordingShortcut();
+  assert.equal((await controller.state())?.status, "paused");
+  await controller.toggleRecordingShortcut();
+  assert.equal((await controller.state())?.status, "recording");
+  await controller.review();
+  const reviewed = await controller.state();
+  assert.equal(reviewed?.status, "reviewing");
+  await controller.toggleRecordingShortcut();
+  assert.deepEqual(await controller.state(), reviewed);
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+} else if (scenario === "badge-review" || scenario === "badge-empty") {
   const finishBadge = { action: "captureEvent", event: "review", nonce: binding.nonce } as const;
   await assert.rejects(() => controller.event(finishBadge, sender({documentId: "other"})));
   assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);

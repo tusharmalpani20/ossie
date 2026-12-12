@@ -846,7 +846,7 @@ chrome.tabs?.onRemoved?.addListener(tabId=>{
   serial = job.catch(() => {});
 });
 chrome.commands?.onCommand?.addListener(command=>{
-  if(command==='pause-capture')void ready.then(async()=>{const state=await capture.state();if(state?.status==='recording')return capture.pause();if(state&&state.status!=='saved')return capture.resume();}).catch(()=>{});
+  if (command === "pause-capture") void ready.then(() => capture.toggleRecordingShortcut()).catch(() => {});
 });
 void refreshCaptureShortcut();
 // Restore the toolbar when Chrome starts a fresh service worker. Register this

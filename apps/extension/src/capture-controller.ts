@@ -518,6 +518,20 @@ export class CaptureController {
             }
         });
     }
+    async toggleRecordingShortcut() {
+        // Pause immediately, including during a retake. Only an ordinary paused
+        // recording can resume without going through the review or recovery UI.
+        if (this.recording) return this.pause();
+        const epoch = this.epoch;
+        return this.queue(async () => {
+            const value = await this.read();
+            if (epoch !== this.epoch || this.recording || value?.localState !== 'paused' ||
+                !value.serverReceipt || value.pendingAction || value.finish || value.saved ||
+                value.redaction?.pending || retakeWaiting(value))
+                return this.state();
+            return this.resumeNow(value);
+        });
+    }
     async resume() {
         return this.queue(async () => {
             const value = await this.read();
