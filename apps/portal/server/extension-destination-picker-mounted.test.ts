@@ -197,7 +197,7 @@ mounted('the popup masks a completed receipt outside its original account and pr
     recoveryPrompt: document.body.textContent.includes('recover this capture'),
     originalTitle: document.body.textContent.includes('Private capture title'),
     clears: fixture.clearSavedCalls,
-  }))()`)).toEqual({ heading: 'Sign in', signInText: '', hasSaved: false, recoveryPrompt: false, originalTitle: false, clears: 0 });
+  }))()`)).toEqual({ heading: 'Sign in', signInText: 'Sign in', hasSaved: false, recoveryPrompt: false, originalTitle: false, clears: 0 });
 
   await browser('open', `${server.url.href}?popup=1&saved=1&another-account=1`);
   await browser('wait', '--fn', `fixture.captureReads>0 && !!document.querySelector('[aria-label="New capture"]')`);
@@ -220,6 +220,7 @@ mounted('the popup masks a completed receipt outside its original account and pr
 mounted('instance verification tells users how to recover from a network, permission or compatibility error', async () => {
   await browser('open', `${server.url.href}?popup=1&new-instance=1`);
   await browser('wait', '--text', 'Connect to Ossie');
+  await browser('find', 'role', 'button', 'click', '--name', 'Use a custom server', '--exact');
   await browser('find', 'label', 'Ossie URL', 'fill', 'http://localhost:5173');
   await browser('find', 'role', 'button', 'click', '--name', 'Verify instance', '--exact');
   await browser('wait', '--text', 'Could not reach the instance');

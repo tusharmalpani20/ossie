@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { LogIn, LogOut, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
@@ -43,6 +44,7 @@ export function InstanceConnection({
   onState,
   onAction,
 }: Props) {
+  const [custom, setCustom] = useState(connect);
   const [url, setUrl] = useState("");
   const [validation, setValidation] = useState("");
   const [failure, setFailure] = useState("");
@@ -58,7 +60,7 @@ export function InstanceConnection({
     setNormalization("");
     let normalized: ReturnType<typeof normalizeInstanceOrigin>;
     try {
-      normalized = normalizeInstanceOrigin(url);
+      normalized = normalizeInstanceOrigin(custom ? url : "https://app.ossie.io");
     } catch (reason) {
       setValidation(connectionError(reason));
       input.current?.focus();
@@ -92,6 +94,7 @@ export function InstanceConnection({
     return (
       <>
         <h1>Connect to Ossie</h1>
+        <p>Record a workflow as a step-by-step Document or an interactive Demo.</p>
         {instance && (
           <div className="extension-status">
             Current address · {instance.origin}
@@ -99,13 +102,13 @@ export function InstanceConnection({
         )}
         <form
           noValidate
-          className="extension-card extension-connect"
+          className="extension-connect"
           onSubmit={(event) => {
             event.preventDefault();
             void verify();
           }}
         >
-          <Field
+          {custom && <Field
             id="instance-url"
             label="Ossie URL"
             error={validation}
@@ -129,7 +132,7 @@ export function InstanceConnection({
                 setFailure("");
               }}
             />
-          </Field>
+          </Field>}
           {normalization && <p role="status">{normalization}</p>}
           {verificationPhase && (
             <div className="extension-status" role="status">
@@ -149,16 +152,21 @@ export function InstanceConnection({
             </div>
           )}
           {error && !failure && <p className="field-error" role="alert">{error}</p>}
-          <div className="extension-actions extension-icon-actions">
-            {children}
-            <IconButton type="submit" disabled={busy || !url.trim()} label={verificationPhase === "permission"
-                ? "Waiting for browser permission"
-                : busy ? "Verifying…"
-                : failure
-                  ? "Retry verification"
-                  : "Verify instance"}>
+          <div className="extension-actions">
+            <Button type="submit" disabled={busy || (custom && !url.trim())}>
               <ShieldCheck aria-hidden="true" />
-            </IconButton>
+              {busy ? "Connecting…" : failure ? "Retry verification" :
+                custom ? "Verify instance" : "Continue with app.ossie.io"}
+            </Button>
+            <Button variant="ghost" type="button" disabled={busy}
+              onClick={() => {
+                setCustom(!custom);
+                setValidation("");
+                setFailure("");
+                setNormalization("");
+              }}>
+              {custom ? "Use app.ossie.io" : "Use a custom server"}
+            </Button>
           </div>
         </form>
       </>
@@ -237,13 +245,14 @@ export function InstanceConnection({
             <RefreshCw aria-hidden="true" />
           </IconButton>
         ) : (
-          <IconButton
-            label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
+          <Button
+            aria-label={state.pendingSignIn ? "Reopen portal approval" : `Sign in to ${instance.label}`}
             disabled={busy || permissionDenied}
             onClick={() => void onAction("startSignIn")}
           >
             <LogIn aria-hidden="true" />
-          </IconButton>
+            {state.pendingSignIn ? "Reopen approval" : "Sign in"}
+          </Button>
         )}
         {state.signoutUnknown && signoutChecked && (
           <IconButton

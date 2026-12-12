@@ -368,3 +368,17 @@ html:not(.extension-sidepanel) .extension-popup[data-connection="signed-out"] {
 
 .extension-dialog { --virtual-list-max-height:min(240px,38dvh); }
 .extension-dialog .collection-pagination { margin-top:0; }
+
+.extension-popup[data-connection="signed-out"] .extension-content {
+  max-width: 420px;
+  width: 100%;
+  margin-inline: auto;
+  padding-block: 24px;
+}
+.extension-popup[data-connection="signed-out"] .extension-context {
+  padding: 10px 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+.extension-signin-actions > button { flex: 1; min-height: 44px; }
