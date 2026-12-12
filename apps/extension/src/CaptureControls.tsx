@@ -125,14 +125,22 @@ export function CaptureControls({
     setUncertain(false);
     callbacks.current.onHasRecord(!!value);
     callbacks.current.onBlocked(!!value && value.status !== "saved");
-    if ((!value && previous) || value?.status === "saved") {
+    // The other surface may resume or replace the capture between polls.
+    // Keep an open Discard dialog stable while the same session records.
+    const replaced = previous?.session?.id !== value?.session?.id;
+    if (replaced || value?.status === "saved" || (!value && previous)) {
       setReview(false);
       setDialog(null);
+    }
+    if (value?.status === "recording" || value?.retake?.pending ||
+        (value?.status === "paused" && previous?.status === "reviewing")) {
+      setReview(false);
     } else if (
-      (value?.status === "reviewing" && previous?.status !== "reviewing") ||
-      (!!value?.retake?.results.some(row => row.choice === null) && !value?.retake?.pending)
-    )
+      (value?.status === "reviewing" && (previous?.status !== "reviewing" || replaced)) ||
+      !!value?.retake?.results.some(row => row.choice === null)
+    ) {
       setReview(true);
+    }
   }
   async function refresh(background = false) {
     if (background && locked.current) return;
@@ -434,23 +442,23 @@ export function CaptureControls({
       ) : (
         <>
           <div className={review ? "sr-only" : "capture-heading"} data-status={capture.status}>
-          <h1 ref={heading} tabIndex={-1}>
-            {capture.status === "saved"
-              ? "Capture saved"
-              : capture.finishUnknown
-                ? "Check if your draft was saved"
-                : capture.status === "recording"
-                  ? "Recording this tab"
-                  : capture.status === "finalizing"
-                    ? "Saving your draft"
-                    : capture.status === "interrupted"
-                      ? "Capture interrupted"
-                      : capture.status === "starting"
-                        ? "Starting capture"
-                        : "Capture paused"}
-          </h1>
-          {actorMatches && capture.progress && (capture.status === "recording" || capturePaused) &&
-            <RecordingTimer elapsedMs={capture.progress.elapsedMs} running={capture.status === "recording"} />}
+            <h1 ref={heading} tabIndex={-1}>
+              {capture.status === "saved"
+                ? "Capture saved"
+                : capture.finishUnknown
+                  ? "Check if your draft was saved"
+                  : capture.status === "recording"
+                    ? "Recording this tab"
+                    : capture.status === "finalizing"
+                      ? "Saving your draft"
+                      : capture.status === "interrupted"
+                        ? "Capture interrupted"
+                        : capture.status === "starting"
+                          ? "Starting capture"
+                          : "Capture paused"}
+            </h1>
+            {actorMatches && capture.progress && (capture.status === "recording" || capturePaused) &&
+              <RecordingTimer elapsedMs={capture.progress.elapsedMs} running={capture.status === "recording"} />}
           </div>
           {actorMatches ? (
             <div className="capture-recording-target">
@@ -493,7 +501,7 @@ export function CaptureControls({
               <div className="extension-actions extension-icon-actions">
                 {canPreviewSavedDemo && <IconButton label="Preview saved Demo" disabled={busy || connectionDisabled}
                   onClick={() => openSavedDraft(true)}><CapturePreviewIcon aria-hidden="true" /></IconButton>}
-                <Button disabled={busy || connectionDisabled} onClick={() => openSavedDraft()} aria-label="Edit Draft in portal">
+                <Button disabled={busy || connectionDisabled} onClick={() => openSavedDraft()} aria-label={`Edit ${kind}`}>
                   <FilePenLine aria-hidden="true" /> Edit {kind}
                 </Button>
                 <IconButton variant="neutral"
@@ -548,7 +556,7 @@ export function CaptureControls({
                   }
                 >
                   <CaptureReview
-                    key={capture.session?.id}
+                    key={`${capture.session?.id}:${capture.session?.confirmedCount}`}
                     capture={capture}
                     connection={connection}
                     disabled={reviewDisabled}

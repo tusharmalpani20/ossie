@@ -88,7 +88,7 @@ export class CaptureController {
         if (!value)
             return null;
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
-            ...(!value.saved && !value.retake ? { progress: this.progress.snapshot(value.createOperationId) } : {}),
+            ...(!value.saved && !retakeWaiting(value) ? { progress: this.progress.snapshot(value.createOperationId) } : {}),
             ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
             ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canResume: !!this.target, canRetake: !!this.target,
             canContinueOnTab: !this.recording && !this.flight && canContinueOnTab(value),
@@ -474,7 +474,7 @@ export class CaptureController {
             record.pendingAction = null; record.serverReceipt!.confirmedCount = response.confirmedCount;
             if (this.recording) record.error = null;
         });
-        if (value.pendingAction && !value.retake)
+        if (value.pendingAction && !value.retake?.pending)
             this.progress.confirm(value.createOperationId, response.confirmedCount, value.pendingAction.metadata.instruction);
         await this.loadSession(value);
     }
