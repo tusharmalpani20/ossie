@@ -346,7 +346,7 @@ export function CaptureControls({
     !!connection.sessionExpiresAt && Date.parse(connection.sessionExpiresAt) > Date.now() &&
     !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
   // A restarted worker can return paused even if the popup closed mid-review.
-  const recoverable = actorMatches && capture.session && capture.status === "paused" &&
+  const recoverable = actorMatches && capture.session && (capture.status === "paused" || capture.status === "reviewing") &&
     !capture.pending && !capture.retake?.pending && !capture.finishUnknown ? reviewIdentity(capture) : null;
   useEffect(() => {
     if (!recoverable) return;

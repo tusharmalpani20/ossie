@@ -74,7 +74,7 @@ if(query.has('new-instance'))Object.assign(state,{instance:null,user:null,organi
 if(query.has('another-account'))state.user={...state.user,id:id(7)};
 if(query.has('review'))f.capture={...receipt,status:'reviewing',saved:null,session:{...receipt.session,state:'paused',contentId:null}};
 window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{session:query.has('review')?reviewSession:undefined,onChanged:{addListener(fn){storageListeners.add(fn);},removeListener(fn){storageListeners.delete(fn);}}},runtime:{sendMessage:async message=>{
- if(message.action==='refresh'||message.action==='state'){if(message.action==='refresh')f.refreshReads++;else f.storedReads++;return {ok:true,data:structuredClone(state)};}
+ if(message.action==='refresh'||message.action==='state'){if(query.has('late-account'))await new Promise(resolve=>setTimeout(resolve,250));if(message.action==='refresh')f.refreshReads++;else f.storedReads++;return {ok:true,data:structuredClone(state)};}
  if(message.action==='captureStart'){f.starts.push(structuredClone(message));return {ok:true,data:null};}
  if(message.action==='verify')return {ok:false,status:f.verifyStatus,error:f.verifyStatus===403?'Allow access to this instance.':f.verifyStatus===422?'This is not a compatible Ossie instance.':'The instance could not confirm the result. Retry or check this same instance.'};
  if(message.action==='captureState'){f.captureReads++;return {ok:true,data:f.capture};}
@@ -298,7 +298,7 @@ mounted('reopening the popup recovers review edits without source metadata until
     expect(storage).not.toContain(metadata);
   }
 
-  await browser('reload');
+  await browser('open', `${server.url.href}?popup=1&review=1&late-account=1`);
   await browser('wait', '--fn', `${input}?.value==='${edited}'`);
   expect(await evaluate(`${input}.value`)).toBe(edited);
   await browser('find', 'role', 'button', 'click', '--name', 'Back to capture', '--exact');
@@ -306,7 +306,7 @@ mounted('reopening the popup recovers review edits without source metadata until
   expect(await evaluate(stored)).toBe(true);
   await browser('find', 'role', 'button', 'click', '--name', 'Leave review', '--exact');
   await browser('wait', '--fn', `!${input} && !${stored}`);
-  await browser('reload');
+  await browser('open', `${server.url.href}?popup=1&review=1`);
   await browser('wait', '--fn', `${input}?.value==='Select the project'`);
   expect(await evaluate(stored)).toBe(false);
 }, 30000);
