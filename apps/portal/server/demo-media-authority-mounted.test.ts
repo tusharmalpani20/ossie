@@ -1,3 +1,4 @@
+import { interruptFirstScreenSave, reviewOrderedScreens } from './demo-screen-selection-test-fixture';
 import { buildMountedEditor } from './mounted-editor-build';
 import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -30,6 +31,7 @@ const reads: Array<{
     path: string;
     status: number;
 }> = [];
+let screenResponse: ReturnType<typeof interruptFirstScreenSave> | undefined;
 let held: {
     path: string;
     media: string;
@@ -144,7 +146,7 @@ const bootstrap=await(await fetch('/bootstrap')).json();function Parent(){const 
                 }
                 if (req.method === 'GET')
                     reads.push({ path, status: response.status });
-                return response;
+                return screenResponse?.(req, response) ?? response;
             });
         } });
     service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: root });
@@ -669,6 +671,25 @@ async function boundarySaved(s:Awaited<ReturnType<typeof setup>>,revision:number
     while(Date.now()<until){if((await pin(s)).draft.revision===revision)return;await Bun.sleep(10);}
     throw Error('Expected atomic boundary revision did not settle');
 }
+nativeTest('Demo ordered screenshot selection saves only explicitly reviewed screens with individual descriptions', async () => {
+    const s = await setup('demo-multi-screen', true);
+    const before = await pin(s);
+    try {
+        await open(s, 320);
+        await boundaryEntry('Add Screen at Demo end', 320);
+        screenResponse = interruptFirstScreenSave(s.id);
+        const second = await reviewOrderedScreens({
+            browser, click, evaluate, evidence, origin:server.url.origin, cookie:s.actor.client.cookie, project:s.project, first:s.asset,
+            onFirstSaved: async () => { expect((await pin(s)).draft.revision).toBe(before.draft.revision + 1); },
+        });
+        await boundarySaved(s,before.draft.revision+2);
+        const final = decodeDraft(new Uint8Array((await pin(s)).draft.encoded_state));
+        if (final.kind !== 'demo') throw Error('Expected Demo');
+        expect(final.chapters.at(-1)!.screens.slice(-2)).toMatchObject([
+            {assetId:s.asset,altText:'Describe first image'}, {assetId:second,altText:'Describe second image'},
+        ]);
+    } catch (error) { await failure(); throw error; } finally { screenResponse = undefined; }
+}, 60000);
 nativeTest('Demo explicit end insertion retains stale peer review then creates once with author Undo and conserved media',async()=>{
     const s=await setup('demo-boundary-write143',true), member=await fixture.signup('demo-boundary-peer143');
     await fixture.db `INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${s.org},${member.userId},'member')`;
