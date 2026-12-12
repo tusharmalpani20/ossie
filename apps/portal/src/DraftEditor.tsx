@@ -93,6 +93,7 @@ function DocumentDraftEditor({
   const lifecycleOpenRef = useRef(lifecycleOpen); lifecycleOpenRef.current = lifecycleOpen;
   const [moveSection, setMoveSection] = useState<string | null>(null);
   const [sectionNotice, setSectionNotice] = useState("");
+  const [pasteError, setPasteError] = useState<{ id: string; message: string } | null>(null);
   const [stepNotice, setStepNotice] = useState("");
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
   const [imageRequest, setImageRequest] = useState<{ id: string; action: DocumentScreenshotAction } | null>(null);
@@ -300,6 +301,12 @@ function DocumentDraftEditor({
   const detailsDisabled = moving || collaboration.stale || collaboration.invalidLabels || collaboration.pending > 0 ||
     Object.keys(proposals).length > 0 || !collaboration.connected || !collaboration.synced || !!collaboration.error ||
     stagedDialog || publication.overlayOpen || publication.blocked || screenshotFlow.preparing;
+  function pasteImage(id: string, file: File | null) {
+    const target = all.find(group => group.id === id);
+    const message = screenshotFlow.pasteImage(target, insertionDisabled || stagedDialog || publication.blocked ||
+      publication.overlayOpen || lifecycleOpen || screenshotFlow.preparing, file);
+    setPasteError(message ? { id, message } : null);
+  }
   const coverBlocked = detailsDisabled || metadata.pending || icon.pending;
   const iconBlocked = detailsDisabled || metadata.pending || cover.pending;
   const metadataBlocked = detailsDisabled || cover.pending || icon.pending;
@@ -475,6 +482,7 @@ function DocumentDraftEditor({
         collaboration.text.error ||
         collaboration.historyUnavailable
         ? "Draft action not applied · Review before retrying"
+        : screenshotFlow.inlineStep ? "Editing screenshot" : screenshotFlow.preparing ? "Opening screenshot…"
         : icon.pending ? "Unapplied icon · Not saved"
         : cover.pending ? "Unapplied cover · Not saved"
         : metadata.pending ? "Unapplied Document metadata · Not saved"
@@ -722,11 +730,10 @@ function DocumentDraftEditor({
           Discard old proposals and reopen current Draft
         </Button>
       )}
-      {(collaboration.error || notice) && (
-        <p className="form-error" role="alert">
-          {notice || collaboration.error} Keep this tab open until your changes are confirmed.
-        </p>
-      )}
+      {collaboration.error && <p className="form-error" role="alert">
+        {collaboration.error} Keep this tab open until your changes are confirmed.
+      </p>}
+      {notice && <p role="status">{notice}</p>}
       {icon.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Icon proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review icon proposal</Button><Button variant="neutral" onClick={icon.discard}>Discard icon proposal</Button></div>}
       {cover.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status"><p>Cover proposal · Not saved</p><Button variant="neutral" onClick={() => selectDetails("draft")}>Review cover proposal</Button><Button variant="neutral" onClick={cover.discard}>Discard cover proposal</Button></div>}
       {metadata.pending && active?.id !== "draft" && <div className="draft-editor-status" role="status">
@@ -745,6 +752,7 @@ function DocumentDraftEditor({
           {documentDraft && <DocumentEditorCanvas draft={documentDraft} selectedId={active?.id ?? "draft"} projectId={receipt.content.projectId}
             headerFields={<DocumentEditorDraftFields draft={documentDraft} fields={all[0]!.fields} proposals={proposals} errors={errors} disabled={editingScreenshot || collaboration.stale || moving} getValue={collaboration.getLabelValue} focus={collaboration.focus} edit={edit} />}
             onSelect={selectCanvas}
+            onPasteImage={pasteImage} pasteError={pasteError} clearPasteError={() => setPasteError(null)}
             dropTarget={canvasDrag.dropTarget}
             renderHandle={item => <DocumentBlockMoveHandle name={documentBlockKindName(item.block.type) + (item.stepNumber ? ` ${item.stepNumber}` : "")}
               disabled={orderingUnavailable || stagedDialog || lifecycleOpen} dragProps={canvasDrag.handleProps(item.id)}
@@ -800,6 +808,7 @@ function DocumentDraftEditor({
                 onDeleteDivider={() => { collaboration.boundary(); void dividerDeletion.open(active!.id); }}
                 onDeleteHeader={() => { collaboration.boundary(); void headerDeletion.open(active!.id); }} />}
               {body && <DraftSelectedBodyEditor
+                onPasteImage={file => pasteImage(active!.id, file)}
                 body={body} blockId={active!.blockId!} calloutType={active?.calloutType}
                 caretsEnabled={collaboration.connected && collaboration.synced && !collaboration.stale}
                 disabled={editingScreenshot || collaboration.stale || moving} focusInitially={focusInserted === active!.blockId}

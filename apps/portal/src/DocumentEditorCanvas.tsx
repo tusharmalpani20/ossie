@@ -1,5 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import type { DocumentBlock, DocumentBlockPlacement, DocumentDraft, DocumentStep } from '@ossie/shared';
+import { stepImageEvents } from './document-clipboard';
+import { IconButton } from '@ossie/ui/components/icon-button';
+import { X } from 'lucide-react';
 import { DraftCoverImage } from './DraftCoverImage';
 import { DocumentBodyRenderer } from './DocumentBodyRenderer';
 import { DocumentCallout } from './DocumentCallout';
@@ -28,6 +31,9 @@ export type DocumentEditorCanvasProps = {
   dropTarget?: DocumentBlockPlacement | null;
   emptyContent: ReactNode;
   onSelect: (id: string) => void;
+  onPasteImage?: (id: string, file: File | null) => void;
+  pasteError?: { id: string; message: string } | null;
+  clearPasteError?: () => void;
   renderInsertion: (anchor: DocumentBlockPlacement, first?: boolean) => ReactNode;
   onMediaFailure: (reason: unknown) => Promise<boolean>;
   resetKey: string;
@@ -44,7 +50,7 @@ function blockHeading(item: DocumentReaderItem, language: string) {
 
 /** The ordered canvas displays saved content without mounting additional native editors. */
 export function DocumentEditorCanvas({
-  draft, selectedId, projectId, activeContent, emptyContent, onSelect,
+  draft, selectedId, projectId, activeContent, emptyContent, onSelect, onPasteImage, pasteError, clearPasteError,
   renderInsertion, renderScreenshot, onMediaFailure, resetKey, unavailable = false, headerFields, activeTitle, renderTitle, renderSectionActions, renderSectionTitle, renderActions, renderHandle, dropTarget,
 }: DocumentEditorCanvasProps) {
   const items = useMemo(() => documentReaderItems(draft), [draft]);
@@ -107,6 +113,7 @@ export function DocumentEditorCanvas({
         const quiet = block.type === 'text' || block.type === 'tip' || block.type === 'alert';
         return <div key={block.id} className="document-editor-canvas-unit">
           <article className={`document-editor-canvas-block${quiet ? ' document-editor-canvas-block-quiet' : ''}${selected ? ' document-editor-canvas-block-selected' : ''}`}
+            {...(block.type === 'step' && onPasteImage ? stepImageEvents(file => onPasteImage(block.id, file)) : {})}
             data-document-block-id={block.id} data-canvas-selected={selected ? 'true' : 'false'}>
             <div className="document-editor-block-topline">
               {renderHandle?.(item)}
@@ -127,6 +134,10 @@ export function DocumentEditorCanvas({
               onClick={event => {
               if (!unavailable && !(event.target as HTMLElement).closest('a,button,input,textarea')) onSelect(block.id);
             }}>{readOnly(block)}</div>}
+            {pasteError?.id === block.id && <div role="alert" className="document-step-paste-error field-error">
+              {pasteError.message}
+              <IconButton label="Dismiss paste error" variant="neutral" onClick={clearPasteError}><X /></IconButton>
+            </div>}
             {block.type === 'step' && renderScreenshot(block, item.stepNumber ?? 1)}
           </article>
           {gap({ sectionId: section.id, previousBlockId: block.id, nextBlockId: section.blocks[index + 1]?.id ?? null })}
