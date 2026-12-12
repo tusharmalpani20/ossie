@@ -1,3 +1,4 @@
+import { canvasNode, revealDocumentNode, visibleDocumentNode } from "./document-position";
 import { Trash2 } from "lucide-react";
 import "./document-option-dialog.css";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
@@ -68,6 +69,7 @@ import { useDocumentPublicationFlow } from "./useDocumentPublicationFlow";
 type DraftEditorProps = {
   receipt: ContentReceipt;
   actorUserId: string;
+  initialNodeId?: string;
   onBack: () => void;
   onAccessLost: () => void;
   onHistory?: () => void;
@@ -80,7 +82,7 @@ export function DraftEditor(props: DraftEditorProps) {
 }
 
 function DocumentDraftEditor({
-  receipt, actorUserId,
+  receipt, actorUserId, initialNodeId,
   onBack,
   onAccessLost,
   lifecycleOpen = false, screenshotCaptureReturn,
@@ -122,13 +124,16 @@ function DocumentDraftEditor({
     collaboration.sectionCreation.unknown ||
     collaboration.historyBusy;
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlineCurrent, setOutlineCurrent] = useState<string>();
+  const outlineDestination = useRef<HTMLElement | null>(null);
+  const entryNode = useRef(initialNodeId);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [stepSettingsId, setStepSettingsId] = useState<string | null>(null);
   const [insertionAnchor, setInsertionAnchor] = useState<DocumentBlockPlacement | null>(null);
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const [focusInserted, setFocusInserted] = useState<string | null>(null);
   const [createdTitle, setCreatedTitle] = useState<string | null>(null);
-  const [selected, setSelected] = useState("draft");
+  const [selected, setSelected] = useState(initialNodeId ?? "draft");
   const [proposals, setProposals] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discard, setDiscard] = useState(false);
@@ -201,7 +206,18 @@ function DocumentDraftEditor({
     ? collaboration.bodyBinding(active.blockId)
     : null;
   const documentDraft = collaboration.draft?.kind === "document" ? collaboration.draft : null;
+  useEffect(() => {
+    if (!entryNode.current || !documentDraft) return;
+    const destination = canvasNode(entryNode.current);
+    entryNode.current = undefined;
+    if (destination && (document.activeElement === document.body || document.activeElement === heading.current)) {
+      destination.focus({ preventScroll: true });
+      revealDocumentNode(destination);
+    }
+  }, [documentDraft]);
   const publication = useDocumentPublicationFlow({
+    selectedNodeId: selected === "draft" ? undefined : selected,
+    onPreview: () => setFocusInserted(null),
     contentId: receipt.content.id, projectId: receipt.content.projectId, editorHeading: heading,
     generation: receipt.content.generation, draft: documentDraft,
     editorBusy: editingScreenshot,
@@ -424,15 +440,11 @@ function DocumentDraftEditor({
           aria-label={group.id === "draft" ? "Document details" : group.contentsLabel ? `${group.title.split(':')[0]}: ${group.contentsLabel}` : group.title}
           data-contents-child={group.blockId ? '' : undefined}
           data-contents-section={group.fields.some(field => field.path.type === 'section') ? '' : undefined}
-          aria-current={group.id === active?.id ? "true" : undefined}
+          aria-current={group.id === (outlineCurrent ?? active?.id) ? "true" : undefined}
           onClick={() => {
-            selectDetails(group.id);
-            // Contents navigates the canvas; settings keep their own header action.
-            setInspectorOpen(false);
-            requestAnimationFrame(() => {
-              const selector = group.id === "draft" ? '.document-editor-canvas-header' : `[data-document-block-id="${CSS.escape(group.id)}"], [data-canvas-section="${CSS.escape(group.id)}"]`;
-              document.querySelector<HTMLElement>(selector)?.scrollIntoView({ block: "center" });
-            });
+            selectCanvas(group.id, false);
+            outlineDestination.current = canvasNode(group.id);
+            if (outlineDestination.current) revealDocumentNode(outlineDestination.current);
           }}
         >
           <DocumentContentsLabel group={group} />
@@ -558,7 +570,13 @@ function DocumentDraftEditor({
 
         <IconButton variant="neutral" label="Back to saved Draft" disabled={unresolved || publication.blocked || editingScreenshot} onClick={onBack}><BackActionIcon /></IconButton>
         <IconButton ref={inspectorTrigger} variant="neutral" label="Document settings" disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen} onClick={() => selectDetails("draft")}><DocumentSettingsActionIcon /></IconButton>
-        {!emptyDocument && <DocumentContents open={outlineOpen} onOpenChange={setOutlineOpen} disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen}>{outline}</DocumentContents>}
+        {!emptyDocument && <DocumentContents open={outlineOpen} onOpenChange={open => {
+          if (open) {
+            outlineDestination.current = null;
+            setOutlineCurrent(visibleDocumentNode(heading.current?.closest(".document-draft-editor") ?? null));
+          }
+          setOutlineOpen(open);
+        }} finalFocus={() => outlineDestination.current ?? undefined} disabled={!ready || stagedDialog || publication.overlayOpen || lifecycleOpen}>{outline}</DocumentContents>}
         {publication.toolbar}
       </DraftEditorHeader>
       {publication.dialog}

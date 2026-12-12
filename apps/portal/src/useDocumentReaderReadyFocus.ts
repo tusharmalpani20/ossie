@@ -1,3 +1,4 @@
+import { revealDocumentNode } from './document-position';
 import {useLayoutEffect,useRef,type RefObject} from 'react';
 
 /** Own only initial presentation and explicit Retry; preserve deliberate moves. */
@@ -53,14 +54,20 @@ export function useDocumentReaderReadyFocus({scope,enabled,ready,denied,popup,st
         intent.current.eligible=false;frames.current=[];
         const destination=target();
         if(!destination?.isConnected||!destination.getClientRects().length)return;
-        destination.scrollIntoView({block:'nearest'});
+        if (destination.hasAttribute('data-reader-node')) revealDocumentNode(destination);
+        else destination.scrollIntoView({block:'nearest'});
         const options={preventScroll:true,focusVisible:true};destination.focus(options);
       }));
     }));
     return cancelFrames;
   },[scope,enabled,ready,denied,popup,initialNodeId]);
   return {
-    initialFocus:()=>ready?target():status.current,
+    initialFocus:()=>{
+      if (!ready) return status.current;
+      const node = target();
+      if (node?.hasAttribute('data-reader-node')) revealDocumentNode(node);
+      return node;
+    },
     retry(action:()=>void,origin:HTMLElement){
       if(!live.current||latest.current.scope!==scope||latest.current.denied)return;
       epoch.current++;cancelFrames();intent.current={scope,eligible:true,origin};action();

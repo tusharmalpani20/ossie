@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import type { ReactNode, ComponentProps } from 'react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@ossie/ui/components/dialog';
@@ -11,7 +10,7 @@ export function DocumentContentsLabel({ group }: { group: Group }) {
   const step = group.fields.find(field => field.path.type === 'step');
   const section = group.fields.find(field => field.path.type === 'section');
   const number = step ? group.title.match(/^Step (\d+):/)?.[1] : null;
-  const kind = group.id === 'draft' ? 'step' : section || group.headerTitle !== undefined ? 'header'
+  const kind = group.id === 'draft' ? 'step' : section ? 'section' : group.headerTitle !== undefined ? 'header'
     : group.calloutType ?? (group.gif ? 'gif' : group.divider ? 'divider' : 'text');
   const title = group.id === 'draft' ? 'Document details' : section ? section.value || 'Untitled Section'
     : group.contentsLabel ?? (step ? step.value || 'Untitled Step' : group.title.replace(/ block$/, ''));
@@ -41,7 +40,6 @@ export function DocumentContents({ open, onOpenChange, disabled, children, final
         <header className="document-contents-header"><DialogTitle>Contents</DialogTitle>
         <DialogDescription className="sr-only">Jump to document details, a Section, or a content block.</DialogDescription></header>
         <div className="document-contents-list">{children}</div>
-        <footer className="document-contents-footer"><IconButton label="Close Contents" onClick={() => onOpenChange(false)}><Check aria-hidden="true" /></IconButton></footer>
       </DialogContent>
     </Dialog>
   </>;

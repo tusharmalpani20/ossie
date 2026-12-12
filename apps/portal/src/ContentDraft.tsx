@@ -1,8 +1,9 @@
+import { revealDocumentNode, visibleDocumentNode } from './document-position';
 import { SavedDocumentActions } from './SavedDocumentActions';
 import { SavedDocumentReading } from "./SavedDocumentReading";
 import type { StepScreenshotCaptureReturn } from "@ossie/shared";
 import { DemoPlayback } from "./DemoPlayback";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DraftKind } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
@@ -53,6 +54,7 @@ export function ContentDraft({
     [error, setError] = useState(""),
     [missing, setMissing] = useState(false);
   const [publicationBlocked, setPublicationBlocked] = useState(false);
+  const position = useRef<string | undefined>(undefined);
   const editingRef = useRef(editing);
   editingRef.current = editing;
   const alive = useRef(false),
@@ -70,7 +72,6 @@ export function ContentDraft({
     refreshing.current = true;
     const sequence = ++reads.current;
     if (!background) setLoading(true);
-    setError("");
     try {
       if (!(await callbacks.current.checkAuthority())) return;
       if (!alive.current || sequence !== reads.current) return;
@@ -93,17 +94,9 @@ export function ContentDraft({
         setMissing(true);
         return;
       }
+      setError("");
       setResult(value);
       setMissing(false);
-      if (first.current) {
-        first.current = false;
-        window.requestAnimationFrame(() => {
-          // Orient an untouched entry, but preserve a persistent shell control
-          // the user chose while this saved read was pending.
-          if (alive.current && sequence === reads.current && document.activeElement === document.body)
-            heading.current?.focus();
-        });
-      }
     } catch (failure) {
       if (!alive.current || sequence !== reads.current) return;
       if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
@@ -132,16 +125,37 @@ export function ContentDraft({
     }
   }
   loader.current = load;
+  // Wait for React to commit the new cards, even if the network response
+  // arrives before a busy frame. Never take focus from a shell control.
+  useLayoutEffect(() => {
+    if (!first.current || !result || loading || editing || error || missing || !heading.current) return;
+    first.current = false;
+    if (document.activeElement !== document.body) return;
+    const node = position.current && heading.current.closest(".content-draft-document")
+      ?.querySelector<HTMLElement>(`[data-reader-node="${CSS.escape(position.current)}"]`);
+    if (node) {
+      node.focus({ preventScroll: true });
+      revealDocumentNode(node);
+    } else heading.current.focus();
+  }, [result, loading, editing, error, missing]);
+  function currentPosition(enteringEditor: boolean) {
+    return kind === "document" ? visibleDocumentNode(document.querySelector(
+      enteringEditor ? ".content-draft-document" : ".document-draft-editor")) : undefined;
+  }
   // Same-content Back/Forward changes the accepted route without replacing this
   // component. Unrelated query changes keep the current editor and its proposals.
   useEffect(() => {
-    const leaving = editingRef.current && !requestedEditing;
+    if (editingRef.current === requestedEditing) return;
+    position.current = currentPosition(requestedEditing);
+    const leaving = !requestedEditing;
     setEditing(requestedEditing);
     if (leaving) { first.current = true; void loader.current(); }
   }, [requestedEditing]);
-  function changeEditing(next: boolean) {
+  function changeEditing(next: boolean, nodeId?: string) {
+    const destination = nodeId ?? currentPosition(next);
     const accepted = () => {
       if (!alive.current) return;
+      position.current = destination;
       setEditing(next);
       if (!next) { first.current = true; void loader.current(); }
     };
@@ -197,6 +211,7 @@ export function ContentDraft({
     return (
       <DraftEditor
         receipt={result}
+        initialNodeId={position.current}
         screenshotCaptureReturn={screenshotCaptureReturn}
         actorUserId={actorUserId}
         onHistory={onHistory}
@@ -222,7 +237,7 @@ export function ContentDraft({
         <SavedDocumentActions contentId={id} projectId={projectId} generation={content.generation} draft={draft}
           heading={heading} ready={!loading && !error && !lifecycleOpen} onBlocked={setPublicationBlocked}
           hasItems={!!itemCount} onBack={onBack} onHistory={onHistory} onAnalytics={onAnalytics} onDuplicate={onDuplicate}
-          onEdit={() => changeEditing(true)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />
+          onEdit={nodeId => changeEditing(true, nodeId)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />
         <div className="saved-document-intro">
           <h1 ref={heading} tabIndex={-1} lang={draft.locale}>{content.title}</h1>
           {content.summary && <p lang={draft.locale}>{content.summary}</p>}

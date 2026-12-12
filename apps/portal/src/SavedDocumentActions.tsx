@@ -31,7 +31,7 @@ export function SavedDocumentActions({ contentId, projectId, generation, draft, 
         duplicateDisabled={false} deleteDisabled={false}
         onDuplicate={onDuplicate && (invoker => { onDuplicate(invoker); return true; })}
         onHistory={() => { onHistory(); return true; }} onAnalytics={onAnalytics} />
-      <IconButton label="Edit Document" disabled={flow.blocked} onClick={() => onEdit()}><EditActionIcon /></IconButton>
+      <IconButton label="Edit Document" disabled={!ready || flow.blocked} onClick={() => onEdit()}><EditActionIcon /></IconButton>
     </div>
     {flow.dialog}{flow.reader}
   </header>;

@@ -1,3 +1,4 @@
+import { revealDocumentNode, visibleDocumentNode } from './document-position';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import type { DocumentDraft } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -41,28 +42,33 @@ export function SavedDocumentContents({ draft, contentId, presentationAvailable 
   draft: DocumentDraft; contentId: string; presentationAvailable?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState<string>();
   const destination = useRef<HTMLElement | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const items = documentReaderItems(draft);
   function jump(id: string) {
     destination.current = document.getElementById(id);
-    destination.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (destination.current) revealDocumentNode(destination.current);
     changeOpen(false);
   }
   function changeOpen(value: boolean) {
-    if (value) { destination.current = null; opener.current = document.activeElement as HTMLElement | null; }
+    if (value) {
+      destination.current = null;
+      opener.current = document.activeElement as HTMLElement | null;
+      setCurrent(visibleDocumentNode(opener.current?.closest('.document-reader, .content-draft-document') ?? null));
+    }
     setOpen(value);
     onOpenChange?.(value);
   }
   return <DocumentContents open={open && presentationAvailable} onOpenChange={changeOpen} disabled={!presentationAvailable}
     finalFocus={() => destination.current ?? opener.current ?? undefined}>
     <nav aria-label="Document sections" className="saved-document-contents">{draft.sections.map(section => <div key={section.id}>
-      <Button variant="ghost" data-contents-section className="content-outline-item saved-document-section-link"
+      <Button variant="ghost" data-contents-section aria-current={current === section.id || undefined} className="content-outline-item saved-document-section-link"
         onClick={() => jump(sectionId(contentId, section.id))}>
-        <span className="document-contents-mark" aria-hidden="true"><DocumentInsertionIcon kind="header" /></span>
+        <span className="document-contents-mark" aria-hidden="true"><DocumentInsertionIcon kind="section" /></span>
         <span className="document-contents-label" lang={draft.locale}>{section.title || 'Untitled Section'}</span>
       </Button>
-      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }, index) => <Button key={block.id} variant="ghost" data-contents-child
+      {items.filter(item => item.sectionId === section.id).map(({ block, stepNumber }, index) => <Button key={block.id} variant="ghost" data-contents-child aria-current={current === block.id || undefined}
         className="content-outline-item saved-document-section-link" onClick={() => jump(blockId(contentId, block.id))}>
         {block.type !== 'text' && <span className={`document-contents-mark${stepNumber ? ' document-contents-number' : ''}`} aria-hidden="true">
           {stepNumber ?? <DocumentInsertionIcon kind={block.type} />}
@@ -88,7 +94,12 @@ export function DocumentReadingCards({ draft, contentId, generation, mediaUrl, o
   draft: DocumentDraft; contentId: string; generation: number;
 }) {
   const items = documentReaderItems(draft);
-  return <div className="saved-document-reading" lang={draft.locale} onKeyDown={handleReadingStart}>
+  return <div className="saved-document-reading" lang={draft.locale} onKeyDown={handleReadingStart}
+    onFocusCapture={event => {
+      // Clicking Edit or Back moves focus to the toolbar before its click handler.
+      const target = event.target.closest<HTMLElement>('[data-reader-node]');
+      if (target) event.currentTarget.dataset.readerCurrent = target.dataset.readerNode;
+    }}>
     <DraftCoverImage cover={draft.cover} contentLanguage={draft.locale} mediaUrl={mediaUrl} onMediaFailure={onMediaFailure} />
     {draft.sections.map(section => <section key={section.id} className="saved-document-section" aria-labelledby={sectionId(contentId, section.id)}>
       <h2 id={sectionId(contentId, section.id)} data-reader-node={section.id} tabIndex={-1} className="saved-document-section-heading">{section.title || 'Untitled Section'}</h2>

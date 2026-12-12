@@ -90,7 +90,7 @@ export function DocumentEditorCanvas({
     </div>;
   }
   return <div className={`document-editor-canvas${globalEmpty && draft.sections.length === 1 ? " document-editor-canvas-blank" : ""}`} data-canvas-root="" role="region" aria-label="Document canvas">
-    <header className="document-editor-canvas-header">
+    <header tabIndex={-1} className="document-editor-canvas-header">
       <div className="document-editor-canvas-title">
         {draft.icon && <span className="document-editor-canvas-icon" aria-hidden="true">{draft.icon}</span>}
         {headerFields ?? <h2 lang={draft.locale}>{draft.title}</h2>}
@@ -101,7 +101,7 @@ export function DocumentEditorCanvas({
     </header>
     {draft.sections.map((section, index) => <section key={section.id}
       className="document-editor-canvas-section" data-canvas-section={section.id}>
-      {<div className="document-editor-section-topline"><h3 className="document-editor-canvas-section-heading">
+      {<div tabIndex={-1} className="document-editor-section-topline"><h3 className="document-editor-canvas-section-heading">
         <span className="document-editor-section-label">Section {index + 1}</span>
         {renderSectionTitle?.(section) ?? <span lang={draft.locale}>{section.title}</span>}
       </h3>{renderSectionActions?.(section)}</div>}
@@ -112,7 +112,7 @@ export function DocumentEditorCanvas({
         const selected = selectedId === block.id;
         const quiet = block.type === 'text' || block.type === 'tip' || block.type === 'alert';
         return <div key={block.id} className="document-editor-canvas-unit">
-          <article className={`document-editor-canvas-block${quiet ? ' document-editor-canvas-block-quiet' : ''}${selected ? ' document-editor-canvas-block-selected' : ''}`}
+          <article tabIndex={-1} className={`document-editor-canvas-block${quiet ? ' document-editor-canvas-block-quiet' : ''}${selected ? ' document-editor-canvas-block-selected' : ''}`}
             {...(block.type === 'step' && onPasteImage ? stepImageEvents(file => onPasteImage(block.id, file)) : {})}
             data-document-block-id={block.id} data-canvas-selected={selected ? 'true' : 'false'}>
             <div className="document-editor-block-topline">

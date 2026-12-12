@@ -8,3 +8,13 @@
 @media (max-width: 700px) { .document-draft-preview { padding: 16px; } }
 
 .document-reader .document-draft-preview-heading { max-width: 860px; margin-inline: auto; }
+
+/* The private preview scrolls inside its dialog. Keep its return and outline
+   actions reachable, leaving the full heading in normal reading order. */
+.document-reader-frame .document-draft-preview-heading { display: contents; }
+.document-reader-frame .document-draft-preview-heading > div { max-width: 860px; margin-inline: auto; }
+.document-reader-frame .document-draft-preview-actions {
+  position: sticky; top: 0; z-index: 10; background: var(--background);
+  padding-block: 10px; justify-content: flex-end; gap: 8px;
+}
+.document-reader-frame .saved-document-reading { margin-top: 10px; }
