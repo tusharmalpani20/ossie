@@ -31,15 +31,29 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
   const pause = document.createElement("button");
   const finish = document.createElement("button");
   const grip = document.createElement("button");
-  const button = (element: HTMLButtonElement, label: string, symbol: string) => {
+  // Fixed view boxes keep controls centered regardless of the page's fonts.
+  const icons = {
+    pause: "M8 5v14M16 5v14",
+    finish: "M4 12l5 5L20 6",
+    open: "M5 19L19 5M6 5h13v13",
+    grip: "M8 4h0M16 4h0M8 12h0M16 12h0M8 20h0M16 20h0",
+  };
+  const button = (element: HTMLButtonElement, label: string, icon: keyof typeof icons) => {
     element.type = "button";
-    element.textContent = symbol;
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", icons[icon]);
+    svg.append(path);
+    element.replaceChildren(svg);
     element.title = label;
     element.setAttribute("aria-label", label);
   };
-  button(pause, "Pause Ossie capture", "Ⅱ");
-  button(finish, "Finish and review in Ossie", "✓");
-  button(grip, "Move capture controls with arrow keys or drag", "⠿");
+  button(pause, "Pause Ossie capture", "pause");
+  button(finish, "Finish and review in Ossie", "finish");
+  button(grip, "Move capture controls with arrow keys or drag", "grip");
   grip.className = "grip";
   host.style.cssText = "position:fixed;right:12px;top:12px;z-index:2147483647;";
   const style = document.createElement("style");
@@ -47,10 +61,13 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
     :host{font:600 13px/1.3 system-ui;color:#fff}
     div{display:flex;gap:4px;align-items:center;background:#27165d;border:2px solid #fff;
       border-radius:14px;padding:4px;box-shadow:0 2px 9px #17112240;user-select:none}
-    span{margin-inline-end:8px}
-    span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#ffc857}
+    span{display:flex;align-items:center;gap:6px;margin-inline-end:8px;white-space:nowrap}
+    span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffc857}
     span.live:before{background:#ff7790}
-    button{font:700 17px/1 system-ui;background:#fff;color:#27165d;border:0;border-radius:8px;width:34px;height:34px;cursor:pointer}
+    button:not([hidden]){display:grid;place-items:center}
+    svg{width:18px;height:18px;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
+    .grip svg{stroke-width:4}
+    button{padding:0;background:#fff;color:#27165d;border:0;border-radius:8px;width:34px;height:34px;cursor:pointer}
     button:hover{background:#e8e1ff}
     button:focus-visible{outline:3px solid #ffc857;outline-offset:1px}
     .grip{touch-action:none;background:transparent;color:#fff;cursor:grab;width:26px}
@@ -100,8 +117,8 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
     status.textContent = value ? "Ossie recording" : "Ossie paused";
     status.className = value ? "live" : "";
     pause.hidden = !value;
-    if (value) button(finish, "Finish and review in Ossie", "✓");
-    else button(finish, "Open Ossie capture controls", "↗");
+    if (value) button(finish, "Finish and review in Ossie", "finish");
+    else button(finish, "Open Ossie capture controls", "open");
     if (host.style.left) clamp();
   };
   const send = (message: Record<string, unknown>, heartbeat = false) => {

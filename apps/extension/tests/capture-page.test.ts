@@ -9,6 +9,7 @@ class ElementFake {
   setAttribute(_key: string, _value: string) {}
   attachShadow() { return { append() {} }; }
   append(..._nodes: unknown[]) {}
+  replaceChildren(..._nodes: unknown[]) {}
   remove() { this.isConnected = false; }
   addEventListener(key: string, fn: (event: unknown) => void) { this.listeners.set(key, fn); }
   removeEventListener(key: string) { this.listeners.delete(key); }
@@ -25,6 +26,7 @@ function environment(reply: (value: unknown) => Promise<unknown> = async () => (
   const location = { href: "https://user:password@example.test/path?token=private#secret", assign(url: string) { this.href = url; } };
   const previousBadge = new ElementFake("DIV");
   const document = { title: "Synthetic page", baseURI: location.href, querySelector: () => null, querySelectorAll: (selector: string) => selector === "[data-ossie-capture-badge]" ? [previousBadge] : [],
+    createElementNS: (_ns: string, tag: string) => new ElementFake(tag),
     documentElement: new ElementFake("HTML"), createElement: (tag: string) => { const item = new ElementFake(tag.toUpperCase()); nodes.push(item); if (tag === "button") buttons.push(item); return item; }, addEventListener: (key: string, fn: (event: unknown) => void) => listeners.set(key, fn), removeEventListener: (key: string) => listeners.delete(key) };
   const chrome = { runtime: { id: "ossie-test", sendMessage: async (message: unknown) => { sent.push(message); return reply(message); } } };
   const run = new Function("window", "document", "location", "innerWidth", "innerHeight", "scrollX", "scrollY", "chrome", "Element", "setInterval", "clearInterval", `return (${collectPage.toString()})("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", true)`);
