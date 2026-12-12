@@ -1,6 +1,5 @@
 import type { ChangeEvent } from "react";
 import type { DraftLabelPath } from "@ossie/shared";
-import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { labelKey } from "./useDraftCollaboration";
 import type { Field } from "./draft-editor-fields";
@@ -24,17 +23,16 @@ export function DraftLabelFields({ fields, proposals, errors, disabled, getValue
       "aria-invalid": !!errors[key] || value.length > field.maximum || (!field.optional && !value.trim()),
       "aria-describedby": `${id}-help${errors[key] ? ` ${id}-error` : ""}`,
       onFocus: () => focus(field.path), onBlur: () => focus(null),
-      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => edit(field, event.target.value),
+      onChange: (event: ChangeEvent<HTMLTextAreaElement>) => edit(field, event.target.value),
     };
     return <div className="draft-label-field" key={key}>
       <label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
       {field.path.field !== "title" ? <Textarea {...attributes} />
-        : !inlineDraft ? <Input {...attributes} />
         : <Textarea {...attributes} className="document-title-field" rows={1}
           onKeyDown={event => {
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              document.getElementById("draft-label-draft--summary")?.focus();
+              if (inlineDraft) document.getElementById("draft-label-draft--summary")?.focus();
             }
           }}
           onChange={event => edit(field, event.target.value.replace(/[\r\n]+/g, " "))} />}

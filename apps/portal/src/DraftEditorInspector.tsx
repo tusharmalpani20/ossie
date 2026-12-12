@@ -68,8 +68,8 @@ export function DraftEditorInspector({ kind = "document", title, children, open,
         if (requested?.isConnected) return requested;
         // Creation hooks can run before the sheet portal attaches. Hand off
         // confirmed title focus at Dialog's actual mounted focus boundary.
-        const selector = focusMetadata ? 'input[id$="-locale"]' : focusCreatedTitle ? 'input[id$="-title"]' : null;
-        return selector ? document.querySelector<HTMLInputElement>(`.document-editor-inspector ${selector}`) ?? heading.current : heading.current;
+        const selector = focusMetadata ? 'input[id$="-locale"]' : focusCreatedTitle ? ':is(input,textarea)[id$="-title"]' : null;
+        return selector ? document.querySelector<HTMLElement>(`.document-editor-inspector ${selector}`) ?? heading.current : heading.current;
       }}
       finalFocus={finalFocus ?? (() => {
         const target = document.getElementById(kind === "demo" ? "demo-selected-heading" : "draft-selected-heading") ?? trigger.current;

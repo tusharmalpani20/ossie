@@ -27,7 +27,7 @@ export function useDraftSectionCreation({ inline = false, draft, activeId, state
     const id = created.current;
     if (!id || target || stale || activeId !== id) return;
     const title = document.getElementById(`draft-label-section-${id}-title`);
-    if (!(title instanceof HTMLInputElement)) return;
+    if (!title) return;
     title.focus(); created.current = null;
   }, [target, activeId, stale, draft]);
   async function submit(title: string, placement: DocumentSectionPlacement) {

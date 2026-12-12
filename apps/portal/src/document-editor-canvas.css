@@ -100,10 +100,11 @@
 .document-editor-block-actions { display: flex; align-items: center; gap: 8px; opacity: 0; transition: opacity 120ms ease; }
 .document-editor-canvas-block:is(:hover,:focus-within,.document-editor-canvas-block-selected) .document-editor-block-actions { opacity: 1; }
 .document-editor-inline-fields .draft-label-field { min-width: 0; }
+.document-editor-inline-fields textarea { field-sizing: content; resize: none; overflow-wrap: anywhere; }
 .document-editor-inline-fields .draft-label-field label,
 .document-editor-inline-fields .draft-label-field small { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-.document-editor-inline-fields input { font-weight: 600; min-width: 0; }
-.document-editor-inline-fields input:not(:focus):not(:hover):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
+.document-editor-inline-fields :is(input,textarea) { font-weight: 600; min-width: 0; }
+.document-editor-inline-fields :is(input,textarea):not(:focus):not(:hover):not([aria-invalid="true"]) { border-color: transparent; background: transparent; box-shadow: none; }
 .document-editor-canvas-step-number { border-radius: 50%; flex-shrink: 0; }
 .document-editor-badge-alert { background: var(--error); color: var(--error-foreground); }
 .document-editor-badge-tip { background: var(--main); color: var(--main-foreground); }
@@ -146,8 +147,6 @@
   .document-editor-canvas-unit { padding-inline-start: 48px; }
   .document-editor-canvas .document-editor-block-grip { position: absolute; left: -48px; top: 16px; }
 }
-@media (max-width: 700px) {
-}
 .document-editor-canvas .document-body-editor > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
 
 @media (min-width: 701px) {
@@ -157,13 +156,13 @@
 
 /* Editing targets are text fields, not tactile action buttons. */
 .document-editor-canvas .document-editor-inline-fields { width: 100%; min-width: 0; }
-.document-editor-canvas .document-editor-inline-fields input {
+.document-editor-canvas .document-editor-inline-fields :is(input,textarea) {
   width: 100%; height: auto; min-height: 44px; padding: 6px 8px;
   font: inherit; font-weight: 600; box-shadow: none; transform: none; translate: none;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
-.document-editor-canvas .document-editor-inline-fields :is(input,label,small) { cursor: text; }
-.document-editor-inline-fields input:focus { background: var(--surface); }
+.document-editor-canvas .document-editor-inline-fields :is(input,textarea,label,small) { cursor: text; }
+.document-editor-inline-fields :is(input,textarea):focus { background: var(--surface); }
 .document-editor-block-reading[tabindex] { min-height: 44px; }
 .document-editor-block-reading[tabindex]:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
 .document-editor-section-actions { opacity: 0; transition: opacity 120ms ease; }
@@ -172,7 +171,7 @@
   .document-editor-section-actions { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .document-editor-section-actions, .document-editor-canvas .document-editor-inline-fields input { transition: none; }
+  .document-editor-section-actions, .document-editor-canvas .document-editor-inline-fields :is(input,textarea) { transition: none; }
 }
 /* Formatting belongs to the text being edited; title focus keeps the canvas quiet. */
 /* Portaled formatting controls move focus outside the editor; retain their anchor. */
@@ -197,4 +196,12 @@
   .document-editor-canvas .document-editor-block-actions { flex-basis: auto; margin-inline-start: auto; }
   .document-editor-canvas .document-editor-canvas-block-heading { flex: 1 1 120px; }
   .document-editor-canvas .document-editor-canvas-block { padding: 12px; }
+}
+
+@media (max-width: 500px) {
+  /* Put the title on its own line so the grip and actions cannot squeeze it. */
+  .document-editor-canvas .document-editor-canvas-block-heading:has(.document-editor-inline-fields) {
+    order: 1; flex-basis: 100%;
+  }
+  .document-editor-section-actions { margin-inline-start: auto; }
 }

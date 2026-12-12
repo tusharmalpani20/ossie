@@ -301,7 +301,7 @@ async function selectSource(source:DocumentBlock) {
 // Canvas title fields remain mounted even when another block is selected.
 async function focusCanvasTitle128(id:string) {
  await closeDetails128();
- const input=`[data-document-block-id="${id}"] input[id$="-title"]`;
+ const input=`[data-document-block-id="${id}"] textarea[id$="-title"]`;
  await browser('focus',input);
  await browser('wait','--fn',`document.querySelector(${JSON.stringify(input)})===document.activeElement&&document.querySelector(${JSON.stringify(`[data-document-block-id="${id}"]`)})?.getAttribute('data-canvas-selected')==='true'`);
 }
@@ -752,9 +752,11 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline title edi
   expect(await evaluate("document.querySelectorAll('[contenteditable=true]').length===1&&document.querySelector('[contenteditable=true]')===window.documentCanvasBody128")).toBe(true);
   expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
   await focusCanvasTitle128(step.id);
-  const literalTitle='  Literal Step title128  ';
+  const literalTitle='  Literal Step title128 that wraps on a phone without cutting off the last word  ';
   await browser('snapshot','-i');await browser('find','label','Step title','fill',literalTitle);await saved();
-  expect(await evaluate("document.querySelector('[data-canvas-selected=true] .document-editor-inline-fields input').value")).toBe(literalTitle);
+  expect(await evaluate(`(()=>{const title=document.querySelector('[data-canvas-selected=true] .document-editor-inline-fields textarea');
+   return {value:title.value,wrapped:title.clientHeight>44,readable:title.clientHeight>=title.scrollHeight && title.clientWidth>=title.scrollWidth};})()`))
+    .toEqual({value:literalTitle,wrapped:true,readable:true});
   await browser('set','viewport','1280','800');
   await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'literal label Undo restored');
   const insertionBase=await pin(s.id,s.projectId);
