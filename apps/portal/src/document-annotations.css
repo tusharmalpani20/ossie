@@ -116,16 +116,32 @@
   gap: 8px;
   padding: 10px;
 }
-.annotation-context-heading,
-.annotation-context-appearance {
+.annotation-context-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.annotation-context-appearance > * {
-  flex: 1;
-  min-width: 0;
+.annotation-context-appearance {
+  display: grid;
+  gap: 8px;
+}
+.annotation-context-appearance [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.annotation-color-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--surface);
+  outline: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--annotation-color, var(--foreground));
+}
+/* Default highlights use the highlight fill and primary outline together. */
+.annotation-color-swatch[data-mark="highlight"][data-annotation-color="default"] {
+  background: linear-gradient(135deg, var(--main) 50%, var(--highlight) 50%);
 }
 .annotation-context-card :is(label, strong) {
   font-size: .8125rem;

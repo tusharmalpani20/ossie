@@ -1,7 +1,7 @@
 import { annotationKind } from "./AnnotationOverlay";
 import type { MarkAdjustment } from "./annotation-geometry";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, Locate, Trash2 } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import {
@@ -18,16 +18,16 @@ import type {
 import type { RefObject } from "react";
 
 const annotationColors = [
-  { value: "default", label: "Theme default" },
-  { value: "primary", label: "Primary" },
-  { value: "highlight", label: "Highlight" },
+  { value: "default", label: "Use theme default" },
+  { value: "primary", label: "Use primary color" },
+  { value: "highlight", label: "Use highlight color" },
 ] as const;
 const calloutSides = [
-  { value: "auto", label: "Auto" },
-  { value: "top", label: "Above" },
-  { value: "right", label: "Right" },
-  { value: "bottom", label: "Below" },
-  { value: "left", label: "Left" },
+  { value: "auto", label: "Place callout automatically", Icon: Locate },
+  { value: "top", label: "Place callout above", Icon: ArrowUp },
+  { value: "right", label: "Place callout to the right", Icon: ArrowRight },
+  { value: "bottom", label: "Place callout below", Icon: ArrowDown },
+  { value: "left", label: "Place callout to the left", Icon: ArrowLeft },
 ] as const;
 const directions = [
   ["left", ArrowLeft, -1, 0],
@@ -41,29 +41,6 @@ const resizeActions = [
   ["Shorter", ChevronsDownUp, 0, -1],
   ["Taller", ChevronsUpDown, 0, 1],
 ] as const;
-
-function AppearanceSelect<Value extends string>({ id, label, items, value, disabled, onChange }: {
-  id: string;
-  label: string;
-  items: ReadonlyArray<{ value: Value; label: string }>;
-  value: Value;
-  disabled: boolean;
-  onChange: (value: Value) => void;
-}) {
-  return (
-    <div className="draft-label-field">
-      <label id={id}>{label}</label>
-      <Select items={items} value={value} disabled={disabled} onValueChange={choice => {
-        if (choice !== null) onChange(choice);
-      }}>
-        <SelectTrigger aria-labelledby={id}><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {items.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
 
 export function AnnotationInspector({
   value,
@@ -153,21 +130,36 @@ export function AnnotationInspector({
         </div>
       )}
       {selected && selected.type !== "blur" && (
-        <div className={compact ? "annotation-context-appearance" : "contents"}>
-          <AppearanceSelect id="annotation-color" label="Annotation color" items={annotationColors}
-            value={selected.color ?? "default"} disabled={disabled} onChange={color => {
-              const next = { ...selected };
-              if (color === "default") delete next.color;
-              else next.color = color;
-              changeAppearance(next);
-            }} />
-          <AppearanceSelect id="annotation-placement" label="Callout placement" items={calloutSides}
-            value={selected.placement ?? "auto"} disabled={disabled} onChange={placement => {
-              const next = { ...selected };
-              if (placement === "auto") delete next.placement;
-              else next.placement = placement;
-              changeAppearance(next);
-            }} />
+        <div className="annotation-context-appearance">
+          <div role="group" aria-label="Annotation color">
+            {annotationColors.map(({ value: color, label }) => {
+              const active = color === (selected.color ?? "default");
+              return <IconButton key={color} label={label} disabled={disabled} aria-pressed={active}
+                density="compact" variant={active ? "default" : "neutral"} onClick={() => {
+                  const next = { ...selected };
+                  if (color === "default") delete next.color;
+                  else next.color = color;
+                  changeAppearance(next);
+                }}>
+                <span className="annotation-color-swatch" data-annotation-color={color}
+                  data-mark={selected.type} aria-hidden="true" />
+              </IconButton>;
+            })}
+          </div>
+          <div role="group" aria-label="Callout placement">
+            {calloutSides.map(({ value: placement, label, Icon }) => {
+              const active = placement === (selected.placement ?? "auto");
+              return <IconButton key={placement} label={label} disabled={disabled} aria-pressed={active}
+                density="compact" variant={active ? "default" : "neutral"} onClick={() => {
+                  const next = { ...selected };
+                  if (placement === "auto") delete next.placement;
+                  else next.placement = placement;
+                  changeAppearance(next);
+                }}>
+                <Icon aria-hidden="true" />
+              </IconButton>;
+            })}
+          </div>
         </div>
       )}
       {!compact && <>

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { DocumentAnnotation } from "@ossie/shared";
 import { DocumentAnnotatedImage } from "./DocumentAnnotatedImage";
 import { AnnotationStage } from "./annotation-stage";
+import { AnnotationInspector } from "./AnnotationInspector";
 import { expect, test } from "bun:test";
 import {
   adjustRectangle,
@@ -14,6 +15,30 @@ import {
   visibleAnnotationArrowMidpoint,
 } from "./annotation-geometry";
 import { AnnotationHistory } from "./annotation-history";
+
+test("the inline inspector exposes the selected theme color and callout side directly", () => {
+  const mark: DocumentAnnotation = {
+    id: "box", type: "box", label: "Sign in", x: .1, y: .2, width: .2, height: .1,
+    color: "highlight", placement: "right",
+  };
+  const noop = () => {};
+  function inspect(selected: DocumentAnnotation) {
+    return renderToStaticMarkup(createElement(AnnotationInspector, {
+      selected, value: { decorative: false, altText: "Account menu", annotations: [selected] },
+      compact: true, disabled: false, errors: {}, labelRef: { current: null }, altRef: { current: null },
+      onNudge: noop, onBegin: noop, onCommit: noop, onChange: noop, onRemove: noop,
+    }));
+  }
+  const markup = inspect(mark);
+  const active = markup.match(/<button[^>]*aria-pressed="true"[^>]*>/g);
+  expect(active).toHaveLength(2);
+  expect(active?.[0]).toContain('aria-label="Use highlight color"');
+  expect(active?.[1]).toContain('aria-label="Place callout to the right"');
+  expect(markup).not.toContain('role="combobox"');
+  const blur = inspect({ type: "blur", id: "blur", label: "Order", x: .1, y: .2, width: .2, height: .1 });
+  expect(blur).not.toContain("Annotation color");
+  expect(blur).not.toContain("Callout placement");
+});
 
 test("the inline crop omits hidden mark controls and keeps intersecting arrows keyboard reachable", () => {
   const crop = { x: .1, y: .2, width: .25, height: .35 };
