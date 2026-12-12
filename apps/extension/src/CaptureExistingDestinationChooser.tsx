@@ -8,7 +8,7 @@ import { Field } from "@ossie/ui/components/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
-import { Search, Check, RefreshCw, Plus } from "lucide-react";
+import { Search, Pencil, RefreshCw, Plus } from "lucide-react";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
 import { CaptureDestinationChooser } from "./capture-destination-chooser";
 import type { ConnectionState } from "./extension-types";
@@ -117,7 +117,14 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
       <p>{view ? "Check your connection and Project access." : `Checking Project access…`}</p>
       <IconButton label="Refresh connection" variant="neutral" onClick={() => { if (currentKey.current === key) onAuthorityLost(); }} disabled={disabled}><RefreshCw aria-hidden="true" /></IconButton>
     </div> : <>
-      <Field id={`${id}-search`} label={`Search ${contentName}s in this Project`}>
+      {view.content ? <Button variant="outline" className="extension-choice"
+        aria-label={`Change ${contentName}: ${view.content.title}`} disabled={pending}
+        onClick={() => {
+          void currentClient()?.loadContents(view.query);
+          requestAnimationFrame(() => document.getElementById(`${id}-search`)?.focus());
+        }}>
+        <span>{view.content.title}</span><Pencil aria-hidden="true" />
+      </Button> : <Field id={`${id}-search`} label={`Search ${contentName}s in this Project`}>
         <div className="extension-search-row">
           <div className="extension-search">
             <Search aria-hidden="true" />
@@ -158,14 +165,14 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
             }}
           />}
         </div>
-      </Field>
+      </Field>}
       {editing && <p role="status">Updating results…</p>}
       {view.query.q && <p className="sr-only">Applied search: “{view.query.q}”</p>}
       {view.loading && <p role="status">{view.loading === "contents" ? `Checking available ${contentName}s…` : view.loading === "parents" ? `Loading ${parentName}s…` : view.loading === "entries" ? "Loading exact positions…" : "Checking the selected destination…"}</p>}
       {view.error && <div className="extension-status" data-state="error" role="alert"><p>{view.error}</p>
         <IconButton label={view.stale ? "Load current choices" : "Retry destination choices"} variant="neutral" disabled={pending} onClick={() => void currentClient()?.loadContents(view.query)}><RefreshCw aria-hidden="true" /></IconButton>
       </div>}
-      {view.contents && <>
+      {view.contents && !view.content && <>
         <p className="sr-only" ref={resultsHeading} tabIndex={-1} role="status">{view.contents.total} matching {contentName}s · {view.contents.totalAll} eligible {contentName}s</p>
         {!view.contents.total ? <div className="extension-empty">
           <EmptyStateIllustration kind={kind === "demo" ? "demos" : "documents"} />
@@ -174,7 +181,11 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
           {!view.contents.totalAll && <IconButton label={`Choose New ${contentName}`} variant="neutral" disabled={disabled} onClick={() => { if (currentClient()) onChooseNew(); }}><Plus aria-hidden="true" /></IconButton>}
         </div> : <>
 
-          <VirtualList items={view.contents.items} getKey={content => content.id} total={view.contents.total} offset={(view.contents.page - 1) * view.contents.pageSize} resetKey={`${key}:${view.query.q}:${view.contents.page}:${view.contents.pageSize}`} label={`${contentName} capture destinations`} renderItem={content => <Button className="extension-choice" variant="neutral" disabled={pending} aria-pressed={view.content?.id === content.id} onClick={() => void currentClient()?.selectContent(content.id)}><span>{content.title}</span>{view.content?.id === content.id ? <Check aria-label="Selected" /> : null}</Button>} />
+          <VirtualList items={view.contents.items} getKey={content => content.id} total={view.contents.total} offset={(view.contents.page - 1) * view.contents.pageSize} resetKey={`${key}:${view.query.q}:${view.contents.page}:${view.contents.pageSize}`} label={`${contentName} capture destinations`} renderItem={content => <Button className="extension-choice" variant="ghost" disabled={pending} onClick={async () => {
+            await currentClient()?.selectContent(content.id);
+            if (currentClient()?.view.content?.id === content.id)
+              requestAnimationFrame(() => document.getElementById(`${id}-section`)?.focus());
+          }}><span>{content.title}</span></Button>} />
           {view.contents.total > view.contents.pageSize && <CollectionPagination compact ariaLabel={`${contentName} destination pages`} total={view.contents.total} page={view.contents.page} pageSize={view.contents.pageSize} disabled={pending} onPage={page => { if (!currentClient()) return; focusPage.current = true; void currentClient()?.loadContents({ ...view.query, page }); }} onPageSize={pageSize => {
             if (currentClient() && (pageSize === 25 || pageSize === 50 || pageSize === 100)) { focusPage.current = true; void currentClient()?.loadContents({ ...view.query, page: 1, pageSize }); }
           }} />}
@@ -191,14 +202,20 @@ export function CaptureExistingDestinationChooser({ kind, connection, disabled, 
       </>}
       {view.entries && <>
         <Field id={`${id}-gap`} label={`Insert captured ${capturedName} in ${view.parent?.title ?? `this ${parentName}`}`}>
-          <Select value={view.gap?.position ?? null} disabled={pending} onValueChange={value => { if (typeof value === "number") currentClient()?.selectGap(value); }}>
+          <Select value={view.gap?.position ?? null} disabled={pending} onValueChange={value => {
+            const chooser = currentClient();
+            if (typeof value !== "number" || !chooser || pending) return;
+            chooser.selectGap(value);
+            if (chooser.view.gap?.position !== value) return;
+            focusReview.current = true;
+            void chooser.review();
+          }}>
             <SelectTrigger id={`${id}-gap`}><SelectValue placeholder="Choose an exact position">{view.gap ? gapLabel(view.gap) : undefined}</SelectValue></SelectTrigger>
             <SelectContent>{view.gaps.map(gap => <SelectItem key={gap.position} value={gap.position}>{gapLabel(gap)}</SelectItem>)}</SelectContent>
           </Select>
         </Field>
         {view.entries.total > view.entries.pageSize && <CollectionPagination compact ariaLabel="Insertion position pages" total={view.entries.total} page={view.entries.page} pageSize={view.entries.pageSize} disabled={pending} onPage={page => { if (!currentClient()) return; focusPage.current = true; void currentClient()?.loadEntries(page); }} />}
       </>}
-      {view.gap && <div className="extension-icon-actions"><IconButton label="Review exact destination" variant="neutral" disabled={pending} onClick={() => { if (!currentClient()) return; focusReview.current = true; void currentClient()?.review(); }}><Check aria-hidden="true" /></IconButton></div>}
       {view.review && !editing && !composing && <div ref={reviewCard} className="capture-scope" role="status"><h3 ref={reviewHeading} tabIndex={-1}>Destination checked</h3>
         <span>{view.review.content.title}</span><span>{parentName}: {view.review.gap.parent.title}</span><span>{gapLabel(view.review.gap)}</span>
         <p>Ossie will check this position again before saving.</p>
