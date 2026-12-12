@@ -13,6 +13,8 @@ import {
 } from '@ossie/shared';
 import { Button, buttonVariants } from '@ossie/ui/components/button';
 import { Field } from '@ossie/ui/components/field';
+import { beforeNavigateEvent } from './navigation';
+import { Textarea } from '@ossie/ui/components/textarea';
 import { Input } from '@ossie/ui/components/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@ossie/ui/components/dialog';
@@ -52,12 +54,15 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   });
   const [body, setBody] = useState<DraftBody>(emptyBody), [bodyError, setBodyError] = useState('');
   const [title, setTitle] = useState('');
-  const [actionTitle, setActionTitle] = useState(cardKind === 'welcome' ? 'Get started' : 'Finish');
+  const defaultLabel = cardKind === 'welcome' ? 'Get started' : 'Finish';
+  const defaultDestination = cardKind === 'welcome' ? 'next' : 'finish';
+  const [actionTitle, setActionTitle] = useState(defaultLabel);
+  const [discard, setDiscard] = useState(false);
   const [customName, setCustomName] = useState('');
   const accessible = customName.trim() ? customName : actionTitle;
   const [settings, setSettings] = useState(false);
   const [style, setStyle] = useState<'primary' | 'neutral'>('primary');
-  const [destination, setDestination] = useState<DemoGuideDestination['type']>(cardKind === 'finish' ? 'finish' : 'next');
+  const [destination, setDestination] = useState<Exclude<DemoGuideDestination['type'],'none'>>(defaultDestination);
   const [target, setTarget] = useState('');
   const [snapshot, setSnapshot] = useState(() => structuredClone(draft));
   const [chosen, setChosen] = useState<DemoScreenPlacement | null>(() => ({ ...placement }));
@@ -71,7 +76,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const activeRender = useRef(renderBinding); activeRender.current = renderBinding;
   const isCurrentRender = () => alive.current && activeRender.current === renderBinding;
   const identity = useRef({ screenId: createId(), actionId: createId(), cardKind });
-  const heading = useRef<HTMLHeadingElement>(null), titleInput = useRef<HTMLInputElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
+  const heading = useRef<HTMLHeadingElement>(null), titleInput = useRef<HTMLTextAreaElement>(null), trigger = useRef(document.activeElement as HTMLElement | null);
   const scrollArea = useRef<HTMLDivElement>(null);
   const key = reviewKey(draft), nextContext = JSON.stringify({ key, connected, stale, cardKind, chosen });
   const latest = useRef(nextContext);
@@ -83,6 +88,31 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const freshGap = chosen ? currentGap(draft, chosen) : null;
   const gapMissing = !freshGap;
   const kindName = cardKind === 'welcome' ? 'Welcome' : 'Finish';
+
+  const dirty = !!(title || bodyError || customName || target || actionTitle !== defaultLabel ||
+    style !== 'primary' || destination !== defaultDestination || JSON.stringify(body) !== JSON.stringify(emptyBody));
+  function leave() {
+    if (!isCurrentRender() || locked || busy.current) return;
+    if (dirty) setDiscard(true);
+    else onClose();
+  }
+  useEffect(() => {
+    if (!dirty && !locked) return;
+    const guard = (event: Event) => {
+      event.preventDefault();
+      if (!locked) setDiscard(true);
+    };
+    const unload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener(beforeNavigateEvent, guard);
+    window.addEventListener('beforeunload', unload);
+    return () => {
+      window.removeEventListener(beforeNavigateEvent, guard);
+      window.removeEventListener('beforeunload', unload);
+    };
+  }, [dirty, locked]);
 
   useEffect(() => {
     alive.current = true;
@@ -143,6 +173,14 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       const targetId = field === 'destination' ? destination === 'url' ? 'url' : destination === 'screen' || destination === 'chapter' ? 'target' : 'destination' : field;
       if (field === 'body') document.querySelector<HTMLElement>('#demo-card-body [role="textbox"]')?.focus();
       else document.getElementById(`demo-card-${targetId}`)?.focus();
+    });
+  }
+  function clearError(field: string) {
+    setErrors(previous => {
+      if (!previous[field]) return previous;
+      const next = { ...previous };
+      delete next[field];
+      return next;
     });
   }
   function validateFields() {
@@ -207,9 +245,9 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const pendingNext = resolved?.route.issue === 'terminal-next';
   const destinationLabel = pendingNext ? 'Add a screen after this card before publishing.'
     : resolved && !resolved.error ? resolved.target
-    : demoCtaDestinationLabels[destination as keyof typeof demoCtaDestinationLabels];
+    : demoCtaDestinationLabels[destination];
 
-  return <Dialog open onOpenChange={open => { if (isCurrentRender() && !open && !locked && !busy.current) onClose(); }}>
+  return <Dialog open onOpenChange={open => { if (!open) leave(); }}>
     <DialogContent className="demo-dialog-anatomy demo-card-insert-dialog" initialFocus={titleInput} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
       <div className="demo-ordering-heading">
@@ -230,12 +268,12 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
         </section>}
         <div className="demo-card-fields" hidden={reviewing}>
           <div className="demo-card-title-field">
-            <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Input id="demo-card-title" ref={titleInput} placeholder={cardKind === 'welcome' ? 'Welcome to your Demo' : 'You’re all done!'} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTitle(event.target.value); }} /></Field>
+            <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Textarea rows={1} id="demo-card-title" ref={titleInput} placeholder={cardKind === 'welcome' ? 'Welcome to your Demo' : 'You’re all done!'} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setTitle(event.target.value.replace(/[\r\n]+/g, " ")); clearError('title'); } }} /></Field>
           </div>
           <div id="demo-card-body" role="group" aria-label="Card body" aria-describedby={errors.body || bodyError ? 'demo-card-body-error' : undefined}><DocumentBodyEditor fragment={local.fragment} awareness={null} blockId={identity.current.screenId} caretsEnabled={false} manager={local.manager} disabled={disabled} focusInitially={false} accessibleLabel={`${kindName} card body`} onBoundary={() => { if (isCurrentRender()) local.manager.stopCapturing(); }} onFocus={() => {}} onUndo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.undo(); }} onRedo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.redo(); }} />
       {(errors.body || bodyError) && <p id="demo-card-body-error" className="form-error" role="alert">{errors.body || bodyError}</p>}</div>
           <div className="demo-card-button-field" data-style={style}>
-            <Field id="demo-card-action" label="Button label (required)" error={errors.action}><Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setActionTitle(event.target.value); }} /></Field>
+            <Field id="demo-card-action" label="Button label (required)" error={errors.action}><Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setActionTitle(event.target.value); clearError('action'); } }} /></Field>
           </div>
         </div>
         <div className="demo-card-action-summary">
@@ -247,14 +285,14 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
         {reviewing && customName.trim() && <p>Screen reader label · {accessible}</p>}
         {!reviewing && settings && <div className="demo-card-settings">
           {cardKind === 'welcome' && <Field id="demo-card-destination" label="On click" error={errors.destination}>
-      <Select items={Object.entries(demoCtaDestinationLabels).map(([value, label]) => ({ value, label }))} value={destination} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'next' || value === 'screen' || value === 'chapter' || value === 'url' || value === 'finish')) { setDestination(value); setTarget(''); } }}><SelectTrigger id="demo-card-destination" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? 'demo-card-destination-error' : undefined}><SelectValue placeholder="Choose a destination" /></SelectTrigger><SelectContent>{Object.entries(demoCtaDestinationLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
+      <Select items={Object.entries(demoCtaDestinationLabels).map(([value, label]) => ({ value, label }))} value={destination} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'next' || value === 'screen' || value === 'chapter' || value === 'url' || value === 'finish')) { setDestination(value); setTarget(''); clearError('destination'); } }}><SelectTrigger id="demo-card-destination" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? 'demo-card-destination-error' : undefined}><SelectValue placeholder="Choose a destination" /></SelectTrigger><SelectContent>{Object.entries(demoCtaDestinationLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
     </Field>}
     {(destination === 'screen' || destination === 'chapter') && <Field id="demo-card-target" label={destination === 'screen' ? 'Target Screen' : 'Target Chapter'} error={errors.destination}>
-      <Select items={destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ value: screen.id, label: `${chapter.title} · ${screen.title}` }))) : draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={target} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current) setTarget(value ?? ''); }}><SelectTrigger id="demo-card-target" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? "demo-card-target-error" : undefined}><SelectValue placeholder="Choose a target" /></SelectTrigger><SelectContent>{destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => <SelectItem key={screen.id} value={screen.id}>{chapter.title} · {screen.title}</SelectItem>)) : draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{!chapter.screens.length && ' · No Screens'}</SelectItem>)}</SelectContent></Select>
+      <Select items={destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ value: screen.id, label: `${chapter.title} · ${screen.title}` }))) : draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={target} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current) { setTarget(value ?? ''); clearError('destination'); } }}><SelectTrigger id="demo-card-target" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? "demo-card-target-error" : undefined}><SelectValue placeholder="Choose a target" /></SelectTrigger><SelectContent>{destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => <SelectItem key={screen.id} value={screen.id}>{chapter.title} · {screen.title}</SelectItem>)) : draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{!chapter.screens.length && ' · No Screens'}</SelectItem>)}</SelectContent></Select>
     </Field>}
-    {destination === 'url' && <Field id="demo-card-url" label="External URL" error={errors.destination} help="Absolute HTTPS; HTTP on localhost is supported for testing."><Input id="demo-card-url" type="url" value={target} disabled={disabled} aria-invalid={!!errors.destination} aria-describedby={`demo-card-url-help${errors.destination ? ' demo-card-url-error' : ''}`} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTarget(event.target.value); }} /></Field>}
+    {destination === 'url' && <Field id="demo-card-url" label="External URL" error={errors.destination} help="Absolute HTTPS; HTTP on localhost is supported for testing."><Input id="demo-card-url" type="url" value={target} disabled={disabled} aria-invalid={!!errors.destination} aria-describedby={`demo-card-url-help${errors.destination ? ' demo-card-url-error' : ''}`} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setTarget(event.target.value); clearError('destination'); } }} /></Field>}
     <label>Button style<Select items={[{ value: 'primary', label: 'Primary' }, { value: 'neutral', label: 'Neutral' }]} value={style} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'primary' || value === 'neutral')) setStyle(value); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
-          <Field id="demo-card-accessible" label="Screen reader label" error={errors.accessible}><Input id="demo-card-accessible" placeholder={actionTitle} maxLength={1000} disabled={disabled} value={customName} aria-invalid={!!errors.accessible} aria-describedby={errors.accessible ? 'demo-card-accessible-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setCustomName(event.target.value); }} /></Field>
+          <Field id="demo-card-accessible" label="Screen reader label" error={errors.accessible}><Input id="demo-card-accessible" placeholder={actionTitle} maxLength={1000} disabled={disabled} value={customName} aria-invalid={!!errors.accessible} aria-describedby={errors.accessible ? 'demo-card-accessible-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setCustomName(event.target.value); clearError('accessible'); } }} /></Field>
         </div>}
         {(changed || state.conflict || gapMissing) && <div className="form-error" role="alert"><p>{gapMissing ? 'The Chapter or preceding Screen is unavailable. Choose a current Chapter and position.' : 'The Demo changed. Your text is here. Check where the card will go.'}</p>{!gapMissing && <Button variant="outline" disabled={disabled} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
         {stale && <p role="status">This proposal belongs to an earlier Draft. Check any unknown outcome before reopening the current Draft.</p>}
@@ -264,7 +302,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       </div>
       <div className="demo-dialog-actions demo-card-insert-actions">
         <IconButton label={reviewing && !state.unknown ? 'Back to fields' : 'Cancel'} variant="neutral" disabled={locked}
-          onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing) setReviewing(false); else onClose(); }}>
+          onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing) setReviewing(false); else leave(); }}>
           <ArrowLeft />
         </IconButton>
         {!reviewing && <IconButton label={`Review ${kindName} card`} variant="neutral" disabled={disabled || gapMissing || changed || state.conflict} onClick={() => void prepare(false)}><Eye /></IconButton>}
@@ -272,6 +310,16 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
           disabled={disabled || gapMissing || changed || state.conflict || (reviewing && (revision === null || !resolved || !!destinationError))}
           onClick={reviewing ? submit : () => void prepare(false, true)}><Plus /></IconButton>
       </div>
+      {discard && <Dialog open onOpenChange={open => { if (!open) setDiscard(false); }}>
+        <DialogContent>
+          <DialogTitle>Discard this card?</DialogTitle>
+          <DialogDescription>You haven’t added it to your Demo yet.</DialogDescription>
+          <div className="demo-dialog-actions">
+            <Button variant="neutral" onClick={() => setDiscard(false)}>Keep editing</Button>
+            <Button disabled={locked} onClick={() => { if (isCurrentRender() && !locked && !busy.current) onClose(); }}>Discard changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>}
     </DialogContent>
   </Dialog>;
 }

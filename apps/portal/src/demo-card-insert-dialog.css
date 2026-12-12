@@ -33,19 +33,27 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.demo-card-title-field input, .demo-card-local-preview h2 {
+.demo-card-title-field textarea, .demo-card-local-preview h2 {
   font: 700 clamp(1.3rem,3vw,1.8rem)/1.2 var(--font-display);
   min-height: 44px;
   height: auto;
-  padding-inline: 0;
+  padding-inline: 8px;
 }
-.demo-card-title-field input:not(:hover):not(:focus):not([aria-invalid="true"]) {
+.demo-card-title-field textarea:not(:hover):not(:focus):not([aria-invalid="true"]) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
-.demo-card-title-field input:focus, .demo-card-title-field input:hover { padding-inline: 8px; }
-.demo-card-fields .markdown-body-preview { min-height: 44px; padding-inline: 2px; }
+.demo-card-title-field textarea {
+  field-sizing: content;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@supports (field-sizing: content) {
+  .demo-card-title-field textarea { resize: none; }
+}
+.demo-card-fields .markdown-body-preview { min-height: 44px; padding-inline: 8px; }
 .demo-card-fields .document-rich-body { min-height: 90px; }
 .demo-card-button-field, .demo-card-local-preview > span {
   width: fit-content;

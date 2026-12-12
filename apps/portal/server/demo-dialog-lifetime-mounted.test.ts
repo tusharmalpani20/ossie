@@ -149,3 +149,21 @@ nativeTest('retired CTA Review cannot dispatch; current card Cancel and Escape r
   await browser('wait', '--fn', "!document.querySelector('[role=dialog]')&&document.activeElement.id==='lifetime-trigger'");
   expect(await evaluate('fixture.log')).toEqual(['close:original']);
 }, 30000);
+
+nativeTest('card text survives Escape and review dismissal until explicit discard', async () => {
+  await evaluate("fixture.mount('card')");
+  const title = 'Confirm that both the warehouse and receiving team have approved the stock transfer';
+  await browser('set', 'viewport', '320', '640');
+  await browser('fill', '#demo-card-title', title);
+  expect(await evaluate("document.querySelector('#demo-card-title').scrollHeight<=document.querySelector('#demo-card-title').clientHeight+1")).toBe(true);
+  await browser('press', 'Escape');
+  await click('Keep editing');
+  await browser('wait', '--fn', 'document.querySelectorAll("[role=dialog]").length === 1');
+  expect(await evaluate("document.querySelector('#demo-card-title').value")).toBe(title);
+  await click('Review Finish card');
+  await browser('wait', '.demo-card-local-preview');
+  await browser('press', 'Escape');
+  await click('Discard changes');
+  await browser('wait', '--fn', '!document.querySelector("[role=dialog]")');
+  expect(await evaluate('fixture.log')).toEqual(['prepare:original', 'close:original']);
+}, 30000);

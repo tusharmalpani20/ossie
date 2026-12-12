@@ -281,6 +281,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         expect((await durable(s.id)).row.revision).toBe(1);
         await widths('welcome-fields');
         await click('Cancel');
+        await click('Discard changes');
         expect(screens(peer.doc)).toHaveLength(0);
         await click('Add Screen');
         await browser('find', 'role', 'button', 'click', '--name', 'Welcome card');
