@@ -1,5 +1,5 @@
 import { interruptFirstScreenSave, reviewOrderedScreens } from './demo-screen-selection-test-fixture';
-import { insertTools, checkComposerDismissal } from './demo-overlay-composer-test-fixture';
+import { insertTools, checkComposerDismissal, checkSettingsDismissal, checkKeyboardPlacement } from './demo-overlay-composer-test-fixture';
 import { buildMountedEditor } from './mounted-editor-build';
 import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -793,6 +793,7 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
             await browser('wait','--fn',"document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length===0");
             expect(await pin(s)).toEqual(before);
             for(const tool of insertTools) {
+                if (tool.kind !== 'Guide') await checkKeyboardPlacement(tool, browser);
                 for(const cancel of ['button','escape']) {
                     await click(tool.name);
                     await browser('wait','--fn',`document.querySelector('.demo-tool-actions > .sr-only')?.textContent==='Placing ${tool.kind}'`);
@@ -910,7 +911,8 @@ nativeTest('selected rectangular Overlay position editing is reachable directly 
                     expect(await evaluate("document.querySelector('[role=dialog] h2')?.textContent")).toBe(`${kind} settings`);
                     expect(await evaluate("document.querySelector('[role=dialog] input')?.value")).toBe(name!.replace(/^Select (Highlight|Text note): /,''));
                     expect(await pin(s)).toEqual(before);
-                    await closeDetails();
+                    if (entry === 'keyboard' && kind !== 'Text note') await checkSettingsDismissal(kind!, width, browser);
+                    else await closeDetails();
                     const bodyInvoker=entry==='pointer'&&kind==='Text note';
                     await positionReturnFocus(bodyInvoker?'Text note body: '+name!.slice('Select Text note: '.length):name!,bodyInvoker?'DIV':'BUTTON');
                     expect(await pin(s)).toEqual(before);

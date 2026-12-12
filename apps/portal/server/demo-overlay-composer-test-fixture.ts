@@ -5,6 +5,61 @@ export const insertTools = [
   {name:'Add CTA',kind:'CTA',capture:'Place CTA',input:'demo-new-cta-title'},
 ] as const;
 
+/** The rectangle visible before Enter must match the proposed placement after Enter. */
+export async function checkKeyboardPlacement(
+  tool: typeof insertTools[number],
+  browser: (...args: string[]) => Promise<string>,
+) {
+  const wait = (condition: string) => browser('wait', '--fn', condition);
+  const target = `.demo-editor-tools [aria-label="${tool.name}"]`;
+  const box = (x: number, y: number) => `(() => {
+    const outline = document.querySelector('.demo-screen-image .demo-cta-placement-outline');
+    if (!outline?.checkVisibility()) return false;
+    const rect = outline.getBoundingClientRect(), stage = outline.parentElement.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight &&
+      Math.abs((rect.left-stage.left)/stage.width - ${x}) < .001 &&
+      Math.abs((rect.top-stage.top)/stage.height - ${y}) < .001;
+  })()`;
+  const x = tool.kind === 'CTA' ? .4 : .3, y = tool.kind === 'CTA' ? .6 : .3;
+  await browser('focus', target);
+  await browser('press', 'Enter');
+  await wait(box(x, y));
+  await browser('press', 'ArrowRight');
+  await browser('press', 'ArrowDown');
+  await wait(box(x + .01, y + .01));
+  await browser('press', 'Enter');
+  await wait(`document.activeElement?.id===${JSON.stringify(tool.input)}`);
+  await wait(box(x + .01, y + .01));
+  await browser('press', 'Escape');
+  await wait(`document.activeElement===document.querySelector('${target}')`);
+}
+
+/** Exercise existing settings, whose title and destination have different save rules. */
+export async function checkSettingsDismissal(
+  kind: string, width: number, browser: (...args: string[]) => Promise<string>,
+) {
+  const highlight = kind === 'Highlight';
+  const field = highlight ? '#demo-highlight-name' : '#demo-new-cta-url';
+  const value = highlight ? 'Check availability' : 'https://example.test/transfer';
+  const button = (label: string) => browser('find', 'role', 'button', 'click', '--name', label, '--exact');
+  const waitForKeep = () => browser('wait', '--fn', "document.activeElement?.textContent.trim()==='Keep editing'");
+  await browser('wait', `[aria-label="Delete ${kind}"]:not(:disabled)`);
+  if (!highlight) await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
+  await browser('fill', field, value);
+  await browser('press', 'Escape');
+  await waitForKeep();
+  await button('Keep editing');
+  await browser('wait', '--fn', `document.querySelectorAll('[role=dialog]').length===1 && document.querySelector('${field}').value==='${value}'`);
+  if (width === 1280) {
+    await browser('mouse', 'move', '20', '20');
+    await browser('mouse', 'down');
+    await browser('mouse', 'up');
+  } else await button('Close');
+  await waitForKeep();
+  await button('Discard changes');
+  await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
+}
+
 /** Exercise the keyboard on a narrow screen. The owning test verifies no draft writes. */
 export async function checkComposerDismissal(
   tool: typeof insertTools[number],
