@@ -183,6 +183,16 @@ const layoutFailures:Array<{phase:string;width:number;scrollWidth:number}>=[];
 async function recordPageBounds(phase:string){
  const bounds=await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth})');
  if(bounds.scrollWidth>bounds.width)layoutFailures.push({phase,...bounds});
+ if(phase==='outbound-preview'){
+  expect(await evaluate(`(() => {
+   const card = document.querySelector('.demo-playback-stage > .demo-card-stage');
+   const bounds = card.getBoundingClientRect();
+   return [...card.children].every(child => {
+    const rect = child.getBoundingClientRect();
+    return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+   });
+  })()`)).toBe(true);
+ }
 }
 async function widths(phase: string) {
     if (await evaluate("!!document.querySelector('[data-slot=dialog-content][data-open]')")) {
@@ -287,8 +297,10 @@ nativeTest('Welcome actions: real reviewed destinations, peer rereview, exact re
   expect((await durable(s.id)).row.revision).toBe(beforePreview.row.revision);await role('Back to editor');await saved();
   await open();await destination('Next Screen');await save({type:'next'});
   await click('Preview Demo');await browser('wait','[aria-label="Private Demo Draft preview"] .demo-card-stage');
+  await browser('wait','.demo-card-stage button:enabled');
   await role('Continue the card Demo','button',true);await browser('wait','--text','All done');
   expect(await evaluate("!!document.querySelector('.demo-preview-complete')")).toBe(false);
+  await browser('wait','.demo-card-stage button:enabled');
   await role('Finish the card Demo','button',true);await browser('wait','--fn',"!!document.querySelector('.demo-preview-complete')");await widths('private-completed');
   peer.doc.transact(()=>{summary.insert(summary.length,' refreshed');});peer.provider.flushPendingUpdates();await peer.ready();await browser('wait','--text','A newer saved version is available.');await widths('private-outdated');
   await click('Reload saved Preview');await browser('wait','--text','Welcome authors');await browser('wait','--fn',"!document.body.innerText.includes('A newer saved version is available.')");

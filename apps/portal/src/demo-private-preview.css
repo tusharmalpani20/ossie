@@ -132,9 +132,14 @@
  display: grid;
 }
 /* Long author text expands the page, keeping the action in normal reading order. */
-.demo-playback-stage:has(> .demo-card-stage) { display: block; aspect-ratio: auto; }
+.demo-playback-stage:has(> .demo-card-stage) {
+ display: block;
+ aspect-ratio: auto;
+ container-type: inline-size;
+}
 .demo-playback-stage > .demo-card-stage {
- min-height: min-content; aspect-ratio: var(--demo-playback-aspect); box-shadow: none;
+ min-height: calc(100cqw / var(--demo-playback-aspect));
+ box-shadow: none;
 }
 .demo-playback-stage > .demo-screen-stage { min-height: 0; align-self: center; }
 /* Fit the visible crop into the steady canvas in both dimensions. A portrait
