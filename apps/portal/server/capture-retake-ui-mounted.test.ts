@@ -44,6 +44,8 @@ window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  if(m.action==='captureFinish')return{ok:true,data:{...f.state,status:'saved',saved:{id:id('A'),kind:f.state.scope.kind,title:'Existing Draft',portalPath:'/projects/'+id(4)}}};
  if(m.action==='capturePause'||m.action==='captureResume'){f.state.status=m.action==='capturePause'?'paused':'recording';f.state.session.state=m.action==='capturePause'?'paused':'active';return{ok:true,data:structuredClone(f.state)};}
  if(m.action==='captureContinueOnTab'){f.state.status='recording';f.state.session.state='active';f.state.canContinueOnTab=false;return{ok:true,data:structuredClone(f.state)};}
+ if(m.action==='captureActions' && f.failMetadata){f.failMetadata=false;return{ok:false,status:503,error:'Review temporarily unavailable'};}
+ if(m.action==='captureDiscard'){f.state=null;return{ok:true,data:null};}
  if(m.action==='captureActions'){const rows=f.state.session.confirmedCount===2?[original,candidate]:[original];return{ok:true,data:{items:rows,total:rows.length,totalAll:rows.length,page:1,pageSize:25}};}
  if(m.action==='capturePreview'){if(f.mode==='preview403')return{ok:false,status:403,error:'Access lost'};if(f.mode==='preview-switch'&&m.actionId===id(8))return new Promise(resolve=>f.failPreview=()=>resolve({ok:false,error:'The second screenshot could not be loaded.'}));return{ok:true,data:{dataUrl:m.actionId===id(8)?(f.mode==='imageMismatch'?incompatibleImage:newImage):oldImage,source:{width:f.mode==='mismatch'&&m.actionId===id(8)?99:f.mode==='dpr'?200:100,height:f.mode==='dpr'?160:80}}};}
  if(m.action==='captureArmRetake'){f.arm=structuredClone(m);f.state.retake={review:m.review,pending:{sourceActionId:m.sourceActionId,operationId:op},results:[]};f.state.status='recording';return{ok:true,data:structuredClone(f.state)};}
@@ -354,4 +356,41 @@ nativeTest('review closes when the same capture resumes on another surface',asyn
  await evaluate("fixture.state.status='recording';window.dispatchEvent(new Event('focus'))");
  await wait('Pause capture');
  expect(await evaluate("document.body.textContent.includes('Save Document')")).toBe(false);
+},30000);
+
+nativeTest('paused one-shot retake resumes explicitly and offers only one recovery check after an interruption',async()=>{
+ await browser('set','viewport','320','568');
+ await reset('controls-reviewing');
+ await arm();
+ await evaluate("fixture.state.status='paused';window.dispatchEvent(new Event('focus'))");
+ await wait('Resume retake');
+ expect(await evaluate("document.body.textContent")).not.toContain('Ready for one retake click');
+ await click('Resume retake');
+ await wait('Ready for one retake click');
+ expect(await evaluate("fixture.log.find(m=>m.action==='captureResume').retakeOperationId")).toBe(await evaluate('fixture.state.retake.pending.operationId'));
+ await evaluate("fixture.pending();fixture.state.retakeUploading=true;window.dispatchEvent(new Event('focus'))");
+ await wait('Saving retake');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Discard capture"],[aria-label="Check retake outcome"]')`)).toBe(false);
+ await evaluate("fixture.state.retakeUploading=false;window.dispatchEvent(new Event('focus'))");
+ await wait('Check retake outcome');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Check capture status"]')`)).toBe(false);
+ await click('Discard capture');await wait('Discard this capture?');
+ await click('Keep capture');await wait('Check retake outcome');
+ expect(await evaluate("fixture.log.some(m=>m.action==='captureDiscard')")).toBe(false);
+ await click('Discard capture');await click('Discard capture');
+ await browser('wait','--fn','fixture.state===null');
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureDiscard').length")).toBe(1);
+},30000);
+
+nativeTest('failed comparison metadata reload restores edited instructions without resubmitting the retake',async()=>{
+ await reset('controls-reviewing');
+ await browser('find','label','Instruction','fill','Keep this instruction');
+ await arm();
+ await evaluate("fixture.failMetadata=true;fixture.confirm();window.dispatchEvent(new Event('focus'))");
+ await wait('Reload review');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Discard capture"]:enabled')`)).toBe(true);
+ await click('Reload review');await readyChoice();
+ await click('Keep original');await wait('Retake Step');
+ expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Keep this instruction');
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureArmRetake').length")).toBe(1);
 },30000);
