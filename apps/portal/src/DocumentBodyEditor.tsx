@@ -3,7 +3,8 @@ import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import type * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
 import { yCursorPluginKey } from '@tiptap/y-tiptap';
-import { draftBodyToMarkdown, materializeDraftBody } from '@ossie/shared';
+import { DRAFT_BODY_MAX_CHARACTERS, draftBodyToMarkdown, materializeDraftBody } from '@ossie/shared';
+import { clipboardImage, clipboardMarkdown, type PasteImage } from './document-clipboard';
 import { documentCarets } from './document-body-carets';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { MarkdownFormatIcon, markdownTools } from './markdown-body-tools';
@@ -17,18 +18,24 @@ function isSource(editor: Editor) { return editor.state.doc.childCount === 1 && 
 
 export function DocumentBodyEditor({ fragment, awareness, blockId, caretsEnabled, manager, disabled,
   focusInitially, accessibleLabel = 'Document block body', helpText: _helpText,
-  onBoundary, onFocus, onUndo, onRedo, onViewInteractionChange,
+  onBoundary, onFocus, onUndo, onRedo, onViewInteractionChange, onPasteImage,
 }: {
   fragment: Y.XmlFragment; awareness: Awareness | null; blockId: string; caretsEnabled: boolean;
   manager: Y.UndoManager; disabled: boolean; focusInitially: boolean; accessibleLabel?: string; helpText?: string;
   onBoundary: () => void; onFocus: (focused: boolean) => void; onUndo: () => void; onRedo: () => void;
   onViewInteractionChange?: (active: boolean) => void;
+  onPasteImage?: PasteImage;
 }) {
   const [editing, setEditing] = useState(false), [, update] = useState(0);
+  const [pasteError, setPasteError] = useState('');
   const root = useRef<HTMLDivElement>(null), composing = useRef(false);
   const caretGate = useRef(caretsEnabled && !disabled); caretGate.current = caretsEnabled && !disabled;
-  const callbacks = useRef({onBoundary,onFocus,onUndo,onRedo,onViewInteractionChange});
-  callbacks.current = {onBoundary,onFocus,onUndo,onRedo,onViewInteractionChange};
+  const callbacks = useRef({onBoundary,onFocus,onUndo,onRedo,onViewInteractionChange,onPasteImage});
+  callbacks.current = {onBoundary,onFocus,onUndo,onRedo,onViewInteractionChange,onPasteImage};
+  const pasteFile = (data: DataTransfer) => {
+    if (callbacks.current.onPasteImage) callbacks.current.onPasteImage(clipboardImage(data));
+    else setPasteError('Paste text or Markdown here. Screenshots belong on a Document Step.');
+  };
   const ensureSource = (current: Editor) => {
     if (!current.isEditable || isSource(current)) return;
     const text = draftBodyToMarkdown(materializeDraftBody(fragment));
@@ -71,11 +78,36 @@ export function DocumentBodyEditor({ fragment, awareness, blockId, caretsEnabled
         }
         return false;
       },
-      handlePaste: (view,event) => {
-        if (disabled) return false;
-        const text = event.clipboardData?.getData('text/plain');
-        if (text === undefined) return false;
-        event.preventDefault(); view.dispatch(view.state.tr.insertText(text.replace(/\r\n?/g,'\n'))); return true;
+      handleDOMEvents: {
+        paste: (view, event) => {
+          const data = event.clipboardData;
+          if (!view.editable || !data) return false;
+          event.preventDefault();
+          setPasteError('');
+          const text = clipboardMarkdown(data);
+          // ProseMirror's insertText('') deletes a selection, even for an image-only paste.
+          if (!text.trim()) {
+            if (data.files.length) pasteFile(data);
+            else setPasteError('No text to paste. Copy text or Markdown and try again.');
+            return true;
+          }
+          const {doc, selection} = view.state;
+          const remaining = doc.textContent.length - doc.textBetween(selection.from, selection.to).length;
+          if (remaining + text.length > DRAFT_BODY_MAX_CHARACTERS || text.includes('\0')) {
+            setPasteError('Paste plain text or Markdown within the 100,000 character limit.');
+            return true;
+          }
+          callbacks.current.onBoundary();
+          view.dispatch(view.state.tr.insertText(text).scrollIntoView());
+          callbacks.current.onBoundary();
+          return true;
+        },
+        drop: (view, event) => {
+          if (!event.dataTransfer?.files.length) return false;
+          event.preventDefault();
+          if (view.editable) pasteFile(event.dataTransfer);
+          return true;
+        },
       },
     },
     onFocus: ({editor:current}) => { ensureSource(current); setEditing(true); callbacks.current.onFocus(true); },
@@ -85,7 +117,10 @@ export function DocumentBodyEditor({ fragment, awareness, blockId, caretsEnabled
       if (!composing.current) setEditing(false);
       callbacks.current.onFocus(false);
     },
-    onTransaction: () => update(value => value + 1),
+    onTransaction: ({transaction}) => {
+      if (transaction.docChanged) setPasteError('');
+      update(value => value + 1);
+    },
   },[fragment,manager,awareness,blockId,accessibleLabel]);
   // Focus after the source becomes visible, before a containing Dialog restores
   // focus elsewhere when its previously focused reading view disappears.
@@ -118,6 +153,7 @@ export function DocumentBodyEditor({ fragment, awareness, blockId, caretsEnabled
       </div>
     </>}
     <div className="document-body-source"><EditorContent editor={editor} /></div>
+    {pasteError && <p className="field-error" role="alert">{pasteError}</p>}
     {!editing && <div className="markdown-body-preview" role="group" tabIndex={disabled ? -1 : 0} aria-label={`Edit ${accessibleLabel}`}
       aria-disabled={disabled || undefined} onClick={event => { if (!(event.target as HTMLElement).closest('a')) open(); }}
       onKeyDown={event => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault();open();} }}>
