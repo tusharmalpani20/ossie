@@ -83,6 +83,7 @@ function Hero() {
       <div className="intro wrap">
         <svg className="doodle" viewBox="0 0 230 205" fill="none" aria-hidden="true">
           <path
+            className="doodle-trail"
             d="M3 180C98 232 169 123 85 127C16 130 82 210 147 83"
             stroke="currentColor"
             strokeWidth="3"
@@ -90,10 +91,16 @@ function Hero() {
             strokeLinecap="round"
           />
           <g stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round">
-            <path d="M141 22L205 55L177 64L160 91Z" fill="currentColor" transform="translate(2 5)" />
-            <path d="M141 22L205 55L177 64L160 91Z" fill="var(--highlight)" />
-            <path d="M58 28Q60 51 78 53Q60 55 58 77Q55 55 37 53Q55 51 58 28Z" fill="var(--demo-card)" />
-            <path d="M125 28l-17 -5m24 -12 -9 -10" strokeLinecap="round" />
+            <g className="doodle-pointer">
+              <path d="M141 22L205 55L177 64L160 91Z" fill="currentColor" transform="translate(2 5)" />
+              <path d="M141 22L205 55L177 64L160 91Z" fill="var(--highlight)" />
+            </g>
+            <path
+              className="doodle-sparkle"
+              d="M58 28Q60 51 78 53Q60 55 58 77Q55 55 37 53Q55 51 58 28Z"
+              fill="var(--demo-card)"
+            />
+            <path className="doodle-rays" d="M125 28l-17 -5m24 -12 -9 -10" strokeLinecap="round" />
           </g>
         </svg>
         <picture>

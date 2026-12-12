@@ -39,6 +39,7 @@ async function check(page: Page, url: string, width: number) {
   await page.evaluate(() => document.fonts.ready);
   assert.equal(tracks.length, 0, 'No film downloads on first load');
   assert.equal(await button('Pause animation').count(), 0, 'Reduced motion starts on a still frame');
+  assert.equal(await page.locator('.doodle').evaluate((svg) => svg.getAnimations({ subtree: true }).length), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
   assert.deepEqual(
     await page.evaluate(() =>
@@ -141,6 +142,11 @@ async function check(page: Page, url: string, width: number) {
 
 async function checkAnimation(page: Page, url: string) {
   await page.goto(url);
+  const doodle = page.locator('.doodle');
+  const movingParts = await doodle.evaluate((svg) =>
+    svg.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length,
+  );
+  assert.equal(movingParts, 4, 'The pointer, trail, rays and sparkle animate together');
   const stage = page.locator('#try');
   await stage.scrollIntoViewIfNeeded();
   const control = (name: string) => stage.getByRole('button', { name });
@@ -159,6 +165,7 @@ async function checkAnimation(page: Page, url: string) {
   await checkEditorMascot(page, 'resting', true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await checkEditorMascot(page, 'resting', false);
+  assert.equal(await doodle.evaluate((svg) => svg.getAnimations({ subtree: true }).length), 0);
   console.log('Passed animation, pause, restart and mascot motion preferences');
 }
 
