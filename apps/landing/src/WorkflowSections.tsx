@@ -188,8 +188,8 @@ function Teams() {
           <div>
             <h3>Edit side by side.</h3>
             <p>
-              Write instructions while a teammate adds pointers. Reorder steps and sections, reuse screenshots from
-              the media library and revisit earlier versions.
+              See who’s editing the draft. Reorder steps and sections, reuse screenshots from the media library
+              and revisit earlier versions.
             </p>
           </div>
           <div className="together">
@@ -200,11 +200,11 @@ function Teams() {
               alt="Ossie demo editor with a guide placed on a booking button"
               loading="lazy"
             />
-            <span>
+            <span aria-hidden="true">
               <MousePointer2 fill="currentColor" />
               <b>Sam</b>
             </span>
-            <span>
+            <span aria-hidden="true">
               <MousePointer2 fill="currentColor" />
               <b>Maya</b>
             </span>
@@ -301,6 +301,7 @@ function Agents() {
               Open Agent Connections in your account menu. Create a connection, choose access and follow the setup
               instructions for your assistant. Review its permissions before signing in.
             </p>
+            <p>If Agent Connections is missing, ask your server administrator to enable MCP.</p>
           </details>
         </div>
         <div className="conversation">

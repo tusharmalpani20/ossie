@@ -102,7 +102,7 @@ export function Capture({ children }: { children: ReactNode }) {
     <div className="wrap capture-layout">
       <div className="capture-copy">
         <h2 id="capture-heading">Just work.<br />Ossie takes notes.</h2>
-        <p>Choose a project in the Ossie Capture browser extension. Start recording and each click becomes a step with a screenshot.</p>
+        <p>Choose a project in the Ossie Capture browser extension. Turn captured clicks into illustrated steps for a document or screens for a demo.</p>
         <p>Pause to skip a detour. Review, reorder or retake a step before saving your private draft.</p>
         {children}
         <details>
