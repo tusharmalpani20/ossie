@@ -1,3 +1,4 @@
+import { buildMountedEditor } from './mounted-editor-build';
 import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve, join } from 'node:path';
@@ -105,7 +106,7 @@ beforeAll(async () => {
     const entry = join(root, 'demo-media.ts'), repo = resolve('.');
     await Bun.write(entry, `import React from '${repo}/apps/portal/node_modules/react/index.js';import {createRoot} from '${repo}/apps/portal/node_modules/react-dom/client.js';import {DraftEditor} from '${repo}/apps/portal/src/DraftEditor.tsx';
 const bootstrap=await(await fetch('/bootstrap')).json();function Parent(){const [editing,setEditing]=React.useState(true),[denied,setDenied]=React.useState(false),[epoch,setEpoch]=React.useState(0);return React.createElement(React.Fragment,null,React.createElement('nav',{'aria-label':'Controlled Demo editor lifetime fixture'},React.createElement('button',{onClick:()=>setEditing(false)},'Leave test editor'),React.createElement('button',{onClick:()=>{setDenied(false);setEpoch(value=>value+1);setEditing(true)}},'Reopen test editor')),denied?React.createElement('h1',null,'Project unavailable'):editing?React.createElement(DraftEditor,{key:epoch,receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{},onHistory:()=>{},onAccessLost:()=>{window.media134Denied=true;setDenied(true)}}):null)}createRoot(document.getElementById('root')).render(React.createElement(Parent));`);
-    const built = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
+    const built = await buildMountedEditor(entry);
     if (!built.success)
         throw new AggregateError(built.logs, 'Native134 harness failed');
     bundle = await built.outputs.find(output => output.path.endsWith('.js'))!.text();

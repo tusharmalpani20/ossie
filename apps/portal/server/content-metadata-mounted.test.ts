@@ -1,3 +1,4 @@
+import { buildMountedEditor } from './mounted-editor-build';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -133,7 +134,7 @@ import {createRoot} from '${repo}/apps/portal/node_modules/react-dom/client.js';
 import {DraftEditor} from '${repo}/apps/portal/src/DraftEditor.tsx';
 const bootstrap=await(await fetch('/mount/bootstrap')).json();
 createRoot(document.getElementById('root')).render(React.createElement(DraftEditor,{receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.metadataLeft=true},onHistory:()=>{window.metadataHistory=true},onAccessLost:()=>{window.metadataDenied=true}}));`);
-    const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
+    const result = await buildMountedEditor(entry);
     if (!result.success)
         throw new AggregateError(result.logs, 'Metadata harness build failed');
     browserBundle = await result.outputs.find(o => o.path.endsWith('.js'))!.text();

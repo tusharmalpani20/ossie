@@ -1,3 +1,4 @@
+import { buildMountedEditor } from './mounted-editor-build';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -145,7 +146,7 @@ const bootstrap=await(await fetch('/mount/bootstrap')).json();
 const nativeFetch=window.fetch.bind(window);window.cardNetwork={lose:'',posts:0,gets:0};
 window.fetch=async(input,init)=>{const path=String(input),tracked=path.includes('/demo-screen-operations/')||path.includes('/demo-cta-save-operations/');if(tracked){if(init?.method==='POST')window.cardNetwork.posts++;else window.cardNetwork.gets++;}const response=await nativeFetch(input,init);if(init?.method==='POST'&&window.cardNetwork.lose&&path.includes(window.cardNetwork.lose)&&response.ok){window.cardNetwork.lose='';throw new TypeError('Synthetic response loss after real commit');}return response;};
 createRoot(document.getElementById('root')).render(bootstrap.publicSlugs?React.createElement(PublicLinkReader,bootstrap.publicSlugs):React.createElement(DraftEditor,{receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.cardsLeft=true},onHistory:()=>{window.cardsHistory=true},onAccessLost:()=>{window.cardsDenied=true}}));`);
-    const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
+    const result = await buildMountedEditor(entry);
     if (!result.success)
         throw new AggregateError(result.logs, 'Card harness build failed');
     browserBundle = await result.outputs.find(o => o.path.endsWith('.js'))!.text();

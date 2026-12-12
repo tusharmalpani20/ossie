@@ -1,3 +1,4 @@
+import { buildMountedEditor } from './mounted-editor-build';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
@@ -218,7 +219,7 @@ function Harness() {
 createRoot(document.getElementById('root')).render(bootstrap.full ? React.createElement(DraftEditor, { receipt: bootstrap.receipt, actorUserId: bootstrap.actorId,
   onBack: () => {}, onAccessLost: () => { window.mountDenied = true; } }) : React.createElement(Harness));
 `);
-  const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
+  const result = await buildMountedEditor(entry);
   if (!result.success) throw new AggregateError(result.logs, 'Mounted React harness build failed');
   browserBundle = await result.outputs.find(output => output.path.endsWith('.js'))!.text();
   stylePath = [...new Bun.Glob('apps/portal/dist/assets/index-*.css').scanSync('.')][0]!;

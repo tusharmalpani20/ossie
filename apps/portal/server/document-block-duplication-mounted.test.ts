@@ -1,3 +1,4 @@
+import { buildMountedEditor } from './mounted-editor-build';
 import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { documentContentsBlockLabel } from '../src/document-contents-summary';
 import { expandedHeaderRecovery } from './persistent-editor-header-native';
@@ -167,7 +168,7 @@ const bootstrap=await(await fetch('/mount/bootstrap')).json();
 function ManagedEditor(){return React.createElement(ContentEditorLifecycle,{project:bootstrap.manage,id:bootstrap.receipt.content.id,actorUserId:bootstrap.actorId,kind:'document',initialEditing:true,onBack:()=>{},onHistory:()=>{window.duplicationHistory=true},onBusy:()=>{},onOpenCopy:()=>{},onAccessLost:()=>{window.duplicationDenied=true},checkAuthority:async()=>{const response=await fetch('/api/projects/'+bootstrap.manage.id);return response.ok}})}
 function MountedEditor(){if(bootstrap.manage)return React.createElement(ManagedEditor);const [denied,setDenied]=React.useState(false),[editing,setEditing]=React.useState(true),[epoch,setEpoch]=React.useState(0);const editor=denied?React.createElement('section',{role:'status'},React.createElement('h1',null,'Project unavailable'),React.createElement('p',null,'Check your access and open an available Project.')):editing?React.createElement(DraftEditor,{key:epoch,receipt:bootstrap.receipt,actorUserId:bootstrap.actorId,onBack:()=>{window.duplicationLeft=true},onHistory:()=>{window.duplicationHistory=true},onAccessLost:()=>{window.duplicationDenied=true;setDenied(true)}}):null;return React.createElement(React.Fragment,null,bootstrap.lifecycle&&React.createElement('nav',{'aria-label':'Controlled editor lifetime fixture'},React.createElement('button',{onClick:()=>setEditing(false)},'Leave test editor'),React.createElement('button',{onClick:()=>{setDenied(false);setEpoch(value=>value+1);setEditing(true)}},'Reopen test editor')),editor)}
 createRoot(document.getElementById('root')).render(React.createElement(MountedEditor));`);
-    const result = await Bun.build({ entrypoints: [entry], target: 'browser', define: { 'process.env.NODE_ENV': '"development"' } });
+    const result = await buildMountedEditor(entry);
     if (!result.success)
         throw new AggregateError(result.logs, 'Duplication harness build failed');
     browserBundle = await result.outputs.find(o => o.path.endsWith('.js'))!.text();
