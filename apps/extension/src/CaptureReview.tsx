@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, Undo2, ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
@@ -32,6 +32,8 @@ import type {
   CaptureSnapshot,
 } from "./capture-ui-types";
 
+import "./review.css";
+
 type Reviewed = CaptureSelection & { source: CaptureAction };
 type PreviewResult =
   | { key: string; dataUrl: string; source?: { width: number; height: number }; request: number }
@@ -40,6 +42,34 @@ type PreviewResult =
 function captureUnits(kind: CaptureKind, count: number) {
   const unit = kind === "document" ? "Step" : "Screen";
   return count === 1 ? unit : `${unit}s`;
+}
+
+function validPreview(src: string) {
+  return /^data:image\/(webp|png|jpeg);base64,/.test(src) && src.length <= 2_000_000;
+}
+
+// Only visible outline rows need images. Discard them when the outline or capture closes.
+function ReviewThumbnail({ row, sessionId }: { row: Reviewed; sessionId?: string }) {
+  const frame = useRef<HTMLSpanElement>(null);
+  const [src, setSrc] = useState("");
+  const { actionId, redactionOperationId } = row;
+  useEffect(() => {
+    const node = frame.current;
+    if (!node || !sessionId) return;
+    let current = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!current || !entry?.isIntersecting) return;
+      observer.disconnect();
+      void request<{ dataUrl: string }>("capturePreview", {
+        actionId, ...(redactionOperationId ? { captureSessionId: sessionId, redactionOperationId } : {}),
+      }).then(result => {
+        if (current && validPreview(result.dataUrl)) setSrc(result.dataUrl);
+      }).catch(() => { /* The instruction is still usable without the thumbnail. */ });
+    });
+    observer.observe(node);
+    return () => { current = false; observer.disconnect(); };
+  }, [actionId, sessionId, redactionOperationId]);
+  return <span ref={frame} className="review-thumbnail">{src && <img src={src} alt="" draggable={false} />}</span>;
 }
 
 export function CaptureReview({
@@ -75,6 +105,10 @@ export function CaptureReview({
     [preview, setPreview] = useState<PreviewResult | null>(null),
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
+  const outline = useRef<HTMLDetailsElement>(null);
+  const dragging = useRef<string | null>(null);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [excluded, setExcluded] = useState<{ id: string; index: number } | null>(null);
   const [proposal, setProposal] = useState<CaptureFinishProposal | null>(null);
   const [destinationReview, setDestinationReview] = useState<{ context: string; review: CaptureFinishDestinationReview } | null>(null);
   const [destinationEpoch, setDestinationEpoch] = useState(0);
@@ -120,6 +154,8 @@ export function CaptureReview({
   useEffect(() => {
     alive.current = true;
     const version = ++epoch.current;
+    setExcluded(null);
+    setFields({});
     setLoading(true);
     setError("");
     async function load() {
@@ -183,6 +219,9 @@ export function CaptureReview({
   const confirmedRedaction = capture.redaction?.results.find(value => value.captureSessionId === sessionId && value.actionId === active?.actionId && value.sourceAssetId === active?.source.assetId);
   const pendingRedaction = !!capture.redaction?.pending && !!active && capture.redaction.pending.proposal.actionId === active.actionId && capture.redaction.pending.proposal.sourceAssetId === active.source.assetId;
   const redactionOpen = !!active && (pendingRedaction || redactionEdit?.actionId === active.actionId && redactionEdit.context === finishContext);
+  const unit = captureUnits(capture.scope.kind, 1);
+  const draftKind = capture.scope.kind === "document" ? "Document" : "Demo";
+  const retaking = !!(retakeOpen || retakeWaiting || retakeComparison);
   const previewKey = JSON.stringify([active?.actionId, active?.redactionOperationId, previewRetry, finishContext, retry, retakeContext]);
   useEffect(() => {
     const sequence = ++previewReads.current;
@@ -196,10 +235,7 @@ export function CaptureReview({
     })
       .then((result) => {
         if (!alive.current || sequence !== previewReads.current) return;
-        if (
-          !/^data:image\/(webp|png|jpeg);base64,/.test(result.dataUrl) ||
-          result.dataUrl.length > 2_000_000
-        )
+        if (!validPreview(result.dataUrl))
           throw new Error(
             "This screenshot preview could not be safely displayed.",
           );
@@ -271,20 +307,37 @@ export function CaptureReview({
     );
     setFields((current) => ({ ...current, [field]: "" }));
   }
-  function move(delta: number) {
-    if (
-      reviewLocked ||
-      !active ||
-      index + delta < 0 ||
-      index + delta >= items.length
-    )
-      return;
+  function selectItem(row?: Reviewed) {
+    if (reviewLocked || !row) return;
+    setFields({});
+    setSelected(row.actionId);
+    if (outline.current?.open) {
+      outline.current.open = false;
+      outline.current.querySelector("summary")?.focus();
+    }
+  }
+  function move(from: number, to: number) {
+    if (reviewLocked || !items[from] || !items[to] || from === to) return;
     const next = [...items];
-    [next[index], next[index + delta]] = [next[index + delta]!, next[index]!];
+    next.splice(from, 1);
+    next.splice(to, 0, items[from]);
     setItems(next);
+  }
+  function undoExclude() {
+    const row = removed.find(item => item.actionId === excluded?.id);
+    if (reviewLocked || !excluded || !row) return;
+    const next = [...items];
+    next.splice(excluded.index, 0, row);
+    setItems(next);
+    setRemoved(removed.filter(item => item !== row));
+    setExcluded(null);
+    selectItem(row);
+    requestAnimationFrame(() => outline.current?.querySelector("summary")?.focus());
   }
   function remove() {
     if (reviewLocked || !active) return;
+    setFields({});
+    setExcluded({ id: active.actionId, index });
     setRemoved((rows) => [...rows, active]);
     const next = items.filter((row) => row.actionId !== active.actionId);
     setItems(next);
@@ -300,7 +353,7 @@ export function CaptureReview({
         row.altText.trim().length > 1000,
     );
     if (bad) {
-      setSelected(bad.actionId);
+      selectItem(bad);
       if (!bad.instruction.trim() || bad.instruction.trim().length > 1000)
         invalid.instruction =
           "Enter an instruction from 1 to 1,000 characters.";
@@ -349,7 +402,7 @@ export function CaptureReview({
   }
   return (
     <section className="capture-review" aria-busy={loading}>
-      <h2 ref={heading} tabIndex={-1}>
+      <h2 ref={heading} tabIndex={-1} className={active ? "sr-only" : undefined}>
         Review captured{" "}
         {capture.scope.kind === "document" ? "Steps" : "Screens"}
       </h2>
@@ -374,41 +427,60 @@ export function CaptureReview({
         </div>
       ) : (
         <>
-          <details className="capture-review-outline">
-            <summary>
-              {items.length} selected of{" "}
-              {capture.session?.confirmedCount ?? items.length} confirmed
-            </summary>
-            <VirtualList
-              items={items}
-              getKey={(row) => row.actionId}
-              total={items.length}
-              resetKey={`${sessionId}:${items.map((row) => row.actionId).join(",")}`}
-              label="Selected capture order"
-              renderItem={(row, position) => (
-                <Button
-                  variant={
-                    row.actionId === active?.actionId ? "default" : "neutral"
-                  }
-                  className="capture-order-choice"
-                  disabled={reviewLocked}
-                  aria-current={
-                    row.actionId === active?.actionId ? "step" : undefined
-                  }
-                  onClick={() => setSelected(row.actionId)}
-                >
-                  <span>{position + 1}</span>
-                  <span>{row.instruction}</span>
-                </Button>
-              )}
-            />
-          </details>
+          <div className="review-navigation">
+            <IconButton label={`Previous ${unit}`} variant="ghost" disabled={reviewLocked || index <= 0}
+              onClick={() => selectItem(items[index - 1])}><ChevronLeft aria-hidden="true" /></IconButton>
+            <details className="capture-review-outline" ref={outline} onToggle={e => setOutlineOpen(e.currentTarget.open)}>
+              <summary>
+                <span aria-live="polite">{active ? `${unit} ${index + 1} of ${items.length}` : "All excluded"}</span>
+              </summary>
+              <VirtualList
+                items={items}
+                getKey={(row) => row.actionId}
+                total={items.length}
+                resetKey={`${sessionId}:${items.map((row) => row.actionId).join(",")}`}
+                hideKeyboardHelp
+                rowGap={4}
+                label="Selected capture order"
+                renderItem={(row, position) => (
+                  <Button
+                    variant={row.actionId === active?.actionId ? "noShadow" : "ghost"}
+                    draggable={!reviewLocked}
+                    onDragStart={event => {
+                      if (reviewLocked) return;
+                      dragging.current = row.actionId;
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", String(position + 1));
+                    }}
+                    onDragOver={event => { if (dragging.current && !reviewLocked) event.preventDefault(); }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      move(items.findIndex(item => item.actionId === dragging.current), position);
+                      dragging.current = null;
+                    }}
+                    onDragEnd={() => { dragging.current = null; }}
+                    className="capture-order-choice"
+                    disabled={reviewLocked}
+                    aria-current={
+                      row.actionId === active?.actionId ? "step" : undefined
+                    }
+                    onClick={() => selectItem(row)}
+                  >
+                    <GripVertical aria-hidden="true" />
+                    <span>{position + 1}</span>
+                    {outlineOpen && !reviewLocked && <ReviewThumbnail
+                      key={JSON.stringify([finishContext,row.actionId,row.redactionOperationId])}
+                      row={row} sessionId={sessionId} />}
+                    <span>{row.instruction || "Missing instruction"}</span>
+                  </Button>
+                )}
+              />
+            </details>
+            <IconButton label={`Next ${unit}`} variant="ghost" disabled={reviewLocked || index >= items.length - 1}
+              onClick={() => selectItem(items[index + 1])}><ChevronRight aria-hidden="true" /></IconButton>
+          </div>
           {active && (
             <div className="capture-reviewed-action">
-              <h3>
-                {capture.scope.kind === "document" ? "Step" : "Screen"}{" "}
-                {index + 1}
-              </h3>
               {redactionOpen ? (
                 <CaptureRedaction key={`${finishContext}:${active.actionId}`} binding={`${finishContext}:${active.actionId}:${active.source.assetId}`}
                   capture={capture} action={{ actionId: active.actionId, sourceAssetId: active.source.assetId, altText: active.altText }}
@@ -473,26 +545,56 @@ export function CaptureReview({
                     onClick={() => setPreviewRetry((value) => value + 1)} label="Retry preview"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
                 </div>
               )}
-              {!redactionOpen && !annotationEdit && <div className="capture-reorder">
-                <IconButton variant="neutral" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
+              {!annotationEdit && !redactionOpen && <>
+              <Field
+                id="capture-review-instruction"
+                label="Instruction"
+                error={fields.instruction}
+              >
+                <Textarea
+                  id="capture-review-instruction"
+                  value={active.instruction}
+                  disabled={reviewLocked}
+                  maxLength={1000}
+                  aria-invalid={!!fields.instruction}
+                  aria-describedby={fieldDescription(
+                    "capture-review-instruction",
+                    undefined,
+                    fields.instruction,
+                  )}
+                  onChange={(event) => edit("instruction", event.target.value)}
+                />
+              </Field>
+              <div className="capture-reorder" role="group" aria-label={`${unit} tools`}>
+                <IconButton variant="ghost" disabled={reviewLocked || redactionDisabled || (capture.session?.confirmedCount ?? 200) >= 200}
                   onClick={() => { if (!reviewLocked && !redactionDisabled) { setProposal(null); setRetakeOpen(true); } }} label={`Retake ${capture.scope.kind === "document" ? "Step" : "Screen"}`}><CaptureCameraIcon aria-hidden="true" /></IconButton>
-                {confirmedRedaction && !active.redactionOperationId && <IconButton ref={redactionButton} variant="neutral" disabled={redactionDisabled || reviewLocked}
+                {confirmedRedaction && !active.redactionOperationId && <IconButton ref={redactionButton} variant="ghost" disabled={redactionDisabled || reviewLocked}
                   onClick={() => { if (!redactionDisabled && !reviewLocked) setRedactionEdit({ actionId: active.actionId, context: finishContext, receipt: structuredClone(confirmedRedaction) }); }} label="Review redacted copy"><CaptureEyeIcon aria-hidden="true" /></IconButton>}
-                {active.redactionOperationId && <IconButton ref={originalButton} variant="neutral" disabled={reviewLocked} onClick={() => {
+                {active.redactionOperationId && <IconButton ref={originalButton} variant="ghost" disabled={reviewLocked} onClick={() => {
                   if (reviewLocked) return;
                   invalidateImageChoice();
                   setItems(rows => rows.map(row => { if (row.actionId !== active.actionId) return row; const next = { ...row }; delete next.redactionOperationId; return next; }));
                 }} label="Use original screenshot"><CaptureImageIcon aria-hidden="true" /></IconButton>}
-                {capture.scope.kind === "document" && <IconButton ref={annotationButton} variant="neutral" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
+                {capture.scope.kind === "document" && <IconButton ref={annotationButton} variant="ghost" disabled={reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview?.request}
                   onClick={() => {
                     if (reviewLocked || !currentPreview?.source || !previewDimensions || loadedPreview !== currentPreview.request) return;
                     setAnnotationEdit({ actionId: active.actionId, context: finishContext });
                   }} label="Annotate screenshot"><CapturePencilIcon aria-hidden="true" /></IconButton>}
-              </div>}
-              {!redactionOpen && !annotationEdit && active.redactionOperationId && <p>Using redacted copy.</p>}
-              {!annotationEdit && !redactionOpen && !!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
-              {!annotationEdit && !redactionOpen && <><details className="capture-event-metadata"><summary>Capture details</summary>
-                <p>Captured action {active.source.sequence} · Confirmed saved</p>
+
+                <IconButton variant="ghost"
+                  disabled={reviewLocked || index === 0}
+
+                  onClick={() => move(index, index - 1)} label="Move selected action earlier"><CaptureArrowUpIcon aria-hidden="true" /></IconButton>
+                <IconButton variant="ghost"
+                  disabled={reviewLocked || index === items.length - 1}
+
+                  onClick={() => move(index, index + 1)} label="Move selected action later"><CaptureArrowDownIcon aria-hidden="true" /></IconButton>
+                <IconButton variant="ghost" disabled={reviewLocked} onClick={remove} label="Exclude"><CaptureMinusCircleIcon aria-hidden="true" /></IconButton>
+              </div>
+              {active.redactionOperationId && <p>Using redacted copy.</p>}
+              {!!active.annotations?.length && <p>{active.annotations.length} marks applied.</p>}
+              <details key={active.actionId} className="capture-event-metadata"><summary>Capture details</summary>
+                <p>To redact sensitive areas, save the draft and open it in Ossie. The original stays in the Media Library.</p>
                 <p>Captured <time dateTime={active.source.capturedAt}>
                   {new Date(active.source.capturedAt).toLocaleString()}
                 </time></p>
@@ -521,51 +623,21 @@ export function CaptureReview({
                   />
                 </Field>
               </details>
-              <div className="capture-reorder">
-                <IconButton variant="neutral"
-                  disabled={reviewLocked || index === 0}
-
-                  onClick={() => move(-1)} label="Move selected action earlier"><CaptureArrowUpIcon aria-hidden="true" /></IconButton>
-                <IconButton variant="neutral"
-                  disabled={reviewLocked || index === items.length - 1}
-
-                  onClick={() => move(1)} label="Move selected action later"><CaptureArrowDownIcon aria-hidden="true" /></IconButton>
-                <IconButton variant="neutral" disabled={reviewLocked} onClick={remove} label="Exclude"><CaptureMinusCircleIcon aria-hidden="true" /></IconButton>
-              </div>
-              <Field
-                id="capture-review-instruction"
-                label="Instruction"
-                error={fields.instruction}
-              >
-                <Textarea
-                  id="capture-review-instruction"
-                  value={active.instruction}
-                  disabled={reviewLocked}
-                  maxLength={1000}
-                  aria-invalid={!!fields.instruction}
-                  aria-describedby={fieldDescription(
-                    "capture-review-instruction",
-                    undefined,
-                    fields.instruction,
-                  )}
-                  onChange={(event) => edit("instruction", event.target.value)}
-                />
-              </Field>
               </>}
             </div>
           )}
           {removed.length > 0 && (
-            <div className="extension-status">
-              <p>
-                {removed.length} action{removed.length === 1 ? "" : "s"}{" "}
-                excluded from this Draft. Their confirmed Media Assets remain in
-                the Library.
-              </p>
+            <div className="review-excluded">
+              <p role="status">{removed.length} excluded. Images stay in the Media Library.</p>
+              {excluded && <IconButton variant="ghost" label="Undo last exclusion" disabled={reviewLocked}
+                onClick={undoExclude}><Undo2 aria-hidden="true" /></IconButton>}
               <IconButton variant="neutral"
                 disabled={reviewLocked}
                 onClick={() => {
                   if (reviewLocked) return;
                   setItems((rows) => [...rows, ...removed]);
+                  if (!items.length) selectItem(removed[0]);
+                  setExcluded(null);
                   setRemoved([]);
                 }} label="Include excluded actions at end"><CaptureCheckIcon aria-hidden="true" /></IconButton>
             </div>
@@ -585,9 +657,12 @@ export function CaptureReview({
       )}
       {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
         <IconButton variant="neutral" disabled={reviewLocked} onClick={onBack} label="Back to capture"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-        <IconButton ref={finishButton}
+        <Button ref={finishButton}
           disabled={reviewLocked || loading || !!error || !items.length || (existing && !reviewedDestination)}
-          onClick={finish} label={existing ? `Add ${items.length} ${captureUnits(capture.scope.kind, items.length)}` : "Finish new Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+          onClick={finish}>
+          <CaptureCheckIcon aria-hidden="true" />
+          {existing ? `Add ${items.length} ${captureUnits(capture.scope.kind, items.length)}` : `Save ${draftKind}`}
+        </Button>
       </div>}
       {proposal && proposalContext === finishContext && (!("destination" in proposal) || (reviewedDestination && JSON.stringify(reviewedDestination.destination) === JSON.stringify(proposal.destination))) && (
         <Dialog
@@ -633,7 +708,7 @@ export function CaptureReview({
               <IconButton variant="neutral"
                 disabled={reviewLocked}
                 onClick={() => setProposal(null)} label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-              <IconButton disabled={reviewLocked}
+              <Button className="whitespace-normal h-auto min-h-11" disabled={reviewLocked}
                 onClick={() => {
                   if (disabled || currentContext.current !== finishContext || proposalContext !== finishContext) return;
                   if ("destination" in proposal) {
@@ -644,7 +719,10 @@ export function CaptureReview({
                   const reviewed = proposal;
                   setProposal(null);
                   onFinish(reviewed);
-                }} label={"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${captureUnits(capture.scope.kind, proposal.actions.length)}` : "Create reviewed Draft"}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+                }}>
+                <CaptureCheckIcon aria-hidden="true" />
+                {"destination" in proposal ? `Add ${proposal.actions.length} reviewed ${captureUnits(capture.scope.kind, proposal.actions.length)}` : "Create draft"}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

@@ -56,10 +56,13 @@ export function CaptureFinishDestination({connection,capture,disabled,onAccessLo
      {review.gap.previous&&!review.gap.next&&<span>At the end of this {kind==='document'?'Section':'Chapter'}</span>}
     </dd></div>
    </dl>
-   <p className="capture-destination-checked" role="status"><Check aria-hidden="true"/>Destination checked</p>
+
   </>:loading?<p role="status">Checking the original destination…</p>:<p role={view.error?'alert':'status'}>
    {view.error||'Check capture recovery at the original instance before reviewing its destination.'}
   </p>}
-  <IconButton variant="neutral" disabled={disabled||loading||view.status==='unavailable'} onClick={check} label={review?'Check destination again':view.status==='error'?'Retry destination check':'Check destination again'}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
+  <div className="review-destination-status">
+   {review && <p className="capture-destination-checked" role="status"><Check aria-hidden="true"/>Destination checked</p>}
+   <IconButton variant="ghost" disabled={disabled||loading||view.status==='unavailable'} onClick={check} label={review?'Check destination again':view.status==='error'?'Retry destination check':'Check destination again'}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
+  </div>
  </section>;
 }

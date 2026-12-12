@@ -124,11 +124,11 @@ nativeTest('new Document and Demo drafts finish without entering title, summary 
   expect(await evaluate("document.querySelector('#capture-review-altText').closest('details').open")).toBe(false);
   expect(await evaluate("document.body.textContent.includes('Include source link')")).toBe(false);
   expect(await evaluate("document.body.textContent.includes('Captured page: Your projects')")).toBe(true);
-  await click('Finish new Draft');await wait('Create this new Draft?');
+  await click(kind==='document'?'Save Document':'Save Demo');await wait('Create this new Draft?');
   expect(await evaluate("document.querySelector('[role=dialog]').textContent")).toContain(title);
   expect(await evaluate("document.body.textContent.includes('Source links included')")).toBe(false);
   await browser('screenshot',`${evidence}/untitled-${kind}-${width}.png`);
-  await click('Create reviewed Draft');
+  await click('Create draft');
   expect(await evaluate('fixture.finish')).toEqual({title,summary:'',actions:[{
    actionId:'01K6M000000000000000000006',instruction:'Select Website redesign',altText:'Select Website redesign',
    ...(kind==='document'?{includeSourceLink:false}:{}),
@@ -169,11 +169,11 @@ nativeTest('capture controls expose only actions relevant to the restored state'
   ['controls-paused',['Resume capture','Finish & review','Discard capture'],['Pause capture']],
   ['controls-finalizing',[],['Pause capture','Resume capture','Finish & review','Discard capture']],
   ['controls-interrupted',['Check capture status','Discard capture'],['Pause capture','Resume capture','Finish & review']],
-  ['controls-reviewing',['Finish new Draft','Back to capture'],['Pause capture','Resume capture','Discard capture']],
+  ['controls-reviewing',['Save Document','Back to capture'],['Pause capture','Resume capture','Discard capture']],
  ] as const){
   await evaluate(`fixture.reset('${mode}')`);
   await browser('wait','--fn',"fixture.log.some(m=>m.action==='captureState')");
-  if(mode==='controls-finalizing')await wait('Saving your Draft');
+  if(mode==='controls-finalizing')await wait('Saving your draft');
   for(const name of present)await wait(name);
   const names=await evaluate("[...document.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')||b.textContent)");
   for(const name of present)expect(names).toContain(name);
@@ -293,4 +293,25 @@ nativeTest('existing capture Finish accepts the same checked gap in different ke
    expect([target,features]).toEqual(['_blank','noopener,noreferrer']);
   }
  }
+},30000);
+
+nativeTest('quick review keeps edited instructions with reordered and restored steps at 320px',async()=>{
+ await browser('set','viewport','320','568');
+ await reset();await evaluate('fixture.preparePreviewSwitch()');
+ await wait('Step 1 of 2');
+ await click('Next Step');
+ await browser('find','label','Instruction','fill','Verify delivery');
+ await click('Move selected action earlier');await wait('Step 1 of 2');
+ await click('Exclude');await wait('Step 1 of 1');
+ await click('Undo last exclusion');await wait('Step 1 of 2');
+ expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Verify delivery');
+ await click('Next Step');await click('Previous Step');
+ await evaluate("document.querySelector('.capture-review-outline').open=true");
+ await browser('wait','--fn',"document.querySelectorAll('.review-thumbnail img').length===2");
+ expect(await evaluate("document.documentElement.scrollWidth<=innerWidth")).toBe(true);
+ await browser('screenshot',evidence+'/outline-320.png');
+ await evaluate("document.querySelector('.capture-review-outline').open=false");
+ await browser('screenshot',evidence+'/review-320.png');
+ await click('Save Document');await click('Create draft');
+ expect(await evaluate('fixture.finish.actions.map(a=>a.instruction)')).toEqual(['Verify delivery','Select Website redesign']);
 },30000);
