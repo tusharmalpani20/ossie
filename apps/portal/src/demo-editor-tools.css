@@ -45,8 +45,10 @@
   .demo-draft-editor .demo-header-history { grid-area: 1 / 2; padding: 0; border: 0; }
   .demo-draft-editor .draft-editor-header-identity { grid-area: 1 / 1; }
   .demo-draft-editor .draft-editor-header-identity h1 { font-size: 20px; }
-  .demo-draft-editor .draft-editor-header-summary { display: inline; }
   .demo-draft-editor .draft-editor-header-tagline { gap: 4px 8px; }
   .demo-draft-editor .demo-editor-tools .demo-stage-actions { gap: 5px; }
   .demo-draft-editor .demo-editor-tools .demo-stage-actions > button { padding-inline: 10px; }
 }
+
+/* Tablet headers also need visible feedback while edits sync. */
+.demo-draft-editor .draft-editor-header-summary { display: inline; }
