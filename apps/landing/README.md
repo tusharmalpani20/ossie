@@ -1,8 +1,13 @@
 # Ossie landing page
 
-The public landing page introduces Ossie, illustrates Documents and Demos, and
-links visitors to the portal. It is a standalone React/Vite app served as a
-static site, with branding from `@ossie/brand`.
+Ossie’s public website lets visitors try a three-step hike booking, read the
+illustrated guide and follow a branching demo. Visitors can also try capture
+review, annotate a screenshot and download the guide in three formats.
+
+The site runs as a standalone React/Vite app. The booking, browser capture,
+demo, team activity and agent conversation use sample data. The editor uses
+Ossie’s screenshot tools and keeps changes in the page. The examples need
+no account, extension or running portal. The films load when opened.
 
 ## Development
 
@@ -32,8 +37,8 @@ paths, credentials, query parameters and fragments are rejected. A trailing root
 slash is removed. Changes require restarting the development server or rebuilding
 the static site.
 
-Navigation links and the illustrative portal host labels use the same resolved
-destination. Use a public portal origin and keep secrets out of `VITE_*` values.
+Sign in and Get started use the same portal origin. Keep secrets out of
+`VITE_*` values.
 
 ## Build and hosting
 
@@ -46,12 +51,31 @@ with a static host independently of the portal. The build bundles its fonts and
 brand assets and includes font license notices. The workspace `build`,
 `typecheck`, and `check` commands include this app.
 
-The Document and Demo previews are illustrations of the two output formats.
+The canonical address and social preview in `index.html` point to
+`https://ossie.io/`. Change them if you serve the site at another domain.
+
+## Browser checks and examples
+
+After building, run the smoke test from the repository root with Node 24 and
+Chromium. Set `PDF_CHROMIUM_EXECUTABLE` if Chromium is outside `/usr/bin/chromium`.
+
+```sh
+bun --cwd=apps/landing run test:smoke
+```
+
+The check starts a temporary local preview of the build. It covers automatic
+playback, reduced motion, navigation, both films, the interactive examples,
+editing and downloads on desktop and narrow screens.
+
+The files in `public/example` come from Ossie’s Document exporters and three
+sample screenshots in `public/example/media`. To regenerate the PDF, HTML
+and Markdown examples with Chromium and `unzip` installed, run
+`bun apps/landing/build/example.ts` from the repository root.
 
 ## Design reference
 
-The implementation follows the user-reviewed [desktop](http://localhost:4300/c/AnXJDXz09F?frame=lWMrjSYbGQ)
-and [mobile](http://localhost:4300/c/AnXJDXz09F?frame=4akcAs12bO) Doop designs.
-The mobile preview keeps Welcome above the browser, with the output card below.
-The native picture element selects static Welcome for reduced motion. Fonts and
-SVGs are bundled locally, so the shipped page does not depend on Doop or Google Fonts.
+The original [desktop](http://localhost:4300/c/AnXJDXz09F?frame=lWMrjSYbGQ)
+and [mobile](http://localhost:4300/c/AnXJDXz09F?frame=4akcAs12bO) Doop frames
+show the brand direction. The page uses shared Ossie controls, local fonts and
+the purple octopus from `@ossie/brand`. With reduced motion enabled, visitors
+see static illustrations and can step through the example at their own pace.
