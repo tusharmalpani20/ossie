@@ -14,6 +14,7 @@ import {
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { DestinationBadge } from "./DestinationBadge";
 import { request } from "./runtime-client";
 import {
   connectionError,
@@ -31,6 +32,7 @@ type Props = {
   mutationError: string;
   onSelect: (organizationId: string, projectId: string | null) => Promise<void>;
   onAuthorityLost: () => void;
+  onOpenWorkspace: () => void;
   onClose: () => void;
   finalFocus: () => HTMLElement | null;
 };
@@ -42,6 +44,7 @@ export function DestinationPicker({
   mutationError,
   onSelect,
   onAuthorityLost,
+  onOpenWorkspace,
   onClose,
   finalFocus,
 }: Props) {
@@ -119,18 +122,20 @@ export function DestinationPicker({
       }}
     >
       <DialogContent
-        className="extension-dialog"
+        className="extension-dialog destination-picker"
         showCloseButton={!busy}
         finalFocus={finalFocus}
       >
         <DialogTitle>
-          Choose {kind === "organization" ? "an Organization" : "a Project"}
+          <DestinationBadge kind={kind} />
+          {noun}s
         </DialogTitle>
         <DialogDescription className="sr-only">
           {state.instance?.label}
           {kind === "project" ? ` · ${state.organization?.name}` : ""}. Only
           your authorized destinations on this instance are shown.
         </DialogDescription>
+        {kind === "project" && <p className="destination-parent">{state.organization?.name}</p>}
         <Field id="destination-search" label={`Search ${noun}s`}>
           <div className="extension-search-row"><div className="extension-search">
             <Search aria-hidden="true" />
@@ -216,6 +221,7 @@ export function DestinationPicker({
                       ? "Ask a Project Owner to add you, or open the portal to create a Project."
                       : "Create or join an Organization in this instance's portal."}
                 </p>
+                {!q && <Button variant="neutral" onClick={onOpenWorkspace}>Open Ossie workspace</Button>}
               </div>
             ) : (
               <VirtualList
@@ -231,16 +237,18 @@ export function DestinationPicker({
                     variant="neutral"
                     disabled={busy || loading}
                     aria-pressed={selected === item.id}
-                    onClick={() =>
+                    onClick={() => {
+                      if (selected === item.id) return onClose();
                       void onSelect(
                         kind === "organization"
                           ? item.id
                           : state.organization!.id,
                         kind === "project" ? item.id : null,
-                      )
-                    }
+                      );
+                    }}
                   >
-                    <span>
+                    <DestinationBadge kind={kind} name={item.name} />
+                    <span className="destination-name">
                       {item.name}
                       <small>
                         {item.role === "admin"

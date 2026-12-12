@@ -1,25 +1,91 @@
+.destination-art {
+  width: clamp(96px, 23dvh, 152px);
+  margin: clamp(6px, 5dvh, 40px) auto 16px;
+  display: block;
+}
+.extension-content .destination-heading { text-align: center; font-size: 23px; }
+.extension-content .destination-hint {
+  text-align: center;
+  font-size: 14px;
+  max-width: 32ch;
+  margin: 0 auto 22px;
+}
 .extension-destination-grid {
   display: grid;
   min-width: 0;
-  gap: 0;
+  gap: 4px;
   margin-bottom: 12px;
 }
 .extension-destination-grid .extension-choice {
-  min-height: 36px;
-  padding: 5px 8px;
+  min-height: 44px;
+  padding: 6px 8px;
   gap: 10px;
   min-width: 0;
 }
-.extension-destination-grid .extension-choice > span { flex: 1; }
+.extension-destination-grid[data-setup=true] {
+  gap: 10px;
+  max-width: 620px;
+  margin-inline: auto;
+}
+.extension-destination-grid[data-setup=true] .extension-choice {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 36%, transparent);
+  background: var(--surface);
+}
+.extension-destination-grid[data-setup=true] .extension-choice:is(:hover,:focus-visible):enabled {
+  border-color: var(--main);
+  background: var(--secondary-background);
+}
+.extension-destination-grid .extension-choice > span:last-of-type,
+.destination-picker .destination-name { flex: 1; }
 .extension-destination-grid .extension-choice small {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
-}
-.extension-destination-grid .extension-choice:last-child small {
   font-weight: 700;
   color: var(--foreground);
-  font-size: 16px;
+}
+.extension-destination-grid .destination-label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-ink);
+  font-weight: 500;
+}
+.destination-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font: 800 12px/1 var(--font-display);
+  border-radius: 10px;
+  background: var(--main);
+  color: var(--main-foreground);
+}
+.destination-badge[data-kind=project] {
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+}
+.extension-dialog.destination-picker h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-inline-end: 24px;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.destination-picker p.destination-parent { margin-top: -6px; font-size: 13px; overflow-wrap: anywhere; }
+.destination-picker .extension-choice { gap: 10px; padding: 10px; font-weight: 700; }
+.destination-picker .extension-choice small { font-weight: 400; margin-top: 2px; }
+.destination-picker .extension-choice:not([aria-pressed=true]):not(:hover) {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--border) 30%, transparent);
+  box-shadow: none;
+}
+.destination-picker .extension-choice[aria-pressed=true] { border-color: var(--main); box-shadow: none; }
+.destination-picker .extension-empty button { margin-top: 12px; }
+@media (max-height: 440px) {
+  .destination-art { display: none; }
 }
 @media (min-width: 540px) {
   .extension-popup[data-sidepanel=true] .extension-destination-grid {
@@ -40,3 +106,9 @@
 
 .extension-search-row { display:flex; align-items:center; gap:8px; min-width:0; }
 .extension-search-row .extension-search { flex:1; min-width:0; }
+
+/* Leave room for subpixel row measurement at fractional Chrome display scales. */
+.destination-picker [role="list"] {
+  box-sizing: content-box;
+  padding-bottom: 2px;
+}

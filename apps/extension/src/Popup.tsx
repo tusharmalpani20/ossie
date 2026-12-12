@@ -2,7 +2,7 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Folder, ChevronDown, House, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
+import { ChevronDown, House, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 
@@ -17,6 +17,8 @@ import {
 import "./destination-ui.css";
 import { InstanceConnection } from "./InstanceConnection";
 import { OpenSidePanelButton } from "./OpenSidePanelButton";
+import { EmptyStateIllustration } from "@ossie/ui/components/empty-state-illustration";
+import { DestinationBadge } from "./DestinationBadge";
 import { DestinationPicker } from "./DestinationPicker";
 import { StepScreenshotCaptureControls } from "./StepScreenshotCaptureControls";
 import { CaptureControls } from "./CaptureControls";
@@ -424,9 +426,11 @@ export function Popup() {
           <>
             {showDestinationControls && (
               <>
-                <h1 ref={heading} tabIndex={-1} className={state.project ? "sr-only" : undefined}>
+                {!state.project && <EmptyStateIllustration kind="projects" className="destination-art" />}
+                <h1 ref={heading} tabIndex={-1} className={state.project ? "sr-only" : "destination-heading"}>
                   {state.project ? "Destination ready" : "Choose a destination"}
                 </h1>
+                {!state.project && <p className="destination-hint">Ossie saves new captures here and remembers your choice.</p>}
 
                 {error && (
                   <div
@@ -451,7 +455,7 @@ export function Popup() {
                   className="extension-destination"
                   aria-label="Selected destination"
                 >
-                  <div className="extension-destination-grid">
+                  <div className="extension-destination-grid" data-setup={!state.project}>
                     <Button
                       ref={organizationTrigger}
                       className="extension-choice"
@@ -462,9 +466,9 @@ export function Popup() {
                         setPicker("organization");
                       }}
                     >
-                      <Building2 aria-hidden="true" />
+                      <DestinationBadge kind="organization" name={state.organization?.name} />
                       <span>
-                        <span className="sr-only">Organization </span>
+                        <span className={state.organization ? "destination-label" : "sr-only"}>Organization </span>
                         <small>
                           {state.organization?.name ?? "Choose an Organization"}
                         </small>
@@ -481,9 +485,9 @@ export function Popup() {
                         setPicker("project");
                       }}
                     >
-                      <Folder aria-hidden="true" />
+                      <DestinationBadge kind="project" name={state.project?.name} />
                       <span>
-                        <span className="sr-only">Project </span>
+                        <span className={state.project ? "destination-label" : "sr-only"}>Project </span>
                         <small>
                           {state.project?.name ?? "Choose a Project"}
                         </small>
@@ -550,6 +554,7 @@ export function Popup() {
           state={state}
           busy={busy}
           mutationError={error}
+          onOpenWorkspace={openPortal}
           onSelect={(organizationId, projectId) =>
             act("selectDestination", { organizationId, projectId })
           }
