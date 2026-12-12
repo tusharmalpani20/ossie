@@ -29,15 +29,18 @@ async function check(page: Page, url: string, width: number) {
   page.on('response', (response) => {
     if (response.status() >= 400) failures.push(response.url());
   });
-  const tracks: string[] = [];
+  const filmRequests: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/films/')) tracks.push(request.url());
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('.mp4') || /\/(product-launch|feature-walkthrough)[^/]*\.png$/.test(path)) {
+      filmRequests.push(path);
+    }
   });
 
   await page.goto(url);
   await button('Reset sample').waitFor();
   await page.evaluate(() => document.fonts.ready);
-  assert.equal(tracks.length, 0, 'No film downloads on first load');
+  assert.deepEqual(filmRequests, [], 'No film or poster downloads on first load');
   assert.equal(await button('Pause animation').count(), 0, 'Reduced motion starts on a still frame');
   assert.equal(await page.locator('.doodle').evaluate((svg) => svg.getAnimations({ subtree: true }).length), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
@@ -51,8 +54,8 @@ async function check(page: Page, url: string, width: number) {
   );
 
   for (const [title, seconds] of [
-    [/Watch film/, 52],
-    [/Watch the walkthrough/, 100],
+    ['Watch film · 0:36', 36],
+    ['Watch the walkthrough · 0:55', 55],
   ] as const) {
     await button(title).click();
     await page.waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 0.05);

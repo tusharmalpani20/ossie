@@ -9,6 +9,10 @@ demo, team activity and agent conversation use sample data. The editor uses
 Ossie’s screenshot tools and keeps changes in the page. The examples need
 no account, extension or running portal. The films load when opened.
 
+The site imports the two `-audio.mp4` files and their matching PNG covers
+from [video/extension](../../video/extension/README.md). Rebuild the site
+after replacing them. Vite gives changed files new URLs automatically.
+
 ## Development
 
 From the repository root:
