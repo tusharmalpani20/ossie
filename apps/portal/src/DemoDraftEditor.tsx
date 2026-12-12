@@ -1,3 +1,4 @@
+import { defaultDemoCardPlacement } from "./demo-card-defaults";
 import "./document-option-dialog.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, Check, FilePenLine, Settings2, Undo2, Redo2, Trash2, X } from "lucide-react";
@@ -551,12 +552,14 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       else if(previous.has(id)&&!current.has(id)&&selected===id){setSelected(owner);focusDeleted.current=true;}
     }
   }
+  const explicitGap = useRef(false);
   function openInsertion() {
     if (!chapter || insertionDisabled) return;
     const index = screen ? chapter.screens.findIndex(candidate => candidate.id === screen.id) + 1 : 0;
-    openInsertionAt({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null });
+    openInsertionAt({ chapterId: chapter.id, previousScreenId: chapter.screens[index - 1]?.id ?? null, nextScreenId: chapter.screens[index]?.id ?? null }, false);
   }
-  function openInsertionAt(gap: DemoScreenPlacement) {
+  function openInsertionAt(gap: DemoScreenPlacement, explicit = true) {
+    explicitGap.current = explicit;
     if (!draft || insertionDisabled || capture.isOpen) return;
     insertionInvoker.current = { scope: inspectorScope, element: document.activeElement instanceof HTMLElement ? document.activeElement : null, picker: outlineOpen };
     setNotice("");
@@ -936,7 +939,12 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
     {draft && <DemoScreenInsertionDialogs draft={draft} placement={placement} screenChoice={screenChoice} projectId={receipt.content.projectId}
       contentId={receipt.content.id} generation={receipt.content.generation} collaboration={collaboration} returnFocus={insertionReturnFocus}
-      onFailure={mediaFailure} onChoose={setScreenChoice} onCapture={() => { if (!placement || !capture.canOpen || !capture.open(placement, insertionReturnFocus)) return false; setPlacement(null); return true; }} captureDisabled={!capture.canOpen}
+      onFailure={mediaFailure} onChoose={choice => {
+        if (draft && placement && choice !== "screenshot" && !explicitGap.current) {
+          setPlacement(defaultDemoCardPlacement(draft, choice, placement));
+        }
+        setScreenChoice(choice);
+      }} onCapture={() => { if (!placement || !capture.canOpen || !capture.open(placement, insertionReturnFocus)) return false; setPlacement(null); return true; }} captureDisabled={!capture.canOpen}
       onClose={() => setPlacement(null)} onCreated={(id, message) => { focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice(message); }} />}
     {capture.dialog}
     {chapterPlacement && draft && <DemoChapterInsertDialog draft={draft} placement={chapterPlacement} state={collaboration.demoChapter} stale={collaboration.stale}
