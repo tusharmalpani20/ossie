@@ -138,6 +138,7 @@ export function InstanceConnection({
               ref={input}
               id="instance-url"
               type="url"
+              autoFocus={!returning}
               value={url}
               placeholder="https://your-ossie.example"
               disabled={busy}

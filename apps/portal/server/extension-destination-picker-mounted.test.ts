@@ -249,10 +249,24 @@ mounted('the popup masks a completed receipt outside its original account and pr
   ]);
 }, 30000);
 
+mounted('side panel failures are visible before sign-in and clear when a retry succeeds', async () => {
+  await browser('open', `${server.url.href}?popup=1&new-instance=1`);
+  await browser('wait', '--text', 'Connect to Ossie');
+  await evaluate("chrome.sidePanel.open=async()=>{throw Error('Unavailable')};true");
+  await browser('find', 'role', 'button', 'click', '--name', 'Open side panel', '--exact');
+  await browser('wait', '--text', 'The side panel could not open.');
+  expect(await evaluate("document.querySelector('[role=alert]').textContent")).toContain('Open side panel again');
+  await evaluate("chrome.sidePanel.open=async()=>{};true");
+  await browser('find', 'role', 'button', 'click', '--name', 'Open side panel', '--exact');
+  await browser('wait', '--fn', "!document.querySelector('[role=alert]')");
+  expect(await evaluate("document.querySelector('h1').textContent")).toBe('Connect to Ossie');
+}, 30000);
+
 mounted('instance verification tells users how to recover from a network, permission or compatibility error', async () => {
   await browser('open', `${server.url.href}?popup=1&new-instance=1`);
   await browser('wait', '--text', 'Connect to Ossie');
   await browser('find', 'role', 'button', 'click', '--name', 'Use a custom server', '--exact');
+  expect(await evaluate("document.activeElement.id")).toBe('instance-url');
   await browser('find', 'label', 'Ossie URL', 'fill', 'http://localhost:5173');
   await browser('find', 'role', 'button', 'click', '--name', 'Verify instance', '--exact');
   await browser('wait', '--text', 'Could not reach the instance');

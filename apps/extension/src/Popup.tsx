@@ -350,7 +350,7 @@ export function Popup() {
         </div>
         <div className="extension-header-actions">
           <span id="extension-camera-slot" />
-          <OpenSidePanelButton onError={setSidePanelError} />
+          <OpenSidePanelButton onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
             {signedIn && workflowHasSavedReceipt && !captureBlocked && (
               <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
                 variant="neutral" onClick={() => setShowCaptureDestination((value) => !value)}
@@ -374,7 +374,7 @@ export function Popup() {
         </div>
       </header>
       <div className="extension-content" ref={contentRef}>
-        {sidePanelError && signedIn && <p role="alert" className="field-error">{sidePanelError}</p>}
+        {sidePanelError && <p role="alert" className="field-error">{sidePanelError}</p>}
         {notice && <p role="status" className="sr-only">{notice}</p>}
         {readError && (
           <div className="extension-status" data-state="error" role="alert">
