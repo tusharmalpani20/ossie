@@ -20,17 +20,20 @@ In Chromium's extension settings, turn on **Developer mode**, choose **Load unpa
 
 ## Connect to Ossie
 
-1. Enter your instance's address and choose **Verify instance**. Use its HTTPS address, or `http://localhost:5173` for the local setup. Allow browser access to the instance if prompted.
-2. Choose **Sign in** and approve access in Ossie. The extension completes sign-in automatically when the browser supports it. If needed, use **Use a sign-in code instead** and enter the code shown after approval.
-3. Choose your Organization and Project. To connect to a different Ossie instance, sign out of the extension first.
+1. Choose **Continue with app.ossie.io** or **Use a custom server**. For a custom server, enter the HTTPS address or `http://localhost:5173` for local development. Choose **Verify instance**.
+2. Allow browser access if prompted. If Chrome closes the popup, reopen Ossie Capture to continue.
+3. Choose **Sign in** and approve access in Ossie. If the extension needs a code, choose **Use a sign-in code instead** and enter the code shown after approval.
+4. Choose your Organization and Project. Open your initials to manage the connection or sign out.
 
 ## Record and review a workflow
 
-Choose Document or Demo and select a new draft or an existing one. For an existing draft, review where the new Steps or Screens will go. If you started capture from an editor, **Position from editor** uses the position you selected there.
+Use the arrow next to Start to switch between Document and Demo. Ossie remembers your choice. Choose a new draft or select an existing draft and check where your recording will go. **Position from editor** uses the insertion point you picked in Ossie.
 
-Start capture in the tab you want to record. Pause when you need to stop recording. In **Review**, reorder the captured actions, edit their instructions and image descriptions, and remove any actions you want to exclude. Choose **Finish new Draft** for a new draft. For an existing draft, check the destination again, then choose the button to add the selected Steps or Screens. Confirm to save, then open the draft in Ossie to continue editing.
+Start capture on the tab you want to record. Drag the six dots to move the controls out of the way. Pause to skip part of a workflow and resume from the extension. Choose **Finish** to review your work.
 
-Screenshots upload during recording and can contain anything visible on the page. Removing an action from the review leaves its uploaded image in the Project's Media Library. **Use redacted copy** selects a separate image with pixels removed from the chosen region. The original upload is retained separately.
+In review, edit instructions, reorder actions, exclude duplicates or retake a screenshot. Open **Capture details** to edit image descriptions. You can also mark up Document screenshots. Check the destination and confirm to save a private draft. Reopen it from **Recent work** in the popup or search recent items in the side panel.
+
+Screenshots upload during recording and can include anything visible on the page. Pause before showing private information. You can redact a screenshot in the Ossie editor after saving. Redaction creates a separate copy. Both redacting an image and excluding an action leave the original upload in the Project's Media Library.
 
 Return to the original tab to resume a paused capture. If the browser worker restarted, review and finish the recovered steps or discard the capture before starting another. If an upload or Finish needs confirmation, use **Check capture status** or **Check Finish status** before retrying.
 
