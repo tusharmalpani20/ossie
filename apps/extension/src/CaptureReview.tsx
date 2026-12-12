@@ -721,7 +721,7 @@ export function CaptureReview({
       )}
       {modified && !annotationEdit && !redactionOpen && <p className="review-unsaved">{recoveryUnavailable
         ? "Keep this view open until you save. Temporary recovery is unavailable."
-        : "Unsaved edits. Save to keep them after closing the browser."}</p>}
+        : "Unsaved edits. Save before quitting."}</p>}
       {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
         <IconButton variant="neutral" ref={backButton} disabled={reviewLocked}
           onClick={() => modified ? setConfirmExit(true) : onBack()} label="Back to capture">

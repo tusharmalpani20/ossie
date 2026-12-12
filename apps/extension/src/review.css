@@ -180,3 +180,11 @@
   margin: 0;
   font-size: 13px;
 }
+
+/* Leave space for the save action at Chrome's popup height limit. */
+.extension-action-popup .capture-review:has(.review-unsaved) {
+  gap: 4px;
+}
+.extension-action-popup .capture-review:has(.review-unsaved) .capture-review-footer {
+  padding-block: 2px;
+}
