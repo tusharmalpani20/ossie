@@ -43,6 +43,30 @@ beforeAll(async()=>{
 },60000);
 afterAll(async()=>{if(!enabled)return;try{for(const name of started){active=name===sessions.peer?'peer':'owner';await browser('close');}}finally{await service?.close();server?.stop(true);await fixture?.teardown();if(root)await rm(root,{recursive:true,force:true});}},30000);
 
+native('Demo publishing keeps the route and the next action visible at desktop and phone widths', async () => {
+ for (const width of [1280, 900, 320]) {
+  await browser('set', 'viewport', String(width), '720');
+  for (const kind of ['independent', 'reachable']) {
+   await openEditor(contents.find(c => c.kind === kind));
+   await browser('wait', '--fn', "document.querySelector('.draft-editor-header-summary')?.getBoundingClientRect().width > 0");
+   await activate('Publish');
+   await browser('wait', 'button[aria-label="Preview reviewed copy"]');
+   await ev('Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))).then(() => true)');
+   const state = await issues();
+   expect(state.publish).toBe(kind === 'reachable');
+   if (kind === 'independent') expect(state.items[0]).toContain('Screen 2 · Button 1 “Continue”');
+   else expect(await ev("document.querySelector('.document-publication-passed').textContent")).toContain('All changes saved');
+   expect(await ev(`(() => {
+    const dialog = document.querySelector('.document-publication-dialog');
+    const footer = dialog.querySelector('.document-publication-actions').getBoundingClientRect();
+    return (innerWidth > 640 || dialog.clientHeight < innerHeight * .9) && dialog.scrollWidth <= dialog.clientWidth && footer.bottom <= innerHeight && footer.left >= 0 && footer.right <= innerWidth;
+   })()`)).toBe(true);
+   await browser('screenshot', `/tmp/${sessions[active]}-review-${kind}-${width}.png`);
+   await activate('Back to editor');
+  }
+ }
+}, 60000);
+
 native('empty and actual-start issues retain precise publication blockers and repair focus at desktop/tablets',async()=>{
  repairFocusResults.length=0;
  for(const[w,h]of[[1280,800],[768,1024],[1024,768]]){await browser('set','viewport',String(w),String(h));for(const c of contents){await review(c);const state=await issues();expect(state.focusInside).toBe(true);expect(state.publish).toBe(c.kind==='reachable');if(c.kind==='empty'){expect(state.items).toHaveLength(1);expect(state.items[0]).toContain('The Demo has no starting screen. Add a screen to the first chapter.');expect(state.actions).not.toContain('Review Finish navigation');await activate('Review first Chapter');await repairedSelection(c);}else if(c.kind==='missing'||c.kind==='unreachable'){expect(state.actions).toContain('Review Finish navigation');await activate('Review Finish navigation');await repairedSelection(c);}else{if(c.kind==='independent'){expect(state.items).toHaveLength(1);expect(state.actions).not.toContain('Review Finish navigation');expect(state.actions).toContain('Fix CTA destination');}await activate('Back to editor');}const value=await ev(`fetch('/api/contents/${c.id}').then(r=>r.json())`);expect(value.draft).toEqual(c.draft);}}

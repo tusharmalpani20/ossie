@@ -31,8 +31,9 @@ test.each(['guide','cta'] as const)('%s destination issues name the exact action
   expect(issue.location).toEqual({field:'destination',chapterId:chapter.id,screenId:screen.id,overlayId:overlay.id});
   const copy=demoPublicationIssueCopy(draft,issue),label=kind==='cta'?'CTA':'Guide';
   expect(copy.action).toBe(`Fix ${label} destination`);
-  expect(copy.text).toStartWith(`This ${label}’s `);
-  if(code==='missing-screen')expect(copy.text).toBe(`This ${label}’s linked screen was deleted. Choose another screen.`);
+  const visibleName = kind === 'cta' ? 'button' : 'Guide';
+  expect(copy.text).toStartWith(`This ${visibleName}’s `);
+  if(code==='missing-screen')expect(copy.text).toBe(`This ${visibleName}’s linked screen was deleted. Choose another screen.`);
   expect(JSON.stringify(draft)).toBe(before);
  }
 });
