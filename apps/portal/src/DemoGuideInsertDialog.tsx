@@ -6,7 +6,7 @@ import { Textarea } from "@ossie/ui/components/textarea";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Dialog, DialogContent, DialogTitle } from "@ossie/ui/components/dialog";
 import { Check, X, Accessibility } from "lucide-react";
-import { useGuideComposerPosition } from "./useGuideComposerPosition";
+import { switchComposerView, useGuideComposerPosition } from "./useGuideComposerPosition";
 import "./demo-guide-composer.css";
 import "./demo-cta-dialog.css";
 import type { GuidePoint } from "./demo-guide-position";
@@ -35,13 +35,14 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
   const [revision, setRevision] = useState<number | null>(null);
   const [title, setTitle] = useState(""), [accessibleText, setAccessibleText] = useState("");
   // A separate screen-reader label is only needed when the visible instruction is insufficient.
-  const effectiveAccessibleText = accessibleText || title;
+  const effectiveAccessibleText = accessibleText.trim() ? accessibleText : title;
   const composer = useGuideComposerPosition();
-  const [destination, setDestination] = useState<CtaDestinationProposal>(() => {
+  const [defaultDestination] = useState<CtaDestinationProposal>(() => {
     const screens = draft.chapters.flatMap(chapter => chapter.screens);
     const index = screens.findIndex(screen => screen.id === screenId);
     return { type: index >= 0 && screens[index + 1] ? "next" : "none", target: "" };
   });
+  const [destination, setDestination] = useState(defaultDestination);
   const localId = useRef(createId());
   const [discard, setDiscard] = useState(false);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
@@ -128,16 +129,12 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
   }
   function cancel() {
     if (locked) return;
-    if (title || accessibleText || destination.target) setDiscard(true);
+    if (title || accessibleText || destination.target || destination.type !== defaultDestination.type)
+      switchComposerView(!discard, setDiscard, () => titleInput.current);
     else onClose();
   }
   return <Dialog open onOpenChange={(open, details) => {
     if (open || locked || ("isComposing" in details.event && details.event.isComposing)) return;
-    if (discard) { setDiscard(false); requestAnimationFrame(() => titleInput.current?.focus()); return; }
-    if (details.reason === "outside-press" && (title || accessibleText || destination.target)) {
-      submit();
-      return;
-    }
     cancel();
   }}>
     <DialogContent ref={composer} className="demo-guide-composer" showCloseButton={false}
@@ -156,7 +153,7 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
       <DialogTitle className="sr-only">{state.unknown ? "Instruction not confirmed" : "Add instruction"}</DialogTitle>
       {discard ? <div role="alert" className="demo-guide-discard">
         <strong>Discard this instruction?</strong>
-        <Button autoFocus variant="neutral" onClick={() => {setDiscard(false);requestAnimationFrame(() => titleInput.current?.focus());}}>Keep editing</Button>
+        <Button data-keep-editing="" autoFocus variant="neutral" onClick={cancel}>Keep editing</Button>
         <Button variant="danger" onClick={onClose}>Discard</Button>
       </div> : <>
       <Field id="demo-new-guide-title" label="Instruction" error={errors.title}>

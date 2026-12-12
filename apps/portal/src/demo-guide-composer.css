@@ -29,6 +29,9 @@
     padding-bottom: max(16px, env(safe-area-inset-bottom));
     border-bottom-left-radius: 0; border-bottom-right-radius: 0;
   }
+  .demo-guide-composer[data-slot="dialog-content"][data-sheet-above] {
+    top: 0; bottom: auto; border-radius: 0 0 var(--radius) var(--radius);
+  }
 }
 .demo-guide-discard { display: flex; flex-wrap: wrap; gap: 12px; }
 .demo-guide-discard > strong { flex: 1 0 100%; }

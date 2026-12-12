@@ -34,3 +34,10 @@ test("Offscreen targets cannot move the composer out of reach", () => {
     expect(position.top + size.height).toBeLessThanOrEqual(view.height - 12);
   }
 });
+
+test("Rectangle tools position the composer clear of the entire selected area", () => {
+  const view = { width: 1280, height: 720 }, size = { width: 360, height: 280 };
+  const target = { x: 640, y: 360 }, bounds = { width: 440, height: 192 };
+  expect(guideComposerPosition(view, target, size, bounds)).toEqual({ left: 886, top: 220 });
+  expect(guideComposerPosition(view, { ...target, y: 80 }, size, bounds)).toEqual({ left: 460, top: 202 });
+});
