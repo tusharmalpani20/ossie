@@ -46,3 +46,53 @@ test('foreign private recovery masks target without preventing account restorati
  let deny=true,refreshes=0;const client=new StepScreenshotCaptureClient(connection,()=>{},async()=>{if(deny)throw Object.assign(Error('private target'),{status:403});return prepared;},undefined,()=>refreshes++);
  await client.run('state');expect(client.view.capture).toBeNull();expect(client.scopeUnavailable).toBe(true);expect(refreshes).toBe(1);deny=false;await client.run('state');expect(client.scopeUnavailable).toBe(false);expect(client.view.capture?.phase).toBe('prepared');
 });
+
+test('concurrent popup and side panel checks settle without prompting for an attachment', async () => {
+  const calls: string[] = [];
+  const failures = [409, 408];
+  const changes: string[] = [];
+  const client = new StepScreenshotCaptureClient(connection, () => changes.push(client.view.error), async action => {
+    calls.push(action);
+    if (failures.length) throw Object.assign(Error('changing Project'), { status: failures.shift() });
+    return { phase: 'empty' };
+  });
+  await client.run('state');
+  expect(calls).toEqual(Array(3).fill('captureStepScreenshotState'));
+  expect(changes).toEqual(['', '']);
+  expect(client.view.capture?.phase).toBe('empty');
+});
+
+test('persistent contention requires another status check and never presumes an empty state', async () => {
+  let busy = false;
+  let calls = 0;
+  const client = new StepScreenshotCaptureClient(connection, () => {}, async () => {
+    calls++;
+    if (busy) throw Object.assign(Error('busy'), { status: 409 });
+    return calls === 1 ? { phase: 'empty' } : { ...prepared, phase: 'retry-ready' };
+  });
+  await client.run('state');
+  busy = true;
+  await client.run('state');
+  expect(calls).toBe(4);
+  expect(client.view.capture).toBeNull();
+  expect(client.view.error).toContain('screenshot status');
+  busy = false;
+  await client.run('state');
+  expect(client.view.capture?.phase).toBe('pending');
+  expect(client.view.error).toBe('');
+});
+
+test('a busy Prepare is never replayed, and disposing a passive check cancels retries', async () => {
+  const calls: string[] = [];
+  const client = new StepScreenshotCaptureClient(connection, () => {}, async action => {
+    calls.push(action);
+    throw Object.assign(Error('busy'), {status:409});
+  });
+  await client.run('prepare');
+  expect(calls).toEqual(['captureStepScreenshotPrepare']);
+  const check = client.run('state');
+  await Bun.sleep(5);
+  client.dispose();
+  await check;
+  expect(calls).toEqual(['captureStepScreenshotPrepare', 'captureStepScreenshotState']);
+});

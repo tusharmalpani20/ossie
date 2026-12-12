@@ -70,7 +70,22 @@ export class StepScreenshotCaptureClient {
       if (name==='state' && checked.phase==='retry-ready') checked.phase='pending';
       return checked;
     };
-    try {this.state={loading:false,error:'',capture:await read(action)};this.denied=false;}
+    // Popup and panel can both refresh during a Project change. The worker
+    // retires in-flight reads (408) and serializes screenshot commands (409).
+    // Keep the original deadline and never replay a user command.
+    const runOnceOrRefresh = async () => {
+      if (action !== 'state') return read(action);
+      for (const delay of [75, 225]) {
+        try { return await read('state'); }
+        catch (failure) {
+          const status = (failure as { status?: number })?.status;
+          if (status !== 408 && status !== 409) throw failure;
+          await Promise.race([new Promise(resolve => setTimeout(resolve, delay)), interrupted]);
+        }
+      }
+      return read('state');
+    };
+    try {this.state={loading:false,error:'',capture:await runOnceOrRefresh()};this.denied=false;}
     catch (failure) {
       if (!this.active || !usable(this.connection)) return;
       let capture=prior ? structuredClone(prior) : null;
@@ -79,7 +94,10 @@ export class StepScreenshotCaptureClient {
       if (action==='take' || action==='retry') {try {capture=await read('state');} catch {capture=null;}}
       const status=(failure as {status?:number})?.status;
       if ([401,403,404].includes(status ?? 0)) {this.denied=true;capture=null;this.authorityLost();}
-      const error=action==='prepare' && !capture?.operationId
+      if (action==='state' && capture?.phase==='empty') capture=null;
+      const error=action==='state' && !capture
+        ? 'Couldn’t check screenshot status. Try again before starting a capture.'
+        : action==='prepare' && !capture?.operationId
         ? 'In the Document editor, choose Capture on an empty Step and keep that dialog open. Then try again from the editor tab.'
         : invalid().message;
       this.state={loading:false,error,capture};

@@ -55,6 +55,15 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
   const recovery=['attempted','pending','retry-ready'].includes(phase);
   const unavailable=!!view.error&&prepared;
   if(phase==='empty' && workflowBlocked) return null;
+  if (!expanded && !capture && view.error) {
+    return <div className="extension-status" role="alert">
+      <p>{view.error}</p>
+      <IconButton variant="neutral" disabled={!available || view.loading} label="Check screenshot status"
+        onClick={() => { returnToEntry.current = true; void current?.run('state'); }}>
+        <CaptureRefreshCwIcon aria-hidden="true" />
+      </IconButton>
+    </div>;
+  }
   if (phase === 'empty' && !expanded && !view.error) {
     // The editor handoff needs a user gesture in the original tab.
     const slot = document.getElementById('extension-camera-slot');
