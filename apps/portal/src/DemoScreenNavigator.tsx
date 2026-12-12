@@ -22,7 +22,7 @@ type Props = {
   onInsert(to: DemoScreenPlacement): void;
   scopeKey: string;
   onGestureStart(): boolean;
-  onMove(id: string, snapshot: DemoDraft, to: DemoScreenPlacement): Promise<void>;
+  onMove(id: string, snapshot: DemoDraft, to: DemoScreenPlacement): Promise<boolean | void>;
 };
 
 /** A browsing strip, not a second selection model: saved Screen IDs stay authoritative. */
@@ -54,8 +54,10 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, select
     const screen = screens[index];
     const to = demoThumbnailStep(chapter.id, screens.map(screen => screen.id), index, direction);
     if (!screen || !to) return;
-    await onMove(screen.id, draft, to);
+    const rail = viewport.current;
+    if (await onMove(screen.id, draft, to) === false) return;
     requestAnimationFrame(() => {
+      if (!rail || viewport.current !== rail || !rail.isConnected || (document.activeElement !== document.body && !rail.contains(document.activeElement))) return;
       const button = [...(viewport.current?.querySelectorAll<HTMLElement>('[data-demo-screen-id]') ?? [])]
         .find(tile => tile.dataset.demoScreenId === screen.id)?.querySelector<HTMLButtonElement>('.demo-outline-screen-button');
       button?.focus({ preventScroll: true });
@@ -118,7 +120,7 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, select
           data-drop-before={!!drag.moving && !drag.dropChapter && drag.before === screen.id || undefined} style={shift(index)} className="demo-screen-navigator-tile">
           <DemoOutlineScreenRow screen={screen} position={offset + index + 1} label={`Screen ${offset + index + 1}: ${screen.title}`}
             projectId={projectId} scopeKey={draft.chapters[0]?.id ?? projectId} active={selectedScreenId === screen.id} currentScreen={selectedScreenId === screen.id}
-            disabled={disabled} onSelect={() => onSelect(screen.id)} onMediaFailure={onMediaFailure} />
+            reorderable={screens.length > 1} disabled={disabled} onSelect={() => onSelect(screen.id)} onMediaFailure={onMediaFailure} />
           {actions && <DemoThumbnailMenu screen={screen} actions={actions} disabled={disabled || insertionDisabled || !!drag.moving}
             up={index > 0 ? () => void step(index, -1) : undefined}
             down={index + 1 < screens.length ? () => void step(index, 1) : undefined} />}

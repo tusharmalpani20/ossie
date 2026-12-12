@@ -321,7 +321,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     return !cover.hasProposals() && orderingReady.current && !collaboration.hasUnconfirmedChanges();
   }
   const thumbnailMove = useDemoThumbnailMove({ collaboration, scopeKey: inspectorScope, disabled: orderingUnavailable, begin: beginOrdering,
-    confirmed: id => { setSelected(id); setNotice("Screen moved."); } });
+    confirmed: (id, feedback) => { setSelected(id); setNotice(""); setHistoryNotice(feedback); } });
   const deleteDisabled = !draft || insertionDisabled || guideBodyPreparing() || !!collaboration.error || publication.blocked
     || publication.overlayOpen || preview.requested || previewGenerationChanged || stagedDialogOpen;
   const historyDisabled = guideRepair.active || overlayGesture || capture.isOpen || unresolved || publication.blocked || guidePosition.dirty || guideAppearance.dirty || destinationDirty || !!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings;
@@ -378,9 +378,18 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     collaboration.boundary(); setSelected(id); setOutlineOpen(false);
     titleFocusScope.current = null; setInspectorOpen(false);
   }
-  function selectDetails(id: string) {
+  function selectDetails(id: string, rename = false) {
     selectItem(id);
-    if (draft?.chapters.some(item => item.screens.some(candidate => candidate.id === id && "cardKind" in candidate))) { requestAnimationFrame(() => document.getElementById(`demo-label-screen-${id}-title`)?.focus()); return; }
+    if (draft?.chapters.some(item => item.screens.some(candidate => candidate.id === id && "cardKind" in candidate))) {
+      requestAnimationFrame(() => {
+        if (positionFocusScope.current !== inspectorScope) return;
+        const input = document.getElementById(`demo-label-screen-${id}-title`);
+        input?.focus();
+        if (rename && input instanceof HTMLInputElement) input.select();
+      });
+      return;
+    }
+    if (rename) titleFocusScope.current = inspectorScope;
     setInspectorOpen(true);
   }
   function inspectorInitialFocus() {
@@ -397,7 +406,9 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     if (created && !inspectorSuspended) { focusInserted.current = null; return created; }
     const requested = titleFocusScope.current; titleFocusScope.current = null;
     if (requested !== inspectorScope || renameDisabled || inspectorSuspended) return null;
-    const input = document.getElementById("demo-label-draft--title");
+    const input = document.getElementById(active?.id === 'draft' ? "demo-label-draft--title"
+      : `demo-label-${active?.id === chapter?.id ? "chapter" : "screen"}-${active?.id}-title`);
+    if (input instanceof HTMLInputElement) requestAnimationFrame(() => { if (document.activeElement === input) input.select(); });
     return input instanceof HTMLInputElement && !input.disabled ? input : null;
   }
   function readyToDelete() {
@@ -749,7 +760,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       : <div className="demo-editor-layout">
         <DemoScreenNavigator draft={draft} projectId={receipt.content.projectId} selectedScreenId={screen?.id}
           selectedChapterId={chapter?.id} actions={{
-            onDetails: selectDetails,
+            onDetails: id => selectDetails(id, true),
             onDuplicate: id => { selectItem(id); collaboration.dismissDemoScreen(); setDuplicatingScreen(id); },
             onMoveScreen: id => { if (beginOrdering()) { selectItem(id); collaboration.dismissDemoScreenMove(); setMovingScreen(id); } },
             onDeleteScreen: id => { selectItem(id); collaboration.dismissDemoScreen(); setDeletingScreen(id); },

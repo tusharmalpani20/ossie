@@ -6,7 +6,7 @@ type Options = {
   draft: DemoDraft; chapterId: string; disabled: boolean; scopeKey: string;
   viewport: RefObject<HTMLDivElement | null>; vertical: boolean;
   onGestureStart(): boolean;
-  onMove(id: string, snapshot: DemoDraft, to: DemoScreenPlacement): Promise<void>;
+  onMove(id: string, snapshot: DemoDraft, to: DemoScreenPlacement): Promise<boolean | void>;
 };
 export type DemoThumbnailGhost = { x: number; y: number; width: number; height: number; offsetX: number; offsetY: number; title: string; image: string | null; number: string; card: string | null; selected: boolean; settling?: boolean };
 type Gesture = { id: string; pointer: number; handle: HTMLElement; x: number; y: number; startX: number; startY: number;

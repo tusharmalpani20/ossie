@@ -60,6 +60,7 @@ test('desktop rail shows screens immediately and provides every insertion gap', 
     expect(html).toContain('aria-label="Add screen at the start"');
     expect(html).toContain('aria-label="Options for Order screen 2"');
     expect(html).toContain('aria-label="Hide screen thumbnails"');
+    expect(html).toContain('aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"');
     expect(html).toContain('aria-label="Add screen after screen 2"');
     expect(html).toContain('aria-label="Add screen after screen 3"');
   } finally { globalThis.matchMedia = previous; }

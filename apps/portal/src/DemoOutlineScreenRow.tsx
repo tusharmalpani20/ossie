@@ -12,6 +12,7 @@ export type DemoOutlineScreenRowProps = {
   active: boolean;
   currentScreen: boolean;
   disabled: boolean;
+  reorderable?: boolean;
   onSelect: () => void;
   onMediaFailure: (reason: unknown) => Promise<boolean>;
 };
@@ -22,7 +23,7 @@ export function DemoOutlineScreenRow(props: DemoOutlineScreenRowProps) {
   return <ScreenRow key={`${props.scopeKey}:${props.projectId}:${props.screen.id}:${source}`} {...props} />;
 }
 
-function ScreenRow({ screen, position, label, projectId, active, currentScreen, disabled, onSelect, onMediaFailure }: DemoOutlineScreenRowProps) {
+function ScreenRow({ screen, position, label, projectId, active, currentScreen, disabled, reorderable, onSelect, onMediaFailure }: DemoOutlineScreenRowProps) {
   const [attempt, setAttempt] = useState(0), [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false), [checking, setChecking] = useState(false);
   const live = useRef(true), epoch = useRef(0), admittedFailure = useRef<number | null>(null);
@@ -55,6 +56,7 @@ function ScreenRow({ screen, position, label, projectId, active, currentScreen, 
   return <div className="demo-outline-screen-row" data-demo-outline-screen={screen.id}
     data-current-screen={currentScreen ? 'true' : undefined}>
     <Button ref={selection} variant="neutral" disabled={disabled} className="demo-outline-item demo-outline-screen-button"
+      aria-keyshortcuts={reorderable ? "Alt+ArrowUp Alt+ArrowDown" : undefined}
       aria-label={label} aria-current={active ? 'true' : undefined} onClick={onSelect}>
       <span className="demo-outline-screen-preview" data-demo-screen-preview={card ?? 'screenshot'} aria-hidden="true">
         <span className="demo-outline-screen-number">{position}</span>
