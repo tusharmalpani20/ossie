@@ -5,6 +5,7 @@ import { validateDemoHighlightSave, type DemoDraft, type DemoHighlight, type Dem
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { RefreshCw, Save, Trash2 } from 'lucide-react';
 import { DraftEditorInspector } from './DraftEditorInspector';
+import { useDemoOverlaySettingsExit } from './useDemoOverlaySettingsExit';
 import { DemoHighlightFields } from './DemoHighlightFields';
 import { ctaRectFields, ctaRectPercentages } from './demo-cta-save-input';
 import { parseHighlightFields, type HighlightFieldErrors } from './demo-highlight-input';
@@ -31,6 +32,11 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
   const locked=working||state.pending||state.unknown,changed=JSON.stringify(snapshot)!==JSON.stringify(draft);
   const needsReview=changed||state.conflict||revision===null||!!state.error;
   const parsed=parseHighlightFields(value,numbers),noChange=!!before&&!!parsed.value&&JSON.stringify(before)===JSON.stringify(parsed.value);
+  const exit = useDemoOverlaySettingsExit({
+    dirty: !!before && !noChange, locked, canLeave: () => alive.current && !busy.current,
+    onClose: () => onClose(false), onDelete,
+    description: "Your changes to this highlight will be lost.",
+  });
   async function prepare() {
     if(busy.current||state.pending||state.unknown||stale||!connected||!current)return;
     const started=epoch.current,id=highlightId;busy.current=true;setWorking(true);setRevision(null);setError('');
@@ -63,9 +69,9 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
   return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
     title={state.unknown ? 'Save not confirmed' : 'Highlight settings'} trigger={trigger}
     finalFocus={()=>confirmed.current?false:invoker.current?.isConnected&&!invoker.current.matches(':disabled,[aria-disabled="true"]')&&invoker.current.getClientRects().length?invoker.current:document.getElementById('demo-selected-heading')}
-    onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
+    onOpenChange={exit.onOpenChange}
     footer={<footer className="demo-guide-settings-footer demo-highlight-settings-footer">
-      <IconButton label="Delete Highlight" variant="danger" disabled={locked||stale||!connected||!current} onClick={onDelete}><Trash2 /></IconButton>
+      <IconButton label="Delete Highlight" variant="danger" disabled={locked||stale||!connected||!current} onClick={exit.onDelete}><Trash2 /></IconButton>
       {state.unknown ? <IconButton label="Check save status" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
         : needsReview ? <IconButton label={working?'Checking Highlight…':'Refresh Highlight'} disabled={stale||locked||!connected||!current} onClick={()=>void prepare()}><RefreshCw /></IconButton>
         : <IconButton label={locked?'Saving…':'Save Highlight'} disabled={stale||locked||!connected||!current||noChange} onClick={submit}><Save /></IconButton>}
@@ -80,5 +86,6 @@ export function DemoHighlightSaveDialog({draft,highlightId,rect,state,stale,conn
       {state.unknown&&<p role="status">Check whether your changes saved before continuing.</p>}
       {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
     </div>
+    {exit.confirmation}
   </DraftEditorInspector>;
 }

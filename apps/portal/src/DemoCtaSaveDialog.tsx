@@ -7,12 +7,13 @@ import {Select,SelectContent,SelectItem,SelectTrigger,SelectValue} from '@ossie/
 import {IconButton} from '@ossie/ui/components/icon-button';
 import {RefreshCw, Save, Trash2} from 'lucide-react';
 import {DraftEditorInspector} from './DraftEditorInspector';
+import {useDemoOverlaySettingsExit} from './useDemoOverlaySettingsExit';
 import type {StructureView} from './draft-structure-controller';
 import {DemoCtaDestinationInput,type CtaDestinationProposal} from './DemoCtaDestinationInput';
 import {describeDemoGuideDestination} from './demo-guide-destination-description';
 import {ctaRectFields,ctaRectPercentages,parseCtaRectPercentages,type CtaRectField,type CtaRectInput} from './demo-cta-save-input';
 const findCta=(draft:DemoDraft,id:string)=>draft.chapters.flatMap(c=>c.screens).flatMap(s=>s.overlays).find((o):o is DemoCta=>o.id===id&&o.type==='cta');
-const proposal=(cta:DemoCta|undefined):CtaDestinationProposal=>({type:cta?.destination.type??'finish',target:cta?.destination.type==='screen'?cta.destination.screenId:cta?.destination.type==='chapter'?cta.destination.chapterId:cta?.destination.type==='url'?cta.destination.url:''});
+const proposal=(cta:DemoCtaSave|undefined):CtaDestinationProposal=>({type:cta?.destination.type??'finish',target:cta?.destination.type==='screen'?cta.destination.screenId:cta?.destination.type==='chapter'?cta.destination.chapterId:cta?.destination.type==='url'?cta.destination.url:''});
 const bundle=(cta:DemoCta):DemoCtaSave=>validateDemoCtaSave({rect:cta.rect,style:cta.style,destination:cta.destination});
 export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onPrepare,onSave,onCheck,onReview,onClose,onDelete,children}:{
  draft:DemoDraft;ctaId:string;rect:DemoCtaRect;state:StructureView;stale:boolean;connected:boolean;
@@ -43,6 +44,12 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onPrep
   if(parsed.rect&&!destinationError)after=validateDemoCtaSave({rect:parsed.rect,style,destination:value});
  }catch{destinationError=destination.type==='url'?'Use an absolute HTTPS URL, or HTTP on localhost, without credentials.':'Choose an available target with a Screen.';}
  const noChange=!!before&&!!after&&JSON.stringify(before)===JSON.stringify(after);
+ // An existing broken route may fail validation even when the author changed nothing.
+ const exit = useDemoOverlaySettingsExit({
+  dirty: !!before && (style !== before.style || JSON.stringify(destination) !== JSON.stringify(proposal(before))),
+  locked, canLeave: () => isCurrentRender() && !busy.current, onClose: () => onClose(false), onDelete,
+  description: "Button text saves separately. Your changes to the style or destination will be lost.",
+ });
  async function prepare(){
   if(!isCurrentRender()||busy.current||state.pending||state.unknown||stale||!connected||!current)return;
   const started=epoch.current,id=ctaId;busy.current=true;setWorking(true);setRevision(null);setError('');
@@ -75,9 +82,9 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onPrep
  const needsReview=(changed&&!noChange)||state.conflict||revision===null||!!state.error;
  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
   title={state.unknown?'Save not confirmed':cardKind?'Button settings':'CTA settings'} trigger={trigger}
-  onOpenChange={open=>{if(isCurrentRender()&&!open&&!locked&&!busy.current)onClose(false);}}
+  onOpenChange={exit.onOpenChange}
   footer={<footer className="demo-overlay-settings-footer">
-   {onDelete&&<IconButton label="Delete CTA" variant="danger" disabled={disabled||!connected} onClick={onDelete}><Trash2/></IconButton>}
+   {onDelete&&<IconButton label="Delete CTA" variant="danger" disabled={disabled||!connected} onClick={exit.onDelete}><Trash2/></IconButton>}
    {state.unknown?<IconButton label="Check CTA status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
     :needsReview?<IconButton label={working?'Checking…':'Refresh CTA'} disabled={disabled||!connected} onClick={()=>void prepare()}><RefreshCw/></IconButton>
     :<IconButton label={locked?'Saving…':'Save CTA'} disabled={disabled||!connected||noChange} onClick={submit}><Save/></IconButton>}
@@ -96,5 +103,6 @@ export function DemoCtaSaveDialog({draft,ctaId,rect,state,stale,connected,onPrep
    {noChange&&!locked&&!changed&&<p className="sr-only" role="status">All changes saved.</p>}
    {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
   </div>
+  {exit.confirmation}
  </DraftEditorInspector>;
 }
