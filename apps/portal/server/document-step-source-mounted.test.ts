@@ -34,17 +34,20 @@ beforeAll(async () => {
 import{DocumentBlockActions}from'${resolve('apps/portal/src/DocumentBlockActions.tsx')}';
 import{DocumentScreenshotActions}from'${resolve('apps/portal/src/DocumentScreenshotActions.tsx')}';
 import{DocumentScreenshotToolbar}from'${resolve('apps/portal/src/DocumentScreenshotToolbar.tsx')}';
+import{DocumentStepSettings}from'${resolve('apps/portal/src/DocumentStepSettings.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';
 window.imageEvents=[];
-function App(){return <main style={{padding:24}}>{[false,true].map((hasImage,index)=>{
+function App(){const [editing,setEditing]=React.useState(null);return <main style={{padding:24}}>{[false,true].map((hasImage,index)=>{
  const id='step-'+index,name='Step '+(index+1);
  const menu=<DocumentScreenshotActions name={name} hasImage={hasImage} disabled={false} captureDisabled={false}
    onOpen={()=>window.imageEvents.push(['open',id])} onAction={action=>window.imageEvents.push([action,id])}
-   onDescribe={()=>window.imageEvents.push(['describe',id])}/>;
- return <section key={id} data-step={id} style={{marginBottom:32}}><h2>{name}</h2>
+   onDescribe={()=>{window.imageEvents.push(['describe',id]);setEditing(id)}}/>;
+ return <section key={id} data-step={id} data-document-block-id={id} style={{marginBottom:32}}>
+   <textarea className="document-title-field" aria-label="Step title" defaultValue={name}/>
    <DocumentBlockActions name={name} disabled={false} moveDisabled={false} onDelete={()=>{}} onDuplicate={()=>{}} onMove={()=>{}}
      screenshotActions={hasImage?undefined:menu}/>
    {hasImage && <DocumentScreenshotToolbar disabled={false} onTool={tool=>window.imageEvents.push([tool,id])}>{menu}</DocumentScreenshotToolbar>}
+   {editing===id && <DocumentStepSettings onClose={()=>setEditing(null)}><textarea aria-label="Screenshot alt text"/></DocumentStepSettings>}
  </section>;
 })}</main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
@@ -80,6 +83,11 @@ native('image description is an accessible screenshot action only for a Step wit
     expect(await evaluate("[...document.querySelectorAll('[role=menuitem]')].map(e=>e.textContent.trim())")).toEqual(['Replace screenshot', 'Image description', 'Remove screenshot']);
     await click('menuitem', 'Image description');
     expect(await evaluate('window.imageEvents')).toEqual([['open','step-0'],['open','step-1'],['describe','step-1']]);
+    await browser('wait', '--fn', "!document.querySelector('[role=menu]')");
+    expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Screenshot alt text');
+    if (width === 1280) await browser('press', 'Escape');
+    else await click('button', 'Close image description');
+    expect(await evaluate("document.activeElement===document.querySelector('[data-step=step-1] .document-title-field')")).toBe(true);
     expect(await evaluate('document.documentElement.scrollWidth<=innerWidth')).toBe(true);
   }
 }, 60_000);

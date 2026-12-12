@@ -6,9 +6,9 @@ import './document-step-settings.css';
 /** Optional screenshot description stays beside its Step. */
 export function DocumentStepSettings({ children, onClose }: { children: ReactNode; onClose(): void }) {
   const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => { panel.current?.querySelector<HTMLInputElement>('input')?.focus(); }, []);
+  useEffect(() => { panel.current?.querySelector('textarea')?.focus(); }, []);
   function close() {
-    const title = panel.current?.closest('[data-document-block-id]')?.querySelector<HTMLInputElement>('input');
+    const title = panel.current?.closest('[data-document-block-id]')?.querySelector<HTMLElement>('.document-title-field');
     onClose(); title?.focus();
   }
   return <div onKeyDown={event => {
