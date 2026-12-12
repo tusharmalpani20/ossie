@@ -5,7 +5,7 @@ function requireScreenshot(screen: DemoScreen): DemoScreenshotScreen {
 }
 import { expect, test } from "bun:test";
 import type { DemoDraft, DemoGuide, DemoGuideDestination } from "@ossie/shared";
-import { beginDemoPlayback, transitionDemoPlayback } from "./demo-playback";
+import { beginDemoPlayback, reconcileSavedDemoPlayback, transitionDemoPlayback } from "./demo-playback";
 function guide(id: string, destination: DemoGuideDestination): DemoGuide {
   return { id, type: "guide", title: id, body: "", accessibleText: id, point: { x: .5, y: .5 }, trigger: "click", enabled: true, destination };
 }
@@ -28,6 +28,31 @@ test("Preview begins only at the first Chapter's first Screen; empty leading Cha
   expect(beginDemoPlayback(draft).error).toBeTruthy();
   draft.chapters = [];
   expect(beginDemoPlayback(draft).error).toBeTruthy();
+});
+test("saved refresh preserves the journey across reorders and prunes removed visits without losing repeats", () => {
+  const draft = fixture();
+  const previous = { state: { screenId: "c", visited: ["a", "b", "c", "a", "c"], complete: true } };
+  draft.chapters[0]!.screens.reverse();
+  expect(reconcileSavedDemoPlayback(draft, previous)).toBe(previous);
+  draft.chapters[0]!.screens.shift();
+  const refreshed = reconcileSavedDemoPlayback(draft, previous);
+  expect(refreshed.state).toEqual({ screenId: "c", visited: ["a", "c", "a", "c"], complete: true });
+  draft.chapters.pop();
+  const removed = reconcileSavedDemoPlayback(draft, refreshed);
+  expect(removed.state).toEqual({ screenId: "a", visited: ["a", "a"], complete: false });
+  expect(removed.notice).toContain("previous screen");
+});
+test("saved refresh restarts only at an authored start when no visited screen survives", () => {
+  const draft = fixture(), start = beginDemoPlayback(draft);
+  const removed = draft.chapters[0]!.screens.shift()!;
+  const restarted = reconcileSavedDemoPlayback(draft, start);
+  expect(restarted.state).toEqual({ screenId: "b", visited: ["b"], complete: false });
+  expect(restarted.notice).toContain("back at the start");
+  draft.chapters[0]!.screens.pop();
+  const empty = reconcileSavedDemoPlayback(draft, restarted);
+  expect(empty).toEqual(beginDemoPlayback(draft));
+  draft.chapters[0]!.screens.push(removed);
+  expect(reconcileSavedDemoPlayback(draft, empty)).toEqual(start);
 });
 test("Nonadjacent and cyclic Guide jumps keep actual journey duplicates; Previous retraces that path", () => {
   const draft = fixture(), start = beginDemoPlayback(draft).state;

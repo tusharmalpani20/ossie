@@ -12,7 +12,7 @@ import { DraftCoverImage } from "./DraftCoverImage";
 import { DemoScreenStage, type DemoScreenMediaScope } from "./DemoScreenStage";
 import { DemoPlaybackTextNotes } from "./DemoPlaybackTextNotes";
 import { DemoGuideBody } from "./DemoGuideBody";
-import { beginDemoPlayback, transitionDemoPlayback, type DemoPlaybackAction } from "./demo-playback";
+import { beginDemoPlayback, reconcileSavedDemoPlayback, transitionDemoPlayback, type DemoPlaybackAction } from "./demo-playback";
 import { usePublicationAppearanceScope } from "./PublicationAppearanceScope";
 import "./demo-private-preview.css";
 
@@ -56,6 +56,12 @@ function Playback(props: Props) {
   const [result, setResult] = useState(() => startScreen
     ? { state: { screenId: startScreen.id, visited: [startScreen.id], complete: false } }
     : startChapter ? { state: { screenId: null, visited: [], complete: false } } : beginDemoPlayback(draft));
+  // Reconcile before rendering children so refresh never mounts a false empty state.
+  const [reviewSnapshot, setReviewSnapshot] = useState(draft);
+  if (context === "review" && reviewSnapshot !== draft) {
+    setReviewSnapshot(draft);
+    setResult(reconcileSavedDemoPlayback(draft, result));
+  }
   const [selectedGuide, setSelectedGuide] = useState<string | null>(startOverlay?.id ?? null);
   const [loadedScreen, setLoadedScreen] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -115,7 +121,8 @@ function Playback(props: Props) {
     setLoadedScreen(null);
     // Private editor entry already exposes its return header; initial title
     // focus must not scroll that header away. Journey changes still scroll.
-    heading.current?.focus({ preventScroll: !focusedInitially.current && !!props.initialFocusPreventScroll });
+    const focusOutsideReview = context === "review" && document.activeElement !== document.body && !player.current?.contains(document.activeElement);
+    if (!focusOutsideReview) heading.current?.focus({ preventScroll: !focusedInitially.current && !!props.initialFocusPreventScroll });
     focusedInitially.current = true;
   }, [result.state.screenId, result.state.complete, startScreen?.id, startOverlay?.id]);
   async function closePlayer() {
@@ -153,6 +160,7 @@ function Playback(props: Props) {
     }} />
     {focusedPreview && draft.chapters.length > 1 && !result.state.complete && <div className="demo-preview-chapter-navigation">{chapterNavigation}</div>}
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
+    {result.notice && <p role="status">{result.notice}</p>}
     {result.state.complete ? <div className="demo-preview-complete workspace-card">
       {readOnly && !focusedPreview && <EmptyStateIllustration kind="demos" />}
       <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{focusedPreview ? "Demo complete" : "You reached Finish"}</h2><p className={focusedPreview ? "sr-only" : undefined}>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : context === "public-link" ? "You completed this Demo through a Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>

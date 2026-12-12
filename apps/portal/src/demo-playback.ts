@@ -15,12 +15,30 @@ export type DemoPlaybackAction =
 export type DemoPlaybackResult = {
   state: DemoPlaybackState;
   error?: string;
+  notice?: string;
   externalUrl?: string;
 };
 export function beginDemoPlayback(draft: DemoDraft): DemoPlaybackResult {
   const screenId = draft.chapters[0]?.screens[0]?.id ?? null;
   const state = { screenId, visited: screenId ? [screenId] : [], complete: false };
   return screenId ? { state } : { state, error: "The first Chapter has no start Screen." };
+}
+/** Only saved review receives newer revisions during a journey. Keep visits by ID, even after a reorder. */
+export function reconcileSavedDemoPlayback(draft: DemoDraft, previous: DemoPlaybackResult): DemoPlaybackResult {
+  const { state } = previous;
+  if (!state.screenId) return beginDemoPlayback(draft);
+  const available = new Set(draft.chapters.flatMap(chapter => chapter.screens.map(screen => screen.id)));
+  const visited = state.visited.filter(id => available.has(id));
+  if (available.has(state.screenId)) {
+    return visited.length === state.visited.length ? previous : { ...previous, state: { ...state, visited } };
+  }
+  const last = visited.at(-1);
+  if (last) return {
+    state: { screenId: last, visited, complete: false },
+    notice: "That screen was removed. You’re back on the previous screen.",
+  };
+  const start = beginDemoPlayback(draft);
+  return start.error ? start : { ...start, notice: "That screen was removed. You’re back at the start." };
 }
 /** Viewer navigation reads a fixed snapshot and never repairs authored routes. */
 export function transitionDemoPlayback(

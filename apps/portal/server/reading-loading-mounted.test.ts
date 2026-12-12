@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { buildBlankDraft } from "@ossie/shared";
+import { buildBlankDraft, createId, initialDemoCard, type DemoDraft } from "@ossie/shared";
 import { runFreshSourceProcess } from "./fresh-source-process";
 
 // Real views/controllers/CSS; only authenticated read transport is modeled here.
@@ -14,6 +14,7 @@ const session = `ossie-reading-loading-${crypto.randomUUID().slice(0, 8)}`;
 const contentId = "01M42KX1W0NAFZ9ESV645KZS2X", projectId = "01M42KX1QWGDZ4426A3XNFS4BW";
 let root: string, server: ReturnType<typeof Bun.serve>, started = false;
 let outcome = "hold", held: (() => void)[] = [];
+let savedDemo: DemoDraft | undefined;
 async function browser(...args: string[]) {
   started = true;
   const result = await runFreshSourceProcess({ command: ["agent-browser", "--session", session, ...args], cwd: resolve("."), env: { PATH: Bun.env.PATH ?? "" }, deadlineMs: 30000, maxBytes: 1024 * 1024 });
@@ -41,12 +42,61 @@ function App(){const [lost,setLost]=useState(false);return <main style={{padding
       if (outcome === 'failure') return Response.json({error:'Synthetic read unavailable.'},{status:503});
       if (outcome === 'denied') return Response.json({error:'Unavailable.'},{status:403});
       if (path.endsWith('/publication-appearance')) return Response.json({content:{id:contentId,projectId,kind:'document'},appearance:{preset:'ossie-pop',fontPair:'ossie-pop'}});
-      return Response.json({content:{id:contentId,projectId,kind:'demo',title:'Authorized saved Demo',summary:'',createdBy:{name:'Synthetic author'},updatedBy:{name:'Synthetic author'},updatedAt:new Date().toISOString()},draft:buildBlankDraft('demo','Authorized saved Demo','').canonical});
+      return Response.json({content:{id:contentId,projectId,kind:'demo',title:savedDemo?.title ?? 'Authorized saved Demo',generation:1,summary:'',createdBy:{name:'Synthetic author'},updatedBy:{name:'Synthetic author'},updatedAt:new Date().toISOString()},draft:savedDemo ?? buildBlankDraft('demo','Authorized saved Demo','').canonical});
     }
     const file = Bun.file(`${root}/dist${path === '/' ? '/index.html' : path}`); return await file.exists() ? new Response(file) : new Response('Not found',{status:404});
   } });
 },60000);
 afterAll(async () => { if (!enabled) return; release('ready'); try { if (started) await browser('close'); } finally { server?.stop(true); if(root)await rm(root,{recursive:true,force:true}); } });
+
+browserTest("saved Demo refresh keeps the current screen, skips removed history and recovers a deleted screen", async () => {
+  const evidence = await mkdtemp("/tmp/ossie-saved-demo-refresh-");
+  console.log("Saved Demo refresh evidence", evidence);
+  const navigate = (label: string) => browser("find", "role", "button", "click", "--name", label, "--exact");
+  const refresh = async (title: string) => {
+    savedDemo!.title = title;
+    await evaluate("window.dispatchEvent(new Event('focus'))");
+    await browser("wait", "--text", title);
+  };
+  try {
+    for (const width of [1280, 390]) {
+      const draft = buildBlankDraft("demo", "Check a stock transfer", "").canonical;
+      if (draft.kind !== "demo") throw Error("Expected a Demo draft");
+      const screens = draft.chapters[0]!.screens;
+      const titles = ["Check stock", "Review the quantities", "Confirm the crates", "Ready to dispatch"];
+      for (const title of titles) {
+        const finish = title === titles.at(-1);
+        const label = finish ? "Finish" : "Continue";
+        screens.push(initialDemoCard(createId(), createId(), {
+          title, cardKind: finish ? "finish" : "welcome", body: { type: "doc", content: [{ type: "paragraph", content: [] }] },
+          action: { title: label, accessibleText: label, style: "primary", destination: finish ? { type: "finish" } : { type: "next" } },
+        }));
+      }
+      savedDemo = draft;
+      await browser("set", "viewport", String(width), width === 390 ? "844" : "800");
+      outcome = "hold"; await fresh("demo"); release("ready");
+      await browser("wait", "--text", "Screen 1 of 4");
+      await navigate("Skip Screen");
+      await browser("wait", "--text", "Screen 2 of 4");
+      await browser("focus", "#outside");
+      screens.splice(1, 1);
+      await refresh("Review a stock transfer");
+      await browser("wait", "--text", "That screen was removed.");
+      await browser("screenshot", `${evidence}/removed-current-${width}.png`);
+      expect(await evaluate("document.activeElement.id")).toBe("outside");
+      expect(await evaluate("document.querySelector('.demo-preview-screen-heading h2')?.textContent ?? null")).toBe("Check stock");
+      expect(await evaluate("document.querySelector('[aria-label=Previous]').disabled")).toBe(true);
+      await navigate("Skip Screen"); await browser("wait", "--text", "Screen 2 of 3");
+      await navigate("Skip Screen"); await browser("wait", "--text", "Screen 3 of 3");
+      screens.splice(1, 1);
+      await refresh("Verify a stock transfer");
+      expect(await evaluate("document.querySelector('.demo-preview-screen-heading h2').textContent")).toBe("Ready to dispatch");
+      await navigate("Previous");
+      await browser("wait", "--text", "Screen 1 of 2");
+      expect(await evaluate("document.querySelector('[aria-label=Previous]').disabled")).toBe(true);
+    }
+  } finally { savedDemo = undefined; }
+}, 60000);
 
 browserTest('held readers expose truthful status and static decorative layouts across themes and widths', async () => {
   for(const mode of ['document','demo']) {
