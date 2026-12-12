@@ -66,6 +66,7 @@ native('canvas drag chooses frozen exact gaps across and within Sections at desk
     expect(await evaluate('window.choices')).toEqual([{ id: A, destination: { sectionId: 'first', previousBlockId: B, nextBlockId: C }, frozen: true, ids: [A, B, C] }]);
     await start('b'); await drop('[data-canvas-gap-section="second"]');
     expect(await evaluate('window.clicks')).toBe(0);
+    expect(await evaluate('!!document.querySelector("[role=menu]")')).toBe(false);
     expect(await evaluate('window.choices[1].destination')).toEqual({ sectionId: 'second', previousBlockId: null, nextBlockId: null });
     expect(await evaluate('Array.from(document.querySelectorAll("[data-document-block-id]")).map(e=>e.dataset.documentBlockId)')).toEqual([A, B, C]);
     expect(await evaluate('document.querySelector("output").dataset.dragging')).toBe('');
@@ -80,6 +81,9 @@ native('canvas drag ignores short gestures, original neighboring gaps, cancellat
   await open();
   const origin = await point('[aria-label="Drag a to move; press Enter for move controls"]'); await start(); await move({ x: origin.x + 5, y: origin.y }); await browser('mouse', 'up', 'left');
   expect(await evaluate('window.starts')).toBe(0);
+  await browser('wait', '--fn', 'document.querySelectorAll("[role=menuitem]").length===3');
+  await browser('press', 'Escape');
+  await browser('wait', '--fn', '!document.querySelector("[role=menu]")');
   for (const gap of ['[data-canvas-gap-section="first"][data-canvas-gap-after=""]', '[data-canvas-gap-after$="A"]']) { await start(); await drop(gap); }
   expect(await evaluate('window.choices.length')).toBe(0);
   await start(); await move(await point('[data-canvas-gap-after$="C"]')); await browser('press', 'Escape'); await browser('mouse', 'up', 'left');

@@ -752,6 +752,7 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline title edi
   expect(await evaluate(`document.activeElement===document.querySelector(${JSON.stringify(gap+' button')})`)).toBe(true);
   expect(await conserved(s.id,s.projectId)).toEqual(menuBase);
   await browser('press','Enter');await browser('wait','--fn',"document.querySelector('[role=menu]')!==null");
+  expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent==='Section')")).toBe(false);
   const textItem=(await browser('snapshot','-i')).split('\n').find(line=>line.includes('menuitem \"Text\"'))?.match(/\bref=(\w+)/)?.[1];
   if(!textItem)throw Error('Current Text insertion action unavailable');
   await browser('focus',`@${textItem}`);await browser('press','Enter');
@@ -811,7 +812,8 @@ nativeTest('Document canvas keeps all seven ordered blocks with inline title edi
    await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(original),`${kind} creation peer Undo`);
    expect(await pin(s.id,s.projectId)).toEqual({revision:creationBase.revision+2,project:creationBase.project+2,history:creationBase.history+2,audit:creationBase.audit+2});
   }
-  const sectionGap=(await browser('snapshot','-i','-s',gap)).split('\n').find(line=>line.includes('button \"Add content '))?.match(/\bref=(\w+)/)?.[1];
+  const sectionEnd=`[data-canvas-gap-after="${original.sections[0]!.blocks.at(-1)!.id}"]`;
+  const sectionGap=(await browser('snapshot','-i','-s',sectionEnd)).split('\n').find(line=>line.includes('button \"Add content '))?.match(/\bref=(\w+)/)?.[1];
   if(!sectionGap)throw Error('Section insertion gap is unavailable');
   const sectionBase=await pin(s.id,s.projectId);await browser('click',`@${sectionGap}`);await browser('snapshot','-i');
   await browser('find','role','menuitem','click','--name','Section','--exact');

@@ -122,8 +122,8 @@ export function useDocumentCanvasDrag(options: Options) {
     value.pointerX = event.clientX; value.pointerY = event.clientY;
     if (!value.active) {
       if (Math.hypot(event.clientX - value.x, event.clientY - value.y) < 6) return;
-      if (!latest.current.onGestureStart() || !current(value)) { finish(); return; }
       suppressClick.current = true;
+      if (!latest.current.onGestureStart() || !current(value)) { finish(); return; }
       value.active = true; animation.current = requestAnimationFrame(scroll); setDraggingId(value.id); setAnnouncement('Choose a position. Release to move.');
     }
     event.preventDefault();

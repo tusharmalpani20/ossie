@@ -15,14 +15,16 @@ export function DocumentBlockMoveHandle({ name, disabled, dragProps, onMove, onM
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   return <Menu open={open} onOpenChange={(next, details) => {
     const event = details.event;
-    const keyboard = event.type === 'keydown' || event.type === 'keyup'
-      || (event.type === 'click' && 'detail' in event && event.detail === 0);
+    const activation = event.type === 'keydown' || event.type === 'keyup' || event.type === 'click';
     // Opening on pointer-down would mount a modal menu and steal drag capture.
-    // Keyboard and assistive activation retain the shared menu's focus behavior.
-    if (next && (!keyboard || disabled)) { details.cancel(); return; }
+    // Drag capture suppresses the trailing click only when the grip moved.
+    if (next && (!activation || disabled)) { details.cancel(); return; }
     setOpen(next);
   }}>
-    <MenuTrigger {...dragProps} disabled={disabled} render={<IconButton className="document-editor-block-grip" variant="neutral"
+    <MenuTrigger {...dragProps} onClick={event => {
+      // Base UI normally opens mouse menus on mousedown, which we cancelled.
+      if (event.detail > 0 && !disabled) setOpen(!open);
+    }} disabled={disabled} render={<IconButton className="document-editor-block-grip" variant="neutral"
       label={`Drag ${name} to move; press Enter for move controls`} />}>
       <DocumentBlockActionIcon kind="grip" />
     </MenuTrigger>

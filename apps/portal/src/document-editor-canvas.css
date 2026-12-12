@@ -110,6 +110,10 @@
 .document-editor-canvas-gap { position: relative; align-items: center; gap: 12px; padding-block: 4px; }
 .document-editor-canvas-gap::before,.document-editor-canvas-gap::after { content: ''; flex: 1; border-top: 1px dashed var(--border); opacity: .3; }
 .document-editor-canvas-drop { outline: 2px dashed var(--main); outline-offset: 4px; border-radius: var(--radius); }
+.document-editor-canvas-drop::before, .document-editor-canvas-drop::after {
+  border-top: 3px solid var(--main); opacity: 1;
+}
+.document-editor-canvas-drop { background: var(--accent); }
 .document-editor-block-grip { touch-action: none; cursor: grab; }
 .document-editor-block-grip:active { cursor: grabbing; }
 .document-editor-canvas .document-body-editor > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
