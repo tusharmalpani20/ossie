@@ -3,7 +3,7 @@ import { validateCaptureRetakeReview } from './capture-retake';
 import type { CaptureRetakeRecovery } from './capture-types';
 export type CaptureRetakeCommand =
  | { action:'captureArmRetake'; captureSessionId:string; sourceActionId:string; review:CaptureRetakeRecovery['review'] }
- | { action:'captureCancelRetake'; captureSessionId:string }
+ | { action:'captureCancelRetake'; captureSessionId:string; operationId:string }
  | { action:'captureChooseRetake'; captureSessionId:string; operationId:string; choice:'original'|'candidate'; replacement?:{instruction:string;altText:string;includeSourceLink?:boolean} };
 function invalid():never {throw new Error('Use the original capture and a valid retake review.');}
 function fields(value:unknown,required:string[],optional:string[]=[]):asserts value is Record<string,unknown> {
@@ -27,7 +27,9 @@ export function captureRetakeCommand(value:unknown):CaptureRetakeCommand {
   return {action:name,captureSessionId:value.captureSessionId,sourceActionId:value.sourceActionId,review:validateCaptureRetakeReview(value.review,'document')};
  }
  if(name==='captureCancelRetake'){
-  fields(value,['action','captureSessionId']);if(!captureId(value.captureSessionId))invalid();return {action:name,captureSessionId:value.captureSessionId};
+  fields(value,['action','captureSessionId','operationId']);
+  if(!captureId(value.captureSessionId)||!operationId(value.operationId))invalid();
+  return {action:name,captureSessionId:value.captureSessionId,operationId:value.operationId.toLowerCase()};
  }
  if(name==='captureChooseRetake'){
   fields(value,['action','captureSessionId','operationId','choice'],['replacement']);

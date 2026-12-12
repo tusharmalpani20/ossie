@@ -29,7 +29,7 @@ globalThis.fetch=(async(input:RequestInfo|URL,options?:RequestInit)=>{
 }) as typeof fetch;
 await import('../src/background.ts');
 const choose=()=>({action:'captureChooseRetake',captureSessionId:id(5),operationId:op,choice:'candidate',replacement:{instruction:'New instruction',altText:'New description',includeSourceLink:false}});
-const cancel=()=>({action:'captureCancelRetake',captureSessionId:id(5)});
+const cancel=(operationId=op)=>({action:'captureCancelRetake',captureSessionId:id(5),operationId});
 const arm=()=>({action:'captureArmRetake',captureSessionId:id(5),sourceActionId:id(6),review:structuredClone(base.retake!.review)});
 function dispatch(message:unknown,sender:Sender={id:extensionId,url:popup}){return new Promise<Reply>(resolve=>listener(message,sender,resolve));}
 function failure(reply:Reply){assert.equal(reply.ok,false);assert.equal(reply.data,undefined);assert(!JSON.stringify(reply).includes(credential));assert(!JSON.stringify(reply).includes('private '));}
@@ -42,8 +42,10 @@ if(['arm-recording','final-arm-auth','final-arm-scope','stale-arm-recording','la
   paired=0;holdAt=2;const wait=new Promise<void>(resolve=>started=resolve),job=dispatch(command);await wait;
   const retained=structuredClone((storage['ossie.capture'] as CaptureRecord).retake!);const writesBefore=writes,requestsBefore=requests;
   if(scenario==='late-arm-new-epoch'){
-   assert.equal((await dispatch(cancel())).ok,true);const newer=await dispatch(command);assert.equal(newer.ok,true);
+   const stale = cancel(retained.pending!.operationId);
+   assert.equal((await dispatch(stale)).ok,true);const newer=await dispatch(command);assert.equal(newer.ok,true);
    const current=structuredClone((storage['ossie.capture'] as CaptureRecord).retake!);assert.notEqual(current.pending!.operationId,retained.pending!.operationId);
+   failure(await dispatch(stale));
    release!();failure(await job);const heartbeat=await dispatch({action:'captureHeartbeat',nonce:boundNonce},{id:extensionId,url:tab.url,tab:{id:11,windowId:12},frameId:0,documentId:'fixture-document'});
    assert.equal(heartbeat.ok,true);assert.deepEqual(heartbeat.data,{recording:true});assert.deepEqual((storage['ossie.capture'] as CaptureRecord).retake,current);
   }else {

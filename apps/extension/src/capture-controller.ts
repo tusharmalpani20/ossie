@@ -643,18 +643,22 @@ export class CaptureController {
             throw new CaptureError('The complete capture review could not be confirmed.', 409);
         return rows;
     }
-    async cancelRetake(expectedSessionId: unknown) {
+    async cancelRetake(expectedSessionId: unknown, operationId: string) {
+        const matches = (record: CaptureRecord) => record.serverReceipt?.id === expectedSessionId && !!record.retake?.pending && record.retake.pending.operationId === operationId;
         const observed = await this.read();
-        if (!observed?.serverReceipt || observed.serverReceipt.id !== expectedSessionId || !observed.retake?.pending)
+        if (!observed || !matches(observed) || (this.recording && this.recordingRetake?.operationId !== operationId))
             throw new CaptureError('Check the original pending retake before cancelling.', 409);
         this.stopLocal();
         return this.queue(async () => {
             let value = await this.read();
-            if (!value?.serverReceipt || value.serverReceipt.id !== expectedSessionId || !value.retake?.pending || value.pendingAction || value.finish)
+            if (!value || !matches(value) || value.pendingAction || value.finish)
                 throw new CaptureError('Check retained screenshot bytes before cancelling this retake.', 409);
             // An earlier queued arm may have completed after the first stop.
             this.stopLocal();
-            value = await this.patch(value.createOperationId, record => { record.retake!.pending = null; record.localState = 'reviewing'; record.error = null; });
+            value = await this.patch(value.createOperationId, record => {
+                if (!matches(record) || record.pendingAction || record.finish) throw new CaptureError('This retake changed before cancellation.', 409);
+                record.retake!.pending = null; record.localState = 'reviewing'; record.error = null;
+            });
             if (value.serverReceipt!.state === 'active') await this.transition(value, 'pause');
             return this.state();
         });

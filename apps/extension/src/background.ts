@@ -563,7 +563,7 @@ async function retakeAction(command: CaptureRetakeCommand) {
     if (command.action === 'captureChooseRetake' && command.replacement?.includeSourceLink !== undefined && record.scope.kind !== 'document')
       throw new BrokerError("Use the original capture review format.", 422);
     const result = command.action === 'captureArmRetake' ? await capture.armRetake(command.captureSessionId, command.sourceActionId, command.review)
-      : command.action === 'captureCancelRetake' ? await capture.cancelRetake(command.captureSessionId)
+      : command.action === 'captureCancelRetake' ? await capture.cancelRetake(command.captureSessionId, command.operationId)
       : await capture.chooseRetake(command.captureSessionId, command.operationId, command.choice, command.replacement);
     if (command.action === 'captureArmRetake' && result?.retake?.pending)
       retireRecording = capture.retakeRecordingRetirement(record.createOperationId, command.captureSessionId, result.retake.pending.operationId);

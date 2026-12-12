@@ -160,7 +160,7 @@ if (scenario === "shortcut-review") {
     const entered=deferred<void>(),release=deferred<void>();
     tabRead=async()=>{entered.resolve();await release.promise;};
     const job=controller.armRetake(ids.session,ids.action,review);await entered.promise;
-    const cancel=controller.cancelRetake(ids.session);release.resolve();await job;await cancel;
+    const cancel=controller.cancelRetake(ids.session,(await storage.read())!.retake!.pending!.operationId);release.resolve();await job;await cancel;
     assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false,'Queued cancellation must stop fresh binding too');
     assert.equal((await storage.read())!.retake!.pending,null);assert.equal(screenshots,1);
   }else {
@@ -184,12 +184,12 @@ if (scenario === "shortcut-review") {
     await assert.rejects(() => controller.resume(), /changed/);
     await controller.resume(operationId);
     assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
-    await controller.cancelRetake(ids.session);
+    await controller.cancelRetake(ids.session, operationId);
     await assert.rejects(() => controller.resume(operationId), /changed/);
     assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
     assert.deepEqual((await storage.read())!.retake!.review, review);
   }else if(scenario==='retake-cancel') {
-    await controller.cancelRetake(ids.session);
+    await controller.cancelRetake(ids.session, armed.retake!.pending!.operationId);
     assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false);
     assert.equal((await storage.read())!.retake!.pending,null);
     assert.deepEqual((await storage.read())!.retake!.review,review);assert.equal(screenshots,1);

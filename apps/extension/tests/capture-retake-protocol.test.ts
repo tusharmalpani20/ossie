@@ -7,7 +7,10 @@ const choose=()=>({action:'captureChooseRetake',captureSessionId:id,operationId:
 test('retake protocol copies bounded unfinished review and replacement while preserving omissions',()=>{
  const a=arm(),parsed=captureRetakeCommand(a);a.review.actions[0]!.instruction='mutated';expect(parsed.action).toBe('captureArmRetake');if(parsed.action==='captureArmRetake')expect(parsed.review.actions[0]!.instruction).toBe('');
  const c=choose(),result=captureRetakeCommand(c);c.replacement.altText='changed';expect(result).toEqual({...choose(),operationId:op});
- expect(captureRetakeCommand({action:'captureCancelRetake',captureSessionId:id})).toEqual({action:'captureCancelRetake',captureSessionId:id});
+ const cancel={action:'captureCancelRetake',captureSessionId:id};
+ expect(captureRetakeCommand({...cancel,operationId:op.toUpperCase()})).toEqual({...cancel,operationId:op});
+ expect(()=>captureRetakeCommand(cancel)).toThrow();
+ expect(()=>captureRetakeCommand({...cancel,operationId:'bad'})).toThrow();
  expect(Object.hasOwn(captureRetakeCommand({action:'captureChooseRetake',captureSessionId:id,operationId:op,choice:'original'}),'replacement')).toBe(false);
 });
 test('protocol rejects accessors, unknown authority fields, invalid IDs, bounds and replacement fields synchronously',()=>{

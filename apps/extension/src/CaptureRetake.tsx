@@ -121,7 +121,7 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
        label="Check retake outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
    ) : pending ? <>
      <IconButton variant={paused ? 'neutral' : 'default'} disabled={blocked}
-       onClick={() => void act('captureCancelRetake')} label="Cancel retake"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+       onClick={() => void act('captureCancelRetake', {operationId:capture.retake?.pending?.operationId})} label="Cancel retake"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
      {paused && !wrongTab && !unsupported &&
        <IconButton disabled={blocked} onClick={() => void act('captureResume', {retakeOperationId:capture.retake?.pending?.operationId})}
          label="Resume retake"><CapturePlayIcon aria-hidden="true" /></IconButton>}
