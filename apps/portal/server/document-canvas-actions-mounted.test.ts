@@ -31,6 +31,7 @@ beforeAll(async () => {
   if (!enabled) return;
   root = await mkdtemp('/tmp/ossie-canvas-actions-'); await symlink(resolve('apps/portal/node_modules'), `${root}/node_modules`);
   await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState}from'react';import*as Y from'yjs';import{ySyncPluginKey}from'@tiptap/y-tiptap';import{createRoot}from'react-dom/client';import{buildBlankDraft}from'@ossie/shared';import{Input}from'@ossie/ui/components/input';
+import{DocumentScreenshotActions}from'${resolve('apps/portal/src/DocumentScreenshotActions.tsx')}';
 import{DocumentBlockMoveHandle}from'${resolve('apps/portal/src/DocumentBlockMoveHandle.tsx')}';
 import{useDocumentCanvasDrag}from'${resolve('apps/portal/src/DocumentCanvasDrag.tsx')}';
 import{DocumentEditorCanvas}from'${resolve('apps/portal/src/DocumentEditorCanvas.tsx')}';
@@ -51,10 +52,10 @@ function App(){const[selected,setSelected]=useState('draft'),[titles,setTitles]=
 const drag=useDocumentCanvasDrag({draft,disabled:false,scopeKey:'fixture',onGestureStart:()=>true,onChoose:(id)=>log('drag',id)});
 const active=kind?<DraftSelectedBodyEditor body={bodies[kind]} blockId={selected} calloutType={kind} caretsEnabled={false} disabled={false} focusInitially={false} onBoundary={()=>bodies[kind].manager.stopCapturing()} onFocus={()=>{}} onUndo={()=>bodies[kind].manager.undo()} onRedo={()=>bodies[kind].manager.redo()}/>:selected==='divider-a'?<DraftSelectedBlockPreview group={{id:selected,divider:true,fields:[]}} projectId="synthetic" disabled={false} gifResetKey="fixture" onImageFailure={()=>{}} onDeleteGif={()=>{}} onDeleteDivider={()=>log('delete',selected)} onDeleteHeader={()=>{}} showActions={false}/>:<p data-active-body="true">Selected body</p>;
 return <main className="document-draft-editor" style={{padding:20,maxWidth:1100,margin:'auto'}}><div id="compact-screenshot"><DraftScreenshotPanel compact group={{id:'step-a',title:'First action',assetId:null,fields:[]}} projectId="synthetic" document disabled={false} imageFailed={false} imageRetry={0} onImageError={()=>{}} onRetryImage={()=>{}} onAnnotate={()=>{}} onReplace={()=>{}} onRemove={()=>{}} onAttach={()=>log('attach','step-a')} onCapture={()=>log('capture','step-a')} captureDisabled={false} captureTrigger={r} annotationTrigger={r} replacementTrigger={r} removalTrigger={r} attachmentTrigger={r} heading={r}/></div>
-<DocumentEditorCanvas draft={draft} selectedId={selected} projectId="synthetic" activeContent={active} emptyContent={null} onSelect={select} renderInsertion={()=>null} onMediaFailure={async()=>false} resetKey="fixture"
+<DocumentEditorCanvas draft={draft} selectedId={selected} projectId="synthetic" activeContent={active} emptyContent={null} onSelect={select} renderInsertion={()=>null} renderScreenshot={()=>null} onMediaFailure={async()=>false} resetKey="fixture"
 renderHandle={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockMoveHandle name={documentReaderItemName(item)} disabled={false} dragProps={drag.handleProps(item.id)} onMove={()=>log('move',item.id)} onMoveUp={index>0?()=>log('move-up',item.id):undefined} onMoveDown={index<draft.sections[0].blocks.length-1?()=>log('move-down',item.id):undefined}/>}}
 renderTitle={item=>['step','header'].includes(item.block.type)?title(item.id,'Title of '+documentReaderItemName(item)):null} renderSectionTitle={section=>title(section.id,'Title of Section '+section.title)}
-renderActions={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} onImage={()=>log('image',item.id)} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)}/>}}
+renderActions={item=>{const index=draft.sections[0].blocks.findIndex(block=>block.id===item.id);return <DocumentBlockActions block={item.block} name={documentReaderItemName(item)} disabled={false} moveDisabled={false} screenshotActions={item.block.type==='step'&&<DocumentScreenshotActions name={documentReaderItemName(item)} disabled={false} captureDisabled={false} hasImage={false} onOpen={()=>select(item.id)} onAction={action=>log(action,item.id)}/>} onDelete={()=>log('delete',item.id)} onDuplicate={()=>log('duplicate',item.id)} onMove={()=>log('move',item.id)}/>}}
 renderSectionActions={section=>{const index=draft.sections.findIndex(item=>item.id===section.id);return <DocumentSectionActions name={section.title} disabled={false} lastSection={draft.sections.length===1} moveDisabled={false} onMove={()=>log('move-section',section.id)} onMoveUp={index>0?()=>log('move-section-up',section.id):undefined} onMoveDown={index<draft.sections.length-1?()=>log('move-section-down',section.id):undefined} onDelete={()=>log('delete-section',section.id)}/>}}/><div id="reader-callout"><DocumentCallout type="tip"><p>Reader body</p></DocumentCallout></div></main>}
 createRoot(document.getElementById('root')).render(<App/>);`);
   await Bun.write(`${root}/index.html`, '<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/fixture.tsx"></script></body></html>');
@@ -118,8 +119,11 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
       if(id==='divider-a')expect(await evaluate("document.querySelector('[data-document-block-id=\"divider-a\"] hr')!==null&&document.querySelector('[id^=draft-divider-]')===null")).toBe(true);
     }
     for (const [name,id] of [['Step 1: First action','step-a'],['Text','text-a'],['GIF','gif-a']]) {
-      await browser('hover',`[data-document-block-id="${id}"]`);
+      // A keyboard-opened menu restores focus and a tooltip to its grip.
+      // Move focus to the actual next action before hovering its card.
+      await wait("!document.querySelector('[role=menu]')");
       await browser('focus',await ref('button',`Delete ${name}`));
+      await browser('hover',`[data-document-block-id="${id}"] .document-editor-block-topline`);
       await browser('press','Shift+Tab'); await browser('press','Tab');
       await wait(`!![...document.querySelectorAll('[data-slot=tooltip-content]')].find(t=>t.textContent.trim()===${JSON.stringify(`Delete ${name}`)})`);
       expect(await evaluate("document.activeElement.classList.contains('bg-error')")).toBe(true);
@@ -144,7 +148,8 @@ native('canvas exposes stable inline titles, direct body editing and contextual 
     await click('button','More actions for Step 1: First action');
     expect(await evaluate('[...document.querySelectorAll("[role=menuitem]")].map(e=>e.textContent.trim())')).toEqual(['Duplicate','Move to Section…']);
     await browser('press','Escape');
-    await click('button','Add screenshot for Step 1: First action'); await event('image','step-a');
+    await click('button','Screenshot for Step 1: First action');
+    await click('menuitem','Select from Library'); await event('attach','step-a');
     await click('button','Move Section Workflow');
     expect(await evaluate("(()=>{const item=[...document.querySelectorAll('[role=menuitem]')].find(e=>(e.ariaLabel||e.textContent.trim())==='Move up');return !!item&&(item.getAttribute('aria-disabled')==='true'||item.hasAttribute('data-disabled'))})()")).toBe(true);
     await click('menuitem','Move down');await event('move-section-down','section-a');
