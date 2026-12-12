@@ -223,8 +223,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   guarded.current = guideRepair.active || unresolved || overlayGesture || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings);
   useEffect(() => {
     if (guidePlacement && !guideReview && (active?.id !== guidePlacement.screenId || collaboration.stale)) setGuidePlacement(null);
-    if (collaboration.stale && !collaboration.demoGuide.unknown && !collaboration.demoGuide.pending) { setGuidePlacement(null); setGuideReview(false); }
-  }, [active?.id, collaboration.stale, collaboration.demoGuide.unknown, collaboration.demoGuide.pending, guidePlacement, guideReview]);
+  }, [active?.id, collaboration.stale, guidePlacement, guideReview]);
   useEffect(() => {
     if (ctaPlacement && !ctaReview && (active?.id !== ctaPlacement.screenId || collaboration.stale)) setCtaPlacement(null);
     if (collaboration.stale && !collaboration.demoCta.unknown && !collaboration.demoCta.pending) { setCtaPlacement(null); setCtaReview(false); }
@@ -768,10 +767,10 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
           {crop.view ? <DemoCropSurface controller={crop}
       stale={!!crop.view?.review && (!!collaboration.stale || JSON.stringify(crop.view.review.draft)!==JSON.stringify(draft))}
       disabled={operationPending || collaboration.stale || !collaboration.connected || !collaboration.synced || collaboration.pending>0 || publication.blocked || capture.isOpen}
-      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage cardEditor={cardEditor} editorCardAspect={cardStageAspect} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
+      invoker={cropInvoker.current} onSaved={id=>{setSelected(id);setNotice("Crop saved. Original image preserved.");requestAnimationFrame(()=>{if(crop.isScopeCurrent(crop.scope))document.getElementById("demo-selected-heading")?.focus({preventScroll:true});});}}/> : screen ? <DemoScreenStage onDeleteGuide={insertionDisabled ? undefined : openGuideDeletion} onPlaceBubble={guideAppearance.place} cardEditor={cardEditor} editorCardAspect={cardStageAspect} editorZoom editorActions={stageTools} imageRetryKey={noteImageRetry} projectId={receipt.content.projectId} screen={screen} resetKey={`${receipt.content.generation}:${collaboration.stale}`} onFailure={mediaFailure} onReplace={openReplacement} replaceDisabled={insertionDisabled}
             position={guidePosition} guideSettingsDisabled={guideSettingsDisabled} appearance={{value:guideAppearance.values,proposed:guideAppearance.dirty}} selectedGuideId={overlay?.id ?? null} onSelectGuide={setSelected} onDismissGuide={() => { if (screen && !insertionDisabled && !guidePosition.dirty && !guideAppearance.dirty && !destinationDirty) selectItem(screen.id); }}
             guideActionSummary={guide ? describeDemoGuideDestination(draft, guide.id).target : undefined}
-            guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
+            guideEditor={!compactCanvas && !inspectorOpen && <DemoDraftLabelFields inlineGuide fields={guide ? active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? [] : []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || capture.isOpen || lifecycleOpen} onEdit={edit} />} onInspectGuide={inspectOverlay} onEditPosition={inspectOverlay} positionDisabled={moving || collaboration.stale || !!guidePosition.fields || destinationDirty || guideAppearance.dirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
             onMoveOverlay={rectangleSave.save} onOverlayGesture={setOverlayGesture}
             onReady={(id, ready) => setLoadedScreen(previous => ready ? id : previous === id ? null : previous)}
@@ -814,7 +813,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             : <><div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{stageTools}</div><div className="workspace-card demo-empty"><EmptyStateIllustration kind="demos" /><h3>{chapter?.screens.length ? "Choose a Screen to view its screenshot" : `Add the first Screen to ${chapter?.title ?? "this Chapter"}`}</h3>
               <p>Capture a workflow, choose a Project image, or create a Welcome or Finish card.</p><Button disabled={insertionDisabled} onClick={openInsertion}>Add Screen</Button></div></>}
           {compactCanvas && guide && !inspectorOpen && <div className="demo-guide-inline-mobile workspace-card" aria-label="Selected Guide instruction">
-            <DemoDraftLabelFields fields={active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? []}
+            <DemoDraftLabelFields inlineGuide fields={active?.fields.filter(field => field.path.field === "title" || field.path.field === "body") ?? []}
               proposals={proposals} errors={errors} collaboration={collaboration} disabled={moving || collaboration.stale || capture.isOpen || lifecycleOpen} onEdit={edit} />
           </div>}
         </div>
@@ -939,7 +938,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       returnTarget={addGuideTrigger.current} onPreviewTitle={setProposedGuideTitle}
       onPrepare={collaboration.reviewDemoGuideInsertion} onCreate={async (input, anchor, revision) => {
         const id = await collaboration.createDemoGuide(input, anchor, revision);
-        ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("Guide added at the reviewed point and position.");
+        ownGuides.current.set(id, anchor.screenId); setSelected(id); focusInserted.current = { id, type: "guide" }; setNotice("");
       }} onCheck={() => void collaboration.checkDemoGuide()} onReview={collaboration.dismissDemoGuide}
       onClose={() => { collaboration.dismissDemoGuide(); setGuideReview(false); setGuidePlacement(null); }} />}
     {draft && <DemoScreenInsertionDialogs draft={draft} placement={placement} screenChoice={screenChoice} projectId={receipt.content.projectId}
