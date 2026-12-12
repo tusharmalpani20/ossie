@@ -167,10 +167,9 @@ native("Add Screen Library keeps visible selectable images at desktop and narrow
     expect(await evaluate("document.querySelectorAll('.replacement-media-row').length")).toBeGreaterThan(0);
     expect(await evaluate("(()=>{const image=document.querySelector('.replacement-media-row img').getBoundingClientRect(),footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions').getBoundingClientRect();return image.height>0&&image.top<footer.top})()")).toBe(true);
     expect(await evaluate("!!document.querySelector('.project-image-source-heading button')&&!document.querySelector('.project-image-source-heading button').disabled")).toBe(true);
-    expect(await evaluate("(()=>{const footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions'),buttons=[...footer.querySelectorAll('button')].map(button=>button.getBoundingClientRect());return buttons.length===2&&Math.abs(buttons[0].top-buttons[1].top)<8&&footer.getBoundingClientRect().bottom<=innerHeight})()")).toBe(true);
+    expect(await evaluate("(()=>{const footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions'),buttons=[...footer.querySelectorAll('button')].map(button=>button.getBoundingClientRect());return buttons.length===1&&buttons[0].height>=44&&footer.getBoundingClientRect().bottom<=innerHeight})()")).toBe(true);
     await browser("snapshot", "-i"); await browser("click", ".replacement-picker-gallery [data-index=\"0\"] .replacement-media-row");
-    expect(await evaluate("document.querySelector('.replacement-media-row').getAttribute('aria-pressed')")).toBe("true");
-    await click("Review selected image");
+
     await browser("wait", "#demo-new-title");
     expect(await evaluate("document.querySelector('#demo-new-title').value")).toBe("Fixture image 1");
   }

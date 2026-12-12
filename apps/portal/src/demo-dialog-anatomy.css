@@ -21,3 +21,13 @@ div.demo-dialog-anatomy[data-slot="dialog-content"] > .demo-dialog-actions > but
   div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-lifecycle-scroll,.demo-ordering-review,.demo-dialog-body,.demo-card-insert-scroll) { padding: 16px; }
   div.demo-dialog-anatomy[data-slot="dialog-content"] > :is(.demo-dialog-actions,.demo-delete-footer,.demo-move-footer) { padding: 16px; }
 }
+
+div.demo-screen-insert-dialog[data-slot="dialog-content"][data-details] {
+  width: min(560px, 100vw - 24px);
+}
+.demo-screen-insert-dialog[data-details] .demo-insertion-review {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.demo-screen-insert-dialog .demo-candidate-preview figcaption { font-size: 13px; color: var(--muted-ink); }

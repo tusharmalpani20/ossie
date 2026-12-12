@@ -362,6 +362,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
       if (insertionDisabled || loadedScreen !== screen?.id) return;
       const id = focusInserted.current.id; focusInserted.current = null; inspectOverlay(id); return;
     }
+    if (focusInserted.current.type === "screen" && screen && !("cardKind" in screen)) {
+      focusInserted.current = null;
+      document.getElementById("demo-selected-heading")?.focus({ preventScroll: true });
+      return;
+    }
     // A closed retained sheet contains hidden fields. Open it first and consume
     // creation focus only at the mounted Dialog boundary.
     if (!guide && !(screen && "cardKind" in screen && active?.id === screen.id)) { setInspectorOpen(true); return; }
@@ -945,7 +950,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         }
         setScreenChoice(choice);
       }} onCapture={() => { if (!placement || !capture.canOpen || !capture.open(placement, insertionReturnFocus)) return false; setPlacement(null); return true; }} captureDisabled={!capture.canOpen}
-      onClose={() => setPlacement(null)} onCreated={(id, message) => { focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice(message); }} />}
+      onClose={() => setPlacement(null)} onCreated={id => { focusInserted.current = { id, type: "screen" }; setSelected(id); setNotice(""); }} />}
     {capture.dialog}
     {chapterPlacement && draft && <DemoChapterInsertDialog draft={draft} placement={chapterPlacement} state={collaboration.demoChapter} stale={collaboration.stale}
       onPrepare={collaboration.reviewDemoChapterInsertion} onCreate={async (input, anchor, revision) => {
