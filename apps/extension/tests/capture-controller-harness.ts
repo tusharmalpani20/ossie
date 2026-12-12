@@ -171,8 +171,23 @@ if (scenario === "shortcut-review") {
   if(scenario==='retake-restart') {
     const recovered=new CaptureController(storage,transport,async()=>scope,browser);
     assert.equal((await recovered.state())!.status,'paused');
-    await assert.rejects(()=>recovered.resume(),/authority ended/);
+    await assert.rejects(()=>recovered.resume(armed.retake!.pending!.operationId),/authority ended/);
     assert.deepEqual((await storage.read())!.retake,armed.retake);assert.equal(screenshots,1);
+  }else if(scenario==='retake-resume') {
+    const operationId = armed.retake!.pending!.operationId;
+    await assert.rejects(() => controller.discard('different session'), /changed/);
+    assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+    await controller.pause();
+    await controller.toggleRecordingShortcut();
+    assert.equal((await controller.state())!.status, 'paused');
+    await assert.rejects(() => controller.resume('previous retake'), /changed/);
+    await assert.rejects(() => controller.resume(), /changed/);
+    await controller.resume(operationId);
+    assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+    await controller.cancelRetake(ids.session);
+    await assert.rejects(() => controller.resume(operationId), /changed/);
+    assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+    assert.deepEqual((await storage.read())!.retake!.review, review);
   }else if(scenario==='retake-cancel') {
     await controller.cancelRetake(ids.session);
     assert.equal(controller.heartbeat(sender(),binding.nonce).recording,false);
@@ -181,10 +196,11 @@ if (scenario === "shortcut-review") {
   }else {
     const candidateId='01K6DECKBR89TE8WT9PS38EVK9';
     let retakeUploads=0;
-    upload=async(path)=>{retakeUploads++;assert(path.endsWith(armed.retake!.pending!.operationId));server={...server,revision:server.revision+1,confirmedCount:2};savedAction={action:{...actionResult.action,id:candidateId},confirmedCount:2};if(scenario==='retake-lost-ack')throw new CaptureError('Synthetic lost Retake acknowledgement');return savedAction;};
+    upload=async(path)=>{assert.equal((await controller.state())!.retakeUploading,true);retakeUploads++;assert(path.endsWith(armed.retake!.pending!.operationId));server={...server,revision:server.revision+1,confirmedCount:2};savedAction={action:{...actionResult.action,id:candidateId},confirmedCount:2};if(scenario==='retake-lost-ack')throw new CaptureError('Synthetic lost Retake acknowledgement');return savedAction;};
     if(scenario==='retake-lost-ack') await assert.rejects(()=>controller.event(event(),sender()),/Synthetic lost Retake acknowledgement/);
     else await controller.event(event(),sender());
     if(scenario==='retake-lost-ack') {
+      assert.equal((await controller.state())!.retakeUploading,undefined);
       assert.equal((await storage.read())!.pendingAction!.operationId,armed.retake!.pending!.operationId);
       const recovered=new CaptureController(storage,transport,async()=>scope,browser);
       await recovered.check();assert.equal(retakeUploads,1);assert.equal(screenshots,2);

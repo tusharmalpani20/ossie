@@ -17,6 +17,7 @@ const cases = {
   'retake-choice-original': 'keeping original hides candidate and retains original review fields',
   'retake-lost-ack': 'Retake restart reconciles exact confirmed upload without another screenshot or upload',
   'retake-one-shot': 'Retake persists its original review, captures once and requires explicit candidate choice',
+  'retake-resume': 'retake resumes only the paused operation from its own session',
   'retake-restart': 'Retake arm survives restart without restoring recording authority',
   'retake-cancel': 'cancelling a Retake arm preserves selected actions and submits no screenshot',
   'retake-cancel-race': 'Retake Cancel during fresh page binding cannot leave recording enabled',

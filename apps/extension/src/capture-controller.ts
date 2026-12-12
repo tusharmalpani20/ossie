@@ -533,11 +533,13 @@ export class CaptureController {
             return this.resumeNow(value);
         });
     }
-    async resume() {
+    async resume(retakeOperationId?: unknown) {
         return this.queue(async () => {
             const value = await this.read();
             if (!value?.serverReceipt || value.pendingAction || value.finish || value.saved || value.redaction?.pending || value.retake?.results.some(result => result.choice === null))
                 throw new CaptureError('Check pending work before Resume.');
+            if (value.retake?.pending?.operationId !== retakeOperationId || this.recording || this.flight)
+                throw new CaptureError('The capture changed. Check its current state before resuming.', 409);
             return this.resumeNow(value);
         });
     }
@@ -969,12 +971,16 @@ export class CaptureController {
         await this.patch(value.createOperationId, record => { record.error = errorMessage(error); });
         throw error;
     } }); }
-    async discard() {
+    async discard(expectedSessionId?: unknown) {
+        if (expectedSessionId !== undefined && (await this.read())?.serverReceipt?.id !== expectedSessionId)
+            throw new CaptureError('This capture changed. Check its current state before discarding.', 409);
         this.stopLocal();
         return this.queue(async () => {
             const value = await this.read();
             if (!value)
                 return null;
+            if (value.saved || (expectedSessionId !== undefined && value.serverReceipt?.id !== expectedSessionId))
+                throw new CaptureError('This capture changed. Check its current state before discarding.', 409);
             if (value.finish)
                 throw new CaptureError('Check the Finish result before discarding this capture.');
             // Explicit discard can remove local recovery while offline; confirmed server media stays stored.
