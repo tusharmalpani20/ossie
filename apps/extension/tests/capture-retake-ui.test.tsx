@@ -11,7 +11,7 @@ const action:CaptureAction={id:source,assetId:source,sequence:1,instruction:'Sel
 const review={title:'Website redesign',summary:'',actions:[{actionId:source,instruction:'Edited instruction',altText:'Original screenshot'}],excluded:[],selectedActionId:source};
 const pending={sourceActionId:source,operationId:'5887d989-fc79-42bb-a915-e0c16704e281'};
 function html(capture:CaptureSnapshot,comparison?:{result:{sourceActionId:string;candidateActionId:string;operationId:string;choice:null};source:CaptureAction;candidate:CaptureAction}){
- return renderToStaticMarkup(<CaptureRetake capture={capture} connection={connection} disabled={false} review={review} active={review.actions[0]} comparison={comparison} onState={()=>{}} onError={()=>{}} onBack={()=>{}}/>);
+ return renderToStaticMarkup(<CaptureRetake capture={capture} connection={connection} disabled={false} review={review} active={review.actions[0]} comparison={comparison} onDiscard={()=>{}} onState={()=>{}} onError={()=>{}} onBack={()=>{}}/>);
 }
 describe('Retake review state rendering',()=>{
  test('preflight explains original retention and explicit next trusted click',()=>{
@@ -21,9 +21,25 @@ describe('Retake review state rendering',()=>{
   const value=html({...state,status:'recording',retake:{review,pending,results:[]}});
   expect(value).toContain('Ready for one retake click');expect(value).toContain('Cancel retake');expect(value).not.toContain('Start retake');expect(value).not.toContain('aria-label="Use retake"');
  });
+ test('paused retake requires explicit resume from the original tab',()=>{
+  const paused={...state,status:'paused' as const,retake:{review,pending,results:[]}};
+  const value=html(paused);
+  expect(value).toContain('Retake paused');
+  expect(value).toContain('Resume retake');
+  expect(value).not.toContain('Click once');
+  const other=html({...paused,activeOriginalTab:false});
+  expect(other).toContain('Return to the original tab');
+  expect(other).not.toContain('Resume retake');
+  expect(other).toContain('Cancel retake');
+ });
+ test('in-flight retakes have no check or destructive actions',()=>{
+  const value=html({...state,status:'paused',pending:true,retakeUploading:true,retake:{review,pending,results:[]}});
+  expect(value).toContain('Saving retake');
+  expect(value).not.toContain('<button');
+ });
  test('retained bytes require exact Check and cannot cancel or select an unconfirmed image',()=>{
   const value=html({...state,status:'interrupted',pending:true,retake:{review,pending,results:[]}});
-  expect(value).toContain('Check retake outcome');expect(value).not.toContain('Cancel retake');expect(value).not.toContain('Start retake');expect(value).not.toContain('Keep original');
+  expect(value).toContain('Check retake outcome');expect(value).toContain('Discard capture');expect(value).not.toContain('Cancel retake');expect(value).not.toContain('Start retake');expect(value).not.toContain('Keep original');
  });
  test('restart explains lack of original authority and exposes no Start',()=>{
   const value=html({...state,canRetake:false});expect(value).toContain('Retake needs the original tab');expect(value).toContain('Back to review');expect(value).not.toContain('aria-label="Start retake"');

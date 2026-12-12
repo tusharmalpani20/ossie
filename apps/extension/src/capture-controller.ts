@@ -88,6 +88,7 @@ export class CaptureController {
         if (!value)
             return null;
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
+            ...(this.flight && value.retake?.pending && value.pendingAction ? { retakeUploading: true } : {}),
             ...(!value.saved && !retakeWaiting(value) ? { progress: this.progress.snapshot(value.createOperationId) } : {}),
             ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
             ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canResume: !!this.target, canRetake: !!this.target,

@@ -39,6 +39,8 @@ export type CaptureSnapshot = {
   progress?: { elapsedMs: number; latest: { sequence: number; instruction: string }[] };
   redaction?: CaptureRedactionRecovery;
   retake?: CaptureRetakeRecovery;
+  /** A retained retake is currently being submitted by this worker. */
+  retakeUploading?: boolean;
   /** The worker still knows the original tab. Browser access is checked again on use. */
   canResume?: boolean;
   /** An explicit browser-authorized tab handoff can continue a clean workflow. */

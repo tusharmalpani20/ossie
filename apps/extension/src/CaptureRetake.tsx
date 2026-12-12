@@ -1,6 +1,6 @@
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, RefreshCw as CaptureRefreshCwIcon, Play as CapturePlayIcon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, RefreshCw as CaptureRefreshCwIcon, Play as CapturePlayIcon, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { ConnectionError, request } from './runtime-client';
 import { connectionError, type ConnectionState } from './extension-types';
@@ -14,6 +14,7 @@ type Props = {
  capture: CaptureSnapshot; connection: ConnectionState|null; disabled: boolean;
  active?: CaptureSelection; review?: CaptureRetakeRecovery['review'];
  comparison?: CaptureRetakeReviewView['unresolved'];
+ onDiscard?: (trigger: HTMLButtonElement) => void;
  onState: (state:CaptureSnapshot)=>void; onBack?:()=>void; onError:()=>void; onAccessLost?:()=>void;
 };
 function Preview({action,context,onReady,onAccessLost}:{action:CaptureAction;context:string;onReady:(id:string,ready:boolean)=>void;onAccessLost?:()=>void}) {
@@ -37,7 +38,7 @@ function Preview({action,context,onReady,onAccessLost}:{action:CaptureAction;con
  <details className="capture-retake-details"><summary>Capture details</summary><p className="capture-retake-meta">Captured {new Date(action.capturedAt).toLocaleString()}</p></details>
  </>;
 }
-export function CaptureRetake({capture,connection,disabled,active,review,comparison,onState,onBack,onError,onAccessLost}:Props) {
+export function CaptureRetake({capture,connection,disabled,active,review,comparison,onState,onBack,onError,onAccessLost,onDiscard}:Props) {
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const [ready,setReady]=useState<Record<string,string>>({});
  const context=JSON.stringify([capture.scope,capture.session?.id,connection?.instance?.id,connection?.instance?.origin,connection?.user?.id,connection?.sessionExpiresAt,connection?.pendingSignIn,connection?.exchangeUnknown,connection?.signoutUnknown]);
@@ -62,31 +63,47 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
  }
  const pending=!!capture.retake?.pending;
  const retained=pending&&capture.pending;
- const unsupported=!capture.canRetake&&!comparison&&!retained;
+ const uploading = retained && capture.retakeUploading;
+ const unsupported = !capture.canRetake && !comparison && !retained;
+ const wrongTab = capture.activeOriginalTab === false;
+ const paused = pending && capture.status !== 'recording';
  const unit=capture.scope.kind==='document'?'step':'screen';
- const headingText=comparison?'Choose your screenshot':retained?'Confirming your retake':pending?(capture.error?'Retake could not be captured':'Ready for one retake click'):unsupported?'Retake needs the original tab':`Retake this ${unit}`;
+ const headingText = comparison ? 'Choose your screenshot'
+   : uploading ? 'Saving retake…'
+   : retained ? 'Confirming your retake'
+   : unsupported || wrongTab ? 'Retake needs the original tab'
+   : paused ? 'Retake paused'
+   : pending ? 'Ready for one retake click'
+   : `Retake this ${unit}`;
  return <section className="capture-retake" aria-busy={busy}>
  <h2 ref={heading} tabIndex={-1}>{headingText}</h2>
  {comparison?<>
  <div className="capture-retake-comparison"><div><h3>Original</h3><Preview action={comparison.source} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div><div><h3>Retake</h3><Preview action={comparison.candidate} context={context} onReady={previewReady} onAccessLost={onAccessLost}/></div></div>
  <div className="capture-retake-warning"><p>Both images stay saved. The retake keeps your instruction and position. Add any marks, redactions and description again.</p></div>
- </> : retained ? (
+ </> : uploading ? (
+   <p role="status">Wait for the new screenshot to finish uploading.</p>
+ ) : retained ? (
    <p>Check whether the retake saved before retrying. The original is still selected.</p>
- ) : pending ? <>
-   <p>{unsupported
-     ? 'Cancel the retake to return to your saved captures.'
-     : 'Click once in the original tab, then return here to compare both screenshots.'}</p>
-   {capture.error && <p role="alert">{capture.error}</p>}
- </> : unsupported ? (
-   <p>Continue reviewing your saved captures, or start fresh on a supported tab.</p>
+ ) : unsupported ? (
+   <p>{pending ? 'Cancel the retake to return to your saved captures.' : 'Continue reviewing your saved captures, or start fresh on a supported tab.'}</p>
+ ) : wrongTab ? (
+   <p>Return to the original tab and reopen Ossie to continue.</p>
+ ) : paused ? (
+   <p>Resume the retake to capture one click, or cancel to keep the original.</p>
+ ) : pending ? (
+   <p>Click once in the original tab, then return here to compare both screenshots.</p>
  ) : <>
    <p>Start the retake, then click the target once in the original tab. Return here to compare.</p>
    <div className="capture-retake-warning">
      The original stays saved. Choosing the retake resets marks and redacted-copy selection.
    </div>
  </>}
+ {pending && capture.error && <p role="alert">{capture.error}</p>}
  {error && <p role="alert" className="field-error">{error}</p>}
- <div className="capture-retake-actions">
+ {!uploading && <div className="capture-retake-actions">
+   {onDiscard && (retained || (error && (comparison || pending))) &&
+     <IconButton variant="neutral" disabled={busy || disabled}
+       onClick={event => onDiscard(event.currentTarget)} label="Discard capture"><Trash2 aria-hidden="true" /></IconButton>}
    {comparison ? <>
      <Button variant="neutral" disabled={blocked}
        onClick={() => void act('captureChooseRetake', {operationId:comparison.result.operationId,choice:'original'})}>
@@ -103,17 +120,17 @@ export function CaptureRetake({capture,connection,disabled,active,review,compari
      <IconButton disabled={blocked} onClick={() => void act('captureCheck')}
        label="Check retake outcome"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
    ) : pending ? <>
-     <IconButton variant={capture.error ? 'neutral' : 'default'} disabled={blocked}
+     <IconButton variant={paused ? 'neutral' : 'default'} disabled={blocked}
        onClick={() => void act('captureCancelRetake')} label="Cancel retake"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-     {capture.error && capture.canRetake && capture.status !== 'recording' &&
-       <IconButton disabled={blocked} onClick={() => void act('captureResume')}
-         label="Try retake again"><CaptureCameraIcon aria-hidden="true" /></IconButton>}
+     {paused && !wrongTab && !unsupported &&
+       <IconButton disabled={blocked} onClick={() => void act('captureResume', {retakeOperationId:capture.retake?.pending?.operationId})}
+         label="Resume retake"><CapturePlayIcon aria-hidden="true" /></IconButton>}
    </> : <>
      <IconButton variant="neutral" disabled={busy} onClick={onBack}
        label="Back to review"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
-     {!unsupported && <Button disabled={blocked || !active || !review}
+     {!unsupported && !wrongTab && <Button disabled={blocked || !active || !review}
        onClick={() => void act('captureArmRetake', {sourceActionId:active?.actionId,review})}
        ><CapturePlayIcon aria-hidden="true" />Start retake</Button>}
    </>}
- </div></section>;
+ </div>}</section>;
 }

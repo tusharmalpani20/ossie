@@ -369,7 +369,8 @@ export function CaptureControls({
   const canResume = capture?.canResume !== false && capture?.activeOriginalTab !== false;
   const canContinue = !review && actorMatches && !!capture?.session && capture.canContinueOnTab === true &&
     (capturePaused || capture.status === "interrupted") && (capture.activeOriginalTab !== true || capture.status === "interrupted");
-  const needsCaptureCheck = unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
+  const showPendingRetake = !review && actorMatches && !!capture?.retake?.pending;
+  const needsCaptureCheck = !showPendingRetake && unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
     (!capture.redaction?.pending || toolbarInReview) && (capture.pending || (capture.status === "interrupted" && !canContinue) || uncertain);
   const finalFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
@@ -389,6 +390,12 @@ export function CaptureControls({
     uncertain;
   const startDialogCurrent = dialog === "discard" || (startBinding === startContext && canStart);
   startGuard.current = { binding: startBinding, context: startContext, mode: destinationMode, dialog, ready: canStart && !busy && !readError && !uncertain && !loading, expiresAt: Date.parse(connection?.sessionExpiresAt ?? "") || 0 };
+  const discardBlocked = capture?.finishUnknown || capture?.status === "finalizing" || capture?.retakeUploading;
+  function confirmDiscard(button: HTMLButtonElement) {
+    if (locked.current || discardBlocked) return;
+    trigger.current = button;
+    setDialog("discard");
+  }
   function openCaptureDialog(kind: CaptureKind) {
     checkedStartNow.current = null; setCheckedStart(null);
     setDestinationMode("new"); setStartBinding(startContext); setDialog(kind);
@@ -489,7 +496,7 @@ export function CaptureControls({
             {capture.pending && <span>One action awaiting confirmation.</span>}
             {actorMatches && capture.status === "recording" && capture.notice && <span className="capture-progress-notice">{capture.notice}</span>}
           </div>}
-          {capture.error && !needsCaptureCheck && !capture.redaction?.pending && (
+          {capture.error && !showPendingRetake && !needsCaptureCheck && !capture.redaction?.pending && (
             <div className="extension-status" data-state="error" role="alert">
               {capture.error}
             </div>
@@ -542,7 +549,8 @@ export function CaptureControls({
                     : "Discard this capture to start a new one."}
                 </p>
               ) : null}
-              {!review && actorMatches && !!capture.retake?.pending && <CaptureRetake
+              {showPendingRetake && <CaptureRetake
+                onDiscard={confirmDiscard}
                 capture={capture} connection={connection} disabled={busy || !!readError}
                 onError={() => callbacks.current.onRefreshConnection()}
                 onState={value => {
@@ -561,6 +569,7 @@ export function CaptureControls({
                     connection={connection}
                     disabled={reviewDisabled}
                     retakeDisabled={busy || !!readError}
+                    onDiscard={confirmDiscard}
                     onFinish={finish}
                     onBack={() => {
                       focusCaptureHeading.current = true;
@@ -582,10 +591,7 @@ export function CaptureControls({
               >
                 {!capture.finishUnknown && <IconButton className="capture-discard-action" variant="neutral"
                   disabled={busy}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    setDialog("discard");
-                  }} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
+                  onClick={(event) => confirmDiscard(event.currentTarget)} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
                 {capture.status === "recording" && <IconButton variant="neutral"
                   disabled={pausing}
                   onClick={() => void pause()} label={pausing ? "Pausing…" : "Pause capture"}><CapturePauseIcon aria-hidden="true" /></IconButton>}
@@ -622,7 +628,7 @@ export function CaptureControls({
                   {capture.progress.latest.map(item =>
                     <li key={item.sequence}><span>{item.sequence}</span>{item.instruction}</li>)}
                 </ol>}
-              {!review && canResume && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
+              {!review && canResume && !showPendingRetake && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
                   Pause or resume with {capture.shortcut}.
@@ -659,7 +665,7 @@ export function CaptureControls({
             <div className={dialog !== "discard" ? "capture-destination-dialog-body" : undefined}>
             <DialogDescription>
               {dialog === "discard"
-                ? "Uploaded screenshots stay in the Project Library."
+                ? "All captured steps and screens will be discarded. Uploaded screenshots stay in the Project Library."
                 : "Clicks and screenshots upload as you record. Pause before opening sensitive information."}
             </DialogDescription>
             {dialog === "discard" ? (
@@ -716,12 +722,12 @@ export function CaptureControls({
                 onClick={() => setDialog(null)} label={dialog === "discard" ? "Keep capture" : "Back"}><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
               <IconButton variant={dialog === "discard" ? "danger" : "default"}
                 disabled={
-                  busy || uncertain || (dialog !== "discard" && (!canStart || !!readError || (destinationMode !== "new" && (!checkedStart || checkedStart.context !== startContext || checkedStart.kind !== dialog))))
+                  busy || uncertain || (dialog === "discard" && discardBlocked) || (dialog !== "discard" && (!canStart || !!readError || (destinationMode !== "new" && (!checkedStart || checkedStart.context !== startContext || checkedStart.kind !== dialog))))
                 }
                 onClick={() =>
                   void act(
                     dialog === "discard" ? "captureDiscard" : "captureStart",
-                    dialog === "discard" ? {} : { kind: dialog as CaptureKind, ...(destinationMode !== "new" && checkedStart ? { destination: structuredClone(checkedStart.destination) } : {}) },
+                    dialog === "discard" ? { captureSessionId: capture?.session?.id } : { kind: dialog as CaptureKind, ...(destinationMode !== "new" && checkedStart ? { destination: structuredClone(checkedStart.destination) } : {}) },
                   )
                 } label={busy
                   ? "Please wait…"

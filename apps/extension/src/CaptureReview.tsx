@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ChevronLeft, ChevronRight, GripVertical, Undo2, ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
+import { Trash2, ChevronLeft, ChevronRight, GripVertical, Undo2, ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
@@ -79,6 +79,7 @@ export function CaptureReview({
   retakeDisabled = disabled,
   onFinish,
   onBack,
+  onDiscard,
   onCheckRedaction,
   onError,
   onState,
@@ -89,6 +90,7 @@ export function CaptureReview({
   retakeDisabled?: boolean;
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
+  onDiscard?: (trigger: HTMLButtonElement) => void;
   onCheckRedaction: () => void;
   onError: (message: string) => void;
   onState: (value: CaptureSnapshot) => void;
@@ -412,7 +414,7 @@ export function CaptureReview({
   if (!loading && !error && (retakeOpen || retakeWaiting || retakeComparison)) {
     const selection = ({ source, ...row }: Reviewed) => row;
     return <CaptureRetake key={`${sessionId}:${retakeComparison?.result.operationId ?? capture.retake?.pending?.operationId ?? 'preflight'}`}
-      capture={capture} connection={connection} disabled={retakeDisabled}
+      capture={capture} connection={connection} disabled={retakeDisabled} onDiscard={onDiscard}
       active={retakeComparison ? items.find(row => row.actionId === retakeComparison.result.sourceActionId) : active}
       comparison={retakeComparison} review={{ title, summary, actions: items.map(selection), excluded: removed.map(selection), selectedActionId: selected }}
       onBack={() => setRetakeOpen(false)} onError={() => onErrorRef.current("Check the original capture connection.")} onAccessLost={redactionAccessLost}
@@ -442,8 +444,10 @@ export function CaptureReview({
       ) : error ? (
         <div className="extension-status" data-state="error" role="alert">
           {error}
+          {retakeWaiting && onDiscard && <IconButton variant="neutral" disabled={disabled}
+            onClick={event => onDiscard(event.currentTarget)} label="Discard capture"><Trash2 aria-hidden="true" /></IconButton>}
           <IconButton variant="neutral"
-            disabled={reviewLocked}
+            disabled={disabled || !!capture.redaction?.pending}
             onClick={() => setRetry((value) => value + 1)} label="Reload review"><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
         </div>
       ) : (
