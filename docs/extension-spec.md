@@ -63,8 +63,11 @@ existing-Draft Finish refuse the field. Finish snapshots nested proposals before
 queued reads and sends a separate copy of the durable proposal. Focused native,
 server-input and recovery checks pass. Document review now mounts shared drawing
 controls, local Undo/Redo, required mark labels and explicit Apply/Cancel; Finish
-includes copied applied marks and confirms their count. Review edits remain local
-until Finish and are discarded on reload/reopening. Synthetic mounted browser
+includes copied applied marks and confirms their count. Temporary review changes can survive popup closure in
+Chrome session storage. Recovery requires the original instance, actor, organization,
+project, capture, action set and retake choices. It uses freshly authorized action
+data and stores no screenshot bytes or source URLs. Save before ending the browser
+session. Confirmed review exit clears the temporary edits. Synthetic mounted browser
 checks pass; authenticated HTTP/PostgreSQL annotation Finish/recovery and original
 media conservation also pass in plan110. Capture True Redaction is mounted in
 plan111. Installed-extension acceptance and Retake remain. This does not complete

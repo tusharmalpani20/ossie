@@ -35,6 +35,8 @@ In review, edit instructions, reorder actions, exclude duplicates or retake a sc
 
 Screenshots upload during recording and can include anything visible on the page. Pause before showing private information. You can redact a screenshot in the Ossie editor after saving. Redaction creates a separate copy. Both redacting an image and excluding an action leave the original upload in the Project's Media Library.
 
+If you close the popup while reviewing, reopen it in the same browser session. Ossie restores instructions, descriptions, ordering, exclusions and applied marks after checking your account and capture. If another window is editing the capture, finish there first. Apply marks before closing the editor and save the draft before quitting Chrome. Confirming **Leave review** discards temporary edits.
+
 Return to the original tab to resume a paused capture. If the browser worker restarted, review and finish the recovered steps or discard the capture before starting another. If an upload or Finish needs confirmation, use **Check capture status** or **Check Finish status** before retrying.
 
 ## Develop and test
