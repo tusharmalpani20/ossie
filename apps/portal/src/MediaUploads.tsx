@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
+import { Upload as UploadIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +53,7 @@ export function MediaUploads({
   onSaved,
   checkAuthority,
   finalFocus,
+  pastedImage,
 }: {
   projectId: string;
   projectName: string;
@@ -59,9 +61,10 @@ export function MediaUploads({
   authorityError: string;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
-  onSaved: (asset: MediaAsset) => void;
+  onSaved: (asset: MediaAsset, file?: File) => void;
   checkAuthority: () => Promise<boolean>;
   finalFocus: () => HTMLElement | null;
+  pastedImage?: File;
 }) {
   const key = `ossie:media-upload-operations:${projectId}`;
   const [rows, setRows] = useState<Upload[]>(() => {
@@ -82,6 +85,14 @@ export function MediaUploads({
   const active = useRef<{ id: string; xhr: XMLHttpRequest } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const browse = useRef<HTMLButtonElement>(null);
+  const [preview, setPreview] = useState("");
+  const [previewState, setPreviewState] = useState<"loading" | "ready" | "failed">("loading");
+  useEffect(() => {
+    if (!pastedImage || pastedImage.size > maxFileBytes) return;
+    const src = URL.createObjectURL(pastedImage);
+    setPreview(src);
+    return () => URL.revokeObjectURL(src);
+  }, [pastedImage, maxFileBytes]);
   const callbacks = useRef({ onBusy, onSaved, checkAuthority });
   callbacks.current = { onBusy, onSaved, checkAuthority };
   const base = `/api/projects/${encodeURIComponent(projectId)}/media/uploads`;
@@ -208,7 +219,7 @@ export function MediaUploads({
           asset: value.asset,
           duplicate: value.duplicate,
         });
-        callbacks.current.onSaved(value.asset);
+        callbacks.current.onSaved(value.asset, row.file);
       } else if (!xhr.status || xhr.status >= 500)
         update(row.id, {
           state: "unknown",
@@ -267,7 +278,7 @@ export function MediaUploads({
           duplicate: value.duplicate,
           progress: 100,
         });
-        callbacks.current.onSaved(value.asset);
+        callbacks.current.onSaved(value.asset, row.file);
       } else
         update(row.id, {
           state: "failed",
@@ -309,9 +320,9 @@ export function MediaUploads({
         finalFocus={finalFocus}
       >
         <header className="project-action-header">
-          <DialogTitle>Upload images</DialogTitle>
+          <DialogTitle>{pastedImage ? "Upload screenshot" : "Upload images"}</DialogTitle>
         <DialogDescription>
-          Add images to {projectName}.
+          {pastedImage ? `Save this image in ${projectName}, then review it before attaching it to the Step.` : `Add images to ${projectName}.`}
         </DialogDescription>
           </header>
           <div className="project-action-body">
@@ -326,7 +337,15 @@ export function MediaUploads({
             </Button>
           </div>
         )}
-        <div
+        {pastedImage ? (
+          pastedImage.size > maxFileBytes ?
+            <p className="form-error" role="alert">This image exceeds the {mediaBytes(maxFileBytes)} limit.</p>
+            : <>
+              {preview && <img src={preview} alt="Screenshot preview" style={{ maxWidth: "100%", maxHeight: "45dvh", marginInline: "auto" }}
+                onLoad={() => setPreviewState("ready")} onError={() => setPreviewState("failed")} />}
+              {previewState === "failed" && <p className="form-error" role="alert">Could not open this image. Try another screenshot.</p>}
+            </>
+        ) : <div
           className="media-drop-zone"
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
@@ -359,7 +378,7 @@ export function MediaUploads({
               event.target.value = "";
             }}
           />
-        </div>
+        </div>}
         {rows.length > 0 && (
           <p role="status">
             {rows.filter((row) => row.state === "done").length} of {rows.length}{" "}
@@ -463,9 +482,13 @@ export function MediaUploads({
         <p className="media-upload-retention">Saved images stay in this Project.</p>
         </div>
           <DialogFooter className="project-action-footer media-upload-actions">
-          <IconButton label="Done" disabled={blocked} onClick={onClose}>
+          <IconButton ref={pastedImage ? browse : undefined} label={pastedImage ? "Cancel upload" : "Done"} disabled={blocked} onClick={onClose}>
             <BackActionIcon />
           </IconButton>
+          {pastedImage && !rows.some(row => row.file === pastedImage && row.state !== "cancelled") && (
+            <IconButton label="Upload screenshot" disabled={blocked || !!authorityError || previewState !== "ready"}
+              onClick={() => choose([pastedImage])}><UploadIcon aria-hidden="true" /></IconButton>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

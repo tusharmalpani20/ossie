@@ -14,12 +14,14 @@ type Metadata = { projectId: string; maxFileBytes: number };
 type UploadContext = { epoch: number; maxFileBytes: number; projectName: string | null };
 
 /** Upload saves a Project asset; choosing it for the enclosing review is separate. */
-export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, onChoose,
+export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, onChoose, pastedImage, onUploadedImage,
   onFailure, targetName = "Step", disabled, onUploadOpenChange }: {
   projectId: string;
   currentAssetId: string | null;
   selected: MediaAsset | null;
   onChoose: (asset: MediaAsset) => void;
+  pastedImage?: File;
+  onUploadedImage?: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
   targetName?: "Step" | "Screen";
   disabled: boolean;
@@ -122,6 +124,12 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
     void checkAuthority(generation);
   }
 
+  // A paste or drop opens the same Project access check and upload review as Browse.
+  // The bytes remain local until the user confirms the upload.
+  useEffect(() => {
+    if (pastedImage && !disabled && !denied && metadata?.projectId === projectId) openUpload();
+  }, [pastedImage, metadata, projectId, disabled, denied]);
+
   const generation = context?.epoch;
   const uploadGeneration = uploadEpoch.current;
   const currentUpload = (generation: number) => current(generation) && uploadEpoch.current === uploadGeneration;
@@ -167,15 +175,22 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
       }}><RefreshCw aria-hidden="true" /></IconButton>
     </div>}
     {context && context.projectName && !denied ? <MediaUploads key={`${projectId}:${context.epoch}`}
+      pastedImage={pastedImage}
       projectId={projectId} projectName={context.projectName} maxFileBytes={context.maxFileBytes} authorityError={error}
       finalFocus={() => trigger.current?.isConnected ? trigger.current : null}
       checkAuthority={() => currentUpload(context.epoch) ? checkAuthority(context.epoch) : Promise.resolve(false)}
       onBusy={value => { if (currentUpload(context.epoch)) busy.current = value; }}
       onClose={() => { if (currentUpload(context.epoch)) close(context.epoch); }}
-      onSaved={asset => {
+      onSaved={(asset, file) => {
         if (!currentUpload(context.epoch) || paused.current || asset.projectId !== projectId ||
           !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(asset.mimeType) ||
           !Number.isSafeInteger(asset.width) || asset.width <= 0 || !Number.isSafeInteger(asset.height) || asset.height <= 0) return;
+        // Never substitute another file recovered from an earlier upload.
+        if (pastedImage && file === pastedImage && onUploadedImage && !busy.current) {
+          close(context.epoch);
+          onUploadedImage(asset);
+          return;
+        }
         setSaved(true);
         setRefresh(value => value + 1);
       }} /> : context && generation !== undefined && <Dialog open onOpenChange={open => { if (!open) close(generation); }}>

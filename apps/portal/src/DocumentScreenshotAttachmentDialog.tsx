@@ -48,6 +48,7 @@ export function DocumentScreenshotAttachmentDialog({
   onReconnect,
   finalFocus,
   initialCapture,
+  pastedImage,
 }: {
   contentId: string;
   projectId: string;
@@ -56,6 +57,7 @@ export function DocumentScreenshotAttachmentDialog({
   stepTitle: string;
   currentAssetId: null;
   initialCapture?: StepScreenshotCaptureAttachmentDestination;
+  pastedImage?: File;
   connected: boolean;
   onDenied: () => void;
   onAccepted: (value: DocumentAttachmentStatus) => Promise<void>;
@@ -76,6 +78,7 @@ export function DocumentScreenshotAttachmentDialog({
   const scope = useRef(0);
   const uploadOpen = useRef(false);
   const [uploading, setUploading] = useState(false);
+  const [incoming, setIncoming] = useState(pastedImage);
   const alive = useRef(false),
     controller = useRef<AttachmentSaveController | null>(null),
     frozen = useRef<DocumentAttachmentReview | null>(null),
@@ -400,9 +403,20 @@ export function DocumentScreenshotAttachmentDialog({
               currentAssetId={currentAssetId}
               selected={candidate}
               onChoose={choose}
+              pastedImage={incoming}
+              onUploadedImage={asset => {
+                if (!alive.current || !connected || authorityError || uploadOpen.current) return;
+                setCandidate(asset);
+                setConfirmation(true);
+                void controller.current?.review(asset.id);
+              }}
               targetName="Step"
               disabled={!connected || !!authorityError || uploading}
-              onUploadOpenChange={open => { uploadOpen.current = open; setUploading(open); }}
+              onUploadOpenChange={open => {
+                uploadOpen.current = open;
+                setUploading(open);
+                if (!open) setIncoming(undefined);
+              }}
               onFailure={async (reason) => {
                 if (reason instanceof ApiError && reason.status === 401) {
                   clear();

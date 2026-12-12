@@ -84,6 +84,7 @@ export function useDraftScreenshotFlow({
     id: string;
     title: string;
     capture?: StepScreenshotCaptureAttachmentDestination;
+    pastedImage?: File;
   } | null>(null);
   const attachmentTrigger = useRef<HTMLButtonElement>(null),
     wasAttaching = useRef(false);
@@ -105,10 +106,13 @@ export function useDraftScreenshotFlow({
     active: Group | undefined,
     unresolved: boolean,
     action: Exclude<DocumentScreenshotAction, "capture"> | "annotate" | "redact",
-    capture?: StepScreenshotCaptureAttachmentDestination,
-    current = () => true,
-    tool: DocumentScreenshotTool = "select",
-    markId?: string,
+    { capture, current = () => true, tool = "select", markId, pastedImage }: {
+      capture?: StepScreenshotCaptureAttachmentDestination;
+      current?: () => boolean;
+      tool?: DocumentScreenshotTool;
+      markId?: string;
+      pastedImage?: File;
+    } = {},
   ) {
     if (
       !active || preparing.current || inlineStep || unresolved ||
@@ -129,7 +133,7 @@ export function useDraftScreenshotFlow({
       if (!capture) await collaboration.prepareAnnotations();
       if (!alive.current || !current()) return false;
       onSelect(candidate.id);
-      if (action === "attach") setAttachment({ ...candidate, capture });
+      if (action === "attach") setAttachment({ ...candidate, capture, pastedImage });
       else if (action === "annotate") setAnnotationStep({ ...candidate, generation: receipt.content.generation,
         tool: tool === "crop" || tool === "redact" ? "select" : tool, initialCrop: tool === "crop", markId });
       else if (action === "redact") beginRedaction(candidate.id, receipt.content.generation);
@@ -140,6 +144,14 @@ export function useDraftScreenshotFlow({
       if (alive.current) onNotice(reason instanceof Error ? reason.message : "Reconnect before changing this screenshot.");
       return false;
     } finally { preparing.current = false; if (alive.current) setPreparing(false); }
+  }
+  function pasteImage(active: Group | undefined, disabled: boolean, file: File | null) {
+    if (!file) return "Choose one PNG, JPEG, WebP or GIF image.";
+    if (active?.assetId === undefined) return "Paste an image into a Step without a screenshot.";
+    if (active.assetId) return "This Step already has an image. Use Replace screenshot to change it.";
+    if (disabled || preparing.current || inlineStep || !collaboration.connected || !collaboration.synced)
+      return "Wait for your changes to sync, then paste or drop the image again.";
+    void open(active, false, "attach", { pastedImage: file });
   }
   function beginRedaction(id: string, generation: number) {
     const review = { id, generation };
@@ -298,6 +310,7 @@ export function useDraftScreenshotFlow({
         stepTitle={attachment.title}
         currentAssetId={null}
         initialCapture={attachment.capture}
+        pastedImage={attachment.pastedImage}
         connected={
           collaboration.connected && collaboration.synced &&
           !collaboration.invalidLabels && collaboration.pending === 0
@@ -321,10 +334,10 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, inlineView, inlineStep, redacting: !!redactionStep, open,
+    view, inlineView, inlineStep, redacting: !!redactionStep, open, pasteImage,
     openInline: (group: Group | undefined, unresolved: boolean, tool: DocumentScreenshotTool, markId?: string) =>
-      open(group, unresolved, tool === "redact" ? "redact" : "annotate", undefined, undefined, tool, markId),
-    openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", capture, current), preparing: isPreparing, isPreparing: () => preparing.current, replacementTrigger,
+      open(group, unresolved, tool === "redact" ? "redact" : "annotate", { tool, markId }),
+    openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", { capture, current }), preparing: isPreparing, isPreparing: () => preparing.current, replacementTrigger,
     removalTrigger, attachmentTrigger, screenshotHeading,
   };
 }
