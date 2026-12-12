@@ -5,22 +5,25 @@ export const insertTools = [
   {name:'Add CTA',kind:'CTA',capture:'Place CTA',input:'demo-new-cta-title'},
 ] as const;
 
-/** The rectangle visible before Enter must match the proposed placement after Enter. */
+/** The target visible before Enter must match the proposed placement after Enter. */
 export async function checkKeyboardPlacement(
   tool: typeof insertTools[number],
   browser: (...args: string[]) => Promise<string>,
 ) {
   const wait = (condition: string) => browser('wait', '--fn', condition);
   const target = `.demo-editor-tools [aria-label="${tool.name}"]`;
+  const guide = tool.kind === 'Guide';
+  const selector = guide ? '.demo-guide-placement-capture .demo-guide-point, #demo-new-guide-marker'
+    : '.demo-screen-image .demo-cta-placement-outline';
   const box = (x: number, y: number) => `(() => {
-    const outline = document.querySelector('.demo-screen-image .demo-cta-placement-outline');
+    const outline = document.querySelector('${selector}');
     if (!outline?.checkVisibility()) return false;
     const rect = outline.getBoundingClientRect(), stage = outline.parentElement.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight &&
-      Math.abs((rect.left-stage.left)/stage.width - ${x}) < .001 &&
-      Math.abs((rect.top-stage.top)/stage.height - ${y}) < .001;
+      Math.abs((rect.left-stage.left+${guide ? 'rect.width/2' : 0})/stage.width - ${x}) < .001 &&
+      Math.abs((rect.top-stage.top+${guide ? 'rect.height/2' : 0})/stage.height - ${y}) < .001;
   })()`;
-  const x = tool.kind === 'CTA' ? .4 : .3, y = tool.kind === 'CTA' ? .6 : .3;
+  const x = guide ? .5 : tool.kind === 'CTA' ? .4 : .3, y = guide ? .5 : tool.kind === 'CTA' ? .6 : .3;
   await browser('focus', target);
   await browser('press', 'Enter');
   await wait(box(x, y));

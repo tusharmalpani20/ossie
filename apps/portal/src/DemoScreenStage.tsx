@@ -218,7 +218,12 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   }, []);
   useEffect(() => { onGuideFitChange?.(bubbleFit.clipped || bubbleFit.overlapsTarget); }, [bubbleFit.clipped, bubbleFit.overlapsTarget, onGuideFitChange]);
   const failure = useRef(onFailure);
-  const proposed = useRef<HTMLButtonElement>(null);
+  const [showKeyboardPoint, setShowKeyboardPoint] = useState(false);
+  const keyboardMarker = useRef<HTMLSpanElement>(null);
+  const keyboardPoint = placement && showKeyboardPoint ? projected(placement.point) : null;
+  useLayoutEffect(() => {
+    keyboardMarker.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [keyboardPoint?.x, keyboardPoint?.y]);
   const ready = useRef(onReady);
   ready.current = onReady;
   failure.current = onFailure;
@@ -440,16 +445,21 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         {loaded && rectanglePicking && <DemoOverlayPlacementCapture picking={rectanglePicking} crop={screen.crop}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${rectanglePicking.kind}`}
           bounds={imageBounds} />}
-        {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button ref={proposed} autoFocus variant="noShadow" className="demo-guide-placement-capture"
+        {loaded && placement && !ctaPlacement && !highlightPlacement && !textNotePlacement && <Button autoFocus variant="noShadow" className="demo-guide-placement-capture"
           aria-label={placement.label ?? "Choose Guide position"} aria-describedby="demo-guide-placement-help"
+          onFocus={event => setShowKeyboardPoint(event.currentTarget.matches(":focus-visible"))}
+          onBlur={() => setShowKeyboardPoint(false)}
           style={{position:"absolute",inset:0,zIndex:20,width:"100%",height:"100%",minWidth:0,minHeight:0,padding:0,border:0,borderRadius:0,background:"transparent",boxShadow:"none",transform:"none",translate:"none",cursor:"crosshair",touchAction:"none"}}
           onClick={event=>{event.stopPropagation();if(event.detail===0)placement.onReview();}}
           onKeyDown={event => {
             const point = moveGuidePoint(placement.point, event.key, event.shiftKey, screen.crop);
-            if (point) { event.preventDefault(); event.stopPropagation(); placement.onPoint(point); }
+            if (point) { event.preventDefault(); event.stopPropagation(); setShowKeyboardPoint(true); placement.onPoint(point); }
             else if (event.key === "Enter") { event.preventDefault(); event.stopPropagation(); placement.onReview(); }
             else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); placement.onCancel(); }
-          }} /> }
+          }}>
+          {keyboardPoint && <span ref={keyboardMarker} aria-hidden="true" className="demo-guide-point demo-guide-hotspot"
+            style={{ left: `${keyboardPoint.x*100}%`, top: `${keyboardPoint.y*100}%`, pointerEvents: "none" }} />}
+        </Button>}
       </div>
         {visibleGuide && guideEditor && !playback && <DemoGuideBubble key={visibleGuide.id} guide={visibleGuide}
           point={projected(position?.preview ?? visibleGuide.point)}

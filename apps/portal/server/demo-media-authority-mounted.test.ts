@@ -793,7 +793,7 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
             await browser('wait','--fn',"document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length===0");
             expect(await pin(s)).toEqual(before);
             for(const tool of insertTools) {
-                if (tool.kind !== 'Guide') await checkKeyboardPlacement(tool, browser);
+                await checkKeyboardPlacement(tool, browser);
                 for(const cancel of ['button','escape']) {
                     await click(tool.name);
                     await browser('wait','--fn',`document.querySelector('.demo-tool-actions > .sr-only')?.textContent==='Placing ${tool.kind}'`);
