@@ -49,6 +49,11 @@ const existingContent={id:id(6),projectId:project.id,kind,title:'Sample capture 
 const parents=[{id:id(11),title:'Workflow',position:1,entryCount:1},{id:id(12),title:'Another workflow',position:2,entryCount:2}];
 const f=window.fixture={queries:[],state,capture:query.has('saved')?receipt:null,clearSavedCalls:0,captureReads:0,verifyStatus:0,refreshReads:0,storedReads:0,starts:[]};
 const storageListeners=new Set();
+f.receivePopupEdit=async values=>{
+ await reviewSession.set(values);
+ const changes=Object.fromEntries(Object.entries(values).map(([key,newValue])=>[key,{newValue}]));
+ for(const listener of storageListeners)listener(changes,'session');
+};
 // A reload recreates the popup but retains the simulated extension session.
 const reviewSession={
  async get(key){const value=sessionStorage.getItem(key);return value===null?{}:{[key]:JSON.parse(value)};},
@@ -304,6 +309,28 @@ mounted('reopening the popup recovers review edits without source metadata until
   await browser('reload');
   await browser('wait', '--fn', `${input}?.value==='Select the project'`);
   expect(await evaluate(stored)).toBe(false);
+}, 30000);
+
+mounted('an already-open clean side panel picks up edits from a popup that closed between polls', async () => {
+  const input = 'document.querySelector("#capture-review-instruction:enabled")';
+  const edited = 'Choose the project from the popup';
+  // Capture a real popup write and replay its storage event after the clean panel mounts.
+  await browser('open', `${server.url.href}?popup=1&review=1`);
+  await browser('wait', '--fn', `${input}?.value==='Select the project'`);
+  await browser('find', 'label', 'Instruction', 'fill', edited);
+  await browser('wait', '--fn', `JSON.stringify(sessionStorage).includes('${edited}')`);
+  const values = await evaluate(`(() => {
+    const writes = Object.fromEntries(Object.entries(sessionStorage).map(([k,v])=>[k,JSON.parse(v)]));
+    sessionStorage.clear();
+    return writes;
+  })()`);
+  await browser('open', `${server.url.href}sidepanel.html?popup=1&review=1`);
+  await browser('wait', '--fn', `${input}?.value==='Select the project'`);
+  await evaluate(`fixture.receivePopupEdit(${JSON.stringify(values)}).then(()=>true)`);
+  await browser('wait', '--fn', `${input}?.value==='${edited}'`);
+  expect(await evaluate(`${input}.value`)).toBe(edited);
+  await browser('find', 'label', 'Instruction', 'fill', 'Select the project');
+  await browser('wait', '--fn', `!JSON.stringify(sessionStorage).includes('${edited}')`);
 }, 30000);
 
 mounted('side panel failures are visible before sign-in and clear when a retry succeeds', async () => {
