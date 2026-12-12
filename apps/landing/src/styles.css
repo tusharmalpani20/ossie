@@ -1,10 +1,9 @@
-@import "@fontsource-variable/plus-jakarta-sans/wght.css";
-@import "@ossie/ui/themes.css";
-@import "tailwindcss";
-@import "./layout.css";
-@import "./mobile.css";
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import '@ossie/ui/themes.css';
+@import 'tailwindcss';
+@import './layout.css';
 
-@source "../../../packages/ui/src/components/ui/button.tsx";
+@source "../../../packages/ui/src/components/ui/*.tsx";
 
 @theme inline {
   --color-background: var(--background);
@@ -27,62 +26,9 @@
 }
 
 :root {
-  --color-paper: var(--background);
-  --color-surface: var(--surface);
-  --color-ink: var(--foreground);
-  --color-muted: var(--muted-ink);
-  --color-primary: var(--main);
-  --color-soft: var(--secondary-background);
-  --color-gold: var(--highlight);
+  --overlay: #10152599;
 }
-:root[data-ossie-theme="ossie-pop"] {
-  --font-body: "Plus Jakarta Sans Variable", sans-serif;
-}
-html { scroll-behavior: smooth; }
-body { line-height: normal; }
-h3, h4 { font-weight: 700; }
-#how, #outputs { scroll-margin-top: 24px; }
-.hero-visual picture { display: contents; }
-.capture-cursor { color: var(--color-primary); }
-.preview-card { min-height: 186px; }
-.preview-card .mini-demo-instruction { min-height: 0; }
-.preview-tabs .output-toggle { box-shadow: none; transform: none; }
-.btn:hover { filter: brightness(.97); }
-.btn-plain:hover { background: var(--color-soft); }
-.btn:focus-visible, .output-toggle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 5px; }
-.skip-link { position: absolute; top: 8px; left: 20px; z-index: 10; padding: 12px; background: var(--surface); transform: translateY(-160%); }
-.skip-link:focus { transform: none; }
-@media(max-width: 1199px) and (min-width: 601px) {
-  .wrap { width: calc(100% - 80px); }
-  .hero { gap: 32px; grid-template-columns: 1fr; }
-  .hero-copy > p { max-width: 600px; }
-  .hero-visual { width: min(100%, 600px); margin: 12px auto 28px; }
-  .hero-copy h1 { font-size: 72px; }
-  .nav-links { gap: 18px; }
-  .section-head { gap: 28px; }
-  .section-head > p { max-width: 300px; }
-  .steps { gap: 22px; }
-  .output-card { padding: 24px; }
-  .output-card h3 { font-size: 26px; }
-  .demo-scene { padding: 24px 14px; }
-  .demo-tooltip { left: 32px; }
-  .closing-inner { align-items: flex-start; flex-direction: column; }
-  .footer { gap: 24px; flex-wrap: wrap; }
-}
-@media(max-width: 900px) and (min-width: 601px) {
-  .steps, .output-grid { grid-template-columns: 1fr; }
-  .step > p { max-width: none; }
-  .section-head { display: block; }
-  .section-head > p { max-width: none; margin-top: 20px; }
-}
-@media(max-width: 800px) {
-  .nav-links { display: none; }
-}
-@media(max-width: 600px) {
-  .preview-card { min-height: 234px; }
-}
-@media(prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .btn:hover { translate: none; transform: none; }
-  .btn-primary { transition: none; }
+:root[data-ossie-theme='ossie-pop'] {
+  --font-display: var(--font-body);
+  --font-body: 'Plus Jakarta Sans Variable', sans-serif;
 }
