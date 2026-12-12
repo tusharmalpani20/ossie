@@ -35,6 +35,17 @@ test('local Crop proposal status stays distinct from semantic Save pending',()=>
   expect(demoEditorStatus(view,{...context,cropProposal:true,moving:true})).toBe('Draft action awaiting confirmation · Editing paused');
 });
 
+test('Guide drag does not move the canvas, while pending review and connection warnings stay visible',()=>{
+  const collaboration = {...initialDraftCollaborationView, connected:true, synced:true} as Parameters<typeof DemoEditorOperationStatus>[0]['collaboration'];
+  const summary = demoEditorStatus(collaboration,{...context,positionDirty:true});
+  const props = { collaboration, summary, panels };
+  expect(renderToStaticMarkup(<DemoEditorOperationStatus {...props} draggingGuide/>)).toContain('class="sr-only"');
+  expect(renderToStaticMarkup(<DemoEditorOperationStatus {...props}/>)).toContain('class="draft-editor-status"');
+  const lost = renderToStaticMarkup(<DemoEditorOperationStatus {...props} draggingGuide collaboration={{...collaboration,error:'Disconnected'}}/>);
+  expect(lost).toContain('class="draft-editor-status"');
+  expect(lost).toContain('Retry connection');
+});
+
 test('initial connection has truthful pending status and named failure Retry without claiming changes',()=>{
   const pending={...initialDraftCollaborationView};
   expect(demoEditorStatus(pending,{...context,hasDraft:false})).toBe('Connecting to the shared Draft…');

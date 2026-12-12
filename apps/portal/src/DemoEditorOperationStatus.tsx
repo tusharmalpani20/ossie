@@ -83,11 +83,13 @@ type Panels = {
   cropReview:boolean;
 };
 /** A retired panel still leaves its original controller's GET-only Check reachable here. */
-export function DemoEditorOperationStatus({collaboration,summary,panels}: {collaboration:Collaboration;summary:string;panels:Panels}) {
+export function DemoEditorOperationStatus({collaboration,summary,panels,draggingGuide}: {collaboration:Collaboration;summary:string;panels:Panels;draggingGuide?:boolean}) {
   const initialConnection = !collaboration.draft;
   const reconnectVisible = (!collaboration.connected || !!collaboration.error || collaboration.pendingRecovery) && !collaboration.stale && (!initialConnection || !!collaboration.error);
   const rememberRetryFocus = useDraftReconnectFocus(collaboration.reconnectScope, reconnectVisible, !collaboration.stale);
-  return <div className={summary === "All changes saved" && !reconnectVisible ? "sr-only" : "draft-editor-status"} role="status"><strong>{summary}</strong>
+  // A new status row during a drag would resize the stage and cancel its own gesture.
+  const quiet = summary === "All changes saved" || (draggingGuide && summary === "Position proposal · Not applied");
+  return <div className={quiet && !reconnectVisible ? "sr-only" : "draft-editor-status"} role="status"><strong>{summary}</strong>
       {collaboration.pendingRecovery && <span>Changes still need server confirmation.</span>}
       {reconnectVisible && <Button variant="neutral" onClick={event => {
         rememberRetryFocus(event.currentTarget);
