@@ -1,0 +1,521 @@
+/* instrument-sans-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("fonts/font-1-instrument-sans-latin-ext-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* instrument-sans-latin-wght-normal */
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("fonts/font-1-instrument-sans-latin-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* instrument-sans-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("fonts/font-2-instrument-sans-latin-ext-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* instrument-sans-latin-wght-normal */
+@font-face {
+  font-family: 'Instrument Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("fonts/font-2-instrument-sans-latin-wght-normal.woff2") format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* Native date controls follow the actual control surface, not the OS preference. */
+:root, [data-ossie-theme] { --native-control-color-scheme: light; }
+
+/* A theme changes semantic tokens; shared components never carry a hard-coded palette. */
+:root,
+[data-ossie-theme="ossie-pop"] {
+  --background: #fafaff;
+  --foreground: #1f0f4d;
+  --surface: #ffffff;
+  --secondary-background: #e9e4ff;
+  --main: #6c4df6;
+  --main-foreground: #ffffff;
+  --muted-ink: #5d5277;
+  --accent: #e9e4ff;
+  --highlight: #ffc845;
+  --highlight-foreground: #1f0f4d;
+  --ink: #1f0f4d;
+  --border: #594879;
+  --border-width: 2px;
+  --radius: 12px;
+  --shadow: 2px 2px 0 var(--border);
+  --focus-ring: #6c4df6;
+  --hero-glow: #e9e4ff;
+  --hero-accent: #6c4df6;
+  --eyebrow: #ffc845;
+  --demo-card: #dff7f5;
+  --error: #aa1845;
+  --error-foreground: #ffffff;
+}
+
+/* Stored IDs remain stable; the curated names and recipes can evolve together. */
+/* Guava — warm ceramic, mint accents and softly rounded, tactile edges. */
+[data-ossie-theme="confetti"] {
+  --background: #fff8f3;
+  --foreground: #402c28;
+  --surface: #fffcf9;
+  --secondary-background: #f5ded1;
+  --main: #b14d35;
+  --main-foreground: #ffffff;
+  --muted-ink: #705048;
+  --accent: #f5ded1;
+  --highlight: #c6ded6;
+  --highlight-foreground: #402c28;
+  --ink: #402c28;
+  --border: #865f54;
+  --border-width: 2px;
+  --radius: 16px;
+  --shadow: 0 3px 0 #e4c9bc;
+  --focus-ring: #b14d35;
+  --hero-glow: #f5ded1;
+  --hero-accent: #b14d35;
+  --eyebrow: #c6ded6;
+  --demo-card: #e6f0e9;
+  --error: #a62143;
+  --error-foreground: #ffffff;
+}
+
+/* Moonstone — dark ink, luminous periwinkle and a quiet jade highlight. */
+[data-ossie-theme="midnight-signal"] {
+  --native-control-color-scheme: dark;
+  --background: #171925;
+  --foreground: #eeeff7;
+  --surface: #222536;
+  --secondary-background: #323149;
+  --main: #b9acff;
+  --main-foreground: #171925;
+  --muted-ink: #babbd0;
+  --accent: #323149;
+  --highlight: #92d9c7;
+  --highlight-foreground: #171925;
+  --ink: #eeeff7;
+  --border: #81839e;
+  --border-width: 1px;
+  --radius: 10px;
+  --shadow: 0 8px 24px #080b1640;
+  --focus-ring: #b9acff;
+  --hero-glow: #323149;
+  --hero-accent: #b9acff;
+  --eyebrow: #92d9c7;
+  --demo-card: #263e40;
+  --error: #ff8ead;
+  --error-foreground: #171925;
+}
+
+/* Fern — linen grounds, forest-green structure and a small lilac flourish. */
+[data-ossie-theme="citrus-field"] {
+  --background: #f5f7f0;
+  --foreground: #21392d;
+  --surface: #fefff9;
+  --secondary-background: #e5eddf;
+  --main: #38624d;
+  --main-foreground: #ffffff;
+  --muted-ink: #4c6253;
+  --accent: #e5eddf;
+  --highlight: #d9c9ee;
+  --highlight-foreground: #21392d;
+  --ink: #21392d;
+  --border: #5c735e;
+  --border-width: 2px;
+  --radius: 8px;
+  --shadow: 2px 2px 0 #cdd9c9;
+  --focus-ring: #38624d;
+  --hero-glow: #e5eddf;
+  --hero-accent: #38624d;
+  --eyebrow: #d9c9ee;
+  --demo-card: #eee7f6;
+  --error: #a32242;
+  --error-foreground: #ffffff;
+}
+
+/* Mulberry — rose paper, fine plum lines and pale-citron details. */
+[data-ossie-theme="atelier"] {
+  --background: #fbf6f7;
+  --foreground: #382c36;
+  --surface: #fffcfd;
+  --secondary-background: #f0dfeb;
+  --main: #7c3e66;
+  --main-foreground: #ffffff;
+  --muted-ink: #6d5365;
+  --accent: #f0dfeb;
+  --highlight: #d8df9b;
+  --highlight-foreground: #382c36;
+  --ink: #382c36;
+  --border: #97738a;
+  --border-width: 1px;
+  --radius: 4px;
+  --shadow: 0 2px 8px #382c3614;
+  --focus-ring: #7c3e66;
+  --hero-glow: #f0dfeb;
+  --hero-accent: #7c3e66;
+  --eyebrow: #d8df9b;
+  --demo-card: #eff0d9;
+  --error: #a52348;
+  --error-foreground: #ffffff;
+}
+
+/* Lagoon — sea-glass surfaces, flowing corners and a soft coral accent. */
+[data-ossie-theme="quiet-current"] {
+  --background: #f2f8f7;
+  --foreground: #173b3b;
+  --surface: #fcfffe;
+  --secondary-background: #dbeeea;
+  --main: #176b68;
+  --main-foreground: #ffffff;
+  --muted-ink: #456461;
+  --accent: #dbeeea;
+  --highlight: #f2b8a2;
+  --highlight-foreground: #173b3b;
+  --ink: #173b3b;
+  --border: #62837d;
+  --border-width: 1px;
+  --radius: 18px;
+  --shadow: 0 4px 12px #173b3b12;
+  --focus-ring: #176b68;
+  --hero-glow: #dbeeea;
+  --hero-accent: #176b68;
+  --eyebrow: #f2b8a2;
+  --demo-card: #fae7de;
+  --error: #a22545;
+  --error-foreground: #ffffff;
+}
+
+/* Generated font rules: appearanceFontCss() in lib/appearance.ts. */
+:root,
+[data-ossie-theme="ossie-pop"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="confetti"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="midnight-signal"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="citrus-field"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="atelier"] { --font-display:"Literata Variable",ui-serif, Georgia, serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-theme="quiet-current"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+
+[data-ossie-font-pair="ossie-pop"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="confetti"] { --font-display:"Bricolage Grotesque Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"DM Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="midnight-signal"] { --font-display:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="citrus-field"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="atelier"] { --font-display:"Literata Variable",ui-serif, Georgia, serif; --font-body:"Instrument Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+[data-ossie-font-pair="quiet-current"] { --font-display:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; --font-body:"Plus Jakarta Sans Variable",ui-sans-serif, system-ui, sans-serif; }
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  color: var(--foreground);
+  background: var(--background);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: clamp(12px,3vw,32px);
+}
+
+main {
+  max-width: 960px;
+  margin: auto;
+  min-width: 0;
+}
+
+h1,h2,h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(28px,6vw,48px);
+}
+
+.document-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-block: 0.67em;
+}
+
+.document-title h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+.document-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  font-size: 28px;
+  line-height: 1;
+  background: var(--highlight);
+  color: var(--highlight-foreground);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+h2 {
+  font-size: clamp(22px,4vw,30px);
+}
+
+h3 {
+  font-size: 22px;
+}
+
+p,li {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--main);
+  overflow-wrap: anywhere;
+}
+
+a: focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.source-label {
+  color: var(--muted-ink);
+}
+
+nav,article,.callout {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(12px,3vw,24px);
+  margin-block: 20px;
+}
+
+nav ol {
+  padding-left: 24px;
+}
+
+section {
+  margin-block: 32px;
+}
+
+article {
+  box-shadow: var(--shadow);
+}
+
+.callout {
+  background: var(--secondary-background);
+}
+
+.callout.alert {
+  border-color: var(--error);
+}
+
+.callout-label {
+  font-weight: 700;
+}
+
+hr {
+  border: 0;
+  border-top: 2px solid var(--border);
+  margin-block: 28px;
+}
+
+figure {
+  margin: 20px 0;
+  min-width: 0;
+}
+
+figcaption {
+  padding: 12px;
+  font-size: 14px;
+}
+
+.document-annotated-source {
+  position: relative;
+}
+
+.document-annotated-source img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.document-annotated-source svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.document-crop-viewport {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.document-crop-viewport .document-annotated-source img {
+  width: 100%;
+  height: 100%;
+}
+
+[data-annotation-color="primary"] {
+  --annotation-color: var(--main);
+}
+[data-annotation-color="highlight"] {
+  --annotation-color: var(--highlight);
+}
+.document-highlight {
+  fill: color-mix(in srgb,var(--annotation-color, var(--highlight)) 32%,transparent);
+  stroke: var(--annotation-color, var(--main));
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-box {
+  fill: none;
+  stroke: var(--annotation-color, var(--foreground));
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-arrow-line {
+  stroke: var(--annotation-color, var(--foreground));
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.document-arrow-head {
+  fill: var(--annotation-color, var(--foreground));
+}
+
+.gif img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  body {
+    padding: 0;
+  }
+  article {
+    box-shadow: none;
+  }
+  a {
+    color: inherit;
+  }
+  figure,article {
+    break-inside: avoid;
+  }
+}
+
+.document-cover { margin: 24px 0; }
+.document-cover img { display: block; width: auto; height: auto; max-width: 100%; max-height: 55vh; object-fit: contain; margin-inline: auto; }
+
+/* Markdown body tables and code stay readable in offline HTML and printed PDF. */
+.markdown-body { overflow-wrap: anywhere; }
+.markdown-body pre { overflow-x: auto; white-space: pre; padding: 12px; background: var(--subtle-primary, #eee); border: 1px solid currentColor; border-radius: 4px; }
+.markdown-body code { font-family: ui-monospace, monospace; }
+.markdown-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.markdown-body th, .markdown-body td { padding: 8px 12px; border: 1px solid currentColor; text-align: left; }
+.markdown-body blockquote { margin-inline: 0; padding-inline-start: 16px; border-inline-start: 3px solid currentColor; }
+
+.document-callout-measurer,
+.document-image-callouts,
+.document-callout-connectors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.document-callout-measurer { visibility: hidden; }
+.document-callout-connectors { width: 100%; height: 100%; }
+.document-callout-connectors polyline { fill: none; stroke: var(--foreground); stroke-width: 1.5; }
+.document-callout-label,
+.document-callout-number {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--secondary-background);
+}
+.document-image-callouts [hidden] { display: none; }
+.document-callout-label {
+  inset: auto;
+  width: max-content;
+  max-width: min(190px, 56%);
+  padding: 5px 8px;
+  border-radius: var(--radius-base);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: .8125rem;
+  line-height: 1.35;
+}
+.document-callout-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--highlight);
+  color: var(--highlight-foreground, var(--foreground));
+  font-size: .6875rem;
+  font-weight: 700;
+}
+
+.document-annotated-stage { position: relative; }
+.document-callout-caption-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.document-callout-caption-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.document-callout-caption-list .document-callout-number {
+  position: static;
+  flex: 0 0 24px;
+}
+.document-callout-screen-reader {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
