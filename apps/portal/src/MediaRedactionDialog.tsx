@@ -8,14 +8,15 @@ import type { MediaAsset } from "./media-types";
 import { ProjectMediaRedactionController } from "./project-media-redaction-controller";
 import "./media-redaction.css";
 
-export function MediaRedactionDialog({ asset, authorityError, checkAuthority, onBusy, onClose, onOpenCopy, finalFocus }: {
-  asset: MediaAsset;
+export function MediaRedactionDialog({ asset, authorityError, checkAuthority, onBusy, onClose, onOpenCopy, finalFocus, demo }: {
+  asset: Pick<MediaAsset, "id" | "projectId" | "width" | "height" | "title" | "altText">;
+  demo?: { unavailable: string; validCopy: (copy: MediaAsset) => boolean };
   authorityError: string;
   checkAuthority: () => Promise<boolean>;
   onBusy: (busy: boolean) => void;
   onClose: () => void;
-  onOpenCopy: (assetId: string) => void;
-  finalFocus: () => HTMLElement | null;
+  onOpenCopy: (assetId: string, asset: MediaAsset) => void;
+  finalFocus: () => HTMLElement | null | false;
 }) {
   const [, redraw] = useState(0);
   const [region, setRegion] = useState<DocumentCrop | null>(null);
@@ -24,12 +25,16 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
   const heading = useRef<HTMLHeadingElement>(null);
   const checkButton = useRef<HTMLButtonElement>(null);
   const controller = useRef<ProjectMediaRedactionController | null>(null);
-  const callbacks = useRef({ checkAuthority, onBusy });
-  callbacks.current = { checkAuthority, onBusy };
+  const callbacks = useRef({ checkAuthority, onBusy, onOpenCopy });
+  callbacks.current = { checkAuthority, onBusy, onOpenCopy };
   const view = controller.current?.view;
   const blocked = !!controller.current?.blocked;
   const unknown = view?.phase === "unknown" || view?.phase === "checking";
-  const disabled = blocked || !!authorityError || !image.loaded;
+  const disabled = blocked || !!authorityError || !!demo?.unavailable || !image.loaded;
+  const reviewCopy = view?.phase === "saved" && demo?.validCopy(view.asset) ? view.asset : null;
+  useEffect(() => {
+    if (reviewCopy) callbacks.current.onOpenCopy(reviewCopy.id, reviewCopy);
+  }, [reviewCopy]);
   const source = `/api/projects/${encodeURIComponent(asset.projectId)}/media/${encodeURIComponent(asset.id)}/original?v=${image.version}`;
 
   useEffect(() => {
@@ -59,17 +64,20 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
       <header className="media-detail-header">
         <DialogTitle ref={heading} tabIndex={-1}>{view?.phase === "saved" ? "Redacted copy saved" : "Redact screenshot"}</DialogTitle>
         <DialogDescription>{view?.phase === "saved"
-          ? "The copy is in the Media Library. Use Replace screenshot in the editor to apply it."
+          ? demo ? "Review the redacted copy before applying it." : "The copy is in the Media Library. Use Replace screenshot in the editor to apply it."
           : "Draw over what you want to hide. The black area shows how the redacted copy will look."}</DialogDescription>
       </header>
-      {view?.phase === "saved" ? (
+      {view?.phase === "saved" && demo && !reviewCopy &&
+        <p className="media-detail-body" role="alert">Couldn’t verify the saved copy. Your screen hasn’t changed. Close and check the Media Library.</p>}
+      {view?.phase === "saved" && !demo && (
         <footer className="media-detail-footer media-redaction-actions">
           <IconButton label="Done" variant="neutral" onClick={close}><Check aria-hidden="true" /></IconButton>
-          <IconButton label="Open redacted copy" onClick={() => onOpenCopy(view.assetId)}>
+          <IconButton label="Open redacted copy" onClick={() => onOpenCopy(view.asset.id, view.asset)}>
             <ArrowUpRight aria-hidden="true" />
           </IconButton>
         </footer>
-      ) : <>
+      )}
+      {view?.phase !== "saved" && <>
         <div className="media-detail-body">
           {authorityError && <p className="ossie-alert" role="alert">Couldn’t refresh Project access.</p>}
           {image.failed ? (
@@ -100,7 +108,11 @@ export function MediaRedactionDialog({ asset, authorityError, checkAuthority, on
               {region ? <X aria-hidden="true" /> : <Plus aria-hidden="true" />}
             </IconButton>
           </div>}
-          <p>The Media Library keeps the original and the redacted copy.</p>
+          {demo ? <>
+            <p>The original stays in the private Media Library and history. Other screens and existing shared versions won’t change.</p>
+            {demo.unavailable && <p role="alert">{demo.unavailable}</p>}
+          </> : <p>The Media Library keeps the original and the redacted copy.</p>}
+          {view?.phase === "removed" && <p role="status">The redacted copy was removed. Review the area and try again.</p>}
           {unknown && <p role="status">Check whether the redacted copy was saved before trying again.</p>}
           {view?.phase === "absent" && <p role="status">The copy wasn’t saved. Review the area and try again.</p>}
           {view?.phase === "failed" && <p role="alert">Couldn’t save the copy. Check access or try again.</p>}

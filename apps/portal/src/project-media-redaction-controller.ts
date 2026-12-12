@@ -1,15 +1,16 @@
 import type { DocumentCrop } from "@ossie/shared";
 import { api, ApiError } from "./api";
+import type { MediaAsset } from "./media-types";
 import { contentUnknown } from "./content-types";
 
 type ProjectMediaRedactionReceipt = {
   operationId: string;
-  asset: { id: string; projectId: string; sourceType: "derivative"; sourceAssetId: string } | null;
+  asset: MediaAsset | null;
 };
 
 type MediaRedactionView =
   | { phase: "ready" | "pending" | "checking" | "unknown" | "absent" | "removed" | "failed" }
-  | { phase: "saved"; assetId: string };
+  | { phase: "saved"; asset: MediaAsset };
 
 /** An uncertain save retains only enough identity to read its exact result. */
 export class ProjectMediaRedactionController {
@@ -46,7 +47,7 @@ export class ProjectMediaRedactionController {
       asset.sourceType !== "derivative" || asset.id === attempt.sourceAssetId || !/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(asset.id))
       throw Error("Unconfirmed redacted copy");
     this.attempt = null;
-    this.publish({ phase: "saved", assetId: asset.id });
+    this.publish({ phase: "saved", asset });
   }
 
   async create(sourceAssetId: string, region: DocumentCrop) {
