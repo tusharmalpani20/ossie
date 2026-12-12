@@ -235,6 +235,25 @@ export class CaptureController {
     async event(message: CapturePageEvent, sender: chrome.runtime.MessageSender) {
         if (!this.trusted(sender, message.nonce))
             throw new CaptureError('This page is not bound to the capture.');
+        if (message.event === 'controls') return;
+        if (message.event === 'review') {
+            if (!this.recording) return;
+            if (this.recordingRetake) return this.pause();
+            // Close the recording gate synchronously. Save still requires explicit
+            // review in the extension, including any pending-action recovery.
+            const paused = await this.pause();
+            if (!paused?.session?.confirmedCount || paused.pending || paused.error ||
+                paused.status !== 'paused' || paused.session.state !== 'paused' ||
+                !this.trusted(sender, message.nonce)) return;
+            const current = await this.read();
+            if (!current || current.serverReceipt?.id !== paused.session.id) return;
+            await this.patch(current.createOperationId, record => {
+                if (!this.recording && record.localState === 'paused' && !record.pendingAction &&
+                    !record.finish && !record.redaction?.pending && !retakeWaiting(record))
+                    record.localState = 'reviewing';
+            });
+            return;
+        }
         if (message.event === 'pause')
             return this.pause();
         if (message.event === 'navigation') {

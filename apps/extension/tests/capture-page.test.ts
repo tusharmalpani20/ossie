@@ -103,6 +103,22 @@ test("indicator Pause stops collection synchronously and heartbeat broker loss s
   removed.click(); expect(removed.sent).toHaveLength(1);
   const rejected = environment(async () => ({ ok: false })); rejected.click(); await flush(); rejected.click(); expect(rejected.sent).toHaveLength(1);
 });
+test("the recording badge moves by keyboard and only trusted Finish can request review", async () => {
+  const page = environment();
+  const [, finish, grip] = page.buttons;
+  const host = page.nodes[0];
+  Object.assign(host, {offsetLeft: 20, offsetTop: 40, offsetWidth: 200, offsetHeight: 48});
+  grip.listeners.get("keydown")!({ isTrusted: true, key: "ArrowDown", preventDefault() {} });
+  expect(host.style).toMatchObject({top: "56px", left: "20px"});
+  await finish.listeners.get("click")!({isTrusted: false});
+  expect(page.sent).toEqual([]);
+  await finish.listeners.get("click")!({isTrusted: true});
+  page.click();
+  expect(page.sent).toHaveLength(1);
+  expect(page.sent[0]).toMatchObject({action: "captureEvent", event: "review"});
+  await finish.listeners.get("click")!({isTrusted: true});
+  expect(page.sent[1]).toMatchObject({action: "captureEvent", event: "controls"});
+});
 test("an invalidated extension removes its paused badge without waking its worker", () => {
   const page = environment();
   page.buttons[0].listeners.get("click")!({ isTrusted: true });

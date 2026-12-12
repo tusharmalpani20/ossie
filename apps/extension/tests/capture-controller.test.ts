@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 const harness = fileURLToPath(new URL("./capture-controller-harness.ts", import.meta.url));
 const cases = {
+  "badge-review": "only the active badge can stop recording for review and cannot save",
+  "badge-empty": "badge finish on an empty capture pauses without creating an unusable review",
   'section-navigation': 'fragment completion keeps the current document binding while reload proves a new one',
   'same-origin-navigation': 'navigation skips uncertain pixels, preserves confirmed steps and continues in the newly bound document',
   'navigation-superseded': 'rapid navigation and Pause retire stale bindings before recording can re-enable',

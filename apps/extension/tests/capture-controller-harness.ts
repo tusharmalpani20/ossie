@@ -125,7 +125,21 @@ const controller = new CaptureController(storage, transport, async () => structu
 await controller.start("document");
 assert.equal((await controller.state())?.status, "recording");
 
-if (scenario.startsWith('retake-')) {
+if (scenario === "badge-review" || scenario === "badge-empty") {
+  const finishBadge = { action: "captureEvent", event: "review", nonce: binding.nonce } as const;
+  await assert.rejects(() => controller.event(finishBadge, sender({documentId: "other"})));
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, true);
+  if (scenario === "badge-review") {
+    await controller.event(event(), sender());
+    assert.equal((await controller.state())?.progress?.latest[0]?.instruction, "Click button");
+  }
+  const pendingReview = controller.event(finishBadge, sender());
+  assert.equal(controller.heartbeat(sender(), binding.nonce).recording, false);
+  await pendingReview;
+  await controller.event({ ...finishBadge, event: "controls" }, sender());
+  assert.equal((await controller.state())?.status, scenario === "badge-empty" ? "paused" : "reviewing");
+  assert.equal(finishResult, null);
+} else if (scenario.startsWith('retake-')) {
   await controller.event(event(), sender());await controller.review();
   const original={id:ids.action,assetId:ids.asset,sequence:1,instruction:'Click button',pageTitle:'Synthetic',sourceUrl:snapshot.href,viewport:{width:800,height:600},click:{x:.25,y:.75},capturedAt:time};
   reviewPage={items:[original],total:1,totalAll:1,page:1,pageSize:25};

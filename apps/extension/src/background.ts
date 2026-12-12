@@ -731,7 +731,21 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   const action = Object.getOwnPropertyDescriptor(args, "action");
   if (!action || !("value" in action) || typeof action.value !== "string") { respond({ok:false,error:"Use a valid extension action.",status:422}); return false; }
   if (args.action === "captureHeartbeat" || args.action === "captureEvent") {
-    const job:Promise<unknown> = args.action === "captureHeartbeat" ? ready.then(() => capture.heartbeat(sender,args.nonce)) : ready.then(() => capture.event(message as import("./capture-types").CapturePageEvent,sender)).then(() => ({accepted:true}));
+    const job = ready.then(async () => {
+      if (args.action === "captureHeartbeat") return capture.heartbeat(sender, args.nonce);
+      const event = message as import("./capture-types").CapturePageEvent;
+      await capture.event(event, sender);
+      if (event.event === "review" || event.event === "controls") {
+        // Opening the popup is best effort. The original side panel can already
+        // be open, and older browsers may require a click on the toolbar icon.
+        try {
+          await chrome.action.openPopup({ windowId: sender.tab!.windowId });
+        } catch {
+          return { accepted: true, openManually: true };
+        }
+      }
+      return { accepted: true };
+    });
     reply(job,respond);return true;
   }
   if (action.value === "completePortalSignIn") {

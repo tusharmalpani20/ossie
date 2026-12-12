@@ -29,13 +29,63 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
   const shadow = host.attachShadow({ mode: "closed" });
   const status = document.createElement("span");
   const pause = document.createElement("button");
-  pause.type = "button"; pause.textContent = "Pause capture";
-  pause.setAttribute("aria-label", "Pause Ossie capture");
+  const finish = document.createElement("button");
+  const grip = document.createElement("button");
+  const button = (element: HTMLButtonElement, label: string, symbol: string) => {
+    element.type = "button";
+    element.textContent = symbol;
+    element.title = label;
+    element.setAttribute("aria-label", label);
+  };
+  button(pause, "Pause Ossie capture", "Ⅱ");
+  button(finish, "Finish and review in Ossie", "✓");
+  button(grip, "Move capture controls with arrow keys or drag", "⠿");
+  grip.className = "grip";
   host.style.cssText = "position:fixed;right:12px;top:12px;z-index:2147483647;";
   const style = document.createElement("style");
-  style.textContent = ":host{font:14px system-ui;color:#fff}div{display:flex;gap:8px;align-items:center;background:#4b2787;border:2px solid #fff;border-radius:8px;padding:8px;box-shadow:2px 3px 0 #171122}button{font:inherit;background:#fff;color:#211137;border:2px solid #211137;border-radius:4px;padding:4px 8px;cursor:pointer}button:focus-visible{outline:3px solid #ffc857;outline-offset:2px}";
-  const bar = document.createElement("div"); bar.append(status, pause); shadow.append(style, bar);
+  style.textContent = `
+    :host{font:600 13px/1.3 system-ui;color:#fff}
+    div{display:flex;gap:4px;align-items:center;background:#27165d;border:2px solid #fff;
+      border-radius:14px;padding:4px;box-shadow:0 2px 9px #17112240;user-select:none}
+    span{margin-inline-end:8px}
+    span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#ffc857}
+    span.live:before{background:#ff7790}
+    button{font:700 17px/1 system-ui;background:#fff;color:#27165d;border:0;border-radius:8px;width:34px;height:34px;cursor:pointer}
+    button:hover{background:#e8e1ff}
+    button:focus-visible{outline:3px solid #ffc857;outline-offset:1px}
+    .grip{touch-action:none;background:transparent;color:#fff;cursor:grab;width:26px}
+    .grip:hover{background:#ffffff20}
+    .grip:active{cursor:grabbing}
+  `;
+  const bar = document.createElement("div");
+  bar.append(grip, status, pause, finish);
+  shadow.append(style, bar);
   document.documentElement.append(host);
+  const move = (left: number, top: number) => {
+    host.style.right = "auto";
+    host.style.left = Math.max(0, Math.min(left, innerWidth - host.offsetWidth)) + "px";
+    host.style.top = Math.max(0, Math.min(top, innerHeight - host.offsetHeight)) + "px";
+  };
+  const clamp = () => move(host.offsetLeft, host.offsetTop);
+  window.addEventListener("resize", clamp);
+  let offsetX = 0, offsetY = 0;
+  grip.addEventListener("pointerdown", event => {
+    if (!event.isTrusted || !event.isPrimary || event.button !== 0) return;
+    offsetX = event.clientX - host.offsetLeft;
+    offsetY = event.clientY - host.offsetTop;
+    grip.setPointerCapture(event.pointerId);
+  });
+  grip.addEventListener("pointermove", event => {
+    if (event.isTrusted && event.isPrimary && grip.hasPointerCapture(event.pointerId))
+      move(event.clientX - offsetX, event.clientY - offsetY);
+  });
+  grip.addEventListener("keydown", event => {
+    if (!event.isTrusted || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const delta = event.shiftKey ? 64 : 16;
+    move(host.offsetLeft + (event.key === "ArrowLeft" ? -delta : event.key === "ArrowRight" ? delta : 0),
+      host.offsetTop + (event.key === "ArrowUp" ? -delta : event.key === "ArrowDown" ? delta : 0));
+  });
   const snapshot = (): PageSnapshot => {
     if (!host.isConnected) throw new Error("The recording indicator is unavailable.");
     const url = new URL(location.href);
@@ -48,7 +98,11 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
     recording = value;
     if (isolated.__ossieCapture?.nonce === nonce) isolated.__ossieCapture.enabled = value;
     status.textContent = value ? "Ossie recording" : "Ossie paused";
+    status.className = value ? "live" : "";
     pause.hidden = !value;
+    if (value) button(finish, "Finish and review in Ossie", "✓");
+    else button(finish, "Open Ossie capture controls", "↗");
+    if (host.style.left) clamp();
   };
   const send = (message: Record<string, unknown>, heartbeat = false) => {
     let timer: ReturnType<typeof setTimeout>;
@@ -71,6 +125,23 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
     send({ action: "captureEvent", nonce, event: "pause" });
   };
   pause.addEventListener("click", pauseClick);
+  const finishClick = async (event: MouseEvent) => {
+    if (!event.isTrusted || finish.disabled || !host.isConnected) return;
+    const action = recording ? "review" : "controls";
+    // Resume and all draft mutations remain in the trusted extension UI.
+    if (recording) enable(false);
+    finish.disabled = true;
+    try {
+      const reply = await chrome.runtime.sendMessage({ action: "captureEvent", nonce, event: action });
+      if (!reply?.ok || reply.data?.openManually) status.textContent = "Open Ossie in toolbar";
+    } catch {
+      status.textContent = "Open Ossie in toolbar";
+    } finally {
+      finish.disabled = false;
+      if (host.style.left) clamp();
+    }
+  };
+  finish.addEventListener("click", finishClick);
   const click = (event: MouseEvent, afterHandlers = false) => {
     if (!recording) return;
     if (!host.isConnected) { enable(false); send({ action: "captureEvent", nonce, event: "pause" }); return; }
@@ -151,6 +222,8 @@ export function collectPage(nonce: string, enabled = false, expectedOrigin?: str
   window.addEventListener("pagehide", leaving);
   isolated.__ossieCapture = { nonce, enabled, snapshot, enable, hideBadge, cleanup: () => {
     recording = false; clearInterval(watchdog); document.removeEventListener("click", captureClick, true); window.removeEventListener("click", finishSectionClick); pause.removeEventListener("click", pauseClick);
+    finish.removeEventListener("click", finishClick);
+    window.removeEventListener("resize", clamp);
     window.removeEventListener("pagehide", leaving); host.remove();
     if (isolated.__ossieCapture?.nonce === nonce) delete isolated.__ossieCapture;
   } };
