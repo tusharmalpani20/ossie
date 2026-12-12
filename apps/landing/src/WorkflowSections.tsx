@@ -81,6 +81,7 @@ function DemoSample() {
 }
 
 function Outputs() {
+  const [guideOpen, setGuideOpen] = useState(false);
   return (
     <section className="outputs band" id="outputs">
       <div className="wrap">
@@ -101,14 +102,23 @@ function Outputs() {
               Give people a guide they can skim, save and revisit. Open the actual HTML export of our hiking
               example.
             </p>
-            <Dialog>
+            <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
               <DialogTrigger render={<Button className="action" />}>
                 <FileText />
                 Read the guide
               </DialogTrigger>
               <DialogContent className="output-dialog">
                 <DialogTitle>Sample document</DialogTitle>
-                <iframe title="Book a hike at Cedar Ridge" src="/example/guide.html" />
+                <iframe
+                  title="Book a hike at Cedar Ridge"
+                  src="/example/guide.html"
+                  onLoad={(event) => {
+                    // Escape inside this local HTML export cannot bubble to the outer dialog.
+                    event.currentTarget.contentDocument?.addEventListener('keydown', (key) => {
+                      if (key.key === 'Escape' && !key.defaultPrevented) setGuideOpen(false);
+                    });
+                  }}
+                />
                 <a className="text-link" href="/example/guide.pdf" target="_blank" rel="noopener">
                   View PDF <ArrowRight />
                 </a>

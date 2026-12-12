@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ArrowRight, ChevronDown, Menu as MenuIcon } from 'lucide-react';
 import { Button } from '@ossie/ui/components/button';
 import { Menu, MenuTrigger, MenuContent, MenuItem } from '@ossie/ui/components/menu';
@@ -141,6 +142,12 @@ function Hero() {
 }
 
 export function App() {
+  useEffect(() => {
+    // A direct link can arrive before React has rendered the section IDs.
+    const id = location.hash.slice(1);
+    if (id && !window.scrollY) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
+
   return (
     <TooltipProvider>
       <a className="skip-link" href="#main">

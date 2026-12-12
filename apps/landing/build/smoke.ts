@@ -83,7 +83,8 @@ async function check(page: Page, url: string, width: number) {
     .frameLocator('dialog iframe, [role=dialog] iframe')
     .getByRole('heading', { name: 'Book a hike at Cedar Ridge' })
     .waitFor();
-  await button('Close').click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
   await button('Try a branching demo').click();
   const dialog = page.getByRole('dialog');
   for (const name of [
@@ -153,6 +154,10 @@ async function check(page: Page, url: string, width: number) {
   await button(width <= 860 ? 'Navigation' : 'Product').click();
   await page.getByRole('menuitem', { name: 'Screenshot editor' }).click();
   await page.waitForURL('**/#edit');
+  await page.goto('about:blank');
+  await page.goto(url + '#examples');
+  await button('Reset sample').waitFor();
+  await page.waitForFunction(() => Math.abs(document.getElementById('examples')!.getBoundingClientRect().top) < 30);
   assert.deepEqual(failures, []);
   console.log('Passed at', width);
 }
