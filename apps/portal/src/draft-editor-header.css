@@ -54,3 +54,8 @@
   .document-draft-editor .draft-editor-header-actions { width: 100%; gap: 6px; justify-content: space-between; }
   .document-draft-editor .draft-editor-header .document-publication-editor-actions { gap: 6px; }
 }
+
+@media (max-width: 365px) {
+  .document-draft-editor .draft-editor-header-actions { margin-inline: -10px; width: calc(100% + 20px); gap: 3px; }
+  .document-draft-editor .draft-editor-header .document-publication-editor-actions { gap: 3px; }
+}

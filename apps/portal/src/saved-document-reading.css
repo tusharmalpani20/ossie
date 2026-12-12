@@ -54,6 +54,10 @@
 @media (max-width: 380px) {
   .saved-document-bar, .saved-document-actions, .saved-document-actions .document-publication-editor-actions { gap: 4px; }
 }
+@media (max-width: 355px) {
+  .saved-document-bar { margin-inline: -10px; }
+  .saved-document-bar, .saved-document-actions, .saved-document-actions .document-publication-editor-actions { gap: 3px; }
+}
 @media (max-width: 700px) {
   .saved-document-reading { gap: 32px; margin-top: 16px; }
   .saved-document-section-heading { font-size: 22px; padding: 16px; }

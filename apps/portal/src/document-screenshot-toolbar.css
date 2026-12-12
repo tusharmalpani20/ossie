@@ -21,3 +21,12 @@
 .document-annotated-source [data-selectable-annotation] .annotation-arrow-pointer {
   pointer-events: stroke;
 }
+
+@media (max-width: 458px) {
+  /* Four drawing tools together, followed by the image actions. */
+  .document-editor-screenshot > .document-screenshot-toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+    justify-content: center;
+  }
+}
