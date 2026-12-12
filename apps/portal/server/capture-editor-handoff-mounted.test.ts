@@ -285,6 +285,8 @@ async function observedHint(id:string) {
   return hint!;
 }
 async function gap(name:string,id:string) {
+  // A previous gap can leave this button behind the sticky Document title.
+  await evaluate(`Array.from(document.querySelectorAll("button")).find(b=>b.getAttribute("aria-label")===${JSON.stringify(name)})?.scrollIntoView({block:"center",behavior:"instant"}) ?? true`);
   await click(name);
   await browser('wait','--fn',`Array.from(document.querySelectorAll('[role=menuitem]')).some(n=>n.textContent.trim()==='Capture')`);
   await browser('snapshot','-i');await browser('find','role','menuitem','click','--name','Capture','--exact');
@@ -432,8 +434,13 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect(await preparation.read((await authority()).scope)).toBeNull();
     expect((await acquiredAction())?.session?.confirmedCount).toBe(1);
     await click('Finish & review');await browser('wait','--text','Capture details');
-    await browser('find','text','Capture details','click','--exact');
-    await browser('snapshot','-i');await browser('find','label','Screenshot description','fill','Reviewed synthetic screenshot157');
+    await browser('focus','.capture-event-metadata > summary');
+    await browser('press','Enter');
+    await browser('wait','--fn',"document.querySelector('#capture-review-altText')?.getClientRects().length > 0");
+    await browser('focus','#capture-review-altText');
+    await browser('press','Control+a');
+    await browser('keyboard','inserttext','Reviewed synthetic screenshot157');
+    expect(await evaluate("document.activeElement.value")).toBe('Reviewed synthetic screenshot157');
     await browser('press','Tab');await click('Add 1 Step');await click('Add 1 reviewed Step');
     await until(async()=> (await controller.state())?.status==='saved','real capture Finish');
     const saved=await pin(s.id),canonical=decodeDraft(new Uint8Array(saved.draft.encoded_state));
@@ -450,12 +457,14 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect(saved.audit.find((row:{id:string})=>row.id===insertedHistory.audit_event_id)).toMatchObject({
       target_id:s.id,actor_id:owner.userId,operation:'content.draft.capture_inserted'});
     expect(saved.sessions.length).toBe(1);expect(saved.actions.length).toBe(1);
+    expect(blocks[1]).toMatchObject({assetId:saved.actions[0]!.asset_id,altText:'Reviewed synthetic screenshot157'});
     expect(saved.publications).toEqual(before.publications);expect(saved.links).toEqual(before.links);
     expect(saved.media.length).toBe(before.media.length+1);
     expect(await readFile(s.original)).toEqual(s.bytes);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
     await browser('screenshot',join(evidence,'saved-popup320.png'));
     await browser('tab',editorTab);await click('Close');
-    await browser('wait','--text','Inserted157');
+    // Step titles are editable values, which the browser's text search skips.
+    await browser('wait','--fn',`Array.from(document.querySelectorAll('input,textarea')).some(field=>field.value==='Inserted157'&&field.getClientRects().length>0)`);
     const hasCheck=await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check capture Undo availability')`);
     if(hasCheck)await click('Check capture Undo availability');
     await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Undo'&&!b.disabled)`);

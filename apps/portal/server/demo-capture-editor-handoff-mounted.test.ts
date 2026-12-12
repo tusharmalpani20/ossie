@@ -383,7 +383,7 @@ async function popup() {
     // from the portalled menu after it has mounted.
     await browser('wait', '[role="menuitem"]');
     const menu = await browser('snapshot', '-i');
-    const demo = menu.split('\n').find(line => line.includes('menuitem "Demo"'))?.match(/\bref=(\w+)/)?.[1];
+    const demo = menu.split('\n').find(line => /menuitem "Demo(?: Selected)?"/.test(line))?.match(/\bref=(\w+)/)?.[1];
     if (!demo) throw Error(`Missing Demo capture format: ${menu}`);
     await browser('click', `@${demo}`);
   }
@@ -514,8 +514,13 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     expect(await preparation.read((await authority()).scope)).toBeNull();
     expect((await acquiredAction())?.session?.confirmedCount).toBe(1);
     await click('Finish & review');await browser('wait','--text','Capture details');
-    await browser('find','text','Capture details','click','--exact');
-    await browser('snapshot','-i');await browser('find','label','Screenshot description','fill','Reviewed synthetic screenshot159');
+    await browser('focus','.capture-event-metadata > summary');
+    await browser('press','Enter');
+    await browser('wait','--fn',"document.querySelector('#capture-review-altText')?.getClientRects().length > 0");
+    await browser('focus','#capture-review-altText');
+    await browser('press','Control+a');
+    await browser('keyboard','inserttext','Reviewed synthetic screenshot159');
+    expect(await evaluate("document.activeElement.value")).toBe('Reviewed synthetic screenshot159');
     await browser('press','Tab');await click('Add 1 Screen');await click('Add 1 reviewed Screen');
     await until(async()=> (await controller.state())?.status==='saved','real capture Finish');
     const saved=await pin(s.id),canonical=decodeDraft(new Uint8Array(saved.draft.encoded_state));
