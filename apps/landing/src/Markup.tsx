@@ -21,7 +21,7 @@ const source = { width: 2240, height: 1260 };
 const full = { x: 0, y: 0, width: 1, height: 1 };
 const starter: Mark = {
   id: 'trail', type: 'arrow', label: 'Start here', color: 'primary',
-  x: .48, y: .73, endX: .34, endY: .80,
+  x: .62, y: .73, endX: .34, endY: .80,
 };
 const tools = [
   ['highlight', 'Highlight', Highlighter], ['arrow', 'Arrow', ArrowUpRight], ['box', 'Box', Square],
@@ -35,9 +35,11 @@ function stamp(id: string, tool: Pen, point: Point, view: Rectangle, color: Colo
   const y = Math.max(view.y, Math.min(point.y - height / 2, view.y + view.height - height));
   const base = { id, label: '', color };
   if (tool === 'arrow') {
+    // Leave room for both endpoint handles and the move handle on narrow screens.
+    const length = view.width * .28;
     const left = point.x > view.x + view.width / 2;
     const above = point.y > view.y + view.height / 2;
-    return { ...base, type: tool, x: point.x + (left ? -width : width), y: point.y + (above ? -height : height), endX: point.x, endY: point.y };
+    return { ...base, type: tool, x: point.x + (left ? -length : length), y: point.y + (above ? -height : height), endX: point.x, endY: point.y };
   }
   return { ...base, type: tool, x, y, width, height };
 }
@@ -89,6 +91,11 @@ export function Markup() {
       : next === 'redact' ? { x: .05, y: .33, width: .40, height: .14 } : null);
   }
 
+  function finishFraming() {
+    choose('highlight');
+    requestAnimationFrame(() => stage.current?.focus());
+  }
+
   function apply() {
     if (!region || !loaded || tooSmall) return;
     if (tool === 'redact') {
@@ -97,7 +104,7 @@ export function Markup() {
       if (!copy) return setFailed(true);
       setImage(copy);
     } else setCrop(region);
-    choose('highlight');
+    finishFraming();
   }
 
   function reset() {
@@ -170,7 +177,12 @@ export function Markup() {
               <AnnotationStage src={image} source={source} stageRef={stage} altText="Summit hiking site with a Book a hike button."
                 tool={tool} onTool={next => { if (next !== 'blur') choose(next); }}
                 annotations={marks} selected={selected} disabled={!loaded}
-                onLoaded={() => setLoaded(true)} onFailed={() => setFailed(true)} onSelect={setSelected}
+                onLoaded={() => setLoaded(true)} onFailed={() => setFailed(true)}
+                onSelect={id => {
+                  setSelected(id);
+                  const mark = marks.find(item => item.id === id);
+                  if (mark && mark.type !== 'blur') setColor(mark.color);
+                }}
                 onBegin={() => { previousMarks.current = marks; }}
                 onCancel={() => { setMarks(previousMarks.current); setSelected(null); }}
                 onCommit={() => {}}
@@ -187,12 +199,12 @@ export function Markup() {
         {!failed && <div className="markup-options">
           {framing ? <>
             <span>{tool === 'redact' ? 'Redact selection' : 'Crop screenshot'}</span>
-            <IconButton label="Cancel" variant="outline" onClick={() => choose('highlight')}><X aria-hidden="true" /></IconButton>
+            <IconButton label="Cancel" variant="outline" onClick={finishFraming}><X aria-hidden="true" /></IconButton>
             <IconButton label={tool === 'redact' ? 'Apply redaction' : 'Apply crop'} disabled={!loaded || !region || !!tooSmall} onClick={apply}><Check aria-hidden="true" /></IconButton>
           </> : <>
             <div className="markup-colors" role="group" aria-label="Annotation color">
               {colors.map(([value, name]) =>
-                <IconButton key={name} label={name} variant="ghost" aria-pressed={(current && current.type !== 'blur' ? current.color : color) === value}
+                <IconButton key={name} label={name} variant="ghost" aria-pressed={color === value}
                   onClick={() => {
                     setColor(value);
                     setMarks(marks.map(mark => mark.id === selected ? { ...mark, color: value } : mark));

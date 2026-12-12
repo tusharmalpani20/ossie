@@ -32,6 +32,8 @@
 .markup-tip picture { flex: none; }
 .markup-tip img { object-fit: contain; }
 .markup-editor {
+  /* Ink is the untagged swatch. Give highlights the same default as boxes and arrows. */
+  --annotation-color: var(--foreground);
   background: var(--surface);
   padding: clamp(12px, 2vw, 24px);
   border: 2px solid var(--foreground);
