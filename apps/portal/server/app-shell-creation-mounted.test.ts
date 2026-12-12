@@ -419,6 +419,7 @@ native('full App: private captured Demo Preview fills the workspace and retains 
         frame: frame.getBoundingClientRect().toJSON(), tracks: getComputedStyle(frame).gridTemplateColumns,
         padding: parseFloat(getComputedStyle(content).paddingLeft) + parseFloat(getComputedStyle(content).paddingRight),
         preview: preview.getBoundingClientRect().toJSON(), back: back.getBoundingClientRect().toJSON(),
+        workspaceFooterVisible: !!document.querySelector('.workspace-compact-bottom')?.getClientRects().length,
         headerCopy: header.firstElementChild.getBoundingClientRect().toJSON(), image: image.getBoundingClientRect().toJSON(),
         imageSource: image.getAttribute('src'), naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
         overflow: document.documentElement.scrollWidth > innerWidth,
@@ -429,6 +430,7 @@ native('full App: private captured Demo Preview fills the workspace and retains 
     await browser('screenshot', `/tmp/${session}-private-preview136-${width}.png`, '--full');
     expect(geometry.naturalWidth).toBe(80); expect(geometry.naturalHeight).toBe(48); await retiredHeaderClearance(evaluate);
     expect(geometry.imageSource).toContain(assetId); expect(geometry.imageSource).toContain('/original');
+    expect(geometry.workspaceFooterVisible).toBe(false);
     expect(geometry.preview.width >= Math.min(1180, geometry.frame.width - geometry.padding) - 4).toBe(true);
     expect(geometry.preview.width <= 1180).toBe(true); expect(geometry.overflow).toBe(false);
     expect(geometry.back.width >= 44 && geometry.back.height >= 44 && geometry.back.top >= 0
