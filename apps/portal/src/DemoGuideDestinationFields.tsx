@@ -1,9 +1,8 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft, RefreshCw, Save } from "lucide-react";
 import { Input } from "@ossie/ui/components/input";
-import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
+import { DemoGuideDestinationSelect } from "./DemoGuideDestinationSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
-import { demoDestinationLabels } from "./demo-guide-destination-description";
 import { useDemoGuideDestinationController } from "./DemoGuideDestinationOwner";
 
 /** The view borrows proposal ownership from the editor, not its portal lifetime. */
@@ -18,13 +17,8 @@ export function DemoGuideDestinationFields() {
     <h3 id="demo-guide-destination-title">On click</h3>
     {(stale || state.unknown) && <p className="content-note">Currently: {saved.choice} → {saved.target}</p>}
     {saved.error && !proposal && <p className="form-error" role="alert">{saved.error}</p>}
-    {!stale && !state.unknown && <fieldset disabled={disabled || locked}><legend className="sr-only">Destination</legend>
-      <RadioGroup value={value.type} onValueChange={type => edit({ type: type as typeof value.type, target: type === value.type ? value.target : "" })} className="demo-destination-options">
-        {Object.entries(demoDestinationLabels).map(([type, label]) => <label key={type} className="demo-destination-option" data-selected={value.type === type}>
-          <RadioGroupItem value={type} disabled={disabled || locked} /> <span>{label}</span>
-        </label>)}
-      </RadioGroup>
-    </fieldset>}
+    {!stale && !state.unknown && <DemoGuideDestinationSelect value={value.type} disabled={disabled || locked}
+      onChange={type => edit({ type, target: "" })} />}
     {(value.type === "screen" || value.type === "chapter") && <div className="draft-label-field">
       <label id="demo-destination-target-label">{value.type === "screen" ? "Screen" : "Chapter"}</label>
       <Select items={[...options.map(option => ({ value: option.id, label: option.label })),

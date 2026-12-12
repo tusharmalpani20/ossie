@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { createId, validateDemoGuideDestination, validateDemoGuideInput, type DemoDraft, type DemoGuideInput, type DemoGuidePlacement, type DemoGuideDestination, type DemoScreen } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { Field } from "@ossie/ui/components/field";
-import { Input } from "@ossie/ui/components/input";
 import { Textarea } from "@ossie/ui/components/textarea";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { BackActionIcon } from "@ossie/ui/components/ossie-action-icons";
-import { Plus, Ellipsis, Accessibility } from "lucide-react";
-import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ossie/ui/components/menu";
-import { DraftEditorInspector } from "./DraftEditorInspector";
+import { Dialog, DialogContent, DialogTitle } from "@ossie/ui/components/dialog";
+import { Check, X, Accessibility } from "lucide-react";
+import { useGuideComposerPosition } from "./useGuideComposerPosition";
+import "./demo-guide-composer.css";
 import "./demo-cta-dialog.css";
 import type { GuidePoint } from "./demo-guide-position";
 import { DemoCtaDestinationInput, type CtaDestinationProposal } from "./DemoCtaDestinationInput";
@@ -37,14 +36,18 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
   const [title, setTitle] = useState(""), [accessibleText, setAccessibleText] = useState("");
   // A separate screen-reader label is only needed when the visible instruction is insufficient.
   const effectiveAccessibleText = accessibleText || title;
-  const [destination, setDestination] = useState<CtaDestinationProposal>({ type: "none", target: "" });
+  const composer = useGuideComposerPosition();
+  const [destination, setDestination] = useState<CtaDestinationProposal>(() => {
+    const screens = draft.chapters.flatMap(chapter => chapter.screens);
+    const index = screens.findIndex(screen => screen.id === screenId);
+    return { type: index >= 0 && screens[index + 1] ? "next" : "none", target: "" };
+  });
   const localId = useRef(createId());
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; accessibleText?: string }>({});
   const [error, setError] = useState(""), [working, setWorking] = useState(false), [preparing, setPreparing] = useState(false);
   const alive = useRef(true), busy = useRef(false), epoch = useRef(0), confirmed = useRef(false);
-  const titleInput = useRef<HTMLInputElement>(null), accessibleInput = useRef<HTMLTextAreaElement>(null);
-  const trigger = useRef<HTMLButtonElement | null>(null);
+  const titleInput = useRef<HTMLTextAreaElement>(null), accessibleInput = useRef<HTMLTextAreaElement>(null);
   const invoker = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
   const latest = useRef({ draft, screenId, stale, connected }); latest.current = { draft, screenId, stale, connected };
   const previousContext = useRef({ screenId, stale, connected });
@@ -91,14 +94,14 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
     }
   }, [screenId, stale, connected, state.pending, state.unknown]);
   useEffect(() => {
-    // The inspector portal attaches after its initial focus callback.
+    // The portal may attach after its initial focus callback.
     const frame = requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (!titleInput.current?.disabled && (!active?.closest(".document-editor-inspector") || active.matches("[data-slot=dialog-title]"))) titleInput.current?.focus();
+      if (!titleInput.current?.disabled && (!active?.closest(".demo-guide-composer") || active.matches("[data-slot=dialog-title]"))) titleInput.current?.focus();
     });
     return () => cancelAnimationFrame(frame);
   }, [locked]);
-  useEffect(() => { if (accessibilityOpen && errors.accessibleText) accessibleInput.current?.focus(); }, [accessibilityOpen, errors.accessibleText]);
+  useEffect(() => { if (accessibilityOpen) accessibleInput.current?.focus(); }, [accessibilityOpen, errors.accessibleText]);
   function submit() {
     if (locked || busy.current || destinationError || !selectedDestination || stale || !connected || changed || state.conflict || !current.screen || !reviewed.placement || revision === null) return;
     let input: DemoGuideInput;
@@ -122,8 +125,15 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
     return <div className="demo-reviewed-gap"><strong>{label}</strong>
       <p>{previous ? `After “${previous.title}”` : "First Guide"} · At the end of this Screen’s Guides</p></div>;
   }
-  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
-    title={state.unknown ? "Instruction not confirmed" : "Add instruction"} trigger={trigger}
+  return <Dialog open onOpenChange={(open, details) => {
+    if (open || locked) return;
+    if (details.reason === "outside-press" && (title || accessibleText)) {
+      submit();
+      return;
+    }
+    onClose();
+  }}>
+    <DialogContent ref={composer} className="demo-guide-composer" showCloseButton={false}
     initialFocus={() => titleInput.current}
     finalFocus={() => {
       if (confirmed.current) return false;
@@ -135,30 +145,19 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
       });
       return false;
     }}
-    onOpenChange={open => { if (!open && !locked) onClose(); }}
-    footer={<footer className="demo-overlay-settings-footer">
-      <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><BackActionIcon /></IconButton>
-      <IconButton label={preparing ? "Checking position…" : state.pending || working ? "Adding…" : "Add instruction"}
-        disabled={stale || !connected || locked || preparing || changed || state.conflict || !current.screen || revision === null || !!errors.title || !!errors.accessibleText || !!destinationError}
-        onClick={submit}><Plus /></IconButton>
-    </footer>}>
-    <div className="demo-overlay-settings">
-      <p>{reviewed.screen?.title ?? "Unavailable screen"}</p>
-      <div>
-        <Field id="demo-new-guide-title" label="Instruction" help="You can edit this directly on the screen later." error={errors.title}>
-          <Input id="demo-new-guide-title" ref={titleInput} required maxLength={1000} value={title} disabled={stale || locked}
-            aria-invalid={!!errors.title} aria-describedby={`demo-new-guide-title-help${errors.title ? " demo-new-guide-title-error" : ""}`}
-            onChange={event => { setTitle(event.target.value); onPreviewTitle?.(event.target.value); setErrors(previous => ({ ...previous, title: undefined })); }} />
-        </Field>
-      </div>
+    >
+      <DialogTitle className="sr-only">{state.unknown ? "Instruction not confirmed" : "Add instruction"}</DialogTitle>
+      <Field id="demo-new-guide-title" label="Instruction" error={errors.title}>
+        <Textarea id="demo-new-guide-title" ref={titleInput} rows={1} required maxLength={1000} value={title} disabled={stale || locked}
+          aria-invalid={!!errors.title} aria-describedby={errors.title ? "demo-new-guide-title-error" : undefined}
+          placeholder="What should the viewer do?"
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
+          }}
+          onChange={event => { setTitle(event.target.value); onPreviewTitle?.(event.target.value); setErrors(previous => ({ ...previous, title: undefined })); }} />
+      </Field>
       <DemoCtaDestinationInput kind="Guide" draft={draft} value={destination} disabled={stale || locked} error={destinationError} onChange={setDestination} />
-      {!destinationError && <small>{destinationDescription}</small>}
-      <Menu>
-        <MenuTrigger disabled={stale || locked} render={<IconButton label="More instruction options" variant="neutral" />} aria-label="More instruction options"><Ellipsis aria-hidden="true" /></MenuTrigger>
-        <MenuContent align="end" finalFocus={() => accessibilityOpen ? accessibleInput.current : undefined}>
-          <MenuItem onClick={() => setAccessibilityOpen(true)}><Accessibility aria-hidden="true" />Accessibility</MenuItem>
-        </MenuContent>
-      </Menu>
+      {!destinationError && destination.type === "next" && <small>{destinationDescription}</small>}
       {accessibilityOpen && <Field id="demo-new-guide-accessible" label="Screen-reader label" help="Leave empty to use the instruction." error={errors.accessibleText}>
         <Textarea id="demo-new-guide-accessible" ref={accessibleInput} maxLength={1000} value={accessibleText} disabled={stale || locked}
           aria-invalid={!!errors.accessibleText} aria-describedby={`demo-new-guide-accessible-help${errors.accessibleText ? " demo-new-guide-accessible-error" : ""}`}
@@ -175,6 +174,14 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
       {state.unknown && <><p className="content-note" role="status">The result is not confirmed. Check this exact outcome without sending another Add.</p>
         <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Guide outcome</Button></>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
-    </div>
-  </DraftEditorInspector>;
+      <footer>
+        <IconButton label="Customize spoken name" aria-expanded={accessibilityOpen} variant="neutral" disabled={stale || locked}
+          onClick={() => setAccessibilityOpen(!accessibilityOpen)}><Accessibility /></IconButton>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><X /></IconButton>
+        <IconButton label={preparing ? "Checking position…" : state.pending || working ? "Adding…" : "Add instruction"}
+          disabled={stale || !connected || locked || preparing || changed || state.conflict || !current.screen || revision === null || !!errors.title || !!errors.accessibleText || !!destinationError}
+          onClick={submit}><Check /></IconButton>
+      </footer>
+    </DialogContent>
+  </Dialog>;
 }

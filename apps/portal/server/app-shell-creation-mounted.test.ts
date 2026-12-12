@@ -56,6 +56,11 @@ async function click(name: string, keyboard = false) {
 }
 async function fill(label: string, value: string) { await browser('snapshot', '-i'); await browser('find', 'label', label, 'fill', value); }
 
+async function chooseGuideDestination(label: string) {
+  await browser('find', 'role', 'combobox', 'click', '--name', 'On click', '--exact');
+  await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=option]')).some(option => option.getClientRects().length)");
+  await browser('find', 'role', 'option', 'click', '--name', label, '--exact');
+}
 async function pickNewGuidePoint() {
   expect(await evaluate("document.querySelector('[role=dialog]')===null")).toBe(true);
   expect(await evaluate("document.querySelector('[aria-label=\"Proposed Guide point\"]')===null")).toBe(true);
@@ -594,7 +599,7 @@ native('full App: Demo settings use one on-demand sheet and retain the selected 
     await browser('find', 'role', 'button', 'click', '--name', `Guide 1: ${instruction}`, '--exact');
     if (!await evaluate("!!document.querySelector('.document-editor-inspector-sheet[role=dialog]')")) await click('Guide settings');
     await browser('wait', '--fn', "document.querySelectorAll('.document-editor-inspector-sheet[role=dialog]').length===1");
-    await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
+    await chooseGuideDestination('External URL');
     await fill('Web address', 'https://example.test/proposal140');
     await closeDemoDetails();
     // Closing must preserve both the local proposal and access to its owner.
@@ -656,7 +661,7 @@ native('full App: retained Guide destination owner validates and cancels a liter
   await browser('find', 'role', 'button', 'click', '--name', `Guide 1: ${instruction}`, '--exact');
   await click('Guide settings');
   await browser('snapshot', '-i');
-  await browser('find', 'role', 'radio', 'click', '--name', 'External URL', '--exact');
+  await chooseGuideDestination('External URL');
   await browser('wait', '--fn', "document.querySelector('#demo-destination-url')!==null&&!document.querySelector('#demo-destination-url').disabled&&Array.from(document.querySelectorAll('.demo-guide-destination-fields button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Cancel'&&!button.disabled)");
   await browser('snapshot', '-i');
   await browser('find', 'role', 'textbox', 'fill', proposal, '--name', 'Web address', '--exact');
@@ -701,14 +706,12 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   expect(await evaluate("document.querySelector('[role=dialog] #demo-new-guide-x')===null&&document.querySelector('[role=dialog] #demo-new-guide-y')===null")).toBe(true);
   await fill('Instruction', 'Added Guide140');
   await browser('snapshot', '-i');
-  await browser('find', 'role', 'radio', 'click', '--name', 'Finish', '--exact');
+  await chooseGuideDestination('Finish');
   // Choosing a point and typing are local until the explicit Add action.
   expect(await pin()).toEqual(before);
   expect(await evaluate("document.querySelector('#demo-new-guide-accessible')===null")).toBe(true);
-  await click('More instruction options');
-  await browser('wait','--fn',"document.querySelector('button[aria-label=\"More instruction options\"]')?.getAttribute('aria-expanded')==='true'&&Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.textContent.trim()==='Accessibility'&&item.getClientRects().length>0)");
-  await browser('snapshot', '-i');
-  await browser('find', 'role', 'menuitem', 'click', '--name', 'Accessibility', '--exact');
+  await click('Customize spoken name');
+  await browser('wait','--fn',"document.activeElement?.id==='demo-new-guide-accessible'");
   await fill('Screen-reader label', 'Added accessible140');
   await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=dialog] button')).some(button=>(button.getAttribute('aria-label')||button.textContent.trim())==='Add instruction'&&!button.disabled)");
   await click('Add instruction');

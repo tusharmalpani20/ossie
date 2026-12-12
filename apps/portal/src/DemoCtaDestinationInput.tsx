@@ -1,3 +1,4 @@
+import { DemoGuideDestinationSelect } from "./DemoGuideDestinationSelect";
 import { useState } from "react";
 import type { DemoDraft, DemoGuideDestination } from "@ossie/shared";
 import { Field } from "@ossie/ui/components/field";
@@ -13,9 +14,9 @@ export function DemoCtaDestinationInput({draft,value,disabled,error,onChange,kin
   const options=value.type==="chapter"?draft.chapters.map(chapter=>({id:chapter.id,label:chapter.title,disabled:!chapter.screens.length})):draft.chapters.flatMap(chapter=>chapter.screens.map(screen=>({id:screen.id,label:`${chapter.title} · ${screen.title}`,disabled:false})));
   const matches=options.filter(option=>option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <fieldset disabled={disabled}><legend>{kind === "Guide" ? "On click" : "Action destination"}</legend>
-    <RadioGroup aria-label={`${kind} destination`} className="demo-destination-options" value={value.type} onValueChange={type=>{setQuery("");onChange({type:type as CtaDestinationProposal["type"],target:""});}}>
+    {kind === "Guide" ? <DemoGuideDestinationSelect value={value.type} disabled={disabled} onChange={type => {setQuery(""); onChange({type,target:""});}} /> : <RadioGroup aria-label={`${kind} destination`} className="demo-destination-options" value={value.type} onValueChange={type=>{setQuery("");onChange({type:type as CtaDestinationProposal["type"],target:""});}}>
       {(Object.keys(labels) as (keyof typeof labels)[]).map(type=><label key={type} className="demo-destination-option" data-selected={value.type===type}><RadioGroupItem value={type} disabled={disabled}/><span>{labels[type]}</span></label>)}
-    </RadioGroup>
+    </RadioGroup>}
     {value.type==="url"&&<Field id={`${prefix}-url`} label="External URL" help="Absolute HTTPS URL; HTTP is supported on localhost for testing." error={error}>
       <Input id={`${prefix}-url`} type="url" value={value.target} disabled={disabled} aria-invalid={!!error} aria-describedby={`${prefix}-url-help${error?` ${prefix}-url-error`:""}`} onChange={event=>onChange({...value,target:event.target.value})}/></Field>}
     {(value.type==="screen"||value.type==="chapter")&&<Field id={`${prefix}-target`} label={value.type==="screen"?"Target Screen":"Target Chapter"} error={error}>

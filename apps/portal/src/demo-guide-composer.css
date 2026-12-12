@@ -1,0 +1,32 @@
+[data-slot="dialog-overlay"]:has(~ .demo-guide-composer) { background: transparent; }
+.demo-guide-composer[data-slot="dialog-content"] {
+  left: var(--guide-x, 12px);
+  top: var(--guide-y, 12px);
+  translate: none;
+  width: min(360px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  gap: 12px;
+  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.demo-guide-composer fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.demo-guide-composer fieldset legend { margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.demo-guide-composer [data-slot="select-trigger"] { width: 100%; min-width: 0; }
+.demo-guide-composer footer { display: flex; align-items: center; gap: 10px; }
+.demo-guide-composer footer > :first-child { margin-right: auto; }
+.demo-guide-composer textarea { min-height: 44px; field-sizing: content; resize: none; }
+@media (max-width: 640px) {
+  .demo-guide-composer[data-slot="dialog-content"] {
+    width: 100%; top: auto; left: 0; bottom: 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  }
+}

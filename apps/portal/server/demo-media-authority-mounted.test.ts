@@ -791,7 +791,8 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
                     await browser('mouse','up');
                     await browser('wait','--fn',`document.activeElement?.id===${JSON.stringify(tool.input)}&&document.activeElement.closest('[role=dialog]')!==null`);
                     expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
-                    expect(await evaluate("document.querySelector('[role=dialog]').classList.contains('document-editor-inspector-sheet')")).toBe(true);
+                    const panel = tool.kind === 'Guide' ? 'demo-guide-composer' : 'document-editor-inspector-sheet';
+                    expect(await evaluate(`document.querySelector('[role=dialog]').classList.contains('${panel}')`)).toBe(true);
                     await browser('wait','--fn',"!!document.querySelector('[role=dialog] button[aria-label=Cancel]:not(:disabled)')");
                     await browser('screenshot',`${evidence}/tools145-${tool.kind.replace(' ','-')}-${width}-${cancel}.png`);
                     if(cancel==='button')await click('Cancel');
