@@ -53,10 +53,7 @@
 }
 .demo-contents-dialog .demo-outline-preview-placeholder { z-index: 1; }
 .demo-contents-dialog .demo-outline-screen-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
+  white-space: normal;
   font-size: .9rem;
   line-height: 1.35;
 }
