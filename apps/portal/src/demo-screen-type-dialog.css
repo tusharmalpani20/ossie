@@ -21,9 +21,16 @@
 .demo-screen-type-footer { flex: none; display: flex; justify-content: flex-end; padding: 16px 22px; border-top: 1px solid var(--border); background: var(--secondary-background); }
 @media (max-width: 480px) {
   .demo-screen-type-dialog[data-slot="dialog-content"] { width: calc(100vw - 24px); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
-  .demo-screen-type-options { grid-template-columns: minmax(0, 1fr); }
-  .demo-screen-type-header { padding-left: 16px; }
-  .demo-screen-type-body { padding: 16px; }
-  .demo-screen-type-option .demo-screen-choice-art { height: 76px; }
+  .demo-screen-type-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .demo-screen-type-header { padding: 16px 44px 12px 16px; }
+  .demo-screen-type-body { padding: 12px 16px; }
+  .demo-screen-type-option {
+    display: grid;
+    grid-template-columns: min(90px, 26%) minmax(0, 1fr);
+    gap: 4px 8px;
+    padding: 10px;
+  }
+  .demo-screen-type-option .demo-screen-choice-art { height: auto; grid-row: span 2; align-self: center; }
+  .demo-screen-type-option > span { line-height: 18px; }
   .demo-screen-type-footer { padding: 12px 16px; }
 }

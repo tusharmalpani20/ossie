@@ -636,6 +636,7 @@ nativeTest('Demo explicit Chapter and final Screen insertion boundaries retain l
             await browser('wait','--fn',"document.querySelector('.demo-screen-image img')?.naturalWidth===80");
             for(const name of ['Add Screen at end of Later Chapter142','Add Screen at Demo end']) {
                 await boundaryEntry(name,width);
+                expect(await evaluate("document.querySelector('.demo-screen-type-body').scrollHeight<=document.querySelector('.demo-screen-type-body').clientHeight")).toBe(true);
                 await browser('screenshot',`${evidence}/boundaries143-type-${width}-${name.includes('Demo')?'final':'chapter'}.png`);
                 await click('Finish card Close your Demo with a message and a Finish button.');
                 expect(await evaluate("document.querySelector('[role=dialog] .demo-card-position > span').textContent")).toBe('Later Chapter142 · After “Later Screen142 with a deliberately long title for narrow navigation”');
