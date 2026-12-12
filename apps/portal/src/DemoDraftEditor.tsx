@@ -11,7 +11,7 @@ import { DemoScreenNavigator } from "./DemoScreenNavigator";
 import { DocumentEditorPeople } from './DocumentEditorPresence';
 import { overlappingDemoCtas } from "./demo-cta-overlap";
 import { preserveDraftHistoryFocus } from "./draft-history-focus";
-import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
+import { compactDemoStatus, demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus } from "./DemoEditorOperationStatus";
 import { useDemoCropOwner } from "./useDemoCropOwner";
 import { DemoCropSurface } from "./DemoCropSurface";
 import { DraftEditorHeader } from "./DraftEditorHeader";
@@ -538,7 +538,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   async function runHistory(direction: "undo" | "redo") {
     if (cover.hasProposals()) return;
-    if (lifecycleOpen || operationPending || notePlacement) return;
+    if (lifecycleOpen || operationPending || notePlacement || overlayGesture || guideRepair.active) return;
     setNotice("");
     const before = collaboration.currentDraft();
     const finishFocus = preserveDraftHistoryFocus(direction);
@@ -698,11 +698,11 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     onClose={preview.close} onReload={() => void preview.reload()} onFailure={mediaFailure} />;
   if (previewGenerationChanged) return <section className="collection-state"><h1>The Draft was replaced</h1><p>Reopen the current saved Draft before editing or previewing it.</p><Button onClick={onBack}>Reopen saved Draft</Button></section>;
   return <section className="draft-editor demo-draft-editor" onKeyDown={demoEditorShortcut}>
-    <DraftEditorHeader kind="demo" summary={status === "All changes saved" && !collaboration.pendingRecovery ? "✓ Saved" : undefined} title={draft?.title ?? receipt.draft.title} heading={heading}
+    <DraftEditorHeader kind="demo" summary={compactDemoStatus(status, collaboration.pendingRecovery)} title={draft?.title ?? receipt.draft.title} heading={heading}
       status={<DemoEditorOperationStatus collaboration={collaboration} summary={status} draggingGuide={guidePosition.dirty && !guidePosition.fields}
         panels={{guide:!!guide,guideReview,deletingGuide:!!deletingGuide,noteSettingsReview,noteReview,deletingNote:!!deletingNote,highlightReview,deletingHighlight:!!deletingHighlight,highlightSettingsReview,ctaReview,deletingCta:!!deletingCta,ctaSettingsReview,replacingScreen:!!replacingScreen,cropReview:crop.view?.phase==="review"}} />}
       history={<div className="demo-header-history" role="group" aria-label="Edit history">{(["undo", "redo"] as const).map(direction => <IconButton key={direction} label={direction === "undo" ? "Undo" : "Redo"} variant="neutral" data-history-direction={direction}
-        disabled={capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
+        disabled={overlayGesture || guideRepair.active || capture.isOpen || cover.pending || moving || !draft || collaboration.stale || !collaboration[direction] || Object.keys(proposals).length > 0 || guidePosition.dirty || guideAppearance.dirty || destinationDirty || (!!guidePlacement || !!ctaPlacement || !!ctaSettings || !!highlightPlacement || !!highlightSettings || !!notePlacement || !!noteSettings)}
         onClick={() => { setNotice(""); setHistoryDirection(direction); void runHistory(direction); }}>{direction === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}</IconButton>)}</div>}
       collaborators={<DocumentEditorPeople people={collaboration.presence} connected={collaboration.connected && collaboration.synced} />}
       presence={null}

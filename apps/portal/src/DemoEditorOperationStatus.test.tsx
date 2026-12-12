@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { initialDraftCollaborationView } from './draft-collaboration-view';
-import { demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus, type DemoEditorStatusContext } from './DemoEditorOperationStatus';
+import { compactDemoStatus, demoEditorActionPending, demoEditorStatus, DemoEditorOperationStatus, type DemoEditorStatusContext } from './DemoEditorOperationStatus';
 const context:DemoEditorStatusContext = {lifecycleOpen:false,moving:false,coverPending:false,labelProposals:false,destinationDirty:false,noteSettings:false,notePlacement:false,highlightSettings:false,highlightPlacement:false,ctaSettings:false,ctaPlacement:false,guidePlacement:false,positionDirty:false,appearanceDirty:false,hasDraft:true};
 const panels = {guide:false,guideReview:false,deletingGuide:false,noteSettingsReview:false,noteReview:false,deletingNote:false,highlightReview:false,deletingHighlight:false,highlightSettingsReview:false,ctaReview:false,deletingCta:false,ctaSettingsReview:false,replacingScreen:false,cropReview:false};
 
@@ -57,4 +57,11 @@ test('initial connection has truthful pending status and named failure Retry wit
   expect(html).toContain('Retry connection');expect(html).not.toContain('Reconnect &amp; check');expect(html).not.toContain('Changes still');
   const pendingHtml=renderToStaticMarkup(<DemoEditorOperationStatus collaboration={{...collaboration,error:''}} summary={demoEditorStatus(pending,{...context,hasDraft:false})} panels={panels}/>);
   expect(pendingHtml).not.toContain('<button');expect(pendingHtml).not.toContain('unconfirmed');
+});
+
+test('header save progress never obscures a recovery warning', () => {
+  expect(compactDemoStatus('Saving…', false)).toBe('Saving…');
+  expect(compactDemoStatus('All changes saved', false)).toBe('✓ Saved');
+  expect(compactDemoStatus('All changes saved', true)).toBeUndefined();
+  expect(compactDemoStatus('Sync unconfirmed', false)).toBeUndefined();
 });
