@@ -6,6 +6,8 @@
 .demo-crop-action-divider { height: 28px; border-left: 1px solid var(--border); margin-inline: 4px; }
 .demo-crop-editor-canvas { position: relative; width: min(100%, calc(max(180px, 100dvh - 360px) * var(--crop-source-aspect, 1.6))); margin-inline: auto; overflow: hidden; border-radius: var(--radius-base); border: 2px solid var(--border); background: var(--surface); }
 .demo-crop-editor-canvas .crop-stage { cursor: crosshair; }
+/* Preserve the crop geometry for Retry, but hide its mask and focus targets until the image loads. */
+.demo-crop-editor-canvas:has(.demo-crop-editor-image-status) .crop-stage { visibility: hidden; }
 .demo-crop-editor-canvas .crop-selection { z-index: 3; box-shadow: 0 0 0 5000px rgb(0 0 0 / 40%); }
 .demo-crop-editor-canvas .crop-resize { z-index: 4; }
 .demo-crop-editor-canvas .demo-crop-overlay-layer { z-index: 2; }

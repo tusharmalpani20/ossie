@@ -370,6 +370,8 @@ native('actual App Crop real protected original failure retains nonempty candida
         await browser('set','viewport',String(width),width===390?'844':'800');await browser('scrollintoview','[aria-label="Retry crop image"]');
         const retry=await evaluate(`(()=>{const button=document.querySelector('[aria-label="Retry crop image"]'),r=button.getBoundingClientRect();return {rect:r.toJSON(),disabled:button.disabled,visible:button.checkVisibility(),viewport:{width:innerWidth,height:innerHeight}}})()`);
         await Bun.write(join(evidence,`failed-original-${width}-retry.json`),JSON.stringify({retained,retry,failed,mediaRequests,contentRequests},null,2));await capture(`failed-original-${width}`);
+        expect(await evaluate(`[...document.querySelectorAll('.demo-crop-editor .crop-stage, .crop-selection, .crop-resize')].every(el=>getComputedStyle(el).visibility==='hidden')`)).toBe(true);
+        expect(await evaluate(`(()=>{const button=document.querySelector('[aria-label="Retry crop image"]'),rect=button.getBoundingClientRect();return button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))})()`)).toBe(true);
         expect(retry.disabled).toBe(false);expect(retry.visible).toBe(true);expect(retry.rect.width).toBeGreaterThanOrEqual(44);expect(retry.rect.height).toBeGreaterThanOrEqual(44);
         expect(retry.rect.left).toBeGreaterThanOrEqual(0);expect(retry.rect.right).toBeLessThanOrEqual(retry.viewport.width);expect(retry.rect.top).toBeGreaterThanOrEqual(0);expect(retry.rect.bottom).toBeLessThanOrEqual(retry.viewport.height);
         expect(await pin(s.id)).toEqual(baseline);expect(posts()).toHaveLength(1);expect(await readFile(s.thumbnail)).toEqual(s.thumbnailBytes);
@@ -378,6 +380,7 @@ native('actual App Crop real protected original failure retains nonempty candida
       const retryStart=mediaRequests.length;await click('Retry crop image');await waitInlineReady();
       const loaded=await evaluate(`({selection:document.querySelector('.crop-selection').getAttribute('style'),images:Array.from(document.querySelectorAll('.demo-crop-editor .crop-stage img')).map(image=>({src:image.getAttribute('src'),width:image.naturalWidth,height:image.naturalHeight}))})`);
       expect(loaded.selection).toBe(retained.selection);expect(loaded.images).toEqual([{src:retained.src.replace('cropImageRetry=0','cropImageRetry=1'),width:800,height:600}]);
+      expect(await evaluate(`getComputedStyle(document.querySelector('.demo-crop-editor .crop-selection')).visibility`)).toBe('visible');
       expect(mediaRequests.slice(retryStart).some(row=>row.path===loaded.images[0].src&&row.status===200&&row.cache==='no-store')).toBe(true);await unchanged(s,baseline,live,1);
       await frames('retry-recovered');
       const adjusted=await drawInlineNativeCrop(browser,evaluate,{...literalCrop,x:.2});for(const key of ['x','y','width','height'] as const)expect((await readInlineNativeCrop(evaluate))[key]).toBeCloseTo(adjusted[key],5);
