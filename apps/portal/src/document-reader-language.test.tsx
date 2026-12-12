@@ -29,8 +29,10 @@ test.each(['draft-preview','publication','public-link'] as const)('reader %s pre
     expect(html).toContain('<h3>अगला भाग</h3>');
     expect(html).toContain('class="document-saved-body" lang="hi-IN"><p><span>पहला निर्देश</span></p>');
     expect(html).toContain('alt="लेख का चित्र" lang="hi-IN"');
-    expect(html).toContain('aria-label="Screenshot annotations"><li value="1">');
-    expect(html).toContain('aria-hidden="true">1</span><span lang="hi-IN">संदर्भ</span></li>');
+    expect(html).toMatch(/<ul[^>]+aria-label="Screenshot annotations"><li[^>]*>.*<span lang="hi-IN">संदर्भ<\/span>.*<\/li><\/ul>/);
+    expect(html).not.toContain('Box 1:');
+    expect(html).not.toContain('<li value="1">');
+    expect(html).toContain('loading="lazy"');
     expect(html).toContain('Loading screenshot…');
     expect(draft.locale).toBe('hi-IN');
 });

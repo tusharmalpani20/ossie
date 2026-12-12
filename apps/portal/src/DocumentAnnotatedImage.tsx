@@ -43,6 +43,8 @@ export function DocumentAnnotatedImage({
   const layout = useDocumentImageCallouts(labels, annotations, crop ?? undefined,
     readerPresentation && !!dimensions && (!crop || !!projection));
   const hasRows = readerPresentation && crowdedDocumentRows(annotations, crop ?? undefined).length > 0;
+  const naturalWidth = readerPresentation && dimensions && (!crop || projection)
+    ? dimensions.width * (crop?.width ?? 1) + layout.right : undefined;
   const showCaption = annotations.some((mark, index) => mark.type === "blur" || !layout.positions[index]);
   const source = (
     <div
@@ -61,7 +63,10 @@ export function DocumentAnnotatedImage({
     >
       <img
         src={src}
-        loading={readerPresentation && !onAnnotationSelect ? "lazy" : undefined}
+        loading={readerPresentation ? "lazy" : undefined}
+        // A zero-height stack would put even distant screenshots in the
+        // loading window. The natural ratio takes over as each image arrives.
+        style={readerPresentation && !crop ? { aspectRatio: "auto 16 / 9" } : undefined}
         alt={decorative ? "" : altText}
         lang={decorative ? undefined : contentLanguage}
         onLoad={(event) => {
@@ -85,10 +90,10 @@ export function DocumentAnnotatedImage({
   );
   return (
     <figure className={`document-annotated-image ${className ?? ""}`}
-      style={readerPresentation && dimensions && (!crop || projection)
-        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) + layout.right } : undefined}>
+      style={{ maxInlineSize: naturalWidth, minInlineSize: readerPresentation && showCaption ? "min(100%, 18rem)" : undefined }}>
+      {/* On tiny captures give captions enough room to wrap without stretching the bitmap. */}
       <div className="document-annotated-stage" data-row-notes={hasRows || undefined}
-        style={{ paddingBottom: layout.bottom, paddingRight: layout.right }}>
+        style={{ paddingBottom: layout.bottom, paddingRight: layout.right, maxInlineSize: naturalWidth, marginInline: "auto" }}>
         {crop ? (
           <div
             className="document-crop-viewport"

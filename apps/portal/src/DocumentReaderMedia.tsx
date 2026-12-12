@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { documentStepImageDescription, type DocumentGif, type DocumentStep } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { DocumentAnnotatedImage } from './DocumentAnnotatedImage';
-import { DocumentAnnotationLabels } from './DocumentAnnotationLabels';
+import { DocumentBlurWarning } from './DocumentAnnotationLabels';
+import { DocumentNoteList } from './DocumentImageCallouts';
 export type DocumentReaderMediaProps = {
     contentLanguage?: string;
     mediaUrl: (assetId: string, variant: 'original' | 'thumbnail') => string;
@@ -21,7 +22,10 @@ export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMed
     const failure=()=>{setFailed(true);setReady(false);void onMediaFailure(new Error('The protected screenshot could not be loaded.')).catch(()=>{});};
     return <div className="document-reader-screenshot" lang="en">
         {failed ? <div className="document-reader-media-error" role="status"><h4>Screenshot unavailable · <span lang={contentLanguage}>{step.title}</span></h4><p lang={step.decorative ? undefined : contentLanguage}>{step.decorative ? 'Decorative screenshot.' : documentStepImageDescription(step)}</p><p>The saved reference and instructions are retained.</p>
-            {!!step.annotations.length && <div className="document-highlight-labels"><DocumentAnnotationLabels annotations={step.annotations} contentLanguage={contentLanguage} /></div>}
+            {!!step.annotations.length && <div className="document-highlight-labels">
+                {step.annotations.some(mark => mark.type === 'blur') && <DocumentBlurWarning />}
+                <DocumentNoteList annotations={step.annotations} crop={step.crop ?? undefined} contentLanguage={contentLanguage} positions={[]} />
+            </div>}
             <Button variant="neutral" onClick={()=>{setFailed(false);setReady(false);setRetry(value=>value+1);}}>Retry screenshot</Button></div>
             : <><DocumentAnnotatedImage readerPresentation src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} onAnnotationSelect={onAnnotationSelect} />
                 {!ready && <p role="status">Loading screenshot…</p>}</>}

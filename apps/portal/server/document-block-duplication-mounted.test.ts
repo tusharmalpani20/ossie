@@ -681,8 +681,23 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   // Saved-Document management is reached after leaving the working editor.
   expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
   await click('Back to saved Draft');await browser('wait','--fn',"document.querySelector('.content-draft')!==null&&!document.querySelector('.draft-editor')");
+  async function chooseSavedAction(name:string) {
+   await click('More Document actions');
+   await browser('wait','--fn',"!!document.querySelector('[role=menuitem]') && document.getAnimations().every(a=>a.playState!=='running'||!Number.isFinite(a.effect?.getTiming().iterations))");
+   const line=(await browser('snapshot','-i')).split('\n').find(value=>value.includes(`menuitem "${name}"`));
+   const action=line?.match(/\bref=(\w+)/)?.[1];
+   if(!action)throw Error(`Missing saved Document action: ${name}`);
+   await browser('click','@'+action);
+  }
   for(const width of [1280,390])for(const cancel of ['Cancel','Escape']){
-   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('More Document actions');await browser('find','role','menuitem','click','--name','Duplicate Document','--exact');
+   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');
+   // The fixture is an 80px screenshot. Its notes must have room to wrap
+   // on narrow screens even though the image must stay at natural size.
+   await browser('wait','--fn',`(()=>{const frame=document.querySelector('.saved-document-block-step .document-annotated-image');
+     const image=frame?.querySelector('img'), caption=frame?.querySelector('.document-callout-caption-list');
+     return image?.naturalWidth===80 && image.getBoundingClientRect().width<=80 && caption?.getBoundingClientRect().width>160;
+   })()`);
+   await chooseSavedAction('Duplicate Document');
    await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
    await browser('wait','--fn',"document.activeElement.closest('[role=dialog]')!==null");
    expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
@@ -694,7 +709,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    expect(await evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.isConnected&&!e.disabled&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&!!document.querySelector('.content-draft')})()")).toBe(true);
    expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-${cancel.toLowerCase()}.png`);
   }
-  await click('More Document actions');await browser('find','role','menuitem','click','--name','Document history','--exact');expect(await evaluate('window.duplicationHistory')).toBe(true);
+  await chooseSavedAction('Document history');expect(await evaluate('window.duplicationHistory')).toBe(true);
   expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);
   expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
  } catch(error) { await failureEvidence('document-header-127'); throw error; }
