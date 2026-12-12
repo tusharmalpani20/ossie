@@ -53,6 +53,11 @@ f.choosePeerProject=()=>{
  state.project={...project,id:id(11),name:'Project selected in popup'};
  for (const listener of storageListeners) listener({'ossie.connection':{}},'local');
 };
+if(query.has('first-use')){
+ organization.name='Hopnet Communications LLP';
+ project.name='SF Inventory';
+ Object.assign(state,{organization:null,project:null});
+}
 if(query.has('signed-out'))Object.assign(state,{user:null,organization:null,project:null,sessionExpiresAt:null});
 if(query.has('new-instance'))Object.assign(state,{instance:null,user:null,organization:null,project:null,sessionExpiresAt:null});
 if(query.has('another-account'))state.user={...state.user,id:id(7)};
@@ -84,7 +89,7 @@ window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>
    return {ok:true,data:{content:existingContent,parent,previous:null,items,total:entryCount,page:1,pageSize:25}};
  }
  if(message.action==='label'){state.instance.label=message.label;return {ok:true,data:structuredClone(state)};}
- if(message.action==='selectDestination'){state.organization=organization;state.project=message.projectId?project:null;return {ok:true,data:structuredClone(state)};}
+ if(message.action==='selectDestination'){f.queries.push(structuredClone(message));state.organization=organization;state.project=message.projectId?project:null;return {ok:true,data:structuredClone(state)};}
  f.queries.push(structuredClone(message));return {ok:true,data:{items:[message.action==='projects'?project:organization],total:1,page:message.page,pageSize:message.pageSize}};
 }}};
 createRoot(document.getElementById('root')).render(query.has('popup')?<Popup/>:query.has('existing')?
@@ -124,9 +129,16 @@ mounted('Organization and Project searches wait for IME commit, then preserve no
 }, 60000);
 
 mounted('successful label and destination mutations return focus after their controls reconcile', async () => {
-  for (const width of [380, 420]) {
-    await browser('set', 'viewport', String(width), '760');
-    await browser('open', `${server.url.href}?popup=1${width === 420 ? '&panel=1' : ''}`);
+  const evidence = await mkdtemp('/tmp/ossie-destination-screens-');
+  console.info('First-use destination screenshots:', evidence);
+  for (const [surface, width, height] of [['popup', 320, 568], ['sidepanel', 680, 760]] as const) {
+    await browser('set', 'viewport', String(width), String(height));
+    const path = surface === 'sidepanel' ? 'sidepanel.html' : '';
+    await browser('open', `${server.url.href}${path}?popup=1&first-use=1&recent=1`);
+    const screenshot = async (stage: string) => {
+      await browser('wait', '--fn', 'document.fonts.status==="loaded" && !document.querySelector("[data-starting-style],[data-ending-style]")');
+      await browser('screenshot', `${evidence}/${surface}-${width}-${stage}.png`);
+    };
     try { await browser('wait', '--fn', `!![...document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='Account settings'&&!button.disabled)`); } catch (error) { console.warn(await browser('snapshot', '-i')); throw error; }
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Account settings', '--exact');
@@ -138,20 +150,39 @@ mounted('successful label and destination mutations return focus after their con
     expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Account settings');
     expect(await evaluate("document.querySelector('[role=status].sr-only')?.textContent")).toContain('Instance label updated');
     await browser('wait','--fn', "!!document.querySelector('.extension-destination-grid button:enabled')");
-    await browser('snapshot', '-i');
-    await browser('find', 'role', 'button', 'click', '--name', 'Organization Organization', '--exact');
+    await screenshot('unselected');
+    await browser('find', 'role', 'button', 'click', '--name', 'Organization Choose an Organization', '--exact');
     await browser('wait', '--fn', `!!document.querySelector('[aria-label="Organization destinations"] button:not(:disabled)')`);
-    await browser('snapshot', '-i');
-    await browser('find', 'role', 'button', 'click', '--name', 'Organization Organization Admin Selected', '--exact');
+    await screenshot('organization');
+    await browser('find', 'role', 'button', 'click', '--name', 'Hopnet Communications LLP Organization Admin', '--exact');
     await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.textContent.startsWith('Organization')`);
     expect(await evaluate("document.activeElement.textContent")).toContain('Organization');
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Project Choose a Project', '--exact');
     await browser('wait', '--fn', `!!document.querySelector('[aria-label="Project destinations"] button:not(:disabled)')`);
-    await browser('snapshot', '-i');
-    await browser('find', 'role', 'button', 'click', '--name', 'Project Project Owner', '--exact');
+    await screenshot('project');
+    await browser('find', 'role', 'button', 'click', '--name', 'SF Inventory Project Owner', '--exact');
     await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.textContent.startsWith('Project')`);
     expect(await evaluate("document.activeElement.textContent")).toContain('Project');
+    await browser('wait', '--text', 'First guide');
+    const ready = `!!document.querySelector('[aria-label="Start Document capture"]:enabled')`;
+    await browser('wait', '--fn', ready);
+    await screenshot('ready');
+
+    // Confirming either checked row should leave the destination intact without a write.
+    const writes = "fixture.queries.filter(message=>message.action==='selectDestination').length";
+    expect(await evaluate(writes)).toBe(2);
+    for (const [trigger, selected] of [
+      ['Organization Hopnet Communications LLP', 'Hopnet Communications LLP Organization Admin Selected'],
+      ['Project SF Inventory', 'SF Inventory Project Owner Selected'],
+    ] as const) {
+      await browser('find', 'role', 'button', 'click', '--name', trigger, '--exact');
+      await browser('find', 'role', 'button', 'click', '--name', selected, '--exact');
+      await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]')`);
+      expect(await evaluate(writes)).toBe(2);
+      expect(await evaluate('fixture.state.project?.name')).toBe('SF Inventory');
+      expect(await evaluate(ready)).toBe(true);
+    }
   }
 }, 60000);
 
