@@ -196,7 +196,9 @@ if (scenario === "shortcut-review") {
   }else {
     const candidateId='01K6DECKBR89TE8WT9PS38EVK9';
     let retakeUploads=0;
-    upload=async(path)=>{assert.equal((await controller.state())!.retakeUploading,true);retakeUploads++;assert(path.endsWith(armed.retake!.pending!.operationId));server={...server,revision:server.revision+1,confirmedCount:2};savedAction={action:{...actionResult.action,id:candidateId},confirmedCount:2};if(scenario==='retake-lost-ack')throw new CaptureError('Synthetic lost Retake acknowledgement');return savedAction;};
+    upload=async(path)=>{assert.equal((await controller.state())!.retakeUploading,true);
+      await assert.rejects(()=>controller.discard(armed.serverReceipt!.id), /Wait for the retake upload/);
+      retakeUploads++;assert(path.endsWith(armed.retake!.pending!.operationId));server={...server,revision:server.revision+1,confirmedCount:2};savedAction={action:{...actionResult.action,id:candidateId},confirmedCount:2};if(scenario==='retake-lost-ack')throw new CaptureError('Synthetic lost Retake acknowledgement');return savedAction;};
     if(scenario==='retake-lost-ack') await assert.rejects(()=>controller.event(event(),sender()),/Synthetic lost Retake acknowledgement/);
     else await controller.event(event(),sender());
     if(scenario==='retake-lost-ack') {

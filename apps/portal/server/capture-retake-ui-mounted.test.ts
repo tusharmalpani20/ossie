@@ -377,7 +377,10 @@ nativeTest('paused one-shot retake resumes explicitly and offers only one recove
  await click('Discard capture');await wait('Discard this capture?');
  await click('Keep capture');await wait('Check retake outcome');
  expect(await evaluate("fixture.log.some(m=>m.action==='captureDiscard')")).toBe(false);
- await click('Discard capture');await click('Discard capture');
+ await browser('wait','--fn','!document.querySelector("[role=dialog]")');
+ await click('Discard capture');
+ await wait('Discard this capture?');
+ await browser('click','[role=dialog] button[aria-label="Discard capture"]');
  await browser('wait','--fn','fixture.state===null');
  expect(await evaluate("fixture.log.filter(m=>m.action==='captureDiscard').length")).toBe(1);
 },30000);
@@ -402,6 +405,8 @@ nativeTest('signed-out retake keeps the original destination private and allows 
  await evaluate("fixture.mode='controlsSignedOut';fixture.state.retakeUploading=true;fixture.pending();window.dispatchEvent(new Event('focus'))");
  await wait('Sign in to the original instance to recover this capture');
  expect(await evaluate(`!!document.querySelector('[aria-label="Discard capture"]')`)).toBe(false);
+ await wait('One action awaiting confirmation.');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Discard capture"]')`)).toBe(false);
  await evaluate("fixture.state.retakeUploading=false;window.dispatchEvent(new Event('focus'))");
  await wait('Discard capture');
  expect(await evaluate(`!!document.querySelector('[aria-label="Resume retake"],[aria-label="Cancel retake"],[aria-label="Check capture status"]')`)).toBe(false);
@@ -410,7 +415,10 @@ nativeTest('signed-out retake keeps the original destination private and allows 
  await wait('One unconfirmed action will be discarded.');
  await click('Keep capture');
  expect(await evaluate("fixture.log.some(m=>m.action==='captureDiscard')")).toBe(false);
- await click('Discard capture');await click('Discard capture');
+ await browser('wait','--fn','!document.querySelector("[role=dialog]")');
+ await click('Discard capture');
+ await wait('Discard this capture?');
+ await browser('click','[role=dialog] button[aria-label="Discard capture"]');
  await browser('wait','--fn','fixture.state===null');
  expect(await evaluate("fixture.log.filter(m=>m.action==='captureDiscard').map(m=>m.captureSessionId)")).toEqual(['01K6M000000000000000000005']);
 },30000);

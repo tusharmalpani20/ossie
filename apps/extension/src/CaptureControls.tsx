@@ -119,7 +119,11 @@ export function CaptureControls({
     }
   }, [capture, busy, pausing, review, startBlocked, connectionDisabled]);
   current.current = capture;
+  // A sign-out can render before the upload status arrives from the worker.
+  const snapshotActor = useRef<string | undefined>(undefined);
   function accept(value: CaptureState) {
+    // Keep the actor from the render that issued the request, even if the reply is late.
+    snapshotActor.current = connection?.user?.id;
     if (!alive.current) return;
     const previous = current.current;
     current.current = value;
@@ -404,7 +408,8 @@ export function CaptureControls({
     uncertain;
   const startDialogCurrent = dialog === "discard" || (startBinding === startContext && canStart);
   startGuard.current = { binding: startBinding, context: startContext, mode: destinationMode, dialog, ready: canStart && !busy && !readError && !uncertain && !loading, expiresAt: Date.parse(connection?.sessionExpiresAt ?? "") || 0 };
-  const discardBlocked = capture?.finishUnknown || capture?.status === "finalizing" || capture?.retakeUploading;
+  const discardBlocked = capture?.finishUnknown || capture?.status === "finalizing" || capture?.retakeUploading ||
+    (capture?.retake?.pending && snapshotActor.current !== connection?.user?.id);
   function confirmDiscard(button: HTMLButtonElement) {
     if (locked.current || discardBlocked) return;
     trigger.current = button;

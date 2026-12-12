@@ -976,7 +976,10 @@ export class CaptureController {
         throw error;
     } }); }
     async discard(expectedSessionId?: unknown) {
-        if (expectedSessionId !== undefined && (await this.read())?.serverReceipt?.id !== expectedSessionId)
+        const snapshot = await this.read();
+        if (this.flight && snapshot?.retake?.pending)
+            throw new CaptureError('Wait for the retake upload before discarding the capture.', 409);
+        if (expectedSessionId !== undefined && snapshot?.serverReceipt?.id !== expectedSessionId)
             throw new CaptureError('This capture changed. Check its current state before discarding.', 409);
         this.stopLocal();
         return this.queue(async () => {
