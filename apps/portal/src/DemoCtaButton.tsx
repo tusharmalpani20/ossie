@@ -41,7 +41,7 @@ export function DemoCtaButton({ cta, crop, disabled, selected, onSelect, onInspe
       const buttonFit = fitDemoCtaButton(cta.rect, bounds.width, bounds.height,
         (visibleArea ? intrinsic.height : copy.scrollHeight) + padding, intrinsic.width + horizontalPadding);
       const label = visibleArea && croppedCtaLabel(buttonFit, visibleArea, bounds.width, bounds.height,
-        intrinsic.width + 4, intrinsic.height + 4);
+        intrinsic.width + 4, intrinsic.height + 4, cta.rect.width * bounds.width);
       const compact = visibleArea && label?.tooSmall ? compactCtaBounds(cta.rect, visibleArea, bounds.width, bounds.height) : undefined;
       const next = { ...buttonFit, ...compact, label };
       setFit(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);

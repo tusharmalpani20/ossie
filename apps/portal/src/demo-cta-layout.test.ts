@@ -41,3 +41,10 @@ test("an oversized playback label also uses a compact action with no horizontal 
     expect(croppedCtaLabel(fit, crop, 288, 160, 390, 24)?.tooSmall).toBe(true);
   }
 });
+
+test("a desktop label cannot double a small action and cover over half the image", () => {
+  const crop = { x:0, y:.1, width:1, height:.8 };
+  const fit = fitDemoCtaButton({ x:.69, y:.35, width:.24, height:.18 }, 1000, 400, 30, 520);
+  expect(croppedCtaLabel(fit, crop, 1000, 400, 504, 24, 240)?.tooSmall).toBe(true);
+  expect(croppedCtaLabel(fit, crop, 1000, 400, 504, 24, 520)).toBeUndefined();
+});

@@ -12,7 +12,11 @@ export function fitDemoCtaButton(rect: DemoCtaRect, width: number, height: numbe
 
 /** Keep the hit area fixed. Only the label moves when a crop cuts off an edge. */
 export function croppedCtaLabel(button: ReturnType<typeof fitDemoCtaButton>, crop: DocumentCrop,
-  width: number, height: number, labelWidth: number, labelHeight: number) {
+  width: number, height: number, labelWidth: number, labelHeight: number, authoredWidth = button.width) {
+  // Preserve intentionally wide buttons. If text alone would more than
+  // double the target and cover most of the visible image, put it below.
+  if (button.width > 2 * authoredWidth && button.width > crop.width * width / 2)
+    return { translate: "none", tooSmall: true };
   const left = Math.max(0, crop.x * width - button.left);
   const top = Math.max(0, crop.y * height - button.top);
   const right = Math.max(0, button.left + button.width - (crop.x + crop.width) * width);
