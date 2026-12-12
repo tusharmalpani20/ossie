@@ -46,7 +46,7 @@ export function DemoCtaButton({ cta, disabled, selected, onSelect, onInspect, on
     <Button className="demo-cta-button" variant={cta.style === "neutral" ? "neutral" : "default"}
       disabled={disabled} aria-label={cta.accessibleText} aria-pressed={onActivate || externalUrl ? undefined : selected}
       aria-describedby={fit?.overflow?`demo-cta-overflow-${cta.id}`:undefined}
-      data-demo-overlay-id={onSelect ? cta.id : undefined} {...(!onActivate && !externalUrl ? drag : undefined)}
+      data-demo-overlay-id={onSelect && !onActivate && !externalUrl ? cta.id : undefined} {...(!onActivate && !externalUrl ? drag : undefined)}
       onFocus={onSelect} onClick={externalUrl ? onSelect : onActivate ?? (editPosition ? onSelect : onInspect ?? onSelect)}
       onDoubleClick={() => { if (!disabled && !onActivate && !externalUrl) (onInspect ?? editPosition)?.(); }}
       onKeyDown={event => {

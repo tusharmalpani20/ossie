@@ -2,7 +2,7 @@ import { DemoPlayerSize } from "./DemoPlayerSize";
 import { intersectDemoCropRectangle } from "./demo-crop-presentation";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SkipForward, X } from "lucide-react";
-import { resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
+import { demoNavigation, resolveDemoGuideDestination, type DemoDraft, type DemoOverlay, type DemoTextNote } from "@ossie/shared";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, RefreshAnalyticsIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -98,7 +98,16 @@ function Playback(props: Props) {
   }, [result.state.complete, props.onComplete]);
   useEffect(() => () => props.onComplete?.(false), [props.onComplete]);
   useEffect(() => {
-    if (!verified) { setGuideOpen(false); setChapterOpen(false); }
+    if (!verified) {
+      setGuideOpen(false);
+      setChapterOpen(false);
+      // A closed public player stays mounted to preserve the viewer's place.
+      if (player.current?.closest("[hidden]") && document.fullscreenElement === player.current)
+        void document.exitFullscreen().catch(() => {});
+    } else if (player.current && document.activeElement === document.body) {
+      // The initial heading may have been hidden while publication fonts loaded.
+      heading.current?.focus({ preventScroll: true });
+    }
   }, [verified]);
   useEffect(() => {
     setSelectedGuide(!navigated.current && result.state.screenId === startScreen?.id ? startOverlay?.id ?? null : null);
@@ -109,6 +118,14 @@ function Playback(props: Props) {
     heading.current?.focus({ preventScroll: !focusedInitially.current && !!props.initialFocusPreventScroll });
     focusedInitially.current = true;
   }, [result.state.screenId, result.state.complete, startScreen?.id, startOverlay?.id]);
+  async function closePlayer() {
+    // The browser restores focus on fullscreen exit. Let that finish before
+    // the parent focuses the closed screen or the editor.
+    if (player.current && document.fullscreenElement === player.current) {
+      await document.exitFullscreen().catch(() => {});
+    }
+    onClose();
+  }
   function act(action: DemoPlaybackAction) {
     if (!verified) return;
     const next = transitionDemoPlayback(draft, result.state, action);
@@ -140,16 +157,16 @@ function Playback(props: Props) {
       {readOnly && !focusedPreview && <EmptyStateIllustration kind="demos" />}
       <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{focusedPreview ? "Demo complete" : "You reached Finish"}</h2><p className={focusedPreview ? "sr-only" : undefined}>{historical ? "This historical journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited." : context === "public-link" ? "You completed this Demo through a Finish action. Branches may skip Screens; this does not mean every Screen was visited." : "This private journey reached an explicit Finish action. Branches may skip Screens; this does not mean every Screen was visited."}</p>
       <p>{new Set(result.state.visited).size} of {sequence.length} screens visited</p>
-      <div className="demo-preview-actions">{focusedPreview ? <><IconButton label="Restart Demo" disabled={!verified} onClick={() => act({ type: "restart" })}><RefreshAnalyticsIcon /></IconButton><IconButton label={returnLabel} variant="neutral" onClick={onClose}>{context === "public-link" ? <X /> : <BackActionIcon />}</IconButton></> : <><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={onClose}>{returnLabel}</Button></>}</div>
+      <div className="demo-preview-actions">{focusedPreview ? <><IconButton label="Restart Demo" disabled={!verified} onClick={() => act({ type: "restart" })}><RefreshAnalyticsIcon /></IconButton><IconButton label={returnLabel} variant="neutral" onClick={closePlayer}>{context === "public-link" ? <X /> : <BackActionIcon />}</IconButton></> : <><Button disabled={!verified} onClick={() => act({ type: "restart" })}>Restart Demo</Button><Button variant="neutral" onClick={closePlayer}>{returnLabel}</Button></>}</div>
     </div> : current ? <>
       <div className={focusedPreview ? "demo-preview-screen-heading" : undefined}>
         <h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined} className={focusedPreview && "cardKind" in current.screen ? "sr-only" : "demo-preview-screen-title"}>{current.screen.title}</h2>
         {focusedPreview && <span>Screen {index + 1} of {sequence.length}</span>}
       </div>
       <div className={focusedPreview ? "demo-playback-stage" : undefined} style={focusedPreview ? { "--demo-playback-aspect": stageAspect } as CSSProperties : undefined}><DemoScreenStage onGuideFitChange={setGuideClipped} {...mediaScope} screen={current.screen} resetKey={`preview:${snapshotKey}`}
-        selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready || destination?.status === "broken"} onFailure={onFailure}
+        selectedGuideId={verified ? guide?.id : null} positionDisabled={!ready || ("cardKind" in current.screen && destination?.status === "broken")} onFailure={onFailure}
         onReady={(id, loaded) => setLoadedScreen(loaded ? id : null)}
-        playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready) act({ type: "guide", guideId: id }); } }} /></div>
+        playback={{ onSelect: id => { if (verified) setSelectedGuide(id); }, externalUrl: id => { const route = resolveDemoGuideDestination(draft, id); return route.status === "external" ? route.url! : null; }, onActivate: id => { if (verified) setSelectedGuide(id); if (ready && resolveDemoGuideDestination(draft, id).status !== "broken") act({ type: "guide", guideId: id }); } }} /></div>
       {(!('cardKind' in current.screen) || destination?.status === 'broken') && <div className={`demo-preview-instruction workspace-card${guideClipped || pointOutsideCrop ? " demo-preview-needs-fallback" : ""}${loadedScreen !== current.screen.id ? " demo-preview-media-unready" : ""}`}>
         {guide ? <><div className="demo-preview-instruction-copy"><h3>{guide.title}</h3>{guide.type === "guide" && guide.body && <DemoGuideBody body={guide.body} />}</div>
           {destination?.status === "external" ? <><p>External destination · Opens a new tab</p>{guide.type === "cta" && <p>Destination: {destination.url}</p>}{guide.type === "cta" ? <Button variant={guide.style === "neutral" ? "neutral" : "default"} disabled={!ready} nativeButton={false} render={<a href={ready ? destination.url! : undefined} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" />} aria-label={guide.accessibleText}>{guide.title}<span className="sr-only"> · Opens a new tab</span></Button> : <a className="demo-preview-outbound" href={ready ? destination.url! : undefined} aria-disabled={!ready} target="_blank" rel="noopener noreferrer">{destination.url}</a>}</>
@@ -172,14 +189,14 @@ function Playback(props: Props) {
       {focusedPreview && <DemoPlayerSize player={player} phone={phone}
         onPhone={!readOnly ? () => setPhone(value => !value) : undefined} />}
       {props.navigationMetadata && <div className="demo-preview-navigation-metadata">{props.navigationMetadata}</div>}
-      {!publicFinishHint && !result.state.complete && index === sequence.length - 1 && index >= 0 && (!focusedPreview || !finishLabels.length) && <p className="demo-preview-finish-note">{focusedPreview ? "Add a Finish action in the editor to complete this Demo." : "The last Screen needs an explicit Finish action to complete the Demo."}</p>}
+      {!readOnly && !historical && !result.state.complete && index === sequence.length - 1 && index >= 0 && !demoNavigation(draft).reachableFinish && <p className="demo-preview-finish-note">Viewers can’t reach Finish. Check the route from the first screen in the editor.</p>}
       {!focusedPreview && chapterNavigation}{!(context === "public-link" && result.state.complete) && <p className={focusedPreview ? "sr-only" : undefined}>{publicFinishHint ?? (readOnly ? "Skip and Chapter navigation browse this saved copy. Only an explicit Finish action completes the journey." : "Skip and Chapter navigation browse Screens; they do not repair or validate Guide destinations.")}</p>}
     </div>
   </>;
   return focusedPreview ? <div ref={player} className="demo-preview-focused" data-phone={phone || undefined}
     onKeyDown={event => {
       if (!verified || event.defaultPrevented || event.repeat || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
-          (event.target as HTMLElement).closest("button, a, input, textarea, select, [role=combobox], [role=listbox], [role=option], [contenteditable]")) return;
+          (event.target as HTMLElement).closest("button, a, input, textarea, select, summary, .demo-guide-bubble, .demo-preview-text-notes, .demo-text-note-caption, [role=combobox], [role=listbox], [role=option], [contenteditable]")) return;
       if (event.key === "ArrowLeft" && (result.state.complete || result.state.visited.length > 1)) {
         event.preventDefault();
         act({ type: "previous" });

@@ -490,6 +490,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await browser('open', `${server.url.origin}/mount`);
         await browser('wait', '--text', 'Welcome authors');
         await browser('wait', '--fn', "Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Skip Screen'&&!b.disabled)");
+        await browser('wait', '--fn', "!!document.activeElement.closest('.demo-preview-focused')");
         await click('Skip Screen');
         await browser('wait', '--text', 'All done');
         await waitSql(async () => (await fixture.db`SELECT id FROM demo_link_events WHERE content_id=${s.id} AND kind='reached' AND screen_id=${finish.id}`).length === 1, 'public Finish arrival');
@@ -506,7 +507,15 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         expect((await fixture.db`SELECT screen_id::text,guide_id::text FROM demo_link_events WHERE content_id=${s.id} AND kind='completed'`)[0]).toEqual({ screen_id: finish.id, guide_id: finish.overlays[0]!.id });
         expect(mediaReads - imageReadsBefore).toBe(0);
         await widths('public-completed');
-        // Keep the known layout failure visible after verifying the independent durable workflow.
+        if (await evaluate("document.fullscreenEnabled")) {
+            await click('Fullscreen');
+            await browser('wait', '--fn', "document.fullscreenElement?.classList.contains('demo-preview-focused')");
+            await browser('click', '.demo-preview-complete button[aria-label="Close Demo"]');
+            await browser('wait', '--fn', "!document.fullscreenElement && document.activeElement.textContent === 'Demo closed'");
+            await click('Reopen Demo');
+            await browser('wait', '--fn', "!!document.activeElement.closest('.demo-preview-complete')");
+            expect(await fixture.db`SELECT id FROM demo_link_events WHERE content_id=${s.id} AND kind='completed'`).toHaveLength(1);
+        }
         expect(layoutFailures).toEqual([]);
     }
     catch (error) {

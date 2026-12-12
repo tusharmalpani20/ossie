@@ -164,6 +164,7 @@
   max-width: none;
 }
 .demo-preview-focused[data-phone] { width: min(100%, 390px); margin-inline: auto; }
+.demo-preview-focused[data-phone] .demo-preview-instruction { order: 0; }
 .demo-preview-focused[data-phone] .demo-preview-instruction-copy { display: block; }
 .demo-preview-focused[data-phone] .demo-preview-guide-action {
   position: static !important; width: auto !important; height: auto !important;
