@@ -1,0 +1,5 @@
+review/
+takes/
+*.tmp
+*.tmp.mjs
+renderer

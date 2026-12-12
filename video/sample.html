@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Summit • Cedar Ridge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7e9;color:#103d32;font:20px Arial,sans-serif;width:1120px;height:630px;position:relative;overflow:hidden}
+header{height:88px;margin:0 46px;border-bottom:1px solid #bac4b5;display:flex;align-items:center;gap:9px}
+strong{font-size:32px;letter-spacing:-1.7px}
+small{margin-left:auto;font-size:17px;font-weight:bold}
+#art{position:absolute;width:510px;height:484px;right:46px;top:115px;border-radius:24px}
+section{position:absolute;left:68px;top:173px;width:465px}
+b{font-size:16px;letter-spacing:2.2px;display:flex;align-items:center;gap:12px;text-transform:uppercase}
+b:before{content:'';width:13px;height:13px;background:#ff754c;border-radius:100%}
+h1{font:normal 82px/.99 Georgia,serif;letter-spacing:-4px;margin:26px 0 22px}
+p{font-size:22px;line-height:1.45;margin:0;color:#416357}
+footer{margin-top:28px;display:flex;gap:10px}
+span{padding:9px 16px;border-radius:28px;background:#e5ebd9;font-size:17px;font-weight:bold}
+button{background:#123f33;color:white;border:0;border-radius:40px;display:flex;align-items:center;justify-content:space-between;font:bold 21px Arial,sans-serif;cursor:pointer;padding:0 28px;position:absolute;left:68px;top:476px;width:292px;height:64px}
+button:hover{background:#225548}
+body[data-step="1"] #art{left:46px}
+body[data-step="1"] section,body[data-step="1"] button{left:718px}
+body[data-step="1"] section{width:365px;top:150px}
+body[data-step="1"] h1{font-size:66px}
+body[data-step="1"] #landscape{transform:translate(-90px,-25px) scale(1.2)}
+body[data-step="2"] #landscape{transform:translate(-24px,-122px) scale(1.29)}
+</style>
+<header>
+<svg width="48" height="39" viewBox="0 0 48 39"><circle cx="33" cy="10" r="9" fill="#ff754c"/><path d="M0 35L18 4l9 16 4-6 14 21H33L18 19 9 35Z M14 35l5-9 9 9Z" fill="#103d32"/></svg>
+<strong>Summit</strong><small>Guided hikes</small></header>
+<svg id="art" viewBox="0 0 510 484" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#edd79c"/><stop offset=".55" stop-color="#ffedbf"/></linearGradient>
+  <path id="pine" d="M0 0L-10 40 -6 37 -15 65 -9 62 -19 90 -3 86 -3 110 3 110 3 86 19 90 9 62 15 65 6 37 10 40Z"/>
+  <g id="grove"><use href="#pine" transform="translate(0,28) scale(.82)"/><use href="#pine" x="20"/><use href="#pine" transform="translate(39,41) scale(.72)"/><use href="#pine" transform="translate(51,27) scale(.93)"/></g>
+  <path id="bird" d="M0 0Q7 -1 11 4Q14 -3 22 -4Q15 0 12 8Q8 3 0 0Z" fill="#153f35"/>
+</defs>
+<g id="landscape">
+<rect width="510" height="484" fill="url(#sky)"/>
+<circle cx="336" cy="129" r="86" fill="#fc7048"/>
+<path fill="#fff1ce" d="M0 81h104l-49 4h119l-50 5H0ZM510 116H368l37 4h-91l54 4h142ZM510 136H396l114 5Z"/>
+<use href="#bird" x="141" y="72"/><use href="#bird" transform="translate(181,52) scale(.72)"/><use href="#bird" transform="translate(195,85) scale(.58)"/>
+<path fill="#d6a268" d="M0 167L74 121 164 214 275 156 352 194 450 135 510 188V342H0Z"/>
+<path fill="#608b7b" d="M0 247L88 152 132 177 211 94 257 142 271 139 329 203 378 164 510 255V330H0Z"/>
+<path fill="#336761" d="M0 247L88 152 75 196 105 186 100 205 211 94 187 156 209 143 163 227 239 173 248 199 271 166 329 203 378 164 352 214 410 192 510 255V330H0Z"/>
+<path fill="#fff4d8" d="M144 164L211 94 257 142 271 139 292 164 257 152 267 174 227 150 234 166 211 139 192 158 206 117 172 153 182 132ZM67 175L88 152 132 177 100 169 107 178 84 164Z"/>
+<path fill="#8cac7a" d="M0 198Q109 190 205 248T510 237V356H0Z"/>
+<path fill="#39705b" d="M510 175Q464 182 392 227T156 301L510 320Z"/>
+<path fill="#1e5148" d="M0 206Q100 280 303 296L0 325Z"/>
+<path fill="#8ac2ac" d="M0 309L510 288V410H0Z"/>
+<path fill="#ffdfa0" d="M246 303h148l-54 6 67 3-130 3 36-6ZM126 330h215l-64 4 67 4H171l83-4Z"/>
+<g fill="#205144"><use href="#grove" transform="translate(434 214)"/><use href="#grove" transform="translate(395 265) scale(.67)"/><use href="#grove" transform="translate(358 288) scale(.45)"/><path d="M510 279L310 342H510Z"/></g>
+<path fill="#88a456" d="M0 318Q133 331 256 362T510 363V484H0Z"/>
+<path fill="#f9d98d" d="M216 353Q400 379 277 401T371 484H201Q147 426 265 397T216 353Z"/>
+<g fill="#103d32"><path d="M0 299Q175 370 225 484H0ZM510 326Q418 379 339 484H510Z"/><use href="#grove" transform="translate(-18,158) scale(2.25)"/><use href="#grove" transform="translate(94,285) scale(1.22)"/><use href="#grove" transform="translate(415,247) scale(1.53)"/></g>
+<g fill="#ff8750"><circle cx="109" cy="416" r="5"/><circle cx="132" cy="435" r="7"/><circle cx="80" cy="443" r="4"/><circle cx="412" cy="447" r="5"/><circle cx="439" cy="428" r="7"/></g>
+</g></svg>
+<section></section>
+<button type="button"></button>
+<script>
+const steps=[
+ ['Guided day hike','Cedar Ridge','Follow the forest trail to a panoramic view over Alpine Lake.','6 miles','4 hours','Moderate','Book a hike'],
+ ['Cedar Ridge','Choose a departure','June 14 • Morning hike','4 spots left','Free','','Reserve 8:00 AM'],
+ ['Booking confirmed','You’re in!','Meet your guide at the Cedar Ridge trailhead on June 14 at 8:00 AM.','1 hiker','Bring water','','Done']
+]
+let step=0
+const button=document.querySelector('button')
+function show(){
+  document.body.dataset.step=step
+  const [tag,title,details,a,b,c,label]=steps[step]
+  document.querySelector('section').innerHTML=`<b>${tag}</b><h1>${title}</h1><p>${details}</p><footer>${[a,b,c].filter(Boolean).map(item=>'<span>'+item+'</span>').join('')}</footer>`
+  button.innerHTML=label+'<svg width="26" height="26" viewBox="0 0 26 26"><path d="M2 13H23M14 4L23 13 14 22" fill="none" stroke="white" stroke-width="2.4"/></svg>'
+}
+button.onclick=()=>{step=(step+1)%3;show()}
+show()
+</script>
+</html>
