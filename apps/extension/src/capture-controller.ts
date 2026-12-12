@@ -1,4 +1,5 @@
 import { canonicalCaptureRedactionProposal, validateCaptureRedactionProposal, validateCaptureRedactionOperation, validateCaptureDestination, validateCaptureFinishDestinationReview, type CaptureDestination, type CaptureFinishDestinationReview } from "@ossie/shared";
+import { CaptureProgress } from "./capture-progress";
 import { CaptureStorage, CaptureStorageError } from './capture-storage';
 import type { CaptureRecord, CaptureScope, ServerCaptureReceipt, PageBinding, CapturePageEvent, PageSnapshot, CaptureRetakeRecovery } from './capture-types';
 import { validateCaptureRetakeRecovery, validateCaptureRetakeReview } from './capture-retake';
@@ -55,6 +56,7 @@ export class CaptureController {
     private rebinding = false;
     private notice: string | null = null;
     private recording = false;
+    private progress = new CaptureProgress();
     private recordingRetake: { createOperationId: string; sessionId: string; operationId: string; epoch: number } | null = null;
     private work: Promise<unknown> = Promise.resolve();
     private local: Promise<unknown> = Promise.resolve();
@@ -86,6 +88,7 @@ export class CaptureController {
         if (!value)
             return null;
         return { scope: value.scope, session: value.serverReceipt, status: value.finish ? 'finalizing' : !value.serverReceipt ? 'starting' : this.recording ? 'recording' : value.localState === 'recording' ? 'paused' : value.localState, pending: !!value.pendingAction, finishUnknown: !!value.finish, error: value.error, shortcut: this.shortcut, saved: value.saved,
+            ...(!value.saved && !value.retake ? { progress: this.progress.snapshot(value.createOperationId) } : {}),
             ...(Object.hasOwn(value, 'redaction') ? { redaction: structuredClone(value.redaction!) } : {}),
             ...(Object.hasOwn(value, 'retake') ? { retake: structuredClone(value.retake!) } : {}), canResume: !!this.target, canRetake: !!this.target,
             canContinueOnTab: !this.recording && !this.flight && canContinueOnTab(value),
@@ -99,6 +102,7 @@ export class CaptureController {
         this.navigation = null;
     }
     private stopLocal() {
+        this.progress.pause();
         this.recording = false;
         this.recordingRetake = null;
         this.notice = null;
@@ -108,6 +112,7 @@ export class CaptureController {
             void this.browser.setCapturePageEnabled(this.binding, false).catch(() => { });
     }
     private async releasePage() {
+        this.progress.clear();
         const binding = this.binding;
         this.binding = null;
         this.target = null;
@@ -363,6 +368,7 @@ export class CaptureController {
                     return this.state();
                 }
                 this.recording = true;
+                this.progress.start(value.createOperationId);
                 await this.patch(value.createOperationId, record => { record.localState = 'recording'; });
                 return this.state();
             }
@@ -449,6 +455,8 @@ export class CaptureController {
             record.pendingAction = null; record.serverReceipt!.confirmedCount = response.confirmedCount;
             if (this.recording) record.error = null;
         });
+        if (value.pendingAction && !value.retake)
+            this.progress.confirm(value.createOperationId, response.confirmedCount, value.pendingAction.metadata.instruction);
         await this.loadSession(value);
     }
     async check() {
@@ -548,6 +556,7 @@ export class CaptureController {
                     sessionId: value.serverReceipt!.id, operationId: value.retake.pending.operationId, epoch: this.epoch } : null;
                 this.target = { tabId: tab.id, windowId: tab.windowId, documentUrl: bound.binding.documentUrl };
                 this.recording = true;
+                this.progress.start(value.createOperationId);
                 await this.patch(value.createOperationId, record => { record.localState = 'recording'; record.error = null; });
                 return this.state();
             }

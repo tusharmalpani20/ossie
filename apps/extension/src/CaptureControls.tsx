@@ -1,3 +1,4 @@
+import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FilePenLine, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +27,21 @@ import type {
 } from "./capture-ui-types";
 import "./capture.css";
 import { useCaptureToolbarClearance } from './use-capture-toolbar-clearance';
+
+function RecordingTimer({ elapsedMs, running }: { elapsedMs: number; running: boolean }) {
+  const [elapsed, setElapsed] = useState(elapsedMs);
+  useEffect(() => {
+    setElapsed(elapsedMs);
+    if (!running) return;
+    const start = performance.now() - elapsedMs;
+    const timer = window.setInterval(() => setElapsed(performance.now() - start), 500);
+    return () => window.clearInterval(timer);
+  }, [elapsedMs, running]);
+  const seconds = Math.floor(elapsed / 1000);
+  return <span className="capture-timer" role="timer" aria-label="Recording time">
+    {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
+  </span>;
+}
 
 export function CaptureControls({
   connection,
@@ -417,7 +433,8 @@ export function CaptureControls({
         </>
       ) : (
         <>
-          <h1 ref={heading} tabIndex={-1} className={review ? "sr-only" : undefined}>
+          <div className={review ? "sr-only" : "capture-heading"} data-status={capture.status}>
+          <h1 ref={heading} tabIndex={-1}>
             {capture.status === "saved"
               ? "Capture saved"
               : capture.finishUnknown
@@ -432,13 +449,13 @@ export function CaptureControls({
                         ? "Starting capture"
                         : "Capture paused"}
           </h1>
+          {actorMatches && capture.progress && (capture.status === "recording" || capturePaused) &&
+            <RecordingTimer elapsedMs={capture.progress.elapsedMs} running={capture.status === "recording"} />}
+          </div>
           {actorMatches ? (
-            <div className="capture-scope">
-              <strong>{capture.scope.instanceLabel}</strong>
-              <span>
-                {capture.scope.organizationName} / {capture.scope.projectName}
-              </span>
-              <small>Fixed destination · {capture.scope.destination?.type === "existing" ? `Existing ${kind}` : `New ${kind}`}</small>
+            <div className="capture-recording-target">
+              <strong>{capture.scope.projectName} · {kind}</strong>
+              <span>{capture.scope.organizationName} · {capture.scope.instanceLabel}</span>
             </div>
           ) : (
             <div className="extension-status">
@@ -454,7 +471,7 @@ export function CaptureControls({
                 )}
             </div>
           )}
-          {(actorMatches || capture.pending) && <div className={review ? "sr-only" : "capture-counts"} role="status">
+          {capture.status !== "saved" && (actorMatches || capture.pending) && <div className={review ? "sr-only" : "capture-counts"} role="status">
             {actorMatches && (
               <strong>
                 {capture.session?.confirmedCount ?? 0} confirmed action
@@ -472,12 +489,13 @@ export function CaptureControls({
           {capture.status === "saved" && capture.saved ? (
             <div className="capture-saved">
               <h2>{capture.saved.title}</h2>
-              <p>Private {kind} Draft</p>
+              <p>Private {kind} draft · Screenshots in Media Library</p>
               <div className="extension-actions extension-icon-actions">
                 {canPreviewSavedDemo && <IconButton label="Preview saved Demo" disabled={busy || connectionDisabled}
                   onClick={() => openSavedDraft(true)}><CapturePreviewIcon aria-hidden="true" /></IconButton>}
-                <IconButton variant={canPreviewSavedDemo ? "neutral" : "default"} disabled={busy || connectionDisabled}
-                  onClick={() => openSavedDraft()} label="Edit Draft in portal"><FilePenLine aria-hidden="true" /></IconButton>
+                <Button disabled={busy || connectionDisabled} onClick={() => openSavedDraft()} aria-label="Edit Draft in portal">
+                  <FilePenLine aria-hidden="true" /> Edit {kind}
+                </Button>
                 <IconButton variant="neutral"
                   disabled={busy}
                   onClick={() => void act("captureClearSaved")} label="New capture"><CapturePlusIcon aria-hidden="true" /></IconButton>
@@ -584,12 +602,18 @@ export function CaptureControls({
                 </IconButton>}
                 {!review && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.pending &&
                   (capture.status !== "interrupted" || canContinue) && (canResume || !!capture.session?.confirmedCount) && (
-                  <IconButton label="Finish & review" disabled={
+                  <Button className="capture-finish-button" aria-label="Finish & review" disabled={
                       !!capture.retake?.results.some(row => row.choice === null) ||
                       !capture.session?.confirmedCount || capture.session.state === "expired"
-                    } onClick={() => void act("captureReview")}><CaptureCheckIcon aria-hidden="true" /></IconButton>
+                    } onClick={() => void act("captureReview")}><CaptureCheckIcon aria-hidden="true" /> Finish</Button>
                 )}
               </div>}
+              {!review && actorMatches && !connectionDisabled && !readError &&
+                (capture.status === "recording" || capturePaused) && !!capture.progress?.latest.length &&
+                <ol className="capture-latest" aria-label="Latest confirmed actions">
+                  {capture.progress.latest.map(item =>
+                    <li key={item.sequence}><span>{item.sequence}</span>{item.instruction}</li>)}
+                </ol>}
               {!review && canResume && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
