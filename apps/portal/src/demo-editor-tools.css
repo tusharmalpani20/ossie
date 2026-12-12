@@ -12,3 +12,22 @@
   .demo-stage-wide-action { display: none; }
   .demo-stage-narrow-actions { display: contents; }
 }
+
+/* Keep a stable workspace when switching between portrait and landscape screens. */
+.demo-draft-editor .demo-editor-tools { align-items: center; justify-content: space-between; }
+.demo-draft-editor .demo-editor-stage,
+.demo-draft-editor .demo-screen-stage { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.demo-draft-editor .demo-stage-viewport.demo-stage-fit {
+  background: var(--secondary-background);
+  border-radius: var(--radius);
+}
+.demo-draft-editor .demo-card-editor-stage > .demo-card-stage {
+  width: min(100%, calc(max(320px, 100dvh - 300px) * var(--demo-card-aspect)));
+  margin-inline: auto;
+  min-height: clamp(260px, 100dvh - 300px, 720px);
+}
+.demo-draft-editor .demo-editor-screen-heading > h2:focus { outline: none; }
+.demo-draft-editor .demo-editor-screen-heading > h2:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

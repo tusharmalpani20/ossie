@@ -2,10 +2,11 @@ import {expect,test} from 'bun:test';
 import {demoStageWidth} from './demo-stage-zoom';
 import {displayedImageBounds,pointFromPointer,dragGuidePoint} from './demo-guide-position';
 
-test('Fit uses available width and existing height cap for either aspect ratio',()=>{
+test('Fit uses available width and remaining viewport height for either aspect ratio',()=>{
   expect(demoStageWidth(1600,900,400,'fit')).toBe(400);
-  expect(demoStageWidth(360,720,400,'fit')).toBe(240);
-  expect(demoStageWidth(1600,900,1200,'fit')).toBeCloseTo(853.333333);
+  expect(demoStageWidth(360,720,400,'fit',480)).toBe(240);
+  expect(demoStageWidth(1600,900,1200,'fit',800)).toBe(1200);
+  expect(demoStageWidth(620,670,1200,'fit',900)).toBe(620);
 });
 test('explicit zoom uses source pixels even when it exceeds the narrow viewport',()=>{
   expect(demoStageWidth(1600,900,320,'200')).toBe(3200);

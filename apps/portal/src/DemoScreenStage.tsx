@@ -71,8 +71,7 @@ export function DemoScreenStage(props: Props) {
     const card = <DemoCardStage editor={props.cardEditor} key={`${scope}:${props.screen.id}:${props.resetKey}`} screen={props.screen} onReady={props.onReady} selectedGuideId={props.selectedGuideId} onSelectGuide={props.onSelectGuide} onInspectGuide={props.onInspectGuide} playback={props.playback} disabled={props.positionDisabled} />;
     if (!props.editorActions) return card;
     const aspect = props.editorCardAspect ?? 16 / 10;
-    // Match Fit stage's 480px height cap; authored cards may grow for longer text.
-    return <div className="demo-card-editor-stage" style={{ maxWidth: `${480 * aspect}px` }}>
+    return <div className="demo-card-editor-stage" style={{ "--demo-card-aspect": aspect } as CSSProperties}>
       <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">{props.editorActions}</div>
       {card}
     </div>;
@@ -85,6 +84,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
   const [availableWidth, setAvailableWidth] = useState(0);
+  const [availableHeight, setAvailableHeight] = useState(0);
   const [geometryEpoch, setGeometryEpoch] = useState(0);
   const sourceViewport = screen.crop ?? { x:0, y:0, width:1, height:1 };
   const cropKey = JSON.stringify(screen.crop ?? null);
@@ -171,14 +171,25 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   useEffect(() => {
     const element = viewport.current;
     if (!editorZoom || !element) return;
+    // Measure from the unscrolled position so scrolling cannot change the zoom.
+    function measureHeight() {
+      if (!element) return;
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      setAvailableHeight(Math.max(240, window.innerHeight - top - 32));
+    }
+    measureHeight();
+    window.addEventListener("resize", measureHeight);
     const observer = new ResizeObserver(() => {
+      measureHeight();
       currentPosition.current?.cancelDrag();
       setAvailableWidth(Math.max(1, element.clientWidth - 16));
       // Height-only viewport resizes also retire any captured rectangle gesture.
       setGeometryEpoch(value => value + 1);
     });
     observer.observe(element);
-    return () => observer.disconnect();
+    const toolbar = element.closest("figure")?.querySelector(".demo-editor-tools");
+    if (toolbar) observer.observe(toolbar);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measureHeight); };
   }, [editorZoom, loaded]);
   useEffect(() => {
     currentPosition.current?.cancelDrag(); guideGesture.current=null;
@@ -239,7 +250,9 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   // publishes its next measurement. Explicit zoom still uses original pixels.
   const imageStyle = {
     aspectRatio: `${visibleWidth} / ${visibleHeight}`,
-    ...(editorZoom && zoom !== "fit"
+    ...(editorZoom && zoom === "fit"
+      ? { maxWidth: availableHeight ? demoStageWidth(visibleWidth, visibleHeight, availableWidth || visibleWidth, zoom, availableHeight) : visibleWidth }
+      : editorZoom
       ? { width: `${demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)}px`, maxWidth: "none" }
       : { maxWidth: `${(playback ? 360 : 480) * visibleWidth / visibleHeight}px` }),
   };
@@ -263,8 +276,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     {publicPending && <div className="demo-screenshot-status" role="status" aria-labelledby={loadingId} style={imageStyle}>
       <p id={loadingId}>Loading screenshot…</p><ScreenshotLoadingPlaceholder />
     </div>}
-    {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools"
-      style={{ width: '100%', maxWidth: `${editorZoom && availableWidth ? Math.min(availableWidth, demoStageWidth(visibleWidth, visibleHeight, availableWidth, zoom)) : 480 * visibleWidth / visibleHeight}px`, marginInline: 'auto' }}>
+    {(editorActions || editorZoom) && <div className="demo-editor-tools" role="group" aria-label="Demo editing tools">
     {editorActions}
     {editorZoom && <div className="demo-stage-zoom-controls">
       <label><span className="sr-only">Stage zoom</span><Select value={zoom} onValueChange={value => changeZoom(value as DemoStageZoom)} disabled={!loaded || !!error}>
@@ -412,10 +424,8 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} />;})}
         {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onDismiss={!playback && guideEditor ? onDismissGuide : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} settingsDisabled={guideSettingsDisabled} disabled={positionDisabled} />)}
-        {loaded && proposedGuide && <>
-          <span className="demo-guide-point demo-guide-hotspot" role="img" aria-label="Proposed Guide point" style={{left:`${projected(proposedGuide.point).x*100}%`,top:`${projected(proposedGuide.point).y*100}%`}} />
-          <DemoGuideBubble guide={{id:"proposed-guide",type:"guide",title:proposedGuide.title||"New instruction",body:"",accessibleText:proposedGuide.title||"New instruction",point:proposedGuide.point,trigger:"click",enabled:true,destination:{type:"next"}}} point={projected(proposedGuide.point)} appearance={{placement:"auto",pointerVisible:true}} proposed={false} onFit={reportBubbleFit} />
-        </>}
+        {loaded && proposedGuide && <span id="demo-new-guide-marker" className="demo-guide-point demo-guide-hotspot"
+          role="img" aria-label="Proposed Guide point" style={{left:`${projected(proposedGuide.point).x*100}%`,top:`${projected(proposedGuide.point).y*100}%`}} />}
         {loaded && rectanglePicking && <DemoOverlayPlacementCapture picking={rectanglePicking} crop={screen.crop}
           resetKey={`${zoom}:${availableWidth}:${loaded}:${geometryEpoch}:${cropKey}:${rectanglePicking.kind}`}
           bounds={imageBounds} />}
@@ -442,7 +452,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           {!reserveGuideFit && bubbleFit.overlapsTarget && <span>{fitCopy.overlapsTarget}</span>}
         </>}
         {publicGuideFitCaption}
-        {placement && !ctaPlacement && !highlightPlacement && !textNotePlacement ? <span id="demo-guide-placement-help">{placement.help ?? "Click a point on the screenshot to open Guide settings. Arrow keys move the keyboard point 1%; Shift + Arrow moves 0.1%. Enter opens settings. Escape cancels placement."}</span>
+        {placement && !ctaPlacement && !highlightPlacement && !textNotePlacement ? <span id="demo-guide-placement-help">{placement.help ?? "Click to add an instruction. Use arrows and Enter to place it by keyboard. Escape cancels."}</span>
           : position && !placing && <span id="demo-guide-stage-help">Drag a point and release to apply. Arrow keys move 1%; Shift + Arrow moves 0.1%. Escape cancels a drag.</span>}
       </figcaption>
     </>}
