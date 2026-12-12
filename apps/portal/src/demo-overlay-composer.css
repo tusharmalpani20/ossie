@@ -1,0 +1,40 @@
+[data-slot="dialog-overlay"]:has(~ .demo-overlay-composer) { background: transparent; }
+.document-editor-inspector-sheet.demo-overlay-composer[data-slot="dialog-content"] {
+  inset: var(--guide-y, 12px) auto auto var(--guide-x, 12px);
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  border-radius: var(--radius);
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface);
+}
+/* The footer already supplies a labelled cancel action. */
+.demo-overlay-composer > [data-slot="dialog-close"] { display: none; }
+.demo-overlay-composer .document-editor-inspector-header { border: 0; padding: 16px 16px 0; }
+.demo-overlay-composer .document-editor-inspector-fields { padding: 12px 16px; }
+.demo-overlay-composer .demo-overlay-settings,
+.demo-overlay-composer .demo-highlight-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.demo-overlay-composer .demo-overlay-settings [data-slot="select-trigger"] { width: 100%; }
+.demo-overlay-composer textarea { min-height: 44px; max-height: 32dvh; field-sizing: content; resize: none; }
+.demo-overlay-composer details > summary {
+  display: list-item; padding-block: 10px; min-height: 44px; cursor: pointer; font-weight: 700;
+}
+.demo-overlay-composer summary:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius);
+}
+.demo-overlay-composer details[open] > summary { margin-bottom: 8px; }
+.demo-overlay-composer .demo-highlight-options { gap: 8px; }
+.demo-overlay-composer .demo-highlight-options > label { grid-template-columns: 1fr minmax(0, 1.3fr); align-items: center; }
+.document-editor-inspector-sheet.demo-overlay-composer.inspector-with-footer > footer {
+  padding: 0 16px 16px; margin: 0; border: none; background: var(--surface); justify-content: space-between;
+}
+@media (max-width: 640px) {
+  .document-editor-inspector-sheet.demo-overlay-composer[data-slot="dialog-content"] {
+    width: 100%; inset: auto 0 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  }
+  .document-editor-inspector-sheet.demo-overlay-composer.inspector-with-footer > footer {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .document-editor-inspector-sheet.demo-overlay-composer[data-slot="dialog-content"][data-sheet-above] {
+    inset: 0 0 auto; border-radius: 0 0 var(--radius) var(--radius);
+  }
+}

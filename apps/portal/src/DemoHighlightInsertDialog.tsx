@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { validateDemoHighlightInput, type DemoDraft, type DemoScreen, type DemoHighlightInput, type DemoHighlightPlacement, type DemoHighlightSave } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
-import { DraftEditorInspector } from './DraftEditorInspector';
+import { Plus, RefreshCw } from 'lucide-react';
+import { DemoOverlayComposer } from './DemoOverlayComposer';
 import { DemoHighlightFields } from './DemoHighlightFields';
 import { ctaRectFields, ctaRectPercentages } from './demo-cta-save-input';
 import { parseHighlightFields, type HighlightFieldErrors } from './demo-highlight-input';
@@ -22,8 +22,7 @@ export function DemoHighlightInsertDialog({draft,screenId,rect,state,stale,conne
   const [snapshot,setSnapshot]=useState(()=>structuredClone(draft)),[placement,setPlacement]=useState<DemoHighlightPlacement|null>(()=>context(draft,screenId).placement),[revision,setRevision]=useState<number|null>(null);
   const [value,setValue]=useState<DemoHighlightSave>({title:'',tooltip:'',rect:{...rect},style:'outline',intensity:'medium',color:'highlight'}),[numbers,setNumbers]=useState(()=>ctaRectPercentages(rect));
   const [errors,setErrors]=useState<HighlightFieldErrors>({}),[error,setError]=useState(''),[working,setWorking]=useState(false),[preparing,setPreparing]=useState(false);
-  const alive=useRef(true),busy=useRef(false),epoch=useRef(0),confirmed=useRef(false),trigger=useRef<HTMLButtonElement|null>(null);
-  const invoker=useRef(typeof document!=='undefined'&&document.activeElement instanceof HTMLElement?document.activeElement:null);
+  const alive=useRef(true),busy=useRef(false),epoch=useRef(0),confirmed=useRef(false);
   const latest=useRef({draft,screenId,connected,stale});latest.current={draft,screenId,connected,stale};
   const previousContext=useRef({screenId,connected,stale});
   const current=context(draft,screenId),changed=JSON.stringify(snapshot)!==JSON.stringify(draft),locked=state.unknown||(!preparing&&(working||state.pending));
@@ -52,30 +51,34 @@ export function DemoHighlightInsertDialog({draft,screenId,rect,state,stale,conne
   function submit(){
     if(locked||busy.current||stale||!connected||changed||state.conflict||!current.screen||!placement||revision===null)return;
     const result=parseHighlightFields(value,numbers);setErrors(result.errors);
-    if(!result.value){const field=result.errors.title?'name':result.errors.tooltip?'tooltip':ctaRectFields.find(key=>result.errors[key]);requestAnimationFrame(()=>document.getElementById(`demo-highlight-${field}`)?.focus());return;}
+    if (!result.value) {
+      const field = result.errors.title ? 'name' : result.errors.tooltip ? 'tooltip' : ctaRectFields.find(key => result.errors[key]);
+      const input = document.getElementById(`demo-highlight-${field}`);
+      const options = input?.closest("details");
+      if (options) options.open = true;
+      requestAnimationFrame(() => input?.focus());
+      return;
+    }
     const input=validateDemoHighlightInput(result.value);busy.current=true;setWorking(true);setError('');
     void onCreate(input,{...placement},revision).then(()=>{if(alive.current){confirmed.current=true;onClose(true);}}).catch(reason=>{if(alive.current)setError(reason instanceof Error?reason.message:'The Highlight could not be added.');}).finally(()=>{busy.current=false;if(alive.current)setWorking(false);});
   }
-  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
-    title={state.unknown?'Highlight insertion not confirmed':'Add Highlight'} trigger={trigger}
-    initialFocus={()=>document.getElementById('demo-highlight-name')}
-    finalFocus={()=>{if(confirmed.current)return false;const target=returnTarget??invoker.current;requestAnimationFrame(()=>{if(target?.isConnected&&!target.matches(':disabled,[aria-disabled="true"]')&&target.getClientRects().length)target.focus();else document.getElementById('demo-selected-heading')?.focus();});return false;}}
-    onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
-    footer={<footer className="demo-overlay-settings-footer">
-      <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={()=>onClose(false)}><ArrowLeft /></IconButton>
-      {state.unknown ? <IconButton label="Check Highlight outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
+  return <DemoOverlayComposer confirmed={confirmed} returnTarget={returnTarget} locked={locked} onSubmit={submit}
+    title={state.unknown ? "Highlight insertion not confirmed" : "Add Highlight"} initialFocus={() => document.getElementById("demo-highlight-name")}
+    dirty={!!(value.title || value.tooltip || value.style !== "outline" || value.color !== "highlight" || value.intensity !== "medium")}
+    onCancel={() => onClose(false)}
+    action={state.unknown ? <IconButton label="Check Highlight outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
         : <IconButton label={preparing?'Checking position…':working||state.pending?'Adding Highlight…':'Add Highlight'}
-          disabled={stale||locked||!connected||changed||state.conflict||!current.screen||revision===null} onClick={submit}><Plus /></IconButton>}
-    </footer>}>
+          disabled={stale||locked||!connected||changed||state.conflict||!current.screen||revision===null} onClick={submit}><Plus /></IconButton>}>
     <div className="demo-overlay-settings demo-highlight-dialog">
-      <DemoHighlightFields value={value} errors={errors} disabled={stale||locked}
+      <DemoHighlightFields compact creating value={value} errors={errors} disabled={stale||locked}
         onChange={next=>{setValue(next);setErrors(previous=>({...previous,title:undefined,tooltip:undefined}));}}/>
       {!current.screen&&<p role="alert" className="form-error">The owning Screen is unavailable. Cancel and choose a visible Screen.</p>}
       {stale&&<p role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before reopening.</p>}
       {!connected&&!state.unknown&&<p role="status">Reconnect and review the current order. Your proposed fields are retained.</p>}
-      {!locked&&current.screen&&(changed||state.conflict||revision===null)&&<div className="form-error demo-move-stale-review" role="alert"><p>Review the current Draft before adding. Your proposed fields are retained.</p><Button variant="neutral" disabled={stale||!connected} onClick={()=>void prepare()}>Review current position</Button></div>}
+      {!locked&&!preparing&&current.screen&&(changed||state.conflict||revision===null)&&<div className="form-error demo-move-stale-review" role="alert"><p>Review the current Draft before adding. Your proposed fields are retained.</p><Button variant="neutral" disabled={stale||!connected} onClick={()=>void prepare()}>Review current position</Button></div>}
       {state.unknown&&<p role="status">Check this exact attempt before continuing. Checking does not send another Add.</p>}
       {(error||state.error)&&<p className="form-error" role="alert">{error||state.error}</p>}
     </div>
-  </DraftEditorInspector>;
+  </DemoOverlayComposer>;
+
 }

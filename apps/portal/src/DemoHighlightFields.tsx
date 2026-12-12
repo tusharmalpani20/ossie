@@ -6,21 +6,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { highlightCharacterCount, type HighlightFieldErrors } from './demo-highlight-input';
 
 /** Create and Save share the same effective visual fields and semantic options. */
-export function DemoHighlightFields({ value, errors, disabled, onChange, compact = false }: {
-  compact?: boolean; value: DemoHighlightSave; errors: HighlightFieldErrors; disabled: boolean;
+export function DemoHighlightFields({ value, errors, disabled, onChange, compact = false, creating = false }: {
+  creating?: boolean; compact?: boolean; value: DemoHighlightSave; errors: HighlightFieldErrors; disabled: boolean;
   onChange: (value: DemoHighlightSave) => void;
 }) {
-  return <div className="demo-guide-insert-fields demo-highlight-fields">
-    <Field id="demo-highlight-name" label="Name" help={compact ? undefined : `${highlightCharacterCount(value.title)}/1,000 characters. Names identify this visual target.`} error={errors.title}>
-      <Input id="demo-highlight-name" required value={value.title} disabled={disabled} aria-invalid={!!errors.title}
-        aria-describedby={[!compact && "demo-highlight-name-help", errors.title && "demo-highlight-name-error"].filter(Boolean).join(" ") || undefined}
-        onChange={event => onChange({...value, title: event.target.value})} />
-    </Field>
-    <Field id="demo-highlight-tooltip" label="Screen-reader description (optional)" help={compact ? "Read by screen readers; hidden visually." : `${highlightCharacterCount(value.tooltip)}/4,000 characters. Read by screen readers; hidden visually.`} error={errors.tooltip}>
-      <Textarea id="demo-highlight-tooltip" value={value.tooltip} disabled={disabled} aria-invalid={!!errors.tooltip}
-        aria-describedby={`demo-highlight-tooltip-help${errors.tooltip ? ' demo-highlight-tooltip-error' : ''}`}
-        onChange={event => onChange({...value, tooltip: event.target.value})} />
-    </Field>
+  const options = <>
     <div className="demo-highlight-options">
     <label>Appearance<Select items={[{value:'outline',label:'Outline'},{value:'scrim',label:'Scrim'}]} value={value.style} disabled={disabled}
       onValueChange={style => {if(style==='outline'||style==='scrim')onChange({...value,style});}}>
@@ -35,5 +25,21 @@ export function DemoHighlightFields({ value, errors, disabled, onChange, compact
       <SelectTrigger aria-label="Highlight color"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="highlight">Highlight</SelectItem></SelectContent>
     </Select></label>
     </div>
+    <Field id="demo-highlight-tooltip" label="Screen-reader description (optional)" help={compact ? "Read by screen readers; hidden visually." : `${highlightCharacterCount(value.tooltip)}/4,000 characters. Read by screen readers; hidden visually.`} error={errors.tooltip}>
+      <Textarea id="demo-highlight-tooltip" value={value.tooltip} disabled={disabled} aria-invalid={!!errors.tooltip}
+        aria-describedby={`demo-highlight-tooltip-help${errors.tooltip ? ' demo-highlight-tooltip-error' : ''}`}
+        onChange={event => onChange({...value, tooltip: event.target.value})} />
+    </Field>
+  </>;
+  return <div className="demo-guide-insert-fields demo-highlight-fields">
+    <Field id="demo-highlight-name" label="Name" help={compact ? undefined : `${highlightCharacterCount(value.title)}/1,000 characters. Names identify this visual target.`} error={errors.title}>
+      <Input id="demo-highlight-name" placeholder="What are you highlighting?" required value={value.title} disabled={disabled} aria-invalid={!!errors.title}
+        aria-describedby={[!compact && "demo-highlight-name-help", errors.title && "demo-highlight-name-error"].filter(Boolean).join(" ") || undefined}
+        onChange={event => onChange({...value, title: event.target.value})} />
+    </Field>
+    {creating ? <details>
+      <summary>Highlight options</summary>
+      <div className="demo-overlay-settings">{options}</div>
+    </details> : options}
   </div>;
 }

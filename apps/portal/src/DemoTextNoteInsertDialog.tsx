@@ -2,8 +2,8 @@ import './demo-cta-dialog.css';
 import { useEffect, useRef, useState } from 'react';
 import { validateDemoTextNoteInput, type DemoDraft, type DemoTextNoteInput, type DemoTextNotePlacement } from '@ossie/shared';
 import { IconButton } from '@ossie/ui/components/icon-button';
-import { ArrowLeft, Plus, RefreshCw } from 'lucide-react';
-import { DraftEditorInspector } from './DraftEditorInspector';
+import { Plus, RefreshCw } from 'lucide-react';
+import { DemoOverlayComposer } from './DemoOverlayComposer';
 import { Field } from '@ossie/ui/components/field';
 import { Input } from '@ossie/ui/components/input';
 import type { StructureView } from './draft-structure-controller';
@@ -24,9 +24,7 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
   const [title,setTitle] = useState(''), [nameError,setNameError] = useState('');
   const [error,setError] = useState(''), [working,setWorking] = useState(false), [preparing,setPreparing] = useState(false);
   const alive = useRef(true), busy = useRef(false), confirmed = useRef(false), epoch = useRef(0);
-  const invoker = useRef(document.activeElement instanceof HTMLElement?document.activeElement:null);
   const input = useRef<HTMLInputElement>(null);
-  const trigger = useRef<HTMLButtonElement|null>(null);
   const current = textNoteEndContext(draft,id);
   const latest = useRef({draft,screenId,connected,imageReady,stale,present:!!current.screen});
   const next = {draft,screenId,connected,imageReady,stale,present:!!current.screen};
@@ -77,25 +75,15 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
     }).catch(reason=>{if (alive.current) { setRevision(null); setError(reason instanceof Error?reason.message:'The Text note could not be added.'); }})
       .finally(()=>{busy.current=false; if (alive.current) setWorking(false);});
   }
-  return <DraftEditorInspector kind="demo" onDemand open suspended={false} showCloseAction={false}
-    title={state.unknown?'Save not confirmed':'Add Text note'} trigger={trigger}
-    onOpenChange={open=>{if(!open&&!locked&&!busy.current)onClose(false);}}
-    initialFocus={()=>input.current}
-    finalFocus={()=>{
-      if(confirmed.current)return false;
-      const target=returnTarget??invoker.current;
-      requestAnimationFrame(()=>{if(target?.isConnected&&!target.matches(':disabled,[aria-disabled="true"]')&&target.getClientRects().length)target.focus();else document.getElementById('demo-selected-heading')?.focus();});
-      return false;
-    }}
-    footer={<footer className="demo-overlay-settings-footer">
-      <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={()=>onClose(false)}><ArrowLeft/></IconButton>
-      {state.unknown?<IconButton label="Check Text note status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
+  return <DemoOverlayComposer confirmed={confirmed} returnTarget={returnTarget} locked={locked} onSubmit={submit}
+    title={state.unknown ? "Save not confirmed" : "Add Text note"} initialFocus={() => input.current}
+    dirty={!!title} onCancel={() => onClose(false)}
+    action={state.unknown?<IconButton label="Check Text note status" disabled={state.pending} onClick={onCheck}><RefreshCw/></IconButton>
         :needsReview?<IconButton label={working?'Checking…':'Refresh Text note'} disabled={locked||preparing||stale||!connected||!imageReady||targetChanged||!current.screen} onClick={()=>void prepare()}><RefreshCw/></IconButton>
-        :<IconButton label={locked?'Adding Text note…':'Add Text note'} disabled={locked||stale||!connected||!imageReady||!current.screen} onClick={submit}><Plus/></IconButton>}
-    </footer>}>
+        :<IconButton label={locked?'Adding Text note…':'Add Text note'} disabled={locked||stale||!connected||!imageReady||!current.screen} onClick={submit}><Plus/></IconButton>}>
     <div className="demo-overlay-settings">
       <Field id="demo-new-text-note-name" label="Title" error={nameError}>
-        <Input id="demo-new-text-note-name" ref={input} required maxLength={1000} value={title} disabled={stale||locked||targetChanged} aria-invalid={!!nameError}
+        <Input id="demo-new-text-note-name" placeholder="What should the viewer know?" ref={input} required maxLength={1000} value={title} disabled={stale||locked||targetChanged} aria-invalid={!!nameError}
           aria-describedby={nameError?'demo-new-text-note-name-error':undefined} onChange={event=>{setTitle(event.target.value);setNameError('');}}/>
       </Field>
       {!current.screen&&<p role="alert" className="form-error">This Screen is no longer available.</p>}
@@ -107,5 +95,6 @@ export function DemoTextNoteInsertDialog({draft,screenId,rect,state,stale,connec
       {state.unknown&&<p role="status">Check whether the Text note was added before continuing.</p>}
       {(error||state.error)&&<p role="alert" className="form-error">{error||state.error}</p>}
     </div>
-  </DraftEditorInspector>;
+  </DemoOverlayComposer>;
+
 }
