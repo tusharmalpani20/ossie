@@ -238,6 +238,12 @@ test("blank Documents and Demos persist real Drafts, retained history and conten
     else expect(result.data.draft.chapters[0].screens).toEqual([]);
     const detail = await fixture.request(`/api/contents/${result.data.content.id}`, actor.client);
     expect(detail.status).toBe(200); expect(detail.data.draft).toEqual(result.data.draft);
+    if (kind === "document") {
+      const read = (version: string) => fixture.request(`/api/contents/${result.data.content.id}?knownDraft=${version}`, actor.client);
+      expect((await read("1.1")).data).toEqual({ content: detail.data.content, draft: null });
+      expect((await read("1.0")).data.draft).toEqual(result.data.draft);
+      expect((await read("2.1")).data.draft).toEqual(result.data.draft);
+    }
     expect(await db`SELECT id FROM content_history WHERE content_id=${result.data.content.id}`).toHaveLength(1);
     const stored = (await db`SELECT encoded_state,projection FROM content_drafts WHERE content_id=${result.data.content.id}`)[0];
     const history = (await db`SELECT encoded_state,projection FROM content_history WHERE content_id=${result.data.content.id}`)[0];
@@ -286,6 +292,7 @@ test("content routes reject foreign tenants, removed members, cookie/bearer cros
   expect((await fixture.request(`/api/contents/${created.data.content.id}`, member.client)).status).toBe(200);
   await fixture.request(`/api/projects/${projectId}/members/${member.userId}/remove`, actor.client, {});
   expect((await fixture.request(`/api/contents/${created.data.content.id}`, member.client)).status).toBe(404);
+  expect((await fixture.request(`/api/contents/${created.data.content.id}?knownDraft=1.1`, member.client)).status).toBe(404);
   for (const proposal of [{ ...blank(), title: "" }, { ...blank(), title: "x".repeat(256) }, { ...blank(), title: "NUL\0title" }, { ...blank(), kind: "publication" }, { ...blank(), draft: {} }]) expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, proposal)).status).toBe(422);
   expect((await fixture.request(`/api/projects/${projectId}/contents`, actor.client, blank(), { origin: "https://foreign.example" })).status).toBe(403);
   expect((await fixture.request(`/api/contents/${"Z".repeat(26)}`, actor.client)).status).toBe(404);

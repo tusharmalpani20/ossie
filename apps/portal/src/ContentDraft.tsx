@@ -64,16 +64,25 @@ export function ContentDraft({
   const loader = useRef<(background?: boolean) => Promise<void>>(
     async () => { },
   );
+  const refreshing = useRef(false);
   async function load(background = false) {
-    if (background && editingRef.current) return;
+    if (background && (editingRef.current || refreshing.current)) return;
+    refreshing.current = true;
     const sequence = ++reads.current;
     if (!background) setLoading(true);
     setError("");
     try {
       if (!(await callbacks.current.checkAuthority())) return;
-      const value = await api<ContentReceipt>(
-        `/api/contents/${encodeURIComponent(id)}`,
+      if (!alive.current || sequence !== reads.current) return;
+      const known = background && result?.draft.kind === "document" && result.content.id === id ? result : null;
+      const query = known ? `?knownDraft=${known.content.generation}.${known.content.revision}` : "";
+      const { content, draft } = await api<{ content: ContentReceipt["content"]; draft: ContentReceipt["draft"] | null }>(
+        `/api/contents/${encodeURIComponent(id)}${query}`,
       );
+      const current = draft ?? (known && content.generation === known.content.generation &&
+        content.revision === known.content.revision ? known.draft : null);
+      if (!current || content.id !== id) throw new Error("The saved Draft could not be confirmed.");
+      const value = { content, draft: current };
       if (!alive.current || sequence !== reads.current) return;
       if (
         value.content.projectId !== projectId ||
@@ -116,7 +125,10 @@ export function ContentDraft({
         }
       } else setError(contentError(failure));
     } finally {
-      if (alive.current && sequence === reads.current) setLoading(false);
+      if (alive.current && sequence === reads.current) {
+        refreshing.current = false;
+        setLoading(false);
+      }
     }
   }
   loader.current = load;
@@ -153,7 +165,7 @@ export function ContentDraft({
   const itemCount = result ? result.draft.kind === "document"
     ? result.draft.sections.reduce((count, section) => count + section.blocks.length, 0)
     : result.draft.chapters.reduce((count, chapter) => count + chapter.screens.length, 0) : 0;
-  if (loading && !result)
+  if (loading && (!result || (kind === "document" && !editing)))
     return (
       <div className="workspace-card" aria-busy="true">
         <p role="status">{kind === "demo" ? "Loading saved Demo…" : "Loading saved Draft…"}</p>

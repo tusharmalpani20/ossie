@@ -19,7 +19,11 @@ export async function contentRoutes(db: SQL, request: Request, auth: Session | n
     const id = requiredDraftId(detail[1]!);
     return respond(await authenticatedMutation(db, auth, async tx => {
       const content = await contentAccess(tx, auth, id);
-      const draft = await readDraft(tx, id);
+      // Polls still recheck access and return current author metadata. Only
+      // decode and transfer the full document when its saved version changed.
+      const unchanged = content.kind === "document" &&
+        url.searchParams.get("knownDraft") === `${content.generation}.${content.revision}`;
+      const draft = unchanged ? null : await readDraft(tx, id);
       await assertCurrentSession(tx, auth);
       return { content, draft };
     }));
