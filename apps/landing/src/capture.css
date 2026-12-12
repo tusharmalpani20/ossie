@@ -1,0 +1,138 @@
+.capture-story {
+  background: var(--surface);
+  padding-block: clamp(64px, 7vw, 104px);
+}
+.wrap.capture-layout {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+}
+.capture-copy { min-width: 0; }
+.capture-copy > p {
+  margin: 20px 0;
+  max-width: 42ch;
+  color: var(--muted-ink);
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.6;
+}
+.capture-copy details {
+  max-width: 44ch;
+  margin-block-start: 12px;
+  font-size: .94rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.capture-copy summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 800;
+}
+.capture-copy summary::-webkit-details-marker { display: none; }
+.capture-copy details[open] svg { transform: rotate(180deg); }
+.capture-copy details ol { list-style: decimal; padding-inline-start: 20px; }
+.capture-copy details li { margin-block-end: 8px; }
+.capture-copy details a { text-decoration: underline; font-weight: 700; }
+.capture-copy details p { color: var(--muted-ink); }
+.recorder-art {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 48px) clamp(14px, 3vw, 40px);
+  background: var(--highlight) repeating-radial-gradient(circle at 10% 96%, transparent 0 25px, #fff5 26px 27px);
+  border-radius: 28px;
+}
+.recorder {
+  width: min(100%, 366px);
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--background);
+  box-shadow: 5px 5px var(--ink);
+  line-height: 1.4;
+}
+.recorder-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-radius: 16px 16px 0 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -.03em;
+}
+.recorder-head span {
+  margin-inline-start: auto;
+  padding: 4px 9px;
+  background: var(--secondary-background);
+  border-radius: 18px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.recorder-body { padding: clamp(12px, 2vw, 20px); }
+.recorder-body h3 { font-size: 18px; font-weight: 800; letter-spacing: -.03em; }
+.recorder[data-phase="recording"] h3::before, .recorder[data-phase="paused"] h3::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--error);
+  margin-inline-end: 8px;
+}
+.recorder[data-phase="paused"] h3::before { background: var(--highlight); }
+.recorder-body p { margin-top: 4px; font-size: 14px; color: var(--muted-ink); }
+.recorder-deck, .recorder-list {
+  margin-block: 16px;
+  min-height: 160px;
+  display: grid;
+  gap: 8px;
+}
+.recorder-deck { place-items: center; }
+.recorder-deck img {
+  grid-area: 1 / 1;
+  width: min(72%, 220px);
+  aspect-ratio: 16/9;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: 2px 2px var(--ink);
+}
+.recorder-deck img:first-child { z-index: 1; }
+.recorder-deck img:nth-child(2) { transform: rotate(-9deg) translateX(-15%); }
+.recorder-deck img:nth-child(3) { transform: rotate(9deg) translateX(15%); }
+.recorder-deck img.recorder-wink { width: 120px; aspect-ratio: auto; border: 0; box-shadow: none; }
+.recorder-list { align-content: start; }
+.recorder-list li {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.recorder-list img { width: min(29%, 72px); border: 1px solid var(--border); border-radius: 6px; }
+.recorder-list span[data-slot] { margin-inline-start: auto; }
+.recorder-list li[data-excluded="true"] span { text-decoration: line-through; color: var(--muted-ink); }
+.recorder-actions { display: flex; align-items: center; gap: 12px; }
+.recorder-actions > button { flex: 1; padding: 8px; white-space: normal; height: auto; min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .recorder-list li, .recorder-deck .recorder-wink { animation: captured-step .34s ease-out; }
+  .recorder[data-phase="recording"] h3::before { animation: recording-blink .9s ease-in-out 4; }
+}
+@keyframes captured-step { from { transform: translateY(8px); opacity: 0; } }
+@keyframes recording-blink { 50% { opacity: .4; } }
+@media (max-width: 820px) {
+  .wrap.capture-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 680px; }
+  .capture-copy > p { max-width: 52ch; margin-block: 16px; }
+}
+@media (max-width: 400px) {
+  .recorder-head { padding: 10px; font-size: 15px; }
+  .recorder-art { border-radius: 20px; }
+  .recorder-actions { gap: 8px; }
+  .recorder-list li { gap: 6px; }
+}
