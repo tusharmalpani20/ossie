@@ -217,25 +217,25 @@ async function shellBounds(control: { top: number; bottom: number }, phase: stri
       const r = document.querySelector(selector).getBoundingClientRect();
       return { top:r.top, bottom:r.bottom, left:r.left, right:r.right, height:r.height };
     };
-    const change = [...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Change instance');
-    const brand = document.querySelector('.extension-brand img');
-    return { header:rect('.extension-header'), footer:rect('.extension-footer'),
+    const change = document.querySelector('[aria-label="Change instance"], [aria-label="Sign out and change instance"]');
+    const brand = document.querySelector('.extension-brand :is(img,svg)');
+    return { header:rect('.extension-header'),
       content:rect('.extension-content'), width:innerWidth, height:innerHeight,
-      scrollWidth:document.documentElement.scrollWidth, changeDisabled:change?.disabled,
-      iconReady:brand.complete && brand.naturalWidth===48,
+      scrollWidth:document.documentElement.scrollWidth, changeUnavailable:!change || change.disabled,
+      iconReady:brand instanceof SVGElement ? brand.getBoundingClientRect().width > 0 : brand.complete && brand.naturalWidth > 0,
       sidepanel:document.documentElement.classList.contains('extension-sidepanel'),
       popup:document.documentElement.classList.contains('extension-action-popup') };
   })()`);
   await Bun.write(join(evidence, `shell-${phase}.json`), JSON.stringify(bounds, null, 2));
-  expect(bounds.changeDisabled).toBe(true);
+  expect(bounds.changeUnavailable).toBe(true);
   expect(bounds.iconReady).toBe(true);
   expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.width);
   expect(bounds.header.top).toBeGreaterThanOrEqual(0);
   expect(bounds.header.right).toBeLessThanOrEqual(bounds.width);
-  expect(bounds.footer.bottom).toBeLessThanOrEqual(bounds.height);
-  expect(bounds.footer.right).toBeLessThanOrEqual(bounds.width);
+  expect(bounds.content.bottom).toBeLessThanOrEqual(bounds.height);
+  expect(bounds.content.right).toBeLessThanOrEqual(bounds.width);
   expect(control.top).toBeGreaterThanOrEqual(Math.max(bounds.header.bottom, bounds.content.top));
-  expect(control.bottom).toBeLessThanOrEqual(Math.min(bounds.footer.top, bounds.content.bottom));
+  expect(control.bottom).toBeLessThanOrEqual(bounds.content.bottom);
   expect(bounds.sidepanel || bounds.popup).toBe(true);
 }
 async function keyboard(name: string) { await focusControl(name); await browser('press', 'Enter'); }

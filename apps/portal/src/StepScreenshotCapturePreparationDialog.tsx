@@ -15,7 +15,7 @@ export function StepScreenshotCapturePreparationDialog({hint,pending,error,stepT
       <DialogDescription>For <strong>{stepTitle}</strong> in <strong>{documentTitle}</strong>.</DialogDescription></header><div className="document-option-body">
       {hint ? <>
         <ol className="list-decimal space-y-2 ps-5">
-          <li>On this tab, open the Ossie extension and choose <strong>Attach a screenshot</strong> under Capture.</li>
+          <li>On this tab, open the Ossie extension and choose <strong>Attach a screenshot</strong> in the header.</li>
           <li>Switch to the tab you want to capture, open Ossie there, and choose <strong>Take screenshot</strong>.</li>
           <li>Choose <strong>Review attachment in Ossie</strong>, then review and attach the image to this Step.</li>
         </ol>

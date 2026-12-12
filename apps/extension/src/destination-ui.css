@@ -1,10 +1,32 @@
-.extension-account-context { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:10px; }
-.extension-account-context > div { min-width:0; }
-.extension-account-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.extension-account-context .extension-account-identity span { margin-top: 0; }
-.extension-destination-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-block:12px; }
-.extension-destination-grid .extension-choice { padding:10px; gap:6px; min-width:0; font-size:12px; }
-.extension-destination-grid .extension-choice small { color:var(--foreground); font-size:13px; }
+.extension-destination-grid {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+  margin-bottom: 12px;
+}
+.extension-destination-grid .extension-choice {
+  min-height: 36px;
+  padding: 5px 8px;
+  gap: 10px;
+  min-width: 0;
+}
+.extension-destination-grid .extension-choice > span { flex: 1; }
+.extension-destination-grid .extension-choice small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.extension-destination-grid .extension-choice:last-child small {
+  font-weight: 700;
+  color: var(--foreground);
+  font-size: 16px;
+}
+@media (min-width: 540px) {
+  .extension-popup[data-sidepanel=true] .extension-destination-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
 .extension-dialog .extension-results,.capture-destination-chooser { min-width:0; }
 .extension-dialog [role="list"],.capture-destination-chooser [role="list"] { scroll-padding:6px; }
 .extension-dialog [data-virtual-row],.capture-destination-chooser [data-virtual-row] { padding:4px 6px; }

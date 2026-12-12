@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft as CaptureArrowLeftIcon, Camera as CaptureCameraIcon, RefreshCw as CaptureRefreshCwIcon, ExternalLink as CaptureExternalLinkIcon, Trash2 as CaptureTrash2Icon, Upload as CaptureUploadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
@@ -54,7 +55,15 @@ export function StepScreenshotCaptureControls({connection,connectionDisabled,wor
   const recovery=['attempted','pending','retry-ready'].includes(phase);
   const unavailable=!!view.error&&prepared;
   if(phase==='empty' && workflowBlocked) return null;
-  if(phase==='empty' && !expanded && !view.error) return <section className="step-screenshot-entry" aria-label="Screenshot attachment"><span>Attach a screenshot</span><IconButton ref={entry} label="Attach a screenshot" variant="neutral" disabled={view.loading || !available} onClick={()=>{setExpanded(true);void act('prepare');}}><CaptureCameraIcon aria-hidden="true" /></IconButton></section>;
+  if (phase === 'empty' && !expanded && !view.error) {
+    // The editor handoff needs a user gesture in the original tab.
+    const slot = document.getElementById('extension-camera-slot');
+    const camera = <IconButton ref={entry} label="Attach a screenshot" variant="ghost"
+      disabled={view.loading || !available} onClick={() => { setExpanded(true); void act('prepare'); }}>
+      <CaptureCameraIcon aria-hidden="true" />
+    </IconButton>;
+    return slot ? createPortal(camera, slot) : camera;
+  }
   const title=confirmed?'Screenshot saved':unavailable?'Target unavailable':recovery?'Check screenshot':prepared?'Take one screenshot':'Attach screenshot';
   return <section className="step-screenshot-controls" aria-label="Screenshot attachment">
     <h2 ref={heading} tabIndex={-1}>{title}</h2>

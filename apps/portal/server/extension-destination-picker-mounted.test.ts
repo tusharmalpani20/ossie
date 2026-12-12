@@ -127,14 +127,15 @@ mounted('successful label and destination mutations return focus after their con
   for (const width of [380, 420]) {
     await browser('set', 'viewport', String(width), '760');
     await browser('open', `${server.url.href}?popup=1${width === 420 ? '&panel=1' : ''}`);
-    try { await browser('wait', '--fn', `!![...document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='Edit label'&&!button.disabled)`); } catch (error) { console.warn(await browser('snapshot', '-i')); throw error; }
+    try { await browser('wait', '--fn', `!![...document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='Account settings'&&!button.disabled)`); } catch (error) { console.warn(await browser('snapshot', '-i')); throw error; }
     await browser('snapshot', '-i');
+    await browser('find', 'role', 'button', 'click', '--name', 'Account settings', '--exact');
     await browser('find', 'role', 'button', 'click', '--name', 'Edit label', '--exact');
     await browser('find', 'label', 'Instance label', 'fill', 'Local workspace');
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Save label', '--exact');
-    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.getAttribute('aria-label')==='Edit label'`);
-    expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Edit label');
+    await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.getAttribute('aria-label')==='Account settings'`);
+    expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Account settings');
     expect(await evaluate("document.querySelector('[role=status].sr-only')?.textContent")).toContain('Instance label updated');
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Organization Organization', '--exact');
@@ -165,20 +166,20 @@ mounted('ready capture and navigation actions stay grouped in the popup and side
       const recents = document.querySelector('.extension-recents-heading');
       const panel = document.querySelector('[aria-label="Open side panel"]');
       return {
-        capture: [...capture.querySelectorAll('button')].map(button => [button.getAttribute('aria-label'), button.textContent.trim()]),
-        captureBesideHeading: capture.getBoundingClientRect().left >= capture.previousElementSibling.getBoundingClientRect().right,
-        recentActions: recents.querySelectorAll('[aria-label="Refresh recent items"], [aria-label="Open Project overview"]').length,
-        workspaceInFooter: Boolean(document.querySelector('footer [aria-label="Open Ossie workspace"]')),
-        panelInFooter: panel ? Boolean(panel.closest('footer')) : null,
+        primary: !!capture.querySelector('[aria-label="Start Document capture"]'),
+        singleStart: capture.querySelectorAll('[aria-label^="Start "]').length,
+        project: !!recents.querySelector('[aria-label="Open Project overview"]'),
+        account: !!document.querySelector('header [aria-label="Account settings"]'),
+        panelInHeader: panel ? Boolean(panel.closest('header')) : null,
         fits: document.querySelector('.extension-content').scrollWidth <= document.querySelector('.extension-content').clientWidth,
       };
     })()`);
     expect(layout).toEqual({
-      capture: [['Start Document capture', ''], ['Start Demo capture', '']],
-      captureBesideHeading: true,
-      recentActions: 2,
-      workspaceInFooter: true,
-      panelInFooter: surface === 'sidepanel' ? null : true,
+      primary: true,
+      singleStart: 1,
+      project: true,
+      account: true,
+      panelInHeader: surface === 'sidepanel' ? null : true,
       fits: true,
     });
     await browser('screenshot', `${evidence}/${surface}-${width}.png`);

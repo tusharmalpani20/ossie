@@ -32,7 +32,7 @@ export function OpenSidePanelButton({ onError, onOpen }: { onError: (message: st
 
   if (location.pathname.endsWith("/sidepanel.html")) return null;
 
-  return <IconButton type="button" label="Open side panel" variant="neutral" disabled={windowId === null} onClick={open}>
+  return <IconButton type="button" label="Open side panel" variant="ghost" disabled={windowId === null} onClick={open}>
     <PanelRightOpen aria-hidden="true" />
   </IconButton>;
 }

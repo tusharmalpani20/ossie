@@ -2,10 +2,10 @@ import { OssieIcon } from "@ossie/brand/components";
 import { appearancePresetIds, validateAppearanceChoice } from "@ossie/shared";
 import { appearancePresets } from "@ossie/ui/lib/appearance";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, House, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
+import { Building2, Folder, ChevronDown, House, MapPin, Unplug, Pencil, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ossie/ui/components/tooltip";
+
 import { Input } from "@ossie/ui/components/input";
 import { Field } from "@ossie/ui/components/field";
 import {
@@ -42,7 +42,7 @@ export function Popup() {
   const [sidePanelError, setSidePanelError] = useState("");
   const [notice, setNotice] = useState("");
   const [picker, setPicker] = useState<"organization" | "project" | null>(null);
-  const [dialog, setDialog] = useState<"signout" | "label" | null>(null);
+  const [dialog, setDialog] = useState<"account" | "signout" | "label" | null>(null);
   const [label, setLabel] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [connect, setConnect] = useState(false);
@@ -67,7 +67,7 @@ export function Popup() {
   const heading = useRef<HTMLHeadingElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const cancelDialog = useRef<HTMLButtonElement>(null);
-  const labelTrigger = useRef<HTMLButtonElement>(null);
+  const accountTrigger = useRef<HTMLButtonElement>(null);
   const organizationTrigger = useRef<HTMLButtonElement>(null);
   const projectTrigger = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<"label" | "organization" | "project" | null>(null);
@@ -306,7 +306,7 @@ export function Popup() {
     // BaseUI restores focus during the closing Popup's cleanup. Wait until that
     // cleanup has completed before restoring a trigger remounted by reconciliation.
     const frame = window.requestAnimationFrame(() => {
-      const target = requested === "label" ? labelTrigger.current
+      const target = requested === "label" ? accountTrigger.current
         : requested === "organization" ? organizationTrigger.current : projectTrigger.current;
       if (!target || target.disabled || restoreFocus.current !== requested) return;
       const active = document.activeElement;
@@ -342,11 +342,12 @@ export function Popup() {
     >
       <header className="extension-header">
         <div className="extension-brand">
-          <OssieIcon className="extension-mark" size={34} />
+          <OssieIcon className="extension-mark" size={30} />
           Ossie
         </div>
-        {state?.instance && (
-          <div className="extension-header-actions">
+        <div className="extension-header-actions">
+          <span id="extension-camera-slot" />
+          <OpenSidePanelButton onError={setSidePanelError} />
             {signedIn && workflowHasSavedReceipt && !captureBlocked && (
               <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
                 variant="neutral" onClick={() => setShowCaptureDestination((value) => !value)}
@@ -354,13 +355,20 @@ export function Popup() {
                 <MapPin aria-hidden="true" />
               </IconButton>
             )}
-            <IconButton label="Change instance" variant="neutral"
+          {signedIn && state?.user ? (
+            <Button ref={accountTrigger} variant="ghost" aria-label="Account settings"
+              className="extension-avatar" aria-haspopup="dialog"
+              onClick={event => { trigger.current = event.currentTarget; setDialog("account"); }}>
+              {state.user.name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join("").toUpperCase() || "?"}
+            </Button>
+          ) : state?.instance && (
+            <IconButton label="Change instance" variant="ghost"
               disabled={busy || unknown || captureBlocked}
-              onClick={(event) => openSignout(event.currentTarget)}>
+              onClick={event => openSignout(event.currentTarget)}>
               <Unplug aria-hidden="true" />
             </IconButton>
-          </div>
-        )}
+          )}
+        </div>
       </header>
       <div className="extension-content" ref={contentRef}>
         {sidePanelError && signedIn && <p role="alert" className="field-error">{sidePanelError}</p>}
@@ -406,7 +414,7 @@ export function Popup() {
             }}
             onAction={act}
           >
-            <OpenSidePanelButton onError={setError} />
+
             {state.instance && <IconButton type="button" label="Open Ossie workspace" variant="neutral" disabled={busy || unknown} onClick={openPortal}>
               <House aria-hidden="true" />
             </IconButton>}
@@ -419,32 +427,6 @@ export function Popup() {
                   {state.project ? "Destination ready" : "Choose a destination"}
                 </h1>
 
-                <div className="extension-context extension-account-context">
-                  <div>
-                    <div className="extension-account-identity">
-                      <strong>{state.instance!.label}</strong>
-                      <Tooltip>
-                        <TooltipTrigger render={<span tabIndex={0} aria-label={`${state.user!.name} · ${state.user!.email}`} />}>
-                          {state.user!.name}
-                        </TooltipTrigger>
-                        <TooltipContent>{state.user!.email}</TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <span>{state.instance!.origin}</span>
-                  </div>
-                  <IconButton ref={labelTrigger} label="Edit label"
-                    variant="neutral"
-                    disabled={disabled}
-                    onClick={(event) => {
-                      trigger.current = event.currentTarget;
-                      setLabel(state.instance!.label);
-                      setError("");
-                      setDialog("label");
-                    }}
-                  >
-                    <Pencil aria-hidden="true" />
-                  </IconButton>
-                </div>
                 {error && (
                   <div
                     className="extension-status"
@@ -472,15 +454,16 @@ export function Popup() {
                     <Button
                       ref={organizationTrigger}
                       className="extension-choice"
-                      variant="neutral"
+                      variant="ghost"
                       disabled={disabled}
                       onClick={(event) => {
                         trigger.current = event.currentTarget;
                         setPicker("organization");
                       }}
                     >
+                      <Building2 aria-hidden="true" />
                       <span>
-                        Organization
+                        <span className="sr-only">Organization </span>
                         <small>
                           {state.organization?.name ?? "Choose an Organization"}
                         </small>
@@ -490,15 +473,16 @@ export function Popup() {
                     <Button
                       ref={projectTrigger}
                       className="extension-choice"
-                      variant="neutral"
+                      variant="ghost"
                       disabled={disabled || !state.organization}
                       onClick={(event) => {
                         trigger.current = event.currentTarget;
                         setPicker("project");
                       }}
                     >
+                      <Folder aria-hidden="true" />
                       <span>
-                        Project
+                        <span className="sr-only">Project </span>
                         <small>
                           {state.project?.name ?? "Choose a Project"}
                         </small>
@@ -535,24 +519,29 @@ export function Popup() {
         )}
 
       </div>
-      <footer className="extension-footer">
-        <span>
-          {state?.user ? "Connected" : state?.instance ? "Not signed in" : "Not connected"}
-        </span>
-        {state?.instance && signedIn && (
-          <div className="extension-footer-actions">
-            <OpenSidePanelButton onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
-            <IconButton
-              label="Open Ossie workspace"
-              variant="neutral"
-              disabled={busy || unknown}
-              onClick={openPortal}
-            >
-              <House aria-hidden="true" />
-            </IconButton>
-          </div>
-        )}
-      </footer>
+      {dialog === "account" && state?.user && state.instance && (
+        <Dialog open onOpenChange={open => { if (!open) setDialog(null); }}>
+          <DialogContent className="extension-dialog extension-account" finalFocus={finalFocus}>
+            <DialogTitle>Account settings</DialogTitle>
+            <DialogDescription>{state.user.name} · {state.user.email}</DialogDescription>
+            <div className="extension-account-server">
+              <div><strong>{state.instance.label}</strong><small>{state.instance.origin}</small></div>
+              <IconButton label="Edit label" variant="ghost" disabled={disabled}
+                onClick={() => { setLabel(state.instance!.label); setError(""); setDialog("label"); }}>
+                <Pencil aria-hidden="true" />
+              </IconButton>
+            </div>
+            <Button variant="ghost" disabled={busy || unknown} onClick={openPortal}>
+              <House aria-hidden="true" />Open Ossie workspace
+            </Button>
+            <Button variant="ghost" disabled={busy || unknown || captureBlocked}
+              onClick={() => openSignout()}>
+              <Unplug aria-hidden="true" />Sign out and change instance
+            </Button>
+            {captureBlocked && <p>Finish or discard the capture before switching accounts.</p>}
+          </DialogContent>
+        </Dialog>
+      )}
       {picker && state?.user && !unknown && !captureBlocked && (
         <DestinationPicker
           key={`${state.instance?.id}:${state.user.id}:${state.organization?.id}:${picker}`}
@@ -571,7 +560,7 @@ export function Popup() {
           finalFocus={finalFocus}
         />
       )}
-      {dialog && state?.instance && (
+      {dialog && dialog !== "account" && state?.instance && (
         <Dialog
           open
           onOpenChange={(open) => {
