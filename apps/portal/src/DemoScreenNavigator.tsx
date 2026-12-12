@@ -1,16 +1,20 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { DemoDraft, DemoScreenPlacement } from '@ossie/shared';
-import { ChevronDown, ChevronUp, PanelsTopLeft, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ossie/ui/components/select';
 import { DemoOutlineScreenRow } from './DemoOutlineScreenRow';
 import { useDemoThumbnailDrag } from './useDemoThumbnailDrag';
+import { DemoChapterMenu, DemoThumbnailMenu, type RailActions } from './DemoThumbnailMenu';
+import { demoThumbnailStep } from './demo-thumbnail-drop';
 import './demo-screen-navigator.css';
 
 type Props = {
   draft: DemoDraft;
   projectId: string;
   selectedScreenId?: string;
+  selectedChapterId?: string;
+  actions?: RailActions;
   onSelect(id: string): void;
   onMediaFailure(reason: unknown): Promise<boolean>;
   disabled: boolean;
@@ -22,7 +26,7 @@ type Props = {
 };
 
 /** A browsing strip, not a second selection model: saved Screen IDs stay authoritative. */
-export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSelect, onMediaFailure, disabled, scopeKey, onGestureStart, onMove, insertionDisabled, onInsert }: Props) {
+export function DemoScreenNavigator({ draft, projectId, selectedScreenId, selectedChapterId, actions, onSelect, onMediaFailure, disabled, scopeKey, onGestureStart, onMove, insertionDisabled, onInsert }: Props) {
   const id = useId(), viewport = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [vertical, setVertical] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 800px)').matches);
@@ -30,10 +34,13 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSele
     const media = matchMedia('(min-width: 800px)'), change = () => setVertical(media.matches);
     change(); media.addEventListener('change', change); return () => media.removeEventListener('change', change);
   }, []);
-  const visible = vertical || expanded;
+  const [collapsed, setCollapsed] = useState(false);
+  const visible = vertical ? !collapsed : expanded;
+  const multiple = draft.chapters.length > 1;
   const [browsedChapter, setBrowsedChapter] = useState<string | null>(null);
   const selectedChapter = draft.chapters.find(chapter => chapter.screens.some(screen => screen.id === selectedScreenId));
-  const chapter = draft.chapters.find(chapter => chapter.id === browsedChapter) ?? selectedChapter ?? draft.chapters[0];
+  const chapter = draft.chapters.find(chapter => chapter.id === selectedChapterId) ?? selectedChapter
+    ?? draft.chapters.find(chapter => chapter.id === browsedChapter) ?? draft.chapters[0];
   const screens = chapter?.screens ?? [];
   const drag = useDemoThumbnailDrag({ draft, chapterId: chapter?.id ?? "", disabled: disabled || !visible, scopeKey, viewport, vertical, onGestureStart, onMove });
   const offset = draft.chapters.slice(0, draft.chapters.findIndex(item => item.id === chapter?.id)).reduce((sum, item) => sum + item.screens.length, 0);
@@ -41,11 +48,29 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSele
   useEffect(() => {
     const selected = viewport.current?.querySelector<HTMLElement>('[aria-current="true"]');
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [chapter?.id, selectedScreenId, visible, vertical]);
+  }, [chapter?.id, selectedScreenId, visible, vertical, offset, screens.findIndex(screen => screen.id === selectedScreenId)]);
+  async function step(index: number, direction: -1 | 1) {
+    if (!chapter || disabled || drag.moving) return;
+    const screen = screens[index];
+    const to = demoThumbnailStep(chapter.id, screens.map(screen => screen.id), index, direction);
+    if (!screen || !to) return;
+    await onMove(screen.id, draft, to);
+    requestAnimationFrame(() => {
+      const button = [...(viewport.current?.querySelectorAll<HTMLElement>('[data-demo-screen-id]') ?? [])]
+        .find(tile => tile.dataset.demoScreenId === screen.id)?.querySelector<HTMLButtonElement>('.demo-outline-screen-button');
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
   function navigate(event: KeyboardEvent<HTMLDivElement>) {
-    if (disabled || !screens.length) return;
+    if (disabled || !screens.length || !(event.target as HTMLElement).closest('.demo-outline-screen-button')) return;
     const index = Number((event.target as HTMLElement).closest<HTMLElement>('[data-demo-screen-index]')?.dataset.demoScreenIndex);
     if (!Number.isInteger(index)) return;
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault();
+      if (!event.repeat) void step(index, event.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
     const next = event.key === (vertical ? 'ArrowDown' : 'ArrowRight') ? Math.min(screens.length - 1, index + 1) : event.key === (vertical ? 'ArrowUp' : 'ArrowLeft') ? Math.max(0, index - 1)
       : event.key === 'Home' ? 0 : event.key === 'End' ? screens.length - 1 : null;
     if (next === null) return;
@@ -65,21 +90,24 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSele
     if (!drag.moving || index === movingIndex) return undefined;
     const amount = movingIndex < beforeIndex && index > movingIndex && index < beforeIndex ? -1
       : movingIndex > beforeIndex && index >= beforeIndex && index < movingIndex ? 1 : 0;
-    return { transform: `translate${vertical ? 'Y' : 'X'}(${amount * (vertical ? 208 : 188)}px)` };
+    return { transform: `translate${vertical ? 'Y' : 'X'}(${amount * (vertical ? 192 : 188)}px)` };
   }
   if (!chapter) return null;
-  return <section className="demo-screen-navigator" aria-label="Demo screen navigation">
+  return <section className="demo-screen-navigator" aria-label="Demo screen navigation" data-collapsed={vertical && collapsed || undefined}>
     <div className="demo-screen-navigator-heading">
-      <PanelsTopLeft aria-hidden="true" />
-      <label id={`${id}-chapter`}>Chapter</label>
-      <Select value={chapter.id} items={draft.chapters.map(item => ({ value: item.id, label: item.title }))} disabled={disabled}
+      {(!vertical || visible) && <>
+        <span className="demo-screen-navigator-count">{screens.length} {screens.length === 1 ? 'screen' : 'screens'}</span>
+        {actions && <DemoChapterMenu chapter={chapter} actions={actions} multiple={multiple} disabled={disabled || insertionDisabled || !!drag.moving} />}
+      </>}
+      <IconButton label={visible ? 'Hide screen thumbnails' : 'Show screen thumbnails'} variant="ghost" density="compact" className="demo-screen-navigator-toggle" aria-expanded={visible}
+        aria-controls={visible ? `${id}-screens` : undefined} onClick={() => vertical ? setCollapsed(value => !value) : setExpanded(value => !value)}>
+        {vertical ? visible ? <PanelLeftClose /> : <PanelLeftOpen /> : expanded ? <ChevronUp /> : <ChevronDown />}
+      </IconButton>
+      {multiple && (!vertical || visible) && <Select value={chapter.id} items={draft.chapters.map(item => ({ value: item.id, label: item.title }))} disabled={disabled}
         onValueChange={value => { if (!value) return; setBrowsedChapter(value); const target = draft.chapters.find(item => item.id === value); if (target) onSelect(target.screens[0]?.id ?? target.id); }}>
-        <SelectTrigger aria-labelledby={`${id}-chapter`}><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Chapter"><SelectValue /></SelectTrigger>
         <SelectContent>{draft.chapters.map(item => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent>
-      </Select>
-      <span className="demo-screen-navigator-count">{screens.length} {screens.length === 1 ? 'screen' : 'screens'}</span>
-      <IconButton label={expanded ? 'Hide screen thumbnails' : 'Show screen thumbnails'} variant="neutral" className="demo-screen-navigator-toggle" aria-expanded={expanded}
-        aria-controls={`${id}-screens`} onClick={() => setExpanded(value => !value)}>{expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}</IconButton>
+      </Select>}
     </div>
     {visible && <div id={`${id}-screens`} ref={viewport} className="demo-screen-navigator-viewport" role="list" aria-label={`Screens in ${chapter.title}`} onKeyDown={navigate}>
       {screens.length ? <div className="demo-screen-navigator-track" data-drop-end={!!drag.moving && drag.before === null || undefined}>
@@ -91,11 +119,14 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, onSele
           <DemoOutlineScreenRow screen={screen} position={offset + index + 1} label={`Screen ${offset + index + 1}: ${screen.title}`}
             projectId={projectId} scopeKey={draft.chapters[0]?.id ?? projectId} active={selectedScreenId === screen.id} currentScreen={selectedScreenId === screen.id}
             disabled={disabled} onSelect={() => onSelect(screen.id)} onMediaFailure={onMediaFailure} />
+          {actions && <DemoThumbnailMenu screen={screen} actions={actions} disabled={disabled || insertionDisabled || !!drag.moving}
+            up={index > 0 ? () => void step(index, -1) : undefined}
+            down={index + 1 < screens.length ? () => void step(index, 1) : undefined} />}
           {insertion(index + 1)}
         </div>)}
       </div> : <p className="demo-screen-navigator-empty">No screens in this chapter yet.</p>}
     </div>}
-    {visible && screens.length > 1 && <small className="demo-screen-navigator-hint">Drag screens to reorder.</small>}
+    {visible && screens.length > 1 && <small className="demo-screen-navigator-hint">Drag to reorder or use Alt + ↑ / ↓.</small>}
     {drag.ghost && <div className="demo-screen-drag-ghost" data-selected={drag.ghost.selected || undefined} data-settling={drag.ghost.settling || undefined}
       style={{ left: drag.ghost.x - drag.ghost.offsetX, top: drag.ghost.y - drag.ghost.offsetY, width: drag.ghost.width, height: drag.ghost.height }} aria-hidden="true">
       <span className="demo-outline-screen-preview"><span className="demo-outline-screen-number">{drag.ghost.number}</span>

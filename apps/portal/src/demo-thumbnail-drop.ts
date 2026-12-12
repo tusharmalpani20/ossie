@@ -10,3 +10,9 @@ export function demoThumbnailDrop(chapterId: string, ids: readonly string[], mov
   const source = ids.indexOf(movingId);
   return to.previousScreenId === (ids[source - 1] ?? null) && to.nextScreenId === (ids[source + 1] ?? null) ? null : to;
 }
+
+export function demoThumbnailStep(chapterId: string, ids: readonly string[], index: number, direction: -1 | 1) {
+  const source = ids[index];
+  if (!source || !ids[index + direction]) return null;
+  return demoThumbnailDrop(chapterId, ids, source, ids[direction === -1 ? index - 1 : index + 2] ?? null);
+}

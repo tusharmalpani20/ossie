@@ -15,6 +15,7 @@ function fixture() {
 }
 function render(draft: DemoDraft, selectedScreenId?: string, disabled = false) {
   return renderToStaticMarkup(<DemoScreenNavigator draft={draft} projectId="private-project" selectedScreenId={selectedScreenId}
+    actions={{ onDetails() {}, onDuplicate() {}, onDeleteScreen() {}, onMoveScreen() {}, onAddChapter() {}, onMoveChapter() {}, onDeleteChapter() {} }}
     insertionDisabled={disabled} onInsert={() => {}} scopeKey="test-room" onGestureStart={() => true} onMove={async () => {}} onSelect={() => {}} onMediaFailure={async () => false} disabled={disabled} />);
 }
 
@@ -57,7 +58,18 @@ test('desktop rail shows screens immediately and provides every insertion gap', 
     expect(html).toContain('aria-label="Screen 2: Order screen 2"');
     expect(html).toContain('aria-label="Screen 3: Order screen 3"');
     expect(html).toContain('aria-label="Add screen at the start"');
+    expect(html).toContain('aria-label="Options for Order screen 2"');
+    expect(html).toContain('aria-label="Hide screen thumbnails"');
     expect(html).toContain('aria-label="Add screen after screen 2"');
     expect(html).toContain('aria-label="Add screen after screen 3"');
   } finally { globalThis.matchMedia = previous; }
+});
+
+test('single chapter keeps actions and count without a redundant picker', () => {
+  const draft = fixture();
+  draft.chapters.splice(1);
+  const html = render(draft);
+  expect(html).not.toContain('role="combobox"');
+  expect(html).toContain('1 screen');
+  expect(html).toContain('aria-label="Manage chapters"');
 });

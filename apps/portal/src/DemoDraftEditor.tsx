@@ -375,7 +375,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   }
   function selectDetails(id: string) {
     selectItem(id);
-    if (screen && "cardKind" in screen && id === screen.id) { requestAnimationFrame(() => document.getElementById(`demo-label-screen-${id}-title`)?.focus()); return; }
+    if (draft?.chapters.some(item => item.screens.some(candidate => candidate.id === id && "cardKind" in candidate))) { requestAnimationFrame(() => document.getElementById(`demo-label-screen-${id}-title`)?.focus()); return; }
     setInspectorOpen(true);
   }
   function inspectorInitialFocus() {
@@ -741,12 +741,19 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     {!draft ? <div className="workspace-card" aria-busy="true"><p>{collaboration.error ? "The shared Draft is not available yet." : "Connecting to the shared Draft…"}</p><div className="content-skeleton"><div /><div /><div /></div></div>
       : <div className="demo-editor-layout">
         <DemoScreenNavigator draft={draft} projectId={receipt.content.projectId} selectedScreenId={screen?.id}
+          selectedChapterId={chapter?.id} actions={{
+            onDetails: selectDetails,
+            onDuplicate: id => { selectItem(id); collaboration.dismissDemoScreen(); setDuplicatingScreen(id); },
+            onMoveScreen: id => { if (beginOrdering()) { selectItem(id); collaboration.dismissDemoScreenMove(); setMovingScreen(id); } },
+            onDeleteScreen: id => { selectItem(id); collaboration.dismissDemoScreen(); setDeletingScreen(id); },
+            onAddChapter: openChapterInsertion, onMoveChapter: openChapterMove, onDeleteChapter: openChapterDeletion,
+          }}
           onSelect={selectItem} onMediaFailure={mediaFailure} disabled={orderingUnavailable || thumbnailMove.pending}
           insertionDisabled={insertionDisabled || capture.isOpen || thumbnailMove.pending} onInsert={openInsertionAt} scopeKey={inspectorScope} onGestureStart={beginOrdering} onMove={(id, snapshot, to) => thumbnailMove.move(id, snapshot, to)} />
         <div className="demo-editor-stage">
         {ctaSettings && screen && !('cardKind' in screen) ? <DemoCtaPlacementPanel rect={ctaSettings.rect} overlaps={overlappingDemoCtas(screen.overlays, ctaSettings.rect, ctaSettings.ctaId)} editingTitle={cta?.title??"CTA"} disabled={moving||!collaboration.connected||!collaboration.synced||loadedScreen!==ctaSettings.screenId}
           onCancel={cancelCtaSettings} onReview={()=>setCtaSettingsReview(true)} /> : null}
-          <div className={`demo-editor-screen-heading${screen && "cardKind" in screen ? " sr-only" : ""}`} style={screen && !("cardKind" in screen) ? { maxWidth: `${480 * screen.width * (screen.crop?.width ?? 1) / (screen.height * (screen.crop?.height ?? 1))}px` } : undefined}><h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
+          <div className={`demo-editor-screen-heading${screen && "cardKind" in screen ? " sr-only" : ""}`}><h2 id="demo-selected-heading" tabIndex={-1}>{screen?.title ?? (active?.id === chapter?.id ? chapter?.title : active?.title)}</h2>
 </div>
           {screen && <p className="sr-only">Chapter {(draft.chapters.indexOf(chapter!) + 1)} · Screen {orderedScreens.findIndex(candidate => candidate.id === screen.id) + 1} of {orderedScreens.length} · {'cardKind' in screen ? `${screen.cardKind === 'welcome' ? 'Welcome' : 'Finish'} card · No image` : `Screenshot ${screen.width} × ${screen.height}`}</p>}
           {active?.id === chapter?.id && <p className="content-meta">Chapter {draft.chapters.indexOf(chapter!) + 1} of {draft.chapters.length} · {chapter!.screens.length ? `${chapter!.screens.length} Screens` : "No Screens"}</p>}
