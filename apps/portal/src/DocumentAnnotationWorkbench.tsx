@@ -28,17 +28,18 @@ import { DocumentCropEditor } from "./DocumentCropEditor";
 import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
-import { AnnotationInspector } from "./AnnotationInspector";
+import { AnnotationInspector, AnnotationDescription } from "./AnnotationInspector";
 import { DocumentAnnotationContext } from "./DocumentAnnotationContext";
 import { DocumentEditingCallouts } from "./DocumentImageCallouts";
 import { annotationKind } from "./AnnotationOverlay";
-import { adjustAnnotation, type MarkAdjustment } from "./annotation-geometry";
+import { adjustAnnotation, annotationIntersectsCrop, type MarkAdjustment } from "./annotation-geometry";
 import "./document-annotations.css";
 const empty: DocumentAnnotationBaseline = {
   annotations: [],
   altText: "",
   decorative: false,
 };
+const missingLabel = (mark: DocumentAnnotation) => !mark.label.trim() || mark.label.length > 1000;
 const inlineTools = [
   ["select", "Select annotation", MousePointer2],
   ["highlight", "Highlight", Highlighter],
@@ -97,7 +98,7 @@ export function DocumentAnnotationWorkbench({
     [imageLoaded, setImageLoaded] = useState(false),
     [imageFailed, setImageFailed] = useState(false),
     [imageRetry, setImageRetry] = useState(0),
-    [errors, setErrors] = useState<Record<string, string>>({}),
+    [showErrors, setShowErrors] = useState(false),
     [leave, setLeave] = useState(false),
     [cropMode, setCropMode] = useState<"direct" | "staged" | null>(inlineInitialCrop ? "direct" : null),
     [replacementOpen, setReplacementOpen] = useState(false),
@@ -120,7 +121,7 @@ export function DocumentAnnotationWorkbench({
     stage = useRef<HTMLDivElement>(null),
     inlineLeavePrompt = useRef<HTMLDivElement>(null),
     pendingLeave = useRef<(() => void) | null>(null),
-    focusLabel = useRef(false),
+    fieldFocus = useRef<"label" | "alt" | null>(null),
     authorityRef = useRef<() => Promise<"allowed" | "stale" | "denied">>(
       async () => "denied",
     ),
@@ -159,13 +160,16 @@ export function DocumentAnnotationWorkbench({
     stale ||
     conflict ||
     ["loading", "stale", "saved"].includes(view?.phase ?? "loading");
-  const saveDisabled =
-    disabled ||
-    !connected ||
-    view?.phase !== "ready" ||
-    Object.keys(errors).length > 0;
+  // A repeated Save can take the author to the next incomplete mark.
+  const saveDisabled = disabled || !connected || view?.phase !== "ready";
   const selectedMark =
     value.annotations.find((mark) => mark.id === selected) ?? null;
+  const missingAlt = !value.decorative && !value.altText.trim();
+  const errors: Record<string, string> = {};
+  if (showErrors && selectedMark && missingLabel(selectedMark))
+    errors.label = `Describe this ${annotationKind(selectedMark.type)} before saving.`;
+  if (showErrors && missingAlt)
+    errors.alt = "Describe the screenshot and marked information before saving.";
   const currentTool = inlineTool && inlineTool !== "select" ? inlineTool : tool;
   function refresh() {
     if (alive.current) render((value) => value + 1);
@@ -176,17 +180,6 @@ export function DocumentAnnotationWorkbench({
   function change(value: DocumentAnnotationBaseline) {
     if (!alive.current || controller.current?.blocked) return;
     history.current?.change(value);
-    setErrors((previous) => {
-      const next = { ...previous };
-      if (
-        value.annotations.every(
-          (mark) => mark.label.trim() && mark.label.length <= 1000,
-        )
-      )
-        delete next.label;
-      if (value.decorative || value.altText.trim()) delete next.alt;
-      return next;
-    });
     refresh();
   }
   function commit() {
@@ -215,7 +208,7 @@ export function DocumentAnnotationWorkbench({
       baseline.current = null;
       pendingLeave.current = null;
       setSelected(null);
-      setErrors({});
+      setShowErrors(false);
       setLeave(false);
       setDenied(true);
       callbacks.current.onUnavailable();
@@ -312,10 +305,12 @@ export function DocumentAnnotationWorkbench({
     };
   }, [contentId, projectId, generation, stepId]);
   useEffect(() => {
-    if (focusLabel.current && selectedMark && label.current) {
-      focusLabel.current = false;
-      label.current.focus({ preventScroll: inline });
-      if (inline) label.current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const field = fieldFocus.current === "label" ? label.current : fieldFocus.current === "alt" ? alt.current : null;
+    if (field) {
+      fieldFocus.current = null;
+      focusedInlineStage.current = true;
+      field.focus({ preventScroll: inline });
+      if (inline) field.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
   });
   useEffect(() => {
@@ -328,23 +323,12 @@ export function DocumentAnnotationWorkbench({
     if (inline && leave) inlineLeavePrompt.current?.focus();
   }, [inline, leave]);
   function validate() {
-    const fields: Record<string, string> = {};
-    const invalid = value.annotations.find(
-      (mark) => !mark.label.trim() || mark.label.length > 1000,
-    );
-    if (invalid) {
-      fields.label = `Describe this ${annotationKind(invalid.type)} before saving.`;
-      setSelected(invalid.id);
-      focusLabel.current = true;
-      label.current?.focus();
-    }
-    if (!value.decorative && !value.altText.trim()) {
-      fields.alt =
-        "Describe the screenshot and marked information before saving.";
-      if (!invalid) alt.current?.focus();
-    }
-    setErrors(fields);
-    return Object.keys(fields).length === 0;
+    const invalid = value.annotations.find(missingLabel);
+    if (!invalid && !missingAlt) return true;
+    setShowErrors(true);
+    if (invalid) setSelected(invalid.id);
+    fieldFocus.current = invalid ? "label" : "alt";
+    return false;
   }
   async function save() {
     commit();
@@ -433,7 +417,7 @@ export function DocumentAnnotationWorkbench({
       ],
     }));
     setSelected(id);
-    focusLabel.current = true;
+    fieldFocus.current = "label";
     if (inline) onInlineToolChange?.("select");
   }
   function nudge(dx: number, dy: number, adjustment: MarkAdjustment) {
@@ -460,7 +444,7 @@ export function DocumentAnnotationWorkbench({
       (mark) => mark.id !== selectedMark.id,
     );
     grouped((value) => ({ ...value, annotations: remaining }));
-    setSelected(remaining[0]?.id ?? null);
+    setSelected(inline ? null : remaining[0]?.id ?? null);
     stage.current?.focus({ preventScroll: true });
   }
   function undo(direction: "undo" | "redo") {
@@ -469,8 +453,8 @@ export function DocumentAnnotationWorkbench({
     if (
       !history.current?.value.annotations.some((mark) => mark.id === selected)
     )
-      setSelected(history.current?.value.annotations[0]?.id ?? null);
-    setErrors({});
+      setSelected(inline ? null : history.current?.value.annotations[0]?.id ?? null);
+    setShowErrors(false);
     refresh();
   }
   function select(id: string | null) {
@@ -485,7 +469,7 @@ export function DocumentAnnotationWorkbench({
     stage.current?.focus({ preventScroll: true });
   }
   function focusNewInlineLabel() {
-    focusLabel.current = true;
+    fieldFocus.current = "label";
     onInlineToolChange?.("select");
   }
   function openCrop() {
@@ -496,10 +480,11 @@ export function DocumentAnnotationWorkbench({
     setCropMode("staged");
   }
   const cropping = !!cropMode && !!review && !imageFailed;
+  const outsideCrop = inline && !!selectedMark && !annotationIntersectsCrop(selectedMark, value.crop);
   const inspector = review && <AnnotationInspector
     value={value} selected={selectedMark} onChange={change} onBegin={begin} onCommit={commit}
     onNudge={nudge} onRemove={remove} disabled={disabled} errors={errors} labelRef={label} altRef={alt}
-    compact={inline}
+    compact={inline} outsideCrop={outsideCrop}
   />;
   const leaveActions = <>
     <IconButton label="Stay here" variant="neutral" onClick={() => {
@@ -871,7 +856,12 @@ export function DocumentAnnotationWorkbench({
             </div>
           )}
         </div>
-        {!inline && inspector}
+        {/* Cropped-out marks have no stage handles. Keep their label editable
+            without exposing destructive controls for an invisible target. */}
+        {(!inline || outsideCrop) && inspector}
+        {inline && review && !value.decorative && !baseline.current?.altText.trim() &&
+          <AnnotationDescription value={value} disabled={disabled} error={errors.alt} altRef={alt}
+            onBegin={begin} onCommit={commit} onChange={change} />}
       </div>
       )}
       {!inline && !cropping && review && view?.phase === "ready" && dirty && (

@@ -15,6 +15,7 @@ let root: string, server: ReturnType<typeof Bun.serve>, started = false;
 const redactionRequests: Array<{method: string; path: string; body?: unknown}> = [];
 const edited = { draft: '01M3XCHYABZKBWQS08VDFWX741', step: '01M3XCHYABZKBWQS08VDFWX742', image: '01M3XCHYABZKBWQS08VDFWX743' };
 const saved: DocumentAnnotationProposal[] = [];
+let reviewAlt = "Example guide";
 async function browser(...args: string[]) {
   started = true;
   const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'),
@@ -82,12 +83,12 @@ createRoot(document.getElementById('root')).render(<Fixture/>);`);
       return Response.json({operationId, asset: {id: '01M3XCHYABZKBWQS08VDFWX74R', projectId: 'project', sourceAssetId: 'image', sourceType: 'derivative'}});
     }
     const content = { id: edited.draft, projectId: 'project', kind: 'document', generation: 1, revision: 2 };
-    const step = { id: edited.step, assetId: edited.image, title: 'Step 1', type: 'step', annotations: [], altText: 'Example guide' };
+    const step = { id: edited.step, assetId: edited.image, title: 'Step 1', type: 'step', annotations: [], altText: reviewAlt };
     if (path.startsWith(`/api/contents/${edited.draft}/annotation-operations/`) && request.method === 'POST') {
       const proposal = await request.json() as DocumentAnnotationProposal;
       saved.push(proposal);
       const { annotations, crop } = proposal;
-      const state = { ...step, annotations, ...(crop && { crop }) };
+      const state = { ...step, annotations, altText: proposal.altText, ...(crop && { crop }) };
       const stateDigest = await annotationDigest({ annotations, altText: state.altText, decorative: false, ...(crop && { crop }) });
       return Response.json({ content, draft: { kind: 'document', sections: [{ blocks: [state] }] },
         operation: { operationId: path.split('/').at(-1), generation: 1, stepId: step.id, assetId: step.assetId, revision: 2, changed: true, stateDigest } });
@@ -313,3 +314,58 @@ native('an inline crop stays one undoable edit alongside label, color and placem
     expect(saved.at(-1)?.annotations[0]).toMatchObject({ type: 'box', label: 'Account menu', color: 'primary', placement: 'bottom' });
   }
 }, 90_000);
+
+native('a crop cannot strand unlabeled marks outside the viewport or discard them on Save', async () => {
+  const before = saved.length;
+  await open(390, '?image&editing');
+  for (const kind of ['Box', 'Arrow']) {
+    await click('button', kind);
+    await wait('document.activeElement?.classList.contains("annotation-stage")');
+    await browser('press', 'Enter');
+    await wait('document.activeElement?.id === "annotation-label"');
+  }
+  await click('button', 'Crop screenshot');
+  await wait('document.activeElement?.classList.contains("crop-stage")');
+  const bounds = await evaluate('document.querySelector(".crop-stage").getBoundingClientRect().toJSON()');
+  const move = (x: number, y: number) => browser('mouse', 'move', String(Math.round(bounds.left + bounds.width * x)), String(Math.round(bounds.top + bounds.height * y)));
+  await move(.75, .7); await browser('mouse', 'down');
+  await move(.98, .95); await browser('mouse', 'up');
+  await click('button', 'Apply crop');
+  for (const kind of ['Box', 'Arrow']) {
+    await click('button', 'Save annotations');
+    await wait('document.activeElement?.id === "annotation-label"');
+    expect(await evaluate('document.activeElement.ariaLabel')).toBe(kind + ' label');
+    expect(await evaluate('document.activeElement.ariaInvalid')).toBe('true');
+    expect(await evaluate('document.querySelector(".annotation-inspector")?.innerText')).toContain('Outside crop');
+    expect(await evaluate('document.querySelectorAll(".annotation-inspector button").length')).toBe(0);
+    expect(saved.length).toBe(before);
+    await browser('fill', '#annotation-label', 'Describe ' + kind);
+  }
+  await click('button', 'Save annotations');
+  await wait('!document.querySelector(".annotation-workbench")');
+  expect(saved.length).toBe(before + 1);
+  expect(saved.at(-1)?.annotations.map(mark => mark.label)).toEqual(['Describe Box', 'Describe Arrow']);
+  expect(saved.at(-1)?.crop?.x).toBeCloseTo(.75, 2);
+}, 60_000);
+
+native('an incomplete informative review can be repaired inline without losing the crop', async () => {
+  const before = saved.length;
+  reviewAlt = '';
+  try {
+    await open(320, '?image&editing');
+    await click('button', 'Crop screenshot');
+    await wait('document.activeElement?.classList.contains("crop-stage")');
+    await browser('press', 'Enter');
+    await click('button', 'Save crop');
+    await wait('document.activeElement?.id === "annotation-alt"');
+    expect(await evaluate('document.activeElement.ariaInvalid')).toBe('true');
+    expect(saved.length).toBe(before);
+    await browser('fill', '#annotation-alt', 'A sample screenshot');
+    await click('button', 'Save annotations');
+    await wait('!document.querySelector(".annotation-workbench")');
+    expect(saved.at(-1)?.altText).toBe('A sample screenshot');
+    expect(saved.at(-1)?.crop?.width).toBeCloseTo(.8);
+  } finally {
+    reviewAlt = 'Example guide';
+  }
+}, 60_000);

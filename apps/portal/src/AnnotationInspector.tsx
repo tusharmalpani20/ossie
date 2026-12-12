@@ -55,6 +55,7 @@ export function AnnotationInspector({
   labelRef,
   altRef,
   compact = false,
+  outsideCrop = false,
 }: {
   value: DocumentAnnotationBaseline;
   selected: DocumentAnnotation | null;
@@ -68,6 +69,7 @@ export function AnnotationInspector({
   labelRef: RefObject<HTMLInputElement | null>;
   altRef: RefObject<HTMLTextAreaElement | null>;
   compact?: boolean;
+  outsideCrop?: boolean;
 }) {
   function label(text: string) {
     if (selected)
@@ -96,7 +98,7 @@ export function AnnotationInspector({
   </IconButton>;
   return (
     <aside className={`workspace-card annotation-inspector${compact ? " annotation-context-card" : ""}`} aria-label={compact ? title : undefined}>
-      {compact ? <div className="annotation-context-heading"><strong>{title}</strong>{deleteMark}</div> : <h2>{title}</h2>}
+      {compact ? <div className="annotation-context-heading"><strong>{title}</strong>{outsideCrop ? <span>Outside crop</span> : deleteMark}</div> : <h2>{title}</h2>}
       {!compact && selected?.type === "blur" && (
         <p className="content-note">
           Blur changes appearance only. The original screenshot still contains
@@ -129,7 +131,7 @@ export function AnnotationInspector({
           )}
         </div>
       )}
-      {selected && selected.type !== "blur" && (
+      {selected && !outsideCrop && selected.type !== "blur" && (
         <div className="annotation-context-appearance">
           <div role="group" aria-label="Annotation color">
             {annotationColors.map(({ value: color, label }) => {
@@ -191,34 +193,8 @@ export function AnnotationInspector({
           information. Annotation labels describe marks separately.
         </small>
       </div>
-      <div className="draft-label-field">
-        <label htmlFor="annotation-alt">
-          Screenshot alt text{value.decorative ? " (optional)" : " (required)"}
-        </label>
-        <Textarea
-          ref={altRef}
-          id="annotation-alt"
-          value={value.altText}
-          maxLength={1000}
-          disabled={disabled}
-          aria-invalid={!!errors.alt}
-          aria-describedby="annotation-alt-help annotation-alt-error"
-          onFocus={onBegin}
-          onBlur={onCommit}
-          onChange={(event) =>
-            onChange({ ...value, altText: event.target.value })
-          }
-        />
-        <small id="annotation-alt-help">
-          Describe the screenshot and relevant marked information. Decorative
-          images use empty alternative text when rendered.
-        </small>
-        {errors.alt && (
-          <p id="annotation-alt-error" className="field-error">
-            {errors.alt}
-          </p>
-        )}
-      </div>
+      <AnnotationDescription value={value} disabled={disabled} error={errors.alt} altRef={altRef}
+        onBegin={onBegin} onCommit={onCommit} onChange={onChange} />
       {selected && (
         <>
           <h3>Adjust {kind}</h3>
@@ -266,5 +242,45 @@ export function AnnotationInspector({
       )}
       </>}
     </aside>
+  );
+}
+
+export function AnnotationDescription({ value, disabled, error, altRef, onBegin, onCommit, onChange }: {
+  value: DocumentAnnotationBaseline;
+  disabled: boolean;
+  error?: string;
+  altRef: RefObject<HTMLTextAreaElement | null>;
+  onBegin: () => void;
+  onCommit: () => void;
+  onChange: (value: DocumentAnnotationBaseline) => void;
+}) {
+  return (
+    <div className="draft-label-field">
+      <label htmlFor="annotation-alt">
+        Screenshot alt text{value.decorative ? " (optional)" : " (required)"}
+      </label>
+      <Textarea
+        ref={altRef}
+        id="annotation-alt"
+        value={value.altText}
+        maxLength={1000}
+        disabled={disabled}
+        aria-invalid={!!error}
+        aria-describedby={error ? "annotation-alt-error" : "annotation-alt-help"}
+        onFocus={onBegin}
+        onBlur={onCommit}
+        onChange={(event) =>
+          onChange({ ...value, altText: event.target.value })
+        }
+      />
+      <small id="annotation-alt-help">
+        Describe the screenshot and its important details.
+      </small>
+      {error && (
+        <p id="annotation-alt-error" className="field-error">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
