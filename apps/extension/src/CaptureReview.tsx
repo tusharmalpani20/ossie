@@ -1,6 +1,6 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Trash2, ChevronLeft, ChevronRight, GripVertical, Undo2, ArrowLeft as CaptureArrowLeftIcon, ArrowUp as CaptureArrowUpIcon, ArrowDown as CaptureArrowDownIcon, Camera as CaptureCameraIcon, Check as CaptureCheckIcon, Eye as CaptureEyeIcon, RefreshCw as CaptureRefreshCwIcon, Pencil as CapturePencilIcon, Image as CaptureImageIcon, MinusCircle as CaptureMinusCircleIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CaptureFinishDestinationReview, CaptureRedactionOperation } from "@ossie/shared";
 import { checkedCaptureFinishReview } from "./capture-review-guards";
 import { Button } from "@ossie/ui/components/button";
@@ -78,6 +78,7 @@ export function CaptureReview({
   disabled,
   retakeDisabled = disabled,
   onFinish,
+  onDirtyChange,
   onBack,
   onDiscard,
   onCheckRedaction,
@@ -88,6 +89,7 @@ export function CaptureReview({
   connection: ConnectionState | null;
   disabled: boolean;
   retakeDisabled?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
   onFinish: (proposal: CaptureFinishProposal) => void;
   onBack: () => void;
   onDiscard?: (trigger: HTMLButtonElement) => void;
@@ -129,6 +131,12 @@ export function CaptureReview({
   const [redactionEdit, setRedactionEdit] = useState<{ actionId: string; context: string; receipt?: CaptureRedactionOperation } | null>(null);
   const [retakeOpen, setRetakeOpen] = useState(false);
   const [retakeComparison, setRetakeComparison] = useState<CaptureRetakeReviewView["unresolved"]>(null);
+  const editing = modified || annotationEdit !== null || redactionEdit !== null;
+  useLayoutEffect(() => {
+    if (!editing) return;
+    onDirtyChange?.(true);
+    return () => onDirtyChange?.(false);
+  }, [editing, onDirtyChange]);
   const retakeWaiting = !!capture.retake?.pending || !!capture.retake?.results.some(row => row.choice === null);
   const reviewLocked = retakeOpen || retakeWaiting || disabled || annotationEdit !== null || redactionEdit !== null || !!capture.redaction?.pending;
   const redactionDisabled = disabled || !connection?.sessionExpiresAt || !(Date.parse(connection.sessionExpiresAt) > Date.now())

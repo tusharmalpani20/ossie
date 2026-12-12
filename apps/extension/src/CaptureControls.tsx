@@ -49,6 +49,7 @@ export function CaptureControls({
   onBlocked,
   onHasRecord,
   onHasSavedReceipt,
+  onReviewDirtyChange,
   startBlocked = false,
   onBusy,
   onRefreshConnection,
@@ -59,6 +60,7 @@ export function CaptureControls({
   onBusy?: (busy: boolean) => void;
   onBlocked: (blocked: boolean) => void;
   onHasRecord: (hasRecord: boolean) => void;
+  onReviewDirtyChange?: (dirty: boolean) => void;
   onHasSavedReceipt?: (hasReceipt: boolean) => void;
   onRefreshConnection: () => void;
 }) {
@@ -570,6 +572,7 @@ export function CaptureControls({
                     disabled={reviewDisabled}
                     retakeDisabled={busy || !!readError}
                     onDiscard={confirmDiscard}
+                    onDirtyChange={onReviewDirtyChange}
                     onFinish={finish}
                     onBack={() => {
                       focusCaptureHeading.current = true;
@@ -628,7 +631,7 @@ export function CaptureControls({
                   {capture.progress.latest.map(item =>
                     <li key={item.sequence}><span>{item.sequence}</span>{item.instruction}</li>)}
                 </ol>}
-              {!review && canResume && !showPendingRetake && !capture.finishUnknown && capture.status !== "finalizing" && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
+              {!review && canResume && !showPendingRetake && !capture.finishUnknown && (capture.status === "paused" || capture.status === "recording") && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
                   Pause or resume with {capture.shortcut}.
