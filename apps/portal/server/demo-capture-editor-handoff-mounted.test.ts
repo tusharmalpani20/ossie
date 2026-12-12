@@ -554,6 +554,10 @@ native('actual editor gap preparation survives popup closure and fresh explicit 
     const hasCheck=await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Check capture Undo availability')`);
     if(hasCheck)await click('Check capture Undo availability');
     await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.getAttribute('aria-label')||b.textContent.trim())==='Undo'&&!b.disabled)`);
+    // Closing the gap picker returns focus far below the editor toolbar on narrow screens.
+    // Verify the actual hit target before clicking so a missed click cannot look like a failed save.
+    await evaluate(`document.querySelector('button[aria-label="Undo"]')?.scrollIntoView({block:"center",behavior:"instant"}) ?? true`);
+    await focus('Undo','capture-undo320');
     await click('Undo');
     await until(async()=>(await pin(s.id)).draft.revision===saved.draft.revision+1,'one guarded actor capture Undo');
     const undone=await pin(s.id);
