@@ -61,11 +61,17 @@ if(query.has('first-use')){
 if(query.has('signed-out'))Object.assign(state,{user:null,organization:null,project:null,sessionExpiresAt:null});
 if(query.has('new-instance'))Object.assign(state,{instance:null,user:null,organization:null,project:null,sessionExpiresAt:null});
 if(query.has('another-account'))state.user={...state.user,id:id(7)};
+if(query.has('review'))f.capture={...receipt,status:'reviewing',saved:null,session:{...receipt.session,state:'paused',contentId:null}};
 window.chrome={permissions:{request:async()=>true},windows:{getCurrent:async()=>({id:1})},sidePanel:{open:async()=>{}},storage:{onChanged:{addListener(fn){storageListeners.add(fn);},removeListener(fn){storageListeners.delete(fn);}}},runtime:{sendMessage:async message=>{
  if(message.action==='refresh'||message.action==='state'){if(message.action==='refresh')f.refreshReads++;else f.storedReads++;return {ok:true,data:structuredClone(state)};}
  if(message.action==='captureStart'){f.starts.push(structuredClone(message));return {ok:true,data:null};}
  if(message.action==='verify')return {ok:false,status:f.verifyStatus,error:f.verifyStatus===403?'Allow access to this instance.':f.verifyStatus===422?'This is not a compatible Ossie instance.':'The instance could not confirm the result. Retry or check this same instance.'};
  if(message.action==='captureState'){f.captureReads++;return {ok:true,data:f.capture};}
+ if(message.action==='captureActions')return {ok:true,data:{total:1,page:1,pageSize:25,items:[{
+   id:id(9),assetId:id(10),sequence:1,instruction:'Select the project',pageTitle:'Projects',sourceUrl:null,
+   viewport:{width:100,height:80},click:{x:0.5,y:0.5},capturedAt:'2026-01-01T00:00:00.000Z'
+ }]}};
+ if(message.action==='capturePreview')return {ok:true,data:{dataUrl:document.createElement('canvas').toDataURL()}};
  if(message.action==='captureClearSaved'){f.clearSavedCalls++;f.capture=null;return {ok:true,data:null};}
  if(message.action==='captureStepScreenshotState')return {ok:true,data:{phase:'empty'}};
  if(message.action==='extensionRecentContents'){
@@ -247,6 +253,25 @@ mounted('the popup masks a completed receipt outside its original account and pr
     'https://example.invalid/projects/00000000000000000000000003?view=documents&contentId=00000000000000000000000006&contentEdit=1',
     '_blank', 'noopener,noreferrer',
   ]);
+}, 30000);
+
+mounted('unsaved popup edits block leaving for the side panel or workspace until the review is clean', async () => {
+  await browser('open', `${server.url.href}?popup=1&review=1`);
+  await browser('wait', '--fn', '!!document.querySelector("#capture-review-instruction:enabled")');
+  const panelButton = 'button[aria-label*="side panel"]';
+  const canSwitch = `!!document.querySelector('${panelButton}:enabled')`;
+  await browser('wait', '--fn', canSwitch);
+  await browser('find', 'label', 'Instruction', 'fill', 'Select the destination project');
+  await browser('wait', '--fn', `!!document.querySelector('${panelButton}:disabled')`);
+  await browser('find', 'role', 'button', 'click', '--name', 'Account settings', '--exact');
+  await browser('wait', '--text', 'Save or discard your review edits');
+  expect(await evaluate(`[...document.querySelectorAll('[role="dialog"] button')].find(b=>b.textContent.includes('Open Ossie workspace')).disabled`)).toBe(true);
+  await browser('press', 'Escape');
+  await browser('wait', '--fn', '!document.querySelector("[role=dialog]")');
+  expect(await evaluate('document.getElementById("capture-review-instruction").value')).toBe('Select the destination project');
+  await browser('find', 'label', 'Instruction', 'fill', 'Select the project');
+  await browser('wait', '--fn', canSwitch);
+  expect(await evaluate(canSwitch)).toBe(true);
 }, 30000);
 
 mounted('side panel failures are visible before sign-in and clear when a retry succeeds', async () => {

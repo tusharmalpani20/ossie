@@ -42,6 +42,7 @@ export function Popup() {
   const [readErrorStatus, setReadErrorStatus] = useState<number>();
   const [errorStatus, setErrorStatus] = useState<number>();
   const [sidePanelError, setSidePanelError] = useState("");
+  const [reviewDirty, setReviewDirty] = useState(false);
   const [notice, setNotice] = useState("");
   const [picker, setPicker] = useState<"organization" | "project" | null>(null);
   const [dialog, setDialog] = useState<"account" | "signout" | "label" | null>(null);
@@ -296,6 +297,9 @@ export function Popup() {
       : (heading.current ??
         document.querySelector<HTMLElement>(".extension-content h1"));
   const signedIn = !!state?.user;
+  const sidePanel = location.pathname.endsWith("/sidepanel.html");
+  // Opening another surface closes the popup and discards its local review.
+  const keepPopupOpen = reviewDirty && !sidePanel;
   const disabled = busy || unknown || !!readError || captureBlocked;
   const showDestinationControls =
     !captureBlocked && (!workflowHasSavedReceipt || showCaptureDestination);
@@ -341,7 +345,7 @@ export function Popup() {
     <main
       className="extension-popup"
       data-connection={state && !signedIn ? "signed-out" : "signed-in"}
-      data-sidepanel={location.pathname.endsWith("/sidepanel.html")}
+      data-sidepanel={sidePanel}
     >
       <header className="extension-header">
         <div className="extension-brand">
@@ -350,7 +354,7 @@ export function Popup() {
         </div>
         <div className="extension-header-actions">
           <span id="extension-camera-slot" />
-          <OpenSidePanelButton onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
+          <OpenSidePanelButton reviewDirty={keepPopupOpen} onError={setSidePanelError} onOpen={() => setSidePanelError("")} />
             {signedIn && workflowHasSavedReceipt && !captureBlocked && (
               <IconButton label={showCaptureDestination ? "Hide destination controls" : "Change destination"}
                 variant="neutral" onClick={() => setShowCaptureDestination((value) => !value)}
@@ -504,6 +508,7 @@ export function Popup() {
           connection={state}
           connectionDisabled={busy || unknown || !!readError}
           startBlocked={screenshotBlocked}
+          onReviewDirtyChange={setReviewDirty}
           onBusy={setWorkflowBusy}
           onBlocked={setWorkflowBlocked}
           onHasRecord={setWorkflowHasRecord}
@@ -536,14 +541,16 @@ export function Popup() {
                 <Pencil aria-hidden="true" />
               </IconButton>
             </div>
-            <Button variant="ghost" disabled={busy || unknown} onClick={openPortal}>
+            <Button variant="ghost" disabled={busy || unknown || keepPopupOpen} onClick={openPortal}>
               <House aria-hidden="true" />Open Ossie workspace
             </Button>
             <Button variant="ghost" disabled={busy || unknown || captureBlocked}
               onClick={() => openSignout()}>
               <Unplug aria-hidden="true" />Sign out and change instance
             </Button>
-            {captureBlocked && <p>Finish or discard the capture before switching accounts.</p>}
+            {keepPopupOpen
+              ? <p>Save or discard your review edits before leaving this popup.</p>
+              : captureBlocked && <p>Finish or discard the capture before switching accounts.</p>}
           </DialogContent>
         </Dialog>
       )}
