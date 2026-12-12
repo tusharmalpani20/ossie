@@ -21,6 +21,6 @@ export function demoPublicationRepairTarget(issue: DemoPublicationReviewIssue): 
   }
   // Journey-wide route issues select the start Screen rather than one overlay.
   if (location.field === 'destination' && !overlayId && screenId) return document.getElementById(`demo-label-screen-${screenId}-title`);
-  if (location.field === 'destination' && overlayId) return document.querySelector<HTMLElement>('.demo-guide-destination-fields [role="radio"], #demo-destination-url');
+  if (location.field === 'destination' && overlayId) return document.querySelector<HTMLElement>('.demo-guide-destination-fields [role="combobox"], #demo-destination-url');
   return null;
 }

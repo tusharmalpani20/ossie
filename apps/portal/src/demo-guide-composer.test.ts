@@ -23,3 +23,14 @@ test("Short viewports use the side of the target when vertical space runs out", 
   expect(guideComposerPosition(view, { x: 800, y: 190 }, size)).toEqual({left: 434, top: 60});
   expect(guideComposerPosition(view, { x: 120, y: 190 }, size)).toEqual({left: 146, top: 60});
 });
+
+test("Offscreen targets cannot move the composer out of reach", () => {
+  const view = { width: 760, height: 560 }, size = { width: 360, height: 300 };
+  for (const x of [-600, 1800]) for (const y of [-500, 1200]) {
+    const position = guideComposerPosition(view, { x, y }, size);
+    expect(position.left).toBeGreaterThanOrEqual(12);
+    expect(position.top).toBeGreaterThanOrEqual(12);
+    expect(position.left + size.width).toBeLessThanOrEqual(view.width - 12);
+    expect(position.top + size.height).toBeLessThanOrEqual(view.height - 12);
+  }
+});

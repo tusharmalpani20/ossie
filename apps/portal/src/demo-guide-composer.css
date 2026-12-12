@@ -30,3 +30,5 @@
     border-bottom-left-radius: 0; border-bottom-right-radius: 0;
   }
 }
+.demo-guide-discard { display: flex; flex-wrap: wrap; gap: 12px; }
+.demo-guide-discard > strong { flex: 1 0 100%; }

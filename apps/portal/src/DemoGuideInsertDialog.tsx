@@ -43,6 +43,7 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
     return { type: index >= 0 && screens[index + 1] ? "next" : "none", target: "" };
   });
   const localId = useRef(createId());
+  const [discard, setDiscard] = useState(false);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; accessibleText?: string }>({});
   const [error, setError] = useState(""), [working, setWorking] = useState(false), [preparing, setPreparing] = useState(false);
@@ -125,13 +126,19 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
     return <div className="demo-reviewed-gap"><strong>{label}</strong>
       <p>{previous ? `After “${previous.title}”` : "First Guide"} · At the end of this Screen’s Guides</p></div>;
   }
+  function cancel() {
+    if (locked) return;
+    if (title || accessibleText || destination.target) setDiscard(true);
+    else onClose();
+  }
   return <Dialog open onOpenChange={(open, details) => {
-    if (open || locked) return;
-    if (details.reason === "outside-press" && (title || accessibleText)) {
+    if (open || locked || ("isComposing" in details.event && details.event.isComposing)) return;
+    if (discard) { setDiscard(false); requestAnimationFrame(() => titleInput.current?.focus()); return; }
+    if (details.reason === "outside-press" && (title || accessibleText || destination.target)) {
       submit();
       return;
     }
-    onClose();
+    cancel();
   }}>
     <DialogContent ref={composer} className="demo-guide-composer" showCloseButton={false}
     initialFocus={() => titleInput.current}
@@ -147,6 +154,11 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
     }}
     >
       <DialogTitle className="sr-only">{state.unknown ? "Instruction not confirmed" : "Add instruction"}</DialogTitle>
+      {discard ? <div role="alert" className="demo-guide-discard">
+        <strong>Discard this instruction?</strong>
+        <Button autoFocus variant="neutral" onClick={() => {setDiscard(false);requestAnimationFrame(() => titleInput.current?.focus());}}>Keep editing</Button>
+        <Button variant="danger" onClick={onClose}>Discard</Button>
+      </div> : <>
       <Field id="demo-new-guide-title" label="Instruction" error={errors.title}>
         <Textarea id="demo-new-guide-title" ref={titleInput} rows={1} required maxLength={1000} value={title} disabled={stale || locked}
           aria-invalid={!!errors.title} aria-describedby={errors.title ? "demo-new-guide-title-error" : undefined}
@@ -174,14 +186,16 @@ export function DemoGuideInsertDialog({ draft, screenId, point, state, stale, co
       {state.unknown && <><p className="content-note" role="status">The result is not confirmed. Check this exact outcome without sending another Add.</p>
         <Button variant="neutral" disabled={state.pending} onClick={onCheck}>Check Guide outcome</Button></>}
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
+      {preparing && <small role="status">Checking where to add this instruction…</small>}
       <footer>
         <IconButton label="Customize spoken name" aria-expanded={accessibilityOpen} variant="neutral" disabled={stale || locked}
           onClick={() => setAccessibilityOpen(!accessibilityOpen)}><Accessibility /></IconButton>
-        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={onClose}><X /></IconButton>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={cancel}><X /></IconButton>
         <IconButton label={preparing ? "Checking position…" : state.pending || working ? "Adding…" : "Add instruction"}
           disabled={stale || !connected || locked || preparing || changed || state.conflict || !current.screen || revision === null || !!errors.title || !!errors.accessibleText || !!destinationError}
           onClick={submit}><Check /></IconButton>
       </footer>
+      </>}
     </DialogContent>
   </Dialog>;
 }
