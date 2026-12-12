@@ -1,26 +1,47 @@
+/* The editor uses the stage gutters. A cropped screenshot still clips its own pixels. */
+.demo-draft-editor .demo-stage-viewport { position: relative; }
 .demo-guide-bubble.demo-guide-bubble-editor {
-  width: min(420px, calc(100% - 16px));
+  width: min(354px, calc(100% - 16px));
+  padding: 10px;
+  max-height: none;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
   background: var(--surface);
   color: var(--foreground);
 }
-.demo-guide-bubble-editor-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.demo-guide-bubble-editor[data-docked] { position: relative; margin: 14px auto 0; }
+.demo-guide-bubble-editor-actions { display: flex; align-items: center; gap: 8px; }
+.demo-guide-bubble-editor-actions > :first-child { margin-right: auto; }
 .demo-guide-bubble-editor .draft-label-field { min-width: 0; }
-.demo-guide-bubble-editor .draft-label-field + .draft-label-field { margin-top: 12px; }
-.demo-guide-bubble-editor .draft-label-field small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.demo-guide-bubble-editor input, .demo-guide-bubble-editor textarea { width: 100%; min-width: 0; }
-.demo-guide-bubble-editor textarea { min-height: 72px; }
+.demo-guide-bubble-editor .draft-label-field > label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.demo-guide-inline-title,
+:is(.demo-guide-bubble-editor, .demo-guide-inline-mobile) .markdown-textarea-source {
+  width: 100%; min-width: 0; min-height: 36px; padding: 6px;
+  line-height: 1.4; resize: none; field-sizing: content;
+}
+.demo-guide-inline-title { font-weight: 700; }
+.demo-guide-bubble-editor textarea:not(:focus,:hover,[aria-invalid=true]) {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+.demo-guide-bubble-editor textarea:focus { outline: 2px solid var(--focus-ring); }
+.demo-guide-bubble-editor:has(.demo-guide-add-description) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+.demo-guide-bubble-editor-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+.demo-guide-bubble-editor .demo-guide-add-description { align-self: center; }
+.demo-guide-bubble-editor .demo-guide-action-summary {
+  margin: 0; padding-inline: 8px; font-size: 12px; color: var(--muted-ink); font-weight: 600;
+}
+.demo-guide-grip { cursor: grab; padding: 6px; touch-action: none; user-select: none; }
+.demo-guide-grip:active { cursor: grabbing; }
+.demo-guide-grip svg { width: 18px; height: 18px; }
 
-.demo-guide-bubble-editor .demo-guide-action-summary { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 8px; font-size: 12px; color: var(--muted-ink); }
-/* Inline copy reads like the viewer instruction; labels remain available to assistive tools. */
-.demo-guide-bubble.demo-guide-bubble-editor { width: min(420px, calc(100% - 24px)); padding: 20px; }
-.demo-guide-bubble-editor-actions { position: absolute; top: 8px; right: 8px; margin: 0; }
-.demo-guide-bubble-editor .draft-label-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.demo-guide-bubble-editor .draft-label-field:has(input) { padding-right: 96px; margin-bottom: 16px; }
-.demo-guide-bubble-editor input:not(:focus) { background: transparent; border-color: transparent; box-shadow: none; }
-.demo-guide-bubble-editor input { font-weight: 700; padding-inline: 4px; }
-.demo-guide-bubble-editor .draft-label-field + .draft-label-field { margin-top: 16px; }
-.demo-guide-bubble-editor-actions { right: 60px; top: 12px; }
-.demo-guide-bubble-dismiss { position: absolute; top: 12px; right: 10px; }
-.demo-guide-bubble-editor .document-body-toolbar { gap: 8px; margin-block: 12px; }
-.demo-guide-bubble-editor .document-body-toolbar button { width: 36px; height: 36px; padding: 8px; }
-.demo-guide-bubble-editor .markdown-textarea-source { min-height: 156px; padding: 12px; line-height: 1.6; }
+:is(.demo-guide-bubble-editor, .demo-guide-inline-mobile) .markdown-body-preview {
+  min-height: 36px; padding: 6px; line-height: 1.4;
+}
+:is(.demo-guide-bubble-editor, .demo-guide-inline-mobile) .document-body-toolbar { gap: 8px; margin-bottom: 8px; }

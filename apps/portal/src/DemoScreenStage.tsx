@@ -37,6 +37,8 @@ type Props = DemoScreenMediaScope & {
   selectedGuideId?: string | null;
   onSelectGuide?: (id: string) => void;
   onDismissGuide?: () => void;
+  onDeleteGuide?: () => void;
+  onPlaceBubble?: (side: DemoGuideAppearance["placement"]) => void;
   onInspectGuide?: (id: string) => void;
   cardEditor?: { title: ReactNode; body: ReactNode };
   guideEditor?: ReactNode;
@@ -79,7 +81,7 @@ export function DemoScreenStage(props: Props) {
   return <ScreenImage key={`${scope}:${props.screen.id}:${props.screen.assetId}:${props.resetKey}`} {...props} screen={props.screen} />;
 }
 
-function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onDismissGuide, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, onMoveOverlay, onOverlayGesture, playback, positionDisabled, guideSettingsDisabled, appearance, onReady, rectanglePicking, proposedGuide, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
+function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePreviewMediaBase, screen, onFailure, position, selectedGuideId, onSelectGuide, onDismissGuide, onDeleteGuide, onPlaceBubble, onInspectGuide, guideEditor, guideActionSummary, onGuideFitChange, onEditPosition, onMoveOverlay, onOverlayGesture, playback, positionDisabled, guideSettingsDisabled, appearance, onReady, rectanglePicking, proposedGuide, placement, ctaPlacement, highlightPlacement, textNotePlacement, editorZoom, editorActions, onReplace, replaceDisabled }: Props & {screen:DemoScreenshotScreen}) {
   const [loaded, setLoaded] = useState(false);
   const loadingId = useId();
   const [zoom, setZoom] = useState<DemoStageZoom>("fit");
@@ -203,6 +205,9 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const [asset, setAsset] = useState<Pick<MediaAsset, "id" | "mimeType" | "width" | "height"> | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const visibleGuide = loaded && !placing && selectedGuideId
+    ? screen.overlays.find((item): item is DemoGuide => item.type === "guide" && item.id === selectedGuideId && pointVisible(position?.preview ?? item.point))
+    : null;
   const [bubbleFit, setBubbleFit] = useState({ adjusted: false, overlapsTarget: false, clipped: false });
   const reportBubbleFit = useCallback((adjusted: boolean, overlapsTarget: boolean, clipped: boolean) => {
     setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget && previous.clipped === clipped
@@ -423,7 +428,10 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
         </Button> : <span key={guide.id} className="demo-guide-point demo-guide-hotspot"
           style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
           role="img" aria-label={`Guide ${index + 1}: ${guide.accessibleText}`} />;})}
-        {loaded && !placing && selectedGuideId && screen.overlays.filter((guide): guide is DemoGuide=>guide.type==="guide"&&guide.id===selectedGuideId&&pointVisible(position?.preview??guide.point)).map(guide=><DemoGuideBubble actionSummary={guideActionSummary} key={guide.id} guide={guide} point={projected(position?.preview??guide.point)} appearance={appearance?.value??guide.appearance??{placement:"auto",pointerVisible:true}} proposed={appearance?.proposed??false} onFit={reportBubbleFit} editor={!playback ? guideEditor : undefined} onDismiss={!playback && guideEditor ? onDismissGuide : undefined} onSettings={!playback && guideEditor && onInspectGuide ? () => onInspectGuide(guide.id) : undefined} settingsDisabled={guideSettingsDisabled} disabled={positionDisabled} />)}
+        {visibleGuide && !guideEditor && <DemoGuideBubble key={visibleGuide.id} guide={visibleGuide}
+          point={projected(position?.preview ?? visibleGuide.point)}
+          appearance={appearance?.value ?? visibleGuide.appearance ?? {placement:"auto",pointerVisible:true}}
+          proposed={appearance?.proposed ?? false} onFit={reportBubbleFit} />}
         {loaded && proposedGuide && <span id="demo-new-guide-marker" className="demo-guide-point demo-guide-hotspot"
           role="img" aria-label="Proposed Guide point" style={{left:`${projected(proposedGuide.point).x*100}%`,top:`${projected(proposedGuide.point).y*100}%`}} />}
         {loaded && rectanglePicking && <DemoOverlayPlacementCapture picking={rectanglePicking} crop={screen.crop}
@@ -440,8 +448,16 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
             else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); placement.onCancel(); }
           }} /> }
       </div>
+        {visibleGuide && guideEditor && !playback && <DemoGuideBubble key={visibleGuide.id} guide={visibleGuide}
+          point={projected(position?.preview ?? visibleGuide.point)}
+          appearance={appearance?.value ?? visibleGuide.appearance ?? {placement:"auto",pointerVisible:true}}
+          proposed={appearance?.proposed ?? false} onFit={reportBubbleFit}
+          editor={guideEditor} actionSummary={guideActionSummary} onDismiss={onDismissGuide}
+          onSettings={onInspectGuide ? () => onInspectGuide(visibleGuide.id) : undefined}
+          onDelete={onDeleteGuide} onPlaceBubble={onPlaceBubble}
+          settingsDisabled={guideSettingsDisabled} disabled={positionDisabled} />}
       </div>
-      <figcaption className={loaded && editorZoom && zoom === "fit" && !placing && !appearance?.proposed && !bubbleFit.clipped && !bubbleFit.overlapsTarget ? "sr-only" : undefined}>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : publicMediaBase !== undefined ? null : "Loading screenshot…"}
+      <figcaption className={loaded && editorZoom && zoom === "fit" && !placing && !appearance?.proposed && (guideEditor || (!bubbleFit.clipped && !bubbleFit.overlapsTarget)) ? "sr-only" : undefined}>{loaded ? editorZoom && zoom !== "fit" ? `Screenshot shown at ${zoom}% of its original pixel size${screen.crop ? " through the saved crop" : " without cropping"}.` : screen.crop ? "Saved crop fits the stage; original pixels and Overlay coordinates are retained." : publicMediaBase !== undefined ? null : "Screenshot fits the stage without cropping." : publicMediaBase !== undefined ? null : "Loading screenshot…"}
         {asset.mimeType === "image/gif" && (loaded || publicMediaBase === undefined) && " GIF shown as a still."}
         {loaded && screen.overlays.some(overlay=>overlay.type==="cta") && <span>CTA buttons fit this stage without changing their saved rectangles. {playback ? "Full labels and actions are below the screenshot." : "Full labels are retained in Overlay details."}</span>}
         {loaded && screen.overlays.some(overlay=>overlay.type==="text") && <span>Text notes fit this stage for readability without changing their saved rectangles. {playback ? "Full notes are below the screenshot." : "Scroll each caption to read its full body."}</span>}

@@ -28,3 +28,18 @@ test('Guide editing exposes named settings and dismissal actions without adding 
   expect(playback).not.toContain('aria-label="Close Guide"');
   expect(playback).not.toContain('aria-label="Guide settings"');
 });
+
+test('author controls offer independent placement and a contextual delete only while editable', () => {
+  const guide: DemoGuide = { id: 'guide', type: 'guide', trigger: 'click', enabled: true, title: 'Check order',
+    accessibleText: 'Check order', body: '', point: { x: .5, y: .5 }, destination: { type: 'next' } };
+  const props = { guide, point: guide.point, appearance: { placement: 'auto' as const, pointerVisible: true },
+    proposed: false, onFit: () => {}, onPlaceBubble: () => {}, onDelete: () => {} };
+  const edit = renderToStaticMarkup(<DemoGuideBubble {...props} editor={<input />} />);
+  expect(edit).toContain('aria-label="Delete Guide"');
+  expect(edit).toContain('demo-guide-grip');
+  expect(edit).toContain('Next screen');
+  expect(renderToStaticMarkup(<DemoGuideBubble {...props} editor={<input />} disabled />)).not.toContain('demo-guide-grip');
+  const viewer = renderToStaticMarkup(<DemoGuideBubble {...props} />);
+  expect(viewer).not.toContain('demo-guide-grip');
+  expect(viewer).not.toContain('Delete Guide');
+});

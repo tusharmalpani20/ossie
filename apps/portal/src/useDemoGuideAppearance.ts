@@ -31,5 +31,16 @@ export function useDemoGuideAppearance(props:Props){
     try{props.apply(props.guideId,proposal.review,proposal.next);discard();}
     catch(reason){setError(reason instanceof Error?reason.message:'The appearance could not be applied.');setNeedsReview(true);}
   }
-  return {values,current:current?.appearance??props.savedAppearance,dirty:!!proposal,stale,needsReview,error,edit,discard,reviewCurrent,apply};
+  // A drag captures this closure at pointer-down. The same field-level review
+  // as the inspector prevents a stale drop from overwriting a peer's choice.
+  function place(placement: DemoGuideAppearance['placement']) {
+    if (!props.guideId || !props.connected || props.disabled || proposal || !current) return;
+    try {
+      props.apply(props.guideId, current, { ...current.appearance, placement });
+      setError('');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to move the instruction. Try again.');
+    }
+  }
+  return {values,place,current:current?.appearance??props.savedAppearance,dirty:!!proposal,stale,needsReview,error,edit,discard,reviewCurrent,apply};
 }
