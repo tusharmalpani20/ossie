@@ -1,5 +1,5 @@
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { annotationIntersectsCrop } from "./annotation-geometry";
+import { annotationIntersectsCrop, visibleAnnotationArrowMidpoint } from "./annotation-geometry";
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };
@@ -43,8 +43,8 @@ function targetOf(mark: DocumentAnnotation, stage: Size, crop: DocumentCrop): Re
   return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
 }
 
-// Detect neighboring wide, shallow marks in source coordinates so reader and
-// print agree even when their measured label sizes and screenshot widths differ.
+// The drawing surface and packaged exports group rows in source coordinates.
+// The interactive reader tests actual label sizes before grouping anything.
 export function crowdedDocumentRows(marks: readonly DocumentAnnotation[], crop = fullImage) {
   const rows = marks.map(mark => {
     const target = targetOf(mark, { width: 1, height: 1 }, crop);
@@ -154,31 +154,139 @@ export function layoutDocumentCallouts(
   const targets = marks.map(mark => targetOf(mark, stage, crop));
   if (crowdedDocumentRows(marks, crop).length)
     return sideColumn ? rowNotes(stage, marks, sizes, crop, targets) : marks.map(() => null);
-  const placed: Rect[] = [];
-  const connectors: Rect[] = [];
+  const placed: InlineNote[] = [];
   return marks.map<DocumentCalloutPosition | null>((mark, index) => {
-    const target = targets[index], label = sizes[index];
-    if (mark.type === "blur" || !mark.label.trim() || !target || !label?.width || !label.height) return null;
-    const order = mark.placement ? [mark.placement, ...sides.filter(side => side !== mark.placement)] : sides;
-    for (const side of order) {
-      const position = candidate(stage, target, label, side);
-      if (!position?.anchor || !position.edge) continue;
-      const connector = connectorBounds(position.anchor, position.edge);
-      if (targets.some((other, i) => other && (intersects(position, other, 4)
-        || i !== index && intersects(connector, other, 3)))) continue;
-      if (marks.some((other, i) => arrowCrosses(other, position, stage, crop)
-        || i !== index && arrowCrosses(other, connector, stage, crop))) continue;
-      if (placed.some(other => intersects(position, other, 6) || intersects(connector, other, 3))
-        || connectors.some(other => intersects(position, other, 3) || intersects(connector, other, 3))) continue;
-      placed.push(position);
-      connectors.push(connector);
-      return position;
-    }
-    return null;
+    if (mark.type === "blur" || !mark.label.trim()) return null;
+    const note = inlineOptions(stage, marks, sizes[index], crop, targets, index)
+      .find(option => fitsAlongside(option, placed));
+    if (note) placed.push(note);
+    return note?.position ?? null;
   });
 }
 
-/** Reader, editor, packaged HTML and PDF all measure the final font and image.
+type InlineNote = { position: DocumentCalloutPosition; connector: Rect };
+
+function inlineOptions(stage: Size, marks: readonly DocumentAnnotation[], label: Size | undefined,
+  crop: DocumentCrop, targets: (Rect | null)[], index: number): InlineNote[] {
+  const target = targets[index], mark = marks[index]!;
+  if (!target || !label?.width || !label.height) return [];
+  const preferred = mark.type !== "blur" && mark.placement;
+  const order = preferred ? [preferred, ...sides.filter(side => side !== preferred)] : sides;
+  const options: InlineNote[] = [];
+  for (const side of order) {
+    const position = candidate(stage, target, label, side);
+    if (!position?.anchor || !position.edge) continue;
+    const connector = connectorBounds(position.anchor, position.edge);
+    if (targets.some((other, i) => other && (intersects(position, other, 4)
+      || i !== index && intersects(connector, other, 3)))) continue;
+    if (marks.some((other, i) => arrowCrosses(other, position, stage, crop)
+      || i !== index && arrowCrosses(other, connector, stage, crop))) continue;
+    options.push({ position, connector });
+  }
+  return options;
+}
+
+function fitsAlongside({ position, connector }: InlineNote, placed: InlineNote[]) {
+  return !placed.some(other => intersects(position, other.position, 6) || intersects(connector, other.position, 3)
+    || intersects(position, other.connector, 3) || intersects(connector, other.connector, 3));
+}
+
+export type ReaderMarker = { index: number; left: number; top: number; size: number };
+
+/** Resolve the whole screenshot together. A flexible label can give up its
+ * preferred side to another label that only has one possible location. */
+export function layoutReaderNotes(stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage) {
+  const positions = marks.map<DocumentCalloutPosition | null>(() => null);
+  const inline = { positions, markers: [] as ReaderMarker[], right: 0, bottom: 0 };
+  // A hidden preview can be observed before it first has a measurable size.
+  if (!(stage.width > 0 && stage.height > 0)) return inline;
+  const targets = marks.map(mark => targetOf(mark, stage, crop));
+  const visible = marks.flatMap((mark, index) =>
+    mark.label.trim() && annotationIntersectsCrop(mark, crop) ? [index] : []);
+  const choices = visible.map(index => ({ index, options: inlineOptions(stage, marks, sizes[index], crop, targets, index) }))
+    .sort((a, b) => a.options.length - b.options.length);
+  const placed: InlineNote[] = [];
+  // Bound work on adversarially dense images during live resizing.
+  let remaining = 2048;
+  function fit(): boolean {
+    if (placed.length === choices.length) return true;
+    for (const option of choices[placed.length]!.options) {
+      if (--remaining < 0) return false;
+      if (!fitsAlongside(option, placed)) continue;
+      placed.push(option);
+      if (fit()) return true;
+      placed.pop();
+    }
+    return false;
+  }
+  if (fit()) {
+    placed.forEach((note, i) => positions[choices[i]!.index] = note.position);
+    return inline;
+  }
+  return { positions, ...numberedMarkers(stage, marks, visible, crop) };
+}
+
+function numberedMarkers(frame: Size, marks: readonly DocumentAnnotation[], visible: number[], crop: DocumentCrop) {
+  const right = Math.min(32, frame.width / 2);
+  const width = frame.width - right;
+  const height = frame.width ? frame.height * width / frame.width : 0;
+  const stage = { width, height };
+  const targets = marks.map(mark => {
+    const target = targetOf(mark, stage, crop);
+    if (target || mark.type !== "arrow") return target;
+    const point = visibleAnnotationArrowMidpoint(mark, crop);
+    return point && { left: (point.x - crop.x) / crop.width * width,
+      top: (point.y - crop.y) / crop.height * height, width: 0, height: 0 };
+  });
+  const ordered = visible.flatMap(index => {
+    const target = targets[index];
+    return target ? [{ index, target, center: target.top + target.height / 2 }] : [];
+  }).sort((a, b) => a.center - b.center || a.target.left - b.target.left);
+  const closest = ordered.reduce((gap, row, i) => i
+    ? Math.min(gap, row.center - ordered[i - 1]!.center) : gap, 24);
+  const size = Math.min(right, Math.max(18, Math.floor(closest) - 2));
+  const badge = { width: size, height: size };
+  const occupied: Rect[] = [];
+  const rail: ReaderMarker[] = [];
+  const markers = ordered.map(({ index, target, center }) => {
+    // Wide rows share a single clear margin. For interior details, keep the
+    // number beside the target when it won't obscure another annotation.
+    if (target.left + target.width < width * .8) {
+      const free = inlineOptions(stage, marks, badge, crop, targets, index)
+        .find(({ position }) => !occupied.some(other => intersects(position, other, 3)));
+      if (free) {
+        const { left, top } = free.position;
+        occupied.push(free.position);
+        return { index, left, top, size };
+      }
+    }
+    const marker = { index, left: width + (right - size) / 2, top: center - size / 2, size };
+    rail.push(marker);
+    return marker;
+  });
+  // Average the two packing directions so a tight group stays centred on its
+  // rows. If even that cannot fit, wrap the excess badges below the image.
+  const spacing = size + 2;
+  const excess = rail.splice(Math.floor(height / spacing));
+  const slack = height - rail.length * spacing;
+  let previous = -Infinity;
+  const forward = rail.map(marker => previous = Math.max(marker.top, previous + spacing));
+  let next = Infinity;
+  for (let i = rail.length - 1; i >= 0; i--) {
+    const marker = rail[i]!;
+    next = Math.min(next - spacing, marker.top);
+    const start = 1 + i * spacing;
+    marker.top = clamp((forward[i]! + next) / 2, start, start + slack);
+  }
+  const columns = Math.max(1, Math.floor(frame.width / spacing));
+  excess.forEach((marker, i) => {
+    marker.left = 1 + i % columns * spacing;
+    marker.top = height + 1 + Math.floor(i / columns) * spacing;
+  });
+  return { markers, right, bottom: Math.ceil(excess.length / columns) * spacing };
+}
+
+/** Editor, packaged HTML and PDF measure the final font and image.
  * Never resize an active drawing surface while a pointer gesture is in progress. */
 export function measureDocumentCallouts(
   frame: Element, viewport: Element, labels: Element, annotations: readonly DocumentAnnotation[],

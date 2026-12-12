@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { documentNoteDetails, layoutDocumentCallouts } from "./document-callout-layout";
+import { documentNoteDetails, layoutDocumentCallouts, layoutReaderNotes } from "./document-callout-layout";
 
 const box = (id: string, x: number, y: number, width: number, height: number) =>
   ({ id, type: "box" as const, x, y, width, height, label: id });
@@ -18,7 +18,54 @@ test("places separated labels beside their targets and honors the preferred side
   expect(layout[1]!.left + 120).toBeLessThan(520);
 });
 
-test("narrow or long row notes fall back to cropped details in visual order, without numbered keys", () => {
+test("the reader keeps inline notes for adjacent rows when both labels fit", () => {
+  const marks = [box("upper", .05, .4, .9, .1), box("lower", .05, .5, .9, .1)];
+  const sizes = marks.map(() => ({ width: 130, height: 32 }));
+  const wide = layoutReaderNotes({ width: 800, height: 400 }, marks, sizes);
+  expect(wide.right).toBe(0);
+  expect(wide.markers).toEqual([]);
+  expect(wide.positions[0]!.top + 32).toBeLessThan(160);
+  expect(wide.positions[1]!.top).toBeGreaterThan(240);
+  const narrow = layoutReaderNotes({ width: 300, height: 105 }, marks, sizes);
+  expect(narrow.markers.map(marker => marker.index)).toEqual([0, 1]);
+  expect(narrow.positions).toEqual([null, null]);
+});
+
+test("reader markers align with crowded rows in visual order, independent of drawing order", () => {
+  const marks = [box("third", .03, .44, .92, .08), box("first", .04, .28, .92, .08), box("second", .05, .36, .92, .08)];
+  const sizes = marks.map(() => ({ width: 180, height: 45 }));
+  const frame = { width: 810, height: 264 };
+  const { markers, right, positions } = layoutReaderNotes(frame, marks, sizes);
+  expect(positions).toEqual([null, null, null]);
+  expect(markers.map(marker => marker.index)).toEqual([1, 2, 0]);
+  const height = frame.height * (frame.width - right) / frame.width;
+  for (const { index, left, top, size } of markers) {
+    expect(left).toBeGreaterThanOrEqual(frame.width - right);
+    expect(top + size / 2).toBeCloseTo((marks[index]!.y + .04) * height, 1);
+  }
+});
+
+test("hidden readers wait for a size and cropped-out notes never cause numbering", () => {
+  const marks = [box("hidden", .02, .02, .04, .04), box("visible", .4, .4, .1, .1)];
+  const sizes = [{ width: 200, height: 500 }, { width: 60, height: 30 }];
+  const crop = { x: .25, y: .25, width: .5, height: .5 };
+  expect(layoutReaderNotes({ width: 0, height: 0 }, marks, sizes).markers).toEqual([]);
+  const result = layoutReaderNotes({ width: 500, height: 250 }, marks, sizes, crop);
+  expect(result.markers).toEqual([]);
+  expect(result.positions[0]).toBeNull();
+  expect(result.positions[1]?.kind).toBe("callout");
+});
+
+test("a clipped arrow with its tip offscreen still has a marker on the visible screenshot", () => {
+  const mark = { id: "tip", type: "arrow" as const, x: .05, y: .4, endX: .95, endY: .4, label: "Line" };
+  const result = layoutReaderNotes({ width: 320, height: 120 }, [mark], [{ width: 60, height: 25 }],
+    { x: .25, y: .25, width: .5, height: .5 });
+  expect(result.markers).toHaveLength(1);
+  expect(result.markers[0]!.top).toBeGreaterThanOrEqual(0);
+  expect(result.markers[0]!.left).toBeLessThan(320);
+});
+
+test("narrow or long export notes fall back to cropped details in visual order", () => {
   const marks = [box("second", .04, .46, .92, .28), box("first", .04, .16, .92, .28)];
   for (const column of [false, true]) {
     const layout = layoutDocumentCallouts({ width: 300, height: 140 }, marks, [
