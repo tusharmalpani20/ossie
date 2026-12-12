@@ -151,17 +151,20 @@ nativeTest('retired CTA Review cannot dispatch; current card Cancel and Escape r
 }, 30000);
 
 nativeTest('card text survives Escape and review dismissal until explicit discard', async () => {
-  await evaluate("fixture.mount('card')");
   const title = 'Confirm that both the warehouse and receiving team have approved the stock transfer';
   await browser('set', 'viewport', '320', '640');
+  await evaluate("fixture.mount('card')");
+  await browser('wait', '--fn', 'document.activeElement.id==="demo-card-title" && !document.querySelector("[role=dialog][data-starting-style]")');
   await browser('fill', '#demo-card-title', title);
   expect(await evaluate("document.querySelector('#demo-card-title').scrollHeight<=document.querySelector('#demo-card-title').clientHeight+1")).toBe(true);
   await browser('press', 'Escape');
+  await browser('wait', '--fn', 'document.querySelectorAll("[role=dialog]").length === 2');
   await click('Keep editing');
   await browser('wait', '--fn', 'document.querySelectorAll("[role=dialog]").length === 1');
   expect(await evaluate("document.querySelector('#demo-card-title').value")).toBe(title);
   await click('Review Finish card');
   await browser('wait', '.demo-card-local-preview');
+  await browser('wait', '[role=dialog]:not([inert]) button[aria-label="Add Finish card"]:not(:disabled)');
   await browser('press', 'Escape');
   await click('Discard changes');
   await browser('wait', '--fn', '!document.querySelector("[role=dialog]")');

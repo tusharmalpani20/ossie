@@ -280,6 +280,8 @@ nativeTest('Welcome actions: real reviewed destinations, peer rereview, exact re
   await click('Redo');await saved();await waitFor(()=>action().destination.type==='url','guarded Redo');expect(action().style).toBe('neutral');
   expect(JSON.stringify((screens(peer.doc)[0] as any).body)).toBe(peerBody);
   const beforePreview=await durable(s.id),publicBefore=await evaluate('window.cardNetwork.publicReads');await click('Preview Demo');await browser('wait','[aria-label="Private Demo Draft preview"] .demo-card-stage');await browser('wait','--text','External destination · Opens a new tab');
+  // The CTA is rendered disabled until the private preview revision is verified.
+  await browser('wait', '.demo-card-stage a[target="_blank"][href]');
   const outbound=await evaluate("(()=>{const a=document.querySelector('a[target=\"_blank\"]');return {href:a?.getAttribute('href'),rel:a?.getAttribute('rel'),policy:a?.getAttribute('referrerpolicy')}})()");
   expect(outbound).toEqual({href:'https://example.test/workspace',rel:'noopener noreferrer',policy:'no-referrer'});await widths('outbound-preview');
   expect((await durable(s.id)).row.revision).toBe(beforePreview.row.revision);await role('Back to editor');await saved();
