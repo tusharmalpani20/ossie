@@ -957,6 +957,13 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   expect(await evaluate(`document.querySelectorAll(${JSON.stringify(title+','+summary)}).length`)).toBe(2);
   await evaluate(`window.inlineTitle130=document.querySelector(${JSON.stringify(title)});window.inlineSummary130=document.querySelector(${JSON.stringify(summary)});window.inlineBody130=document.querySelector('[contenteditable=true]');true`);
   const literalTitle='  Literal Document title130  ',literalSummary='  Literal summary130\nSecond line  ';
+  // Each history action is acknowledged separately. Check the intermediate
+  // state before issuing the second command while the first could be pending.
+  async function applyBoth(direction:'Undo'|'Redo'){
+   await click(direction);
+   await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===original.summary,`title-only state during ${direction}`);
+   await saved();await click(direction);await saved();
+  }
   await fillHeader(title,literalTitle);await fillHeader(summary,literalSummary);
   await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'literal inline title and summary saved');await saved();
   await waitFor(()=>{const draft=canonical(peer.doc);return draft.title===literalTitle&&draft.summary===literalSummary},'literal inline peer fanout');
@@ -964,8 +971,8 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   expect(await evaluate("window.inlineBody130===document.querySelector('[contenteditable=true]')")).toBe(true);
   expect(await evaluate("document.querySelector('[contenteditable=true]').closest('[data-document-block-id]').getAttribute('data-document-block-id')")).toBe(step.id);
   await browser('scroll','up','10000');await browser('screenshot',`${evidence}/inline-document130-desktop.png`);
-  await click('Undo');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary actor Undo');
-  await click('Redo');await click('Redo');await saved();await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'inline title summary actor Redo');
+  await applyBoth('Undo');await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary actor Undo');
+  await applyBoth('Redo');await waitDraft128(s.id,draft=>draft.title===literalTitle&&draft.summary===literalSummary,'inline title summary actor Redo');
   await browser('set','viewport','390','844');await focusCanvasTitle128(step.id);await closeDetails128();
   expect(await evaluate(`window.inlineTitle130===document.querySelector(${JSON.stringify(title)})&&window.inlineSummary130===document.querySelector(${JSON.stringify(summary)})&&window.inlineBody130===document.querySelector('[contenteditable=true]')`)).toBe(true);
   await selectCanvasBody128(text.id);await selectSource(step);await closeDetails128();
@@ -981,7 +988,7 @@ nativeTest('Document title and summary edit inline while a Step stays selected w
   await fillHeader(title,literalTitle);await saved();
   expect(await evaluate(`document.querySelector(${JSON.stringify(title)}).getAttribute('aria-invalid')`)).toBe('false');
   expect(await repairPin129(s.id,s.projectId)).toEqual(valid);
-  await click('Undo');await click('Undo');await saved();await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary final Undo');
+  await applyBoth('Undo');await waitDraft128(s.id,draft=>JSON.stringify(draft)===JSON.stringify(original),'inline title summary final Undo');
   await waitFor(()=>JSON.stringify(canonical(peer.doc))===JSON.stringify(original),'inline final peer Undo');
   const after=await conserved(s.id,s.projectId);expect(after.media).toEqual(before.media);expect(after.references.filter((row:any)=>row.reference_kind==='draft')).toEqual(before.references.filter((row:any)=>row.reference_kind==='draft'));
   for(const row of before.history)expect(after.history.find((candidate:any)=>candidate.id===row.id)).toEqual(row);
