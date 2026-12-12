@@ -86,7 +86,15 @@ export function DemoCropEditor(props: Props) {
         onLoaded={() => { if (currentAttempt()) setLoaded(true); }}
         onFailed={() => { if (currentAttempt()) { setFailed(true); setLoaded(false); props.onFailed(currentAttempt); } }} />
       {loaded && !failed && <DemoCropOverlays screen={props.screen} />}
-      {(!loaded || failed) && <div className="demo-crop-editor-image-status" role="status">{failed ? <>The original screenshot could not load.<IconButton label="Retry crop image" variant="neutral" disabled={props.disabled} onClick={() => { setLoaded(false); setFailed(false); imageAttempt.current++; setAttempt(imageAttempt.current); }}><RotateCcw /></IconButton></> : 'Loading the original screenshot…'}</div>}
+      {(!loaded || failed) && <div className="demo-crop-editor-image-status" role="status">
+        {failed ? <>The original screenshot could not load.
+          <IconButton label="Retry crop image" variant="neutral" disabled={props.disabled} onClick={event => {
+            // Retry unmounts immediately. Keep Escape and Tab in Crop without moving focus on load.
+            if (document.activeElement === event.currentTarget) heading.current?.focus({ preventScroll: true });
+            setLoaded(false); setFailed(false); imageAttempt.current++; setAttempt(imageAttempt.current);
+          }}><RotateCcw /></IconButton>
+        </> : 'Loading the original screenshot…'}
+      </div>}
     </div>
     <p className="demo-crop-editor-help">{value ? `${Math.round(value.width * props.screen.width)} × ${Math.round(value.height * props.screen.height)} px` : 'Full screenshot'} · Original image and overlays are preserved.</p>
     <p className="sr-only">Arrow keys move the selected area one pixel. Shift moves ten pixels. Alt and arrow keys resize. Escape cancels the current drag, or exits crop mode.</p>

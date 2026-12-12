@@ -390,6 +390,37 @@ native('actual App Crop real protected original failure retains nonempty candida
   });
 },120_000);
 
+// Separate sources prevent the browser from reusing a decoded image for the second retry.
+for(const width of [1280,390])native(`actual App Crop keyboard retry preserves focus at ${width}px`,async()=>{
+  const s=await seed(),before=await pin(s.id),live=peer(s.id);
+  await observed(s,live,async()=>{
+    await openApp(s);
+    await browser('set','viewport',String(width),width===390?'844':'800');
+    await rename(s.original,`${s.original}.held-crop183`);
+    try {await openCrop(false,true);}
+    finally {await rename(`${s.original}.held-crop183`,s.original);}
+    let release!:()=>void;
+    const hold:OriginalReadHold={path:`/api/projects/${project}/media/${s.asset}/original?cropRetry=0&cropImageRetry=1`,
+      wait:new Promise<void>(resolve=>{release=resolve;}),release:()=>release(),response:null};
+    originalReadHold=hold;
+    try {
+      await activateCropButton('Retry crop image');
+      await until(()=>hold.response!==null,'retry response held');
+      const headingFocused=()=>evaluate('document.activeElement===document.querySelector(".demo-crop-editor h3")');
+      expect(await headingFocused()).toBe(true);
+      // On mobile the author tabs away before the response reaches the editor.
+      if(width===390)await browser('press','Tab');
+      hold.release();await waitInlineReady();
+      if(width===1280)expect(await headingFocused()).toBe(true);
+      else expect(await evaluate('document.activeElement.ariaLabel')).toBe('Cancel crop');
+      await capture(`keyboard-retry-${width}`);
+      await browser('press',width===1280?'Escape':'Enter');
+      await browser('wait','--fn','!document.querySelector(".demo-crop-editor")');
+      await assertReturnFocus();await unchanged(s,before,live,0);
+    } finally {hold.release();originalReadHold=null;}
+  });
+},120_000);
+
 native('actual App inline Crop Cancel retires held original read and local guard requires Cancel before accepted route',async()=>{
   const s=await seed(),before=await pin(s.id),live=peer(s.id);
   await observed(s,live,async()=>{
