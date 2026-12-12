@@ -75,14 +75,20 @@ function Playback(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const focusedInitially = useRef(false);
   const sequence = draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ chapter, screen })));
-  // One canvas for the whole journey prevents card/capture transitions from moving navigation.
-  const capture = sequence.map(item => item.screen).find(screen => !("cardKind" in screen));
-  const stageAspect = capture && "width" in capture ? Math.min(2, Math.max(0.9, capture.width / capture.height)) : 16 / 10;
+  // Reserve a steady height for the tallest visible crop. Each screen still
+  // uses its own width, regardless of which screenshot came first.
+  const stageAspect = sequence.reduce((aspect, { screen }) => {
+    if ("cardKind" in screen) return Math.min(aspect, 1.6);
+    const width = screen.width * (screen.crop?.width ?? 1);
+    const height = screen.height * (screen.crop?.height ?? 1);
+    return Math.min(aspect, Math.max(0.9, width / height));
+  }, 2);
   const current = sequence.find(item => item.screen.id === result.state.screenId);
   const index = sequence.findIndex(item => item.screen.id === result.state.screenId);
   const overlays: DemoOverlay[] = current?.screen.overlays ?? [];
   const crop = current && !("cardKind" in current.screen) ? current.screen.crop : undefined;
   const actions = overlays.filter((item): item is Extract<DemoOverlay, {type:"guide"|"cta"}> => item.type === "guide" || item.type === "cta" && (!current || "cardKind" in current.screen || !!intersectDemoCropRectangle(item.rect,crop)));
+  const skipOnly = focusedPreview && !actions.length && index >= 0 && index < sequence.length - 1;
   const guide = actions.find(item => item.id === selectedGuide) ?? actions[0];
   const pointOutsideCrop = guide?.type === "guide" && crop && (guide.point.x < crop.x || guide.point.y < crop.y || guide.point.x > crop.x + crop.width || guide.point.y > crop.y + crop.height);
   const destination = guide ? resolveDemoGuideDestination(draft, guide.id) : null;
@@ -181,7 +187,7 @@ function Playback(props: Props) {
             : destination?.status === "stay" ? <p>Stay on this screen</p> : focusedPreview ? <IconButton className="demo-preview-guide-action" label={guide.type === "cta" ? guide.title : destination?.status === "finish" ? "Finish Demo" : `Follow Guide: ${guide.accessibleText}`} disabled={!ready || destination?.status === "broken"} onClick={() => act({ type: "guide", guideId: guide.id })}><span className="demo-preview-next-icon"><BackActionIcon /></span></IconButton> : <Button disabled={!ready || destination?.status === "broken"} onClick={() => act({ type: "guide", guideId: guide.id })}>{guide.type === "cta" ? guide.title : destination?.status === "finish" ? "Finish Demo" : `Follow Guide: ${guide.accessibleText}`}</Button>}
           {destination?.status === "broken" && <p className="form-error" role="alert">This {guide.type === "cta" ? "CTA" : "Guide"} destination is unavailable ({destination.issue}). {readOnly ? "This saved copy is read-only. Browse another Screen or return to the review." : historical ? "This historical Draft is read-only; return to the saved change to inspect it." : "Return to the editor to repair it."}</p>}
           {actions.length > 1 && <><label htmlFor="demo-preview-guide">Instruction</label><Select open={verified && guideOpen} onOpenChange={setGuideOpen} disabled={!verified} items={actions.map((item, i) => ({ value: item.id, label: `${i + 1}. ${item.title}` }))} value={guide.id} onValueChange={value => { if (verified) setSelectedGuide(value); }}><SelectTrigger id="demo-preview-guide"><SelectValue /></SelectTrigger><SelectContent portalContainer={focusedPreview ? player : undefined} {...scope} hidden={!verified}>{actions.map((item, i) => <SelectItem key={item.id} value={item.id}>{i + 1}. {item.title}</SelectItem>)}</SelectContent></Select></>}
-        </> : <p className={focusedPreview ? "demo-preview-no-action" : undefined}>{focusedPreview ? index < sequence.length - 1 ? "Use Skip to continue." : "No action on this screen." : readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
+        </> : skipOnly ? null : <p className={focusedPreview ? "demo-preview-no-action" : undefined}>{focusedPreview ? "No action on this screen." : readOnly ? "This saved Screen has no navigation actions. Use Skip to browse the next Screen; this copy is read-only." : historical ? "This saved Screen has no navigation actions. Use Skip to inspect the next Screen; this historical Draft cannot be edited here." : "This Screen has no navigation actions. Use Skip to inspect the next Screen; add a Guide or CTA in the editor to define an action."}</p>}
       </div>}
       {!('cardKind' in current.screen) && <DemoPlaybackTextNotes key={current.screen.id} collapsed={focusedPreview} notes={overlays.filter((item): item is DemoTextNote => item.type === "text" && !!intersectDemoCropRectangle(item.rect,crop))} />}
       {historical && !('cardKind' in current.screen) && loadedScreen !== current.screen.id && onLibrary && <div className="content-note">
@@ -191,8 +197,9 @@ function Playback(props: Props) {
     </> : <div className="collection-state"><EmptyStateIllustration kind="demos" /><h2 ref={historical || focusedPreview || props.hideIdentity ? heading : undefined} tabIndex={historical || focusedPreview || props.hideIdentity ? -1 : undefined}>{!navigated.current && startChapter ? startChapter.title : "No starting Screen"}</h2><p>{!navigated.current && startChapter ? "This saved Chapter has no Screen." : readOnly ? "The first Chapter in this saved copy has no Screen. Return to the review to inspect it." : historical ? "The first Chapter in this saved Draft has no Screen. This historical record is read-only." : "Add a Screen to the first Chapter to start this Demo."}</p></div>}
     <div className={`demo-preview-navigation${props.chrome ? " viewer-chrome" : ""}`} data-embed-chrome={props.chrome}>
       <div className="demo-preview-actions">{focusedPreview ? <IconButton label="Previous" variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}><BackActionIcon /></IconButton> : <Button variant="neutral" disabled={!verified || (!result.state.complete && result.state.visited.length < 2)} onClick={() => act({ type: "previous" })}>Previous</Button>}
-        {!result.state.complete && (focusedPreview
-          ? <IconButton label="Skip Screen" variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}><SkipForward /></IconButton>
+        {!result.state.complete && (skipOnly
+          ? <Button disabled={!verified} onClick={() => act({ type: "skip" })}><SkipForward aria-hidden="true" />Skip Screen</Button>
+          : focusedPreview ? <IconButton label="Skip Screen" variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}><SkipForward /></IconButton>
           : <Button variant="neutral" disabled={!verified || index < 0 || index >= sequence.length - 1} onClick={() => act({ type: "skip" })}>Skip Screen</Button>)}</div>
       {focusedPreview && <DemoPlayerSize player={player} phone={phone}
         onPhone={!readOnly ? () => setPhone(value => !value) : undefined} />}

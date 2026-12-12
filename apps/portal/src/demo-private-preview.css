@@ -101,11 +101,11 @@
 .demo-preview-focused .demo-preview-needs-fallback .demo-preview-instruction-copy { display: block; }
 .demo-preview-focused .demo-preview-needs-fallback .demo-preview-guide-action { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip-path: none !important; justify-self: start; }
 
-/* Fit the complete capture into shorter desktop windows without changing
-   source geometry. Narrow screens remain width-limited with readable prose below. */
-.demo-preview-focused .demo-screen-image,
-.demo-preview-focused .demo-screenshot-status {
-  max-width: min(100%, 960px, calc(max(240px, 100dvh - 300px) * var(--demo-stage-aspect))) !important;
+/* Keep measuring the bubble after moving long instructions below the
+   screenshot. Removing its box would make the fit decision oscillate. */
+.demo-preview-focused:has(.demo-preview-needs-fallback) :is(.demo-guide-bubble, .demo-guide-bubble-pointer) {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 @media (min-width: 641px) {
@@ -127,30 +127,29 @@
 .demo-preview-focused .demo-preview-screen-heading { min-height: 27px; }
 .demo-preview-focused .demo-preview-screen-heading > span { margin-inline-start: auto; }
 .demo-playback-stage {
- width: min(100%, calc(max(240px, 100dvh - var(--demo-player-reserved, 340px)) * var(--demo-playback-aspect)));
- grid-template-columns: minmax(0, 1fr);
- grid-template-rows: minmax(0, 1fr);
- aspect-ratio: var(--demo-playback-aspect);
- min-width: 0;
- margin-inline: auto;
- display: grid;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  --demo-playback-height: min(calc(100cqw / var(--demo-playback-aspect)), max(240px, 100dvh - var(--demo-player-reserved, 340px)));
 }
-/* Long author text expands the page, keeping the action in normal reading order. */
-.demo-playback-stage:has(> .demo-card-stage) {
- display: block;
- aspect-ratio: auto;
- container-type: inline-size;
+/* Size the shared row independently of its image. Long cards can still grow. */
+.demo-playback-stage::before {
+  content: "";
+  height: var(--demo-playback-height);
+  grid-area: 1 / 1;
 }
+.demo-playback-stage > * { grid-area: 1 / 1; min-width: 0; }
 .demo-playback-stage > .demo-card-stage {
- min-height: calc(100cqw / var(--demo-playback-aspect));
- box-shadow: none;
+  min-height: var(--demo-playback-height);
+  width: min(100%, calc(var(--demo-playback-height) * 1.6));
+  margin-inline: auto;
+  box-shadow: none;
 }
-.demo-playback-stage > .demo-screen-stage { min-height: 0; align-self: center; }
-/* Fit the visible crop into the steady canvas in both dimensions. A portrait
-   crop needs a narrower width to stay within a landscape canvas's height. */
-.demo-preview-focused .demo-playback-stage .demo-screen-image,
-.demo-preview-focused .demo-playback-stage .demo-screenshot-status {
- max-width: min(100%, max(420px, var(--demo-source-width)), calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
+.demo-preview-focused .demo-playback-stage :is(.demo-screen-image, .demo-screenshot-status) {
+  max-width: min(100%, max(420px, var(--demo-source-width)), calc(var(--demo-playback-height) * var(--demo-stage-aspect))) !important;
 }
 .demo-playback-stage .demo-card-stage h2 { font-size: clamp(1.25rem, 2vw, 2rem); }
 
