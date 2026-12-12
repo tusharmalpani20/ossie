@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type MouseEvent, type RefObject } from 'react';
 import type { DemoDraft, DemoScreenPlacement } from '@ossie/shared';
-import { demoThumbnailDrop } from './demo-thumbnail-drop';
+import { demoChapterDrop, demoThumbnailDrop } from './demo-thumbnail-drop';
 
 type Options = {
   draft: DemoDraft; chapterId: string; disabled: boolean; scopeKey: string;
@@ -19,11 +19,13 @@ export function useDemoThumbnailDrag(options: Options) {
   const gesture = useRef<Gesture | null>(null), frame = useRef<number | null>(null), suppress = useRef(false);
   const pending = useRef<Gesture | null>(null), alive = useRef(true);
   const [moving, setMoving] = useState<string | null>(null), [before, setBefore] = useState<string | null>(null);
+  const chapterList = useRef<HTMLDivElement>(null);
+  const [dropChapter, setDropChapter] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [ghost, setGhost] = useState<DemoThumbnailGhost | null>(null);
   const valid = (value: Gesture) => !latest.current.disabled && value.scope === latest.current.scopeKey
     && value.vertical === latest.current.vertical && value.chapterId === latest.current.chapterId && value.key === orderKey(latest.current.draft) && value.handle.isConnected;
-  function clearVisual() { setMoving(null); setBefore(null); setGhost(null); }
+  function clearVisual() { setDropChapter(null); setMoving(null); setBefore(null); setGhost(null); }
   function finish(clear = true) {
     const value = gesture.current; gesture.current = null;
     if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -31,11 +33,19 @@ export function useDemoThumbnailDrag(options: Options) {
     if (value?.handle.hasPointerCapture(value.pointer)) value.handle.releasePointerCapture(value.pointer);
     if (clear) clearVisual();
   }
+  function chapterAt(value: Gesture) {
+    if (!chapterList.current) return null;
+    const hit = document.elementFromPoint(value.x, value.y)?.closest<HTMLElement>('[data-drop-chapter]');
+    return hit && chapterList.current.contains(hit) ? hit.dataset.dropChapter ?? null : null;
+  }
   function target(value: Gesture) {
     const viewport = latest.current.viewport.current;
     if (!viewport) return false;
     const bounds = viewport.getBoundingClientRect();
+    const chapterId = chapterAt(value);
+    setDropChapter(chapterId);
     setGhost({ ...value.ghost, x: value.x, y: value.y });
+    if (chapterId) return true;
     if (value.x < bounds.left || value.x > bounds.right || value.y < bounds.top || value.y > bounds.bottom) return false;
     const tiles = [...viewport.querySelectorAll<HTMLElement>('[data-demo-screen-id]')].filter(tile => tile.dataset.demoScreenId !== value.id);
     value.before = tiles.find(tile => { const rect = (tile.querySelector<HTMLElement>('.demo-outline-screen-button') ?? tile).getBoundingClientRect(), transform = getComputedStyle(tile).transform;
@@ -51,6 +61,11 @@ export function useDemoThumbnailDrag(options: Options) {
     if (!value?.active || !viewport) return;
     if (!valid(value)) { finish(); return; }
     const bounds = viewport.getBoundingClientRect();
+    const list = chapterList.current;
+    if (list && chapterAt(value)) {
+      const area = list.getBoundingClientRect();
+      list.scrollTop += value.y < area.top + 22 ? -5 : value.y > area.bottom - 22 ? 5 : 0;
+    }
     const crossInside = value.vertical ? value.x >= bounds.left && value.x <= bounds.right : value.y >= bounds.top && value.y <= bounds.bottom;
     if (crossInside) {
       const start = value.vertical ? bounds.top : bounds.left, end = value.vertical ? bounds.bottom : bounds.right;
@@ -72,7 +87,7 @@ export function useDemoThumbnailDrag(options: Options) {
     window.addEventListener('keydown', escape);
     return () => { window.removeEventListener('keydown', escape); if (frame.current !== null) cancelAnimationFrame(frame.current); gesture.current = null; pending.current = null; alive.current = false; };
   }, []);
-  return { moving: retainedCurrent ? moving : null, before: retainedCurrent ? before : null, announcement, ghost: retainedCurrent ? ghost : null,
+  return { chapterList, dropChapter, moving: retainedCurrent ? moving : null, before: retainedCurrent ? before : null, announcement, ghost: retainedCurrent ? ghost : null,
     tileProps(id: string) { return {
       onPointerDown(event: PointerEvent<HTMLDivElement>) {
         if (latest.current.disabled || gesture.current || pending.current || !event.isPrimary || event.button !== 0
@@ -109,7 +124,10 @@ export function useDemoThumbnailDrag(options: Options) {
         const value = gesture.current; if (!value || value.pointer !== event.pointerId) return;
         value.x = event.clientX; value.y = event.clientY;
         const ids = value.snapshot.chapters.find(chapter => chapter.id === value.chapterId)?.screens.map(screen => screen.id) ?? [];
-        const to = value.active && valid(value) && target(value) ? demoThumbnailDrop(value.chapterId, ids, id, value.before) : null;
+        if (!value.active || !valid(value) || !target(value)) { finish(); return; }
+        const destination = chapterAt(value);
+        const to = destination ? demoChapterDrop(value.snapshot, value.chapterId, id, destination)
+          : demoThumbnailDrop(value.chapterId, ids, id, value.before);
         if (!to) { finish(); return; }
         pending.current = value;
         // Keep the selected gap until the guarded write settles. The canonical
@@ -119,7 +137,8 @@ export function useDemoThumbnailDrag(options: Options) {
         const remaining = ids.filter(candidate => candidate !== id);
         const finalIndex = to.nextScreenId === null ? remaining.length : remaining.indexOf(to.nextScreenId);
         const slot = tiles[finalIndex], button = slot?.querySelector<HTMLElement>('.demo-outline-screen-button');
-        if (slot && button) {
+        if (destination) setGhost(null);
+        else if (slot && button) {
           const bounds = button.getBoundingClientRect(), transform = getComputedStyle(slot).transform;
           const matrix = transform === 'none' ? null : new DOMMatrixReadOnly(transform);
           setGhost({ ...value.ghost, settling: true, x: bounds.left - (matrix?.m41 ?? 0) + value.ghost.offsetX,

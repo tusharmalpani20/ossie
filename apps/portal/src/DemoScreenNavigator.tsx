@@ -87,7 +87,7 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, select
   const movingIndex = screens.findIndex(screen => screen.id === drag.moving);
   const beforeIndex = drag.before === null ? screens.length : screens.findIndex(screen => screen.id === drag.before);
   function shift(index: number) {
-    if (!drag.moving || index === movingIndex) return undefined;
+    if (!drag.moving || drag.dropChapter || index === movingIndex) return undefined;
     const amount = movingIndex < beforeIndex && index > movingIndex && index < beforeIndex ? -1
       : movingIndex > beforeIndex && index >= beforeIndex && index < movingIndex ? 1 : 0;
     return { transform: `translate${vertical ? 'Y' : 'X'}(${amount * (vertical ? 192 : 188)}px)` };
@@ -110,12 +110,12 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, select
       </Select>}
     </div>
     {visible && <div id={`${id}-screens`} ref={viewport} className="demo-screen-navigator-viewport" role="list" aria-label={`Screens in ${chapter.title}`} onKeyDown={navigate}>
-      {screens.length ? <div className="demo-screen-navigator-track" data-drop-end={!!drag.moving && drag.before === null || undefined}>
+      {screens.length ? <div className="demo-screen-navigator-track" data-drop-end={!!drag.moving && !drag.dropChapter && drag.before === null || undefined}>
         {insertion(0)}
         {screens.map((screen, index) => <div key={screen.id} role="listitem" aria-posinset={index + 1} aria-setsize={screens.length}
           data-demo-screen-index={index} data-demo-screen-id={screen.id} {...drag.tileProps(screen.id)}
           data-dragging={drag.moving === screen.id || undefined}
-          data-drop-before={!!drag.moving && drag.before === screen.id || undefined} style={shift(index)} className="demo-screen-navigator-tile">
+          data-drop-before={!!drag.moving && !drag.dropChapter && drag.before === screen.id || undefined} style={shift(index)} className="demo-screen-navigator-tile">
           <DemoOutlineScreenRow screen={screen} position={offset + index + 1} label={`Screen ${offset + index + 1}: ${screen.title}`}
             projectId={projectId} scopeKey={draft.chapters[0]?.id ?? projectId} active={selectedScreenId === screen.id} currentScreen={selectedScreenId === screen.id}
             disabled={disabled} onSelect={() => onSelect(screen.id)} onMediaFailure={onMediaFailure} />
@@ -127,6 +127,16 @@ export function DemoScreenNavigator({ draft, projectId, selectedScreenId, select
       </div> : <p className="demo-screen-navigator-empty">No screens in this chapter yet.</p>}
     </div>}
     {visible && screens.length > 1 && <small className="demo-screen-navigator-hint">Drag to reorder or use Alt + ↑ / ↓.</small>}
+    {drag.moving && multiple && <div className="demo-chapter-drop-list" ref={drag.chapterList} aria-hidden="true">
+      <strong>Move to chapter</strong>
+      {draft.chapters.filter(item => item.id !== chapter.id).map(item => {
+        const last = item.screens.at(-1);
+        return <div key={item.id} data-drop-chapter={item.id} data-target={drag.dropChapter === item.id || undefined}>
+          {item.title}
+          <small>{last && 'cardKind' in last && last.cardKind === 'finish' ? 'Before Finish' : 'At the end'}</small>
+        </div>;
+      })}
+    </div>}
     {drag.ghost && <div className="demo-screen-drag-ghost" data-selected={drag.ghost.selected || undefined} data-settling={drag.ghost.settling || undefined}
       style={{ left: drag.ghost.x - drag.ghost.offsetX, top: drag.ghost.y - drag.ghost.offsetY, width: drag.ghost.width, height: drag.ghost.height }} aria-hidden="true">
       <span className="demo-outline-screen-preview"><span className="demo-outline-screen-number">{drag.ghost.number}</span>
