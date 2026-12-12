@@ -16,7 +16,7 @@ import {
 } from "./annotation-geometry";
 import { AnnotationHistory } from "./annotation-history";
 
-test("the inline inspector exposes the selected theme color and callout side directly", () => {
+test("the inline strip shows the chosen color, placement and an editable label without a separate card", () => {
   const mark: DocumentAnnotation = {
     id: "box", type: "box", label: "Sign in", x: .1, y: .2, width: .2, height: .1,
     color: "highlight", placement: "right",
@@ -31,9 +31,13 @@ test("the inline inspector exposes the selected theme color and callout side dir
   }
   const markup = inspect(mark);
   const active = markup.match(/<button[^>]*aria-pressed="true"[^>]*>/g);
-  expect(active).toHaveLength(2);
+  expect(active).toHaveLength(1);
   expect(active?.[0]).toContain('aria-label="Use highlight color"');
-  expect(active?.[1]).toContain('aria-label="Place callout to the right"');
+  expect(markup).toContain('aria-label="Callout placement · Place callout to the right"');
+  expect(markup).toContain('aria-label="Box label"');
+  expect(markup).toContain('aria-label="Remove Box"');
+  expect(markup).not.toContain("workspace-card");
+  expect(markup).not.toContain(">Box 1<");
   expect(markup).not.toContain('role="combobox"');
   const blur = inspect({ type: "blur", id: "blur", label: "Order", x: .1, y: .2, width: .2, height: .1 });
   expect(blur).not.toContain("Annotation color");

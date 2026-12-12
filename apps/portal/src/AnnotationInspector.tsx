@@ -2,7 +2,7 @@ import { annotationKind } from "./AnnotationOverlay";
 import type { MarkAdjustment } from "./annotation-geometry";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronsDownUp, ChevronsLeftRight, ChevronsRightLeft, ChevronsUpDown, Locate, Trash2 } from "lucide-react";
-import { Input } from "@ossie/ui/components/input";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ossie/ui/components/menu";
 import { Textarea } from "@ossie/ui/components/textarea";
 import {
   Select,
@@ -56,6 +56,7 @@ export function AnnotationInspector({
   altRef,
   compact = false,
   outsideCrop = false,
+  rowNotes = false,
 }: {
   value: DocumentAnnotationBaseline;
   selected: DocumentAnnotation | null;
@@ -66,10 +67,11 @@ export function AnnotationInspector({
   onRemove: () => void;
   disabled: boolean;
   errors: Record<string, string>;
-  labelRef: RefObject<HTMLInputElement | null>;
+  labelRef: RefObject<HTMLTextAreaElement | null>;
   altRef: RefObject<HTMLTextAreaElement | null>;
   compact?: boolean;
   outsideCrop?: boolean;
+  rowNotes?: boolean;
 }) {
   function label(text: string) {
     if (selected)
@@ -93,12 +95,23 @@ export function AnnotationInspector({
   const title = selected
     ? `${kind} ${value.annotations.findIndex((mark) => mark.id === selected.id) + 1}`
     : "Screenshot details";
+  const placement = selected && selected.type !== "blur" ? selected.placement : undefined;
+  const currentSide = calloutSides.find(side => side.value === placement) ?? calloutSides[0];
+  function place(nextSide: typeof calloutSides[number]["value"]) {
+    if (!selected || selected.type === "blur") return;
+    const next = { ...selected };
+    if (nextSide === "auto") delete next.placement;
+    else next.placement = nextSide;
+    changeAppearance(next);
+  }
   const deleteMark = <IconButton label={`Remove ${kind}`} variant="danger" disabled={disabled} onClick={onRemove}>
     <Trash2 aria-hidden="true" />
   </IconButton>;
   return (
-    <aside className={`workspace-card annotation-inspector${compact ? " annotation-context-card" : ""}`} aria-label={compact ? title : undefined}>
-      {compact ? <div className="annotation-context-heading"><strong>{title}</strong>{outsideCrop ? <span>Outside crop</span> : deleteMark}</div> : <h2>{title}</h2>}
+    <aside className={compact ? "annotation-inspector annotation-context-strip" : "workspace-card annotation-inspector"}
+      aria-label={compact ? title : undefined}>
+      {!compact && <h2>{title}</h2>}
+      {compact && outsideCrop && <span>Outside crop</span>}
       {!compact && selected?.type === "blur" && (
         <p className="content-note">
           Blur changes appearance only. The original screenshot still contains
@@ -107,10 +120,12 @@ export function AnnotationInspector({
       )}
       {selected && (
         <div className="draft-label-field">
-          <label htmlFor="annotation-label">{compact ? "Label" : `${kind} accessible label`}</label>
-          <Input
+          {!compact && <label htmlFor="annotation-label">{kind} accessible label</label>}
+          <Textarea
             ref={labelRef}
             id="annotation-label"
+            rows={1}
+            placeholder={compact ? "Add a label" : undefined}
             aria-label={compact ? `${kind} label` : undefined}
             value={selected.label}
             maxLength={1000}
@@ -119,6 +134,10 @@ export function AnnotationInspector({
             aria-describedby={errors.label ? "annotation-label-error" : compact ? undefined : "annotation-label-help"}
             onFocus={onBegin}
             onBlur={onCommit}
+            onKeyDown={event => {
+              // Keep text undo local while the label is focused.
+              if (compact) event.stopPropagation();
+            }}
             onChange={(event) => label(event.target.value)}
           />
           {!compact && <small id="annotation-label-help">
@@ -137,7 +156,7 @@ export function AnnotationInspector({
             {annotationColors.map(({ value: color, label }) => {
               const active = color === (selected.color ?? "default");
               return <IconButton key={color} label={label} disabled={disabled} aria-pressed={active}
-                density="compact" variant={active ? "default" : "neutral"} onClick={() => {
+                density="compact" variant={compact ? "ghost" : active ? "default" : "neutral"} onClick={() => {
                   const next = { ...selected };
                   if (color === "default") delete next.color;
                   else next.color = color;
@@ -148,22 +167,30 @@ export function AnnotationInspector({
               </IconButton>;
             })}
           </div>
-          <div role="group" aria-label="Callout placement">
+          {!rowNotes && (compact ? <Menu orientation="horizontal">
+            <MenuTrigger disabled={disabled} render={<IconButton label={`Callout placement · ${currentSide.label}`} variant="neutral" />}>
+              <currentSide.Icon aria-hidden="true" />
+            </MenuTrigger>
+            <MenuContent align="end" side="top" aria-label="Callout placement" className="flex min-w-0">
+              {calloutSides.map(({ value, label, Icon }) =>
+                <MenuItem key={value} aria-label={label} aria-current={value === currentSide.value}
+                  className="min-w-11 justify-center px-2 aria-[current=true]:border-border aria-[current=true]:bg-secondary-background aria-[current=true]:text-foreground"
+                  onClick={() => place(value)}>
+                  <Icon aria-hidden="true" />
+                </MenuItem>)}
+            </MenuContent>
+          </Menu> : <div role="group" aria-label="Callout placement">
             {calloutSides.map(({ value: placement, label, Icon }) => {
               const active = placement === (selected.placement ?? "auto");
               return <IconButton key={placement} label={label} disabled={disabled} aria-pressed={active}
-                density="compact" variant={active ? "default" : "neutral"} onClick={() => {
-                  const next = { ...selected };
-                  if (placement === "auto") delete next.placement;
-                  else next.placement = placement;
-                  changeAppearance(next);
-                }}>
+                density="compact" variant={active ? "default" : "neutral"} onClick={() => place(placement)}>
                 <Icon aria-hidden="true" />
               </IconButton>;
             })}
-          </div>
+          </div>)}
         </div>
       )}
+      {compact && selected && !outsideCrop && deleteMark}
       {!compact && <>
       <div className="draft-label-field">
         <label id="annotation-role-label">Screenshot purpose</label>

@@ -80,6 +80,13 @@
 .document-inline-annotation-toolbar {
   justify-content: space-between;
 }
+@container (max-width: 355px) {
+  .document-inline-annotation-toolbar:has([aria-pressed]) { justify-content: center; }
+  .document-inline-annotation-toolbar:has([aria-pressed]) .document-inline-annotation-tools {
+    display: grid;
+    grid-template-columns: repeat(4, 44px);
+  }
+}
 .document-inline-annotations .annotation-stage-area {
   position: relative;
 }
@@ -107,22 +114,43 @@
 .document-inline-annotations .annotation-arrow-hit .annotation-mark-move-indicator {
   inset: 13px auto auto 13px;
 }
-.document-annotation-context {
-  width: min(310px, 100%);
+/* Fit the visual handles inside shallow rows. Keep the resize button's touch area. */
+.document-inline-annotations .annotation-mark-selected {
+  container: selected-mark / size;
 }
-.document-annotation-context[data-positioned="true"] {
-  position: absolute;
-  z-index: 3;
+@container selected-mark (height < 24px) {
+  .document-inline-annotations .annotation-mark-move-indicator {
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(18px, 100cqh);
+    height: min(18px, 100cqh);
+  }
 }
-.annotation-context-card {
-  gap: 8px;
-  padding: 10px;
+@container selected-mark (height < 14px) {
+  .document-inline-annotations .annotation-mark-move-indicator { display: none; }
+  .document-inline-annotations .annotation-resize-handle::after {
+    width: 100cqh;
+    height: 100cqh;
+  }
 }
-.annotation-context-heading {
+.annotation-context-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: .625rem;
+  padding-block: 2px;
+}
+.annotation-context-strip .draft-label-field {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.annotation-context-strip textarea {
+  min-height: 44px;
+  max-height: 10rem;
+  line-height: 1.5;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
 }
 .annotation-context-appearance {
   display: grid;
@@ -145,8 +173,25 @@
 .annotation-color-swatch[data-mark="highlight"][data-annotation-color="default"] {
   background: linear-gradient(135deg, var(--main) 50%, var(--highlight) 50%);
 }
-.annotation-context-card :is(label, strong) {
-  font-size: .8125rem;
+.annotation-context-strip .annotation-context-appearance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.annotation-context-strip [role="group"] {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+}
+.annotation-context-strip button[aria-pressed="true"] .annotation-color-swatch {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+@container (max-width: 245px) {
+  .annotation-context-strip { gap: 4px; }
+  .annotation-context-strip .annotation-context-appearance { gap: 4px; }
+  .annotation-context-strip .annotation-context-appearance [role="group"] > span { width: 36px; }
 }
 @media (max-width: 760px) {
   .annotation-workbench:not(.document-inline-annotations) {

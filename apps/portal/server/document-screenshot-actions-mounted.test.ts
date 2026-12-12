@@ -15,6 +15,10 @@ let root: string, server: ReturnType<typeof Bun.serve>, started = false;
 const redactionRequests: Array<{method: string; path: string; body?: unknown}> = [];
 const edited = { draft: '01M3XCHYABZKBWQS08VDFWX741', step: '01M3XCHYABZKBWQS08VDFWX742', image: '01M3XCHYABZKBWQS08VDFWX743' };
 const saved: DocumentAnnotationProposal[] = [];
+const sampleRows: DocumentAnnotationProposal['annotations'] = ['First quantity', 'Second quantity', 'Third quantity']
+  .map((label, i) => ({ id: '01M3XCHYABZKBWQS08VDFWX74' + (4 + i), type: 'box', label,
+    x: .05, width: .9, height: .03, y: .25 + i * .03 }));
+let reviewAnnotations: DocumentAnnotationProposal['annotations'] = [];
 let reviewAlt = "Example guide";
 async function browser(...args: string[]) {
   started = true;
@@ -37,6 +41,9 @@ beforeAll(async () => {
   await Bun.write(`${root}/fixture.tsx`, `import React,{useRef,useState} from'react';import{createRoot}from'react-dom/client';
 import{DocumentScreenshotActions}from'${resolve('apps/portal/src/DocumentScreenshotActions.tsx')}';
 import{DocumentScreenshotToolbar}from'${resolve('apps/portal/src/DocumentScreenshotToolbar.tsx')}';
+import{DocumentReaderScreenshot}from'${resolve('apps/portal/src/DocumentReaderMedia.tsx')}';
+import'${resolve('apps/portal/src/document-editor-canvas.css')}';
+import'${resolve('apps/portal/src/document-reader.css')}';
 import{DocumentRedactionDialog}from'${resolve('apps/portal/src/DocumentRedactionDialog.tsx')}';
 import{useDraftScreenshotFlow}from'${resolve('apps/portal/src/useDraftScreenshotFlow.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
@@ -50,8 +57,8 @@ function Fixture(){
  const [library,setLibrary]=useState(false);
  const menu=<DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')}
    captureDisabled={p.has('captureDisabled')} onOpen={()=>window.opens++} onAction={action=>window.actions.push(action)}/>;
- return flow.view??<main style={{padding:24}}><h1 ref={editorHeading}>Screenshot actions fixture</h1>
- <section id={'document-screenshot-'+ids.step}>
+ return flow.view??<main className={p.has('rows')?'document-editor-canvas':undefined} style={{padding:24}}><h1 ref={editorHeading}>Screenshot actions fixture</h1>
+ <section className={p.has('rows')?'document-editor-screenshot':undefined} id={'document-screenshot-'+ids.step}>
    {flow.inlineStep && p.has('editing') ? null : p.has('image') ? <DocumentScreenshotToolbar disabled={p.has('disabled')||p.has('failed')||!!flow.inlineStep}
      selected={flow.redacting?'redact':undefined} onTool={tool=>{
        window.actions.push(tool);
@@ -59,6 +66,10 @@ function Fixture(){
        else if(tool==='redact' && p.has('redaction'))void flow.openInline(group,false,tool);
        else if(p.has('editing'))void flow.openInline(group,false,tool);
      }}>{!flow.inlineStep && menu}</DocumentScreenshotToolbar> : menu}
+   {p.has('rows') && !flow.inlineStep && <DocumentReaderScreenshot editor initialMarkId={flow.returnMark?.id}
+     step={{...group,type:'step',annotations:${JSON.stringify(sampleRows)},altText:'Example guide',decorative:false}}
+     mediaUrl={()=>'/api/projects/project/media/'+ids.image+'/original'} onMediaFailure={async()=>false}
+     onAnnotationSelect={id=>void flow.openInline(group,false,'select',id)}/>}
    {flow.inlineView}
  </section>
  {library && <DocumentRedactionDialog contentId="draft" projectId="project" generation={1} stepId="step" connected stale={false}
@@ -83,7 +94,7 @@ createRoot(document.getElementById('root')).render(<Fixture/>);`);
       return Response.json({operationId, asset: {id: '01M3XCHYABZKBWQS08VDFWX74R', projectId: 'project', sourceAssetId: 'image', sourceType: 'derivative'}});
     }
     const content = { id: edited.draft, projectId: 'project', kind: 'document', generation: 1, revision: 2 };
-    const step = { id: edited.step, assetId: edited.image, title: 'Step 1', type: 'step', annotations: [], altText: reviewAlt };
+    const step = { id: edited.step, assetId: edited.image, title: 'Step 1', type: 'step', annotations: reviewAnnotations, altText: reviewAlt };
     if (path.startsWith(`/api/contents/${edited.draft}/annotation-operations/`) && request.method === 'POST') {
       const proposal = await request.json() as DocumentAnnotationProposal;
       saved.push(proposal);
@@ -277,6 +288,33 @@ native('crop edits directly on the screenshot and saves once, with keyboard cont
   }
 }, 90_000);
 
+native('editing a crowded row keeps the selection within the row and returns focus to its note', async () => {
+  reviewAnnotations = sampleRows;
+  try {
+    for (const width of [1280, 320]) {
+      await open(width, '?image&editing&rows');
+      await click('button', 'Next annotation');
+      await click('button', 'Edit annotation');
+      await wait('document.activeElement?.id === "annotation-label"');
+      expect(await evaluate('document.activeElement.value')).toBe('Second quantity');
+      expect(await evaluate(`!!document.querySelector('.document-callout-caption-list, .document-image-note, [aria-label^="Callout placement"]')`)).toBe(false);
+      expect(await evaluate(`(() => {
+        const mark = document.querySelector('.annotation-mark-selected');
+        const row = mark.getBoundingClientRect();
+        const hit = mark.querySelector('.annotation-mark-hit').getBoundingClientRect();
+        const move = mark.querySelector('.annotation-mark-move-indicator').getBoundingClientRect();
+        const handle = getComputedStyle(mark.querySelector('.annotation-resize-handle'), '::after');
+        return Math.abs(hit.height - row.height) < 1 && parseFloat(handle.height) <= row.height + 1 &&
+          (!move.height || (move.top >= row.top - 1 && move.bottom <= row.bottom + 1));
+      })()`)).toBe(true);
+      expect(await evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+      await click('button', 'Close annotation tools');
+      await wait('document.activeElement?.hasAttribute("data-edit-annotation")');
+      expect(await evaluate('document.querySelector(".document-editor-note-text").textContent')).toContain('Second quantity');
+    }
+  } finally { reviewAnnotations = []; }
+}, 60_000);
+
 native('an inline crop stays one undoable edit alongside label, color and placement changes', async () => {
   for (const width of [1280, 320]) {
     await open(width, '?image&editing');
@@ -287,10 +325,14 @@ native('an inline crop stays one undoable edit alongside label, color and placem
     await wait('document.activeElement?.id === "annotation-label"');
     await browser('fill', '#annotation-label', 'Account menu');
     await click('button', 'Use primary color');
-    await click('button', 'Place callout below');
+    await click('button', 'Callout placement · Place callout automatically');
+    await wait("!!document.querySelector('[role=menu]')");
+    await fits();
+    await click('menuitem', 'Place callout below');
+    await wait("!document.querySelector('[role=menu]')");
     expect(await evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
     expect(await evaluate(`document.querySelector('.document-image-callouts .document-image-note, .document-callout-caption-list li')?.textContent`)).toBe('Account menu');
-    expect(await evaluate(`document.querySelector('button[aria-label="Place callout below"]').ariaPressed`)).toBe('true');
+    expect(await evaluate(`!!document.querySelector('button[aria-label="Callout placement · Place callout below"]')`)).toBe(true);
     await click('button', 'Crop screenshot');
     await wait('document.activeElement?.classList.contains("crop-stage")');
     await browser('press', 'Enter');

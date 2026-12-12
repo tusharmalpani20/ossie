@@ -37,7 +37,8 @@
 .document-editor-canvas-summary { white-space: pre-wrap; }
 .document-editor-canvas-section, .document-editor-canvas-unit { display: grid; gap: 16px; min-width: 0; }
 .document-editor-canvas-section-heading { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; }
-.document-editor-canvas button { min-height: 44px; height: auto; white-space: normal; }
+/* Image hit areas follow their mark's geometry, even for very short table rows. */
+.document-editor-canvas button:not(:where(.annotation-stage *)) { min-height: 44px; height: auto; white-space: normal; }
 .document-editor-canvas-header > button { justify-self: start; }
 .document-editor-canvas-block {
   display: grid;

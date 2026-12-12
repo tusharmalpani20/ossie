@@ -29,8 +29,8 @@ import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
 import { AnnotationInspector, AnnotationDescription } from "./AnnotationInspector";
-import { DocumentAnnotationContext } from "./DocumentAnnotationContext";
 import { DocumentEditingCallouts } from "./DocumentImageCallouts";
+import { crowdedDocumentRows } from "./document-callout-layout";
 import { annotationKind } from "./AnnotationOverlay";
 import { adjustAnnotation, annotationIntersectsCrop, type MarkAdjustment } from "./annotation-geometry";
 import "./document-annotations.css";
@@ -116,12 +116,12 @@ export function DocumentAnnotationWorkbench({
     heading = useRef<HTMLHeadingElement>(null),
     replacementTrigger = useRef<HTMLButtonElement>(null),
     redactionTrigger = useRef<HTMLButtonElement>(null),
-    label = useRef<HTMLInputElement>(null),
+    label = useRef<HTMLTextAreaElement>(null),
     alt = useRef<HTMLTextAreaElement>(null),
     stage = useRef<HTMLDivElement>(null),
     inlineLeavePrompt = useRef<HTMLDivElement>(null),
     pendingLeave = useRef<(() => void) | null>(null),
-    fieldFocus = useRef<"label" | "alt" | null>(null),
+    fieldFocus = useRef<"label" | "alt" | null>(inlineSelectedId ? "label" : null),
     authorityRef = useRef<() => Promise<"allowed" | "stale" | "denied">>(
       async () => "denied",
     ),
@@ -306,7 +306,7 @@ export function DocumentAnnotationWorkbench({
   }, [contentId, projectId, generation, stepId]);
   useEffect(() => {
     const field = fieldFocus.current === "label" ? label.current : fieldFocus.current === "alt" ? alt.current : null;
-    if (field) {
+    if (field && !field.disabled) {
       fieldFocus.current = null;
       focusedInlineStage.current = true;
       field.focus({ preventScroll: inline });
@@ -481,10 +481,11 @@ export function DocumentAnnotationWorkbench({
   }
   const cropping = !!cropMode && !!review && !imageFailed;
   const outsideCrop = inline && !!selectedMark && !annotationIntersectsCrop(selectedMark, value.crop);
+  const rowNotes = inline && crowdedDocumentRows(value.annotations, value.crop).length > 0;
   const inspector = review && <AnnotationInspector
     value={value} selected={selectedMark} onChange={change} onBegin={begin} onCommit={commit}
     onNudge={nudge} onRemove={remove} disabled={disabled} errors={errors} labelRef={label} altRef={alt}
-    compact={inline} outsideCrop={outsideCrop}
+    compact={inline} outsideCrop={outsideCrop} rowNotes={rowNotes}
   />;
   const leaveActions = <>
     <IconButton label="Stay here" variant="neutral" onClick={() => {
@@ -539,10 +540,10 @@ export function DocumentAnnotationWorkbench({
           {inlineTools.map(([kind, name, Icon]) => <IconButton key={kind} label={name}
             disabled={disabled} variant={inlineTool === kind ? "default" : "neutral"}
             aria-pressed={inlineTool === kind} onClick={() => chooseInlineTool(kind)}><Icon aria-hidden="true" /></IconButton>)}
-          <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} variant="neutral"
-            disabled={disabled} onClick={openCrop}><Crop aria-hidden="true" /></IconButton>
           {onInlineRedact && <IconButton label="Redact screenshot" variant="neutral"
             disabled={disabled || dirty || !connected} onClick={onInlineRedact}><EyeOff aria-hidden="true" /></IconButton>}
+          <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} variant="neutral"
+            disabled={disabled} onClick={openCrop}><Crop aria-hidden="true" /></IconButton>
         </div>
         <div className="document-inline-annotation-tools">
           <IconButton label="Undo annotation edit" variant="neutral" disabled={disabled || !history.current?.undoCount}
@@ -801,10 +802,10 @@ export function DocumentAnnotationWorkbench({
                   drawing: inlineTool !== "select",
                   singlePointer: true,
                   crop: value.crop,
-                  callouts: <DocumentEditingCallouts annotations={value.annotations} crop={value.crop} />,
+                  callouts: !rowNotes && <DocumentEditingCallouts annotations={value.annotations} crop={value.crop} />,
                   onDrawEnd: focusNewInlineLabel,
                   onKeyboardDraw: add,
-                  selection: selectedMark && <DocumentAnnotationContext mark={selectedMark} stageRef={stage} crop={value.crop}>{inspector}</DocumentAnnotationContext>,
+                  selection: selectedMark && inspector,
                 } : undefined}
                 onLoaded={() => setImageLoaded(true)}
                 onFailed={() => {
