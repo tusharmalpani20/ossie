@@ -799,6 +799,7 @@ export function DocumentAnnotationWorkbench({
                 source={review.source}
                 inline={inline ? {
                   drawing: inlineTool !== "select",
+                  singlePointer: true,
                   crop: value.crop,
                   callouts: <DocumentEditingCallouts annotations={value.annotations} crop={value.crop} />,
                   onDrawEnd: focusNewInlineLabel,

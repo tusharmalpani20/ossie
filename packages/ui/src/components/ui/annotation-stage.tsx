@@ -70,6 +70,7 @@ export function AnnotationStage({
   compactControls?: boolean;
   inline?: {
     drawing: boolean;
+    singlePointer?: boolean;
     callouts?: ReactNode;
     selection?: ReactNode;
     crop?: DocumentCrop;
@@ -85,6 +86,13 @@ export function AnnotationStage({
   const live = useRef({ annotations, disabled });
   const canDraw = inline?.drawing ?? drawing;
   live.current = { annotations, disabled };
+  // Intercept competing pointers before a child handle can change selection.
+  // Only the pointer that owns this drag may move, commit or cancel it.
+  const protectDrag = inline?.singlePointer ? (event: React.PointerEvent) => {
+    if (!gesture.current || gesture.current.pointerId === event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+  } : undefined;
   function cancelGesture() {
     const current = gesture.current;
     if (!current) return;
@@ -310,6 +318,11 @@ export function AnnotationStage({
             width: `${zoom * 100}%`,
             aspectRatio: `${source.width}/${source.height}`,
           }}
+          onPointerDownCapture={protectDrag}
+          onPointerMoveCapture={protectDrag}
+          onPointerUpCapture={protectDrag}
+          onPointerCancelCapture={protectDrag}
+          onLostPointerCaptureCapture={protectDrag}
           onPointerDown={(event) => {
             if (canDraw && annotations.length < 200) start(event, "draw");
             else onSelect(null);

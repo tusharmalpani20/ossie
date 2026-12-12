@@ -369,3 +369,43 @@ native('an incomplete informative review can be repaired inline without losing t
     reviewAlt = 'Example guide';
   }
 }, 60_000);
+
+native('another pointer on a mark cannot replace, move, finish or cancel the active drag', async () => {
+  const before = saved.length;
+  await open(390, '?image&editing');
+  await click('button', 'Box');
+  await wait('document.activeElement?.classList.contains("annotation-stage")');
+  const bounds = await evaluate('document.querySelector(".annotation-stage").getBoundingClientRect().toJSON()');
+  const move = (x: number, y: number) => browser('mouse', 'move', String(Math.round(bounds.left + bounds.width * x)), String(Math.round(bounds.top + bounds.height * y)));
+  await move(.1, .2); await browser('mouse', 'down');
+  try {
+    await move(.35, .45);
+    await wait('!!document.querySelector(".annotation-mark-hit")');
+    // A real captured mouse drag stays active as a second pointer hits the new mark.
+    const unchanged = await evaluate(`(() => {
+      const mark = document.querySelector('.annotation-mark');
+      const button = mark.querySelector('.annotation-mark-hit');
+      const original = mark.style.cssText;
+      for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) {
+        button.dispatchEvent(new PointerEvent(type, {
+          pointerId: 47, pointerType: 'touch', bubbles: true, cancelable: true, clientX: 240, clientY: 280
+        }));
+      }
+      return mark.isConnected && mark.style.cssText === original;
+    })()`);
+    expect(unchanged).toBe(true);
+    await move(.8, .7);
+  } finally {
+    await browser('mouse', 'up');
+  }
+  await wait('document.activeElement?.id === "annotation-label"');
+  await browser('fill', '#annotation-label', 'Account menu');
+  await click('button', 'Save annotations');
+  await wait('!document.querySelector(".annotation-workbench")');
+  expect(saved.length).toBe(before + 1);
+  const [mark] = saved.at(-1)!.annotations;
+  expect(saved.at(-1)?.annotations).toHaveLength(1);
+  if (mark?.type !== 'box') throw new Error('Expected a single box');
+  expect(mark.width).toBeCloseTo(.7, 2);
+  expect(mark.height).toBeCloseTo(.5, 2);
+}, 60_000);
