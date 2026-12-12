@@ -216,7 +216,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
     setBubbleFit(previous => previous.adjusted === adjusted && previous.overlapsTarget === overlapsTarget && previous.clipped === clipped
       ? previous : { adjusted, overlapsTarget, clipped });
   }, []);
-  useEffect(() => { onGuideFitChange?.(bubbleFit.clipped || bubbleFit.overlapsTarget); }, [bubbleFit.clipped, bubbleFit.overlapsTarget, onGuideFitChange]);
+  useEffect(() => { onGuideFitChange?.(!!visibleGuide && (bubbleFit.clipped || bubbleFit.overlapsTarget)); }, [visibleGuide, bubbleFit.clipped, bubbleFit.overlapsTarget, onGuideFitChange]);
   const failure = useRef(onFailure);
   const [showKeyboardPoint, setShowKeyboardPoint] = useState(false);
   const keyboardMarker = useRef<HTMLSpanElement>(null);
@@ -272,7 +272,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
   const publicPending = publicMediaBase !== undefined && !loaded && !error && !cropUnavailable;
   const fitCopy = {
     adjusted: "Bubble adjusted to fit this Screen.",
-    clipped: "Scroll the instruction bubble to read the full text.",
+    clipped: playback ? "Full instruction below the screenshot." : "Scroll the instruction bubble to read the full text.",
     overlapsTarget: `Bubble covers the target at this size. ${playback ? "Use the instruction action below the screenshot." : "The selected point remains available for editing."}`,
   };
   const reserveGuideFit = publicMediaBase !== undefined && !!playback && !placing
@@ -352,7 +352,7 @@ function ScreenImage({ imageRetryKey = 0, projectId, publicMediaBase, privatePre
           onEditPosition={!playback && onEditPosition ? () => onEditPosition(guide.id) : undefined}
           onInspect={!playback && onInspectGuide ? () => onInspectGuide(guide.id) : undefined}
           selected={selectedGuideId === guide.id} disabled={positionDisabled || placing}
-          drag={rectangleDrag.handlers(guide.id, originalRectangle(guide.id, guide.rect))} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide}
+          drag={rectangleDrag.handlers(guide.id, originalRectangle(guide.id, guide.rect))} /> : guide.type === "cta" ? <DemoCtaButton key={guide.id} cta={guide} crop={playback ? screen.crop : undefined}
           disabled={positionDisabled || placing || (!playback && !onSelectGuide)} selected={selectedGuideId === guide.id}
           onSelect={() => playback ? playback.onSelect(guide.id) : onSelectGuide?.(guide.id)}
           onActivate={playback ? () => playback.onActivate(guide.id) : undefined}

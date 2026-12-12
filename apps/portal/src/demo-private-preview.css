@@ -98,13 +98,18 @@
 }
 
 /* Repairable crops and long instructions retain an obvious pointer alternative. */
+.demo-preview-focused:has(.demo-cta-anchor[data-label-clipped]) .demo-preview-instruction-copy,
 .demo-preview-focused .demo-preview-needs-fallback .demo-preview-instruction-copy { display: block; }
+.demo-preview-focused:has(.demo-cta-anchor[data-label-clipped]) .demo-preview-guide-action,
 .demo-preview-focused .demo-preview-needs-fallback .demo-preview-guide-action { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip-path: none !important; justify-self: start; }
+
+.demo-preview-focused .demo-preview-guide-action { min-width: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.demo-preview-focused .demo-preview-cta-action { justify-self: start; }
 
 /* Keep measuring the bubble after moving long instructions below the
    screenshot. Removing its box would make the fit decision oscillate. */
 .demo-preview-focused:has(.demo-preview-needs-fallback) :is(.demo-guide-bubble, .demo-guide-bubble-pointer) {
-  visibility: hidden;
+  visibility: hidden !important;
   pointer-events: none;
 }
 
@@ -174,6 +179,12 @@
   overflow: visible !important; clip-path: none !important; justify-self: start;
 }
 .demo-preview-focused[data-phone] :is(.demo-guide-bubble,.demo-guide-bubble-pointer) { display: none; }
+/* When instructions are already below the image on phones, close up the
+   unused letterbox space of mixed portrait and landscape sequences. */
+@media (max-width: 640px) {
+  .demo-playback-stage::before { height: min(var(--demo-playback-height), 56cqw); }
+}
+.demo-preview-focused[data-phone] .demo-playback-stage::before { height: min(var(--demo-playback-height), 56cqw); }
 .demo-preview-focused .demo-preview-navigation { align-items: center; gap: 12px; }
 .demo-preview-focused .demo-preview-complete { max-width: 480px; margin: 5vh auto; width: 100%; }
 @media (prefers-reduced-motion: no-preference) {

@@ -7,3 +7,7 @@
 .demo-cta-settings { position:absolute; right:0; bottom:calc(100% + 8px); z-index:5; }
 .demo-cta-button[data-demo-overlay-id], .demo-text-note-name[data-demo-overlay-id], .demo-highlight-hit[data-demo-overlay-id] { touch-action:none; cursor:grab; }
 .demo-cta-button[data-demo-overlay-id]:active, .demo-text-note-name[data-demo-overlay-id]:active, .demo-highlight-hit[data-demo-overlay-id]:active { cursor:grabbing; }
+
+/* The original text stays measurable while a cropped button shows its action. */
+.demo-cta-button:has(.demo-cta-compact) { position: relative; overflow: hidden; }
+.demo-cta-button .demo-cta-compact { position: absolute; pointer-events: none; }

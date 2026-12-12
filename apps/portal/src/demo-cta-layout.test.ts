@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fitDemoCtaButton } from "./demo-cta-layout";
+import { compactCtaBounds, croppedCtaLabel, fitDemoCtaButton } from "./demo-cta-layout";
 test("narrow CTA fits a readable target inside the stage without changing source geometry", () => {
   const rect={x:.9,y:.9,width:.1,height:.1},before=structuredClone(rect);
   expect(fitDemoCtaButton(rect,300,200,64)).toEqual({left:256,top:136,width:44,height:64,fitted:true,overflow:false});
@@ -15,4 +15,22 @@ test("intrinsic label width prevents narrow letter stacks and stays bounded by t
   expect(fitDemoCtaButton(rect,300,200,44,160)).toEqual({left:140,top:100,width:160,height:44,fitted:true,overflow:false});
   expect(fitDemoCtaButton(rect,300,200,80,600)).toEqual({left:0,top:100,width:300,height:80,fitted:true,overflow:false});
   expect(rect).toEqual(before);
+});
+
+test("cropped button labels center inside the visible part without moving the original target", () => {
+  const fit = fitDemoCtaButton({ x:.25, y:.25, width:.5, height:.5 }, 400, 200, 24);
+  const original = { ...fit };
+  expect(croppedCtaLabel(fit, { x:0, y:0, width:1, height:1 }, 400, 200, 70, 24)).toBeUndefined();
+  expect(croppedCtaLabel(fit, { x:.5, y:.5, width:.5, height:.5 }, 400, 200, 70, 24))
+    .toEqual({ translate:"50px 25px", tooSmall:false });
+  expect(croppedCtaLabel(fit, { x:0, y:0, width:.5, height:.5 }, 400, 200, 120, 24))
+    .toEqual({ translate:"-50px -25px", tooSmall:true });
+  expect(fit).toEqual(original);
+});
+
+test("a cropped sliver stays actionable without painting over the entire screen", () => {
+  const crop = { x:.1, y:.1, width:.75, height:.8 };
+  expect(compactCtaBounds({ x:.844, y:.35, width:.15, height:.18 }, crop, 400, 200))
+    .toEqual({ left:296, top:66, width:44, height:44 });
+  expect(compactCtaBounds({ x:.86, y:.35, width:.1, height:.18 }, crop, 400, 200)).toBeUndefined();
 });
