@@ -24,7 +24,7 @@ import { checkDocumentScreenshotScope } from "./document-screenshot-scope";
 import { annotationOutcomeMatches } from "./annotation-outcome";
 import { DocumentScreenshotReplacementDialog } from "./DocumentScreenshotReplacementDialog";
 import { DocumentRedactionDialog } from "./DocumentRedactionDialog";
-import { DocumentCropDialog } from "./DocumentCropDialog";
+import { DocumentCropEditor } from "./DocumentCropEditor";
 import { AnnotationHistory } from "./annotation-history";
 import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
@@ -98,13 +98,12 @@ export function DocumentAnnotationWorkbench({
     [imageRetry, setImageRetry] = useState(0),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [leave, setLeave] = useState(false),
-    [cropOpen, setCropOpen] = useState(false),
+    [cropMode, setCropMode] = useState<"direct" | "staged" | null>(inlineInitialCrop ? "direct" : null),
     [replacementOpen, setReplacementOpen] = useState(false),
     [redactionOpen, setRedactionOpen] = useState(false),
     [denied, setDenied] = useState(false),
     [conflict, setConflict] = useState(false);
   const alive = useRef(false),
-    openInitialCrop = useRef(!!inlineInitialCrop),
     focusedInlineStage = useRef(false),
     controller = useRef<AnnotationSaveController | null>(null),
     history = useRef<AnnotationHistory<DocumentAnnotationBaseline> | null>(
@@ -319,14 +318,11 @@ export function DocumentAnnotationWorkbench({
     }
   });
   useEffect(() => {
-    if (inline && openInitialCrop.current && !disabled && review) {
-      openInitialCrop.current = false;
-      setCropOpen(true);
-    } else if (inline && !disabled && !cropOpen && !focusedInlineStage.current) {
+    if (inline && !disabled && !cropMode && !focusedInlineStage.current) {
       focusedInlineStage.current = true;
       stage.current?.focus({ preventScroll: true });
     }
-  }, [inline, disabled, review, cropOpen]);
+  }, [inline, disabled, cropMode]);
   useEffect(() => {
     if (inline && leave) inlineLeavePrompt.current?.focus();
   }, [inline, leave]);
@@ -351,6 +347,7 @@ export function DocumentAnnotationWorkbench({
   }
   async function save() {
     commit();
+    setCropMode(null);
     if (disabled || !connected || view?.phase !== "ready" || !validate())
       return;
     await controller.current?.save(history.current!.value);
@@ -490,6 +487,14 @@ export function DocumentAnnotationWorkbench({
     focusLabel.current = true;
     onInlineToolChange?.("select");
   }
+  function openCrop() {
+    commit();
+    focusedInlineStage.current = false;
+    setSelected(null);
+    onInlineToolChange?.("select");
+    setCropMode("staged");
+  }
+  const cropping = !!cropMode && !!review && !imageFailed;
   const inspector = review && <AnnotationInspector
     value={value} selected={selectedMark} onChange={change} onBegin={begin} onCommit={commit}
     onNudge={nudge} onRemove={remove} disabled={disabled} errors={errors} labelRef={label} altRef={alt}
@@ -499,7 +504,8 @@ export function DocumentAnnotationWorkbench({
     <IconButton label="Stay here" variant="neutral" onClick={() => {
       pendingLeave.current = null;
       setLeave(false);
-      if (inline) stage.current?.focus({ preventScroll: true });
+      if (cropping) inlineLeavePrompt.current?.parentElement?.querySelector<HTMLElement>(".crop-stage")?.focus({ preventScroll: true });
+      else if (inline) stage.current?.focus({ preventScroll: true });
     }}><ArrowLeft aria-hidden="true" /></IconButton>
     <IconButton label="Discard annotations" variant="danger" disabled={locked} onClick={() => {
       const proceed = pendingLeave.current;
@@ -530,7 +536,7 @@ export function DocumentAnnotationWorkbench({
       onKeyDown={(event) => {
         if (
           !leave &&
-          !cropOpen &&
+          !cropping &&
           !redactionOpen &&
           !replacementOpen &&
           (event.ctrlKey || event.metaKey) &&
@@ -542,13 +548,13 @@ export function DocumentAnnotationWorkbench({
         }
       }}
     >
-      {inline ? <div className="document-inline-annotation-toolbar" role="group" aria-label="Screenshot tools">
+      {cropping ? null : inline ? <div className="document-inline-annotation-toolbar" role="group" aria-label="Screenshot tools">
         <div className="document-inline-annotation-tools">
           {inlineTools.map(([kind, name, Icon]) => <IconButton key={kind} label={name}
             disabled={disabled} variant={inlineTool === kind ? "default" : "neutral"}
             aria-pressed={inlineTool === kind} onClick={() => chooseInlineTool(kind)}><Icon aria-hidden="true" /></IconButton>)}
           <IconButton label={value.crop ? "Edit crop" : "Crop screenshot"} variant="neutral"
-            disabled={disabled} onClick={() => { commit(); setCropOpen(true); }}><Crop aria-hidden="true" /></IconButton>
+            disabled={disabled} onClick={openCrop}><Crop aria-hidden="true" /></IconButton>
           {onInlineRedact && <IconButton label="Redact screenshot" variant="neutral"
             disabled={disabled || dirty || !connected} onClick={onInlineRedact}><EyeOff aria-hidden="true" /></IconButton>}
         </div>
@@ -662,7 +668,7 @@ export function DocumentAnnotationWorkbench({
           Blur changes appearance only. The original image still contains these pixels.
         </p>
       )}
-      {!inline && <div className="annotation-toolbar">
+      {!inline && !cropping && <div className="annotation-toolbar">
         <IconButton
           label={`Add ${annotationKind(tool)}`}
           variant="neutral"
@@ -691,10 +697,7 @@ export function DocumentAnnotationWorkbench({
           label={value.crop ? "Edit crop" : "Crop screenshot"}
           variant="neutral"
           disabled={disabled}
-          onClick={() => {
-            commit();
-            setCropOpen(true);
-          }}
+          onClick={openCrop}
         >
           <Crop aria-hidden="true" />
         </IconButton>
@@ -728,7 +731,7 @@ export function DocumentAnnotationWorkbench({
             : "Loading saved mark state…"}
         </span>
       </div>}
-      {!inline && dirty && (
+      {!inline && !cropping && dirty && (
         <p className="content-note">
           Save or discard your staged annotation and crop edits before opening
           redaction or replacing this screenshot.
@@ -742,12 +745,49 @@ export function DocumentAnnotationWorkbench({
           </Button>
         </p>
       )}
-      {!inline && imageLoaded && !value.annotations.length && (
+      {!inline && !cropping && imageLoaded && !value.annotations.length && (
         <p className="content-note">
           No annotations yet. Choose Highlight, Arrow, Box or Blur, draw on the
           screenshot or use Add, then describe the marked area.
         </p>
       )}
+      {cropping ? (
+        <DocumentCropEditor
+          crop={value.crop}
+          src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
+          altText={value.decorative ? "" : value.altText.trim() || review.step.title}
+          annotations={value.annotations}
+          source={review.source}
+          disabled={disabled}
+          paused={leave}
+          direct={cropMode === "direct"}
+          canSave={!saveDisabled}
+          onLoaded={() => setImageLoaded(true)}
+          onFailed={() => {
+            commit();
+            setImageFailed(true);
+            setImageLoaded(false);
+            setCropMode(null);
+            onReconnect();
+          }}
+          onChange={crop => {
+            const { annotations, altText, decorative } = value;
+            change({ annotations, ...(crop ? { crop } : {}), altText, decorative });
+          }}
+          onCancel={() => {
+            gestureCancel();
+            if (cropMode === "direct") callbacks.current.onClose();
+            else setCropMode(null);
+          }}
+          onApply={() => {
+            if (cropMode === "direct") void save();
+            else {
+              commit();
+              setCropMode(null);
+            }
+          }}
+        />
+      ) : (
       <div className={inline ? "document-inline-annotation-layout" : "annotation-layout"}>
         <div className={inline ? "document-inline-annotation-image" : "workspace-card annotation-stage-card"}>
           {review && !imageFailed ? (
@@ -831,7 +871,8 @@ export function DocumentAnnotationWorkbench({
         </div>
         {!inline && inspector}
       </div>
-      {!inline && review && view?.phase === "ready" && dirty && (
+      )}
+      {!inline && !cropping && review && view?.phase === "ready" && dirty && (
         <p className="content-note">
           Reviewed saved Step: {review.step.annotations.length} marks;
           screenshot purpose{" "}
@@ -891,31 +932,6 @@ export function DocumentAnnotationWorkbench({
             return trigger?.isConnected && !trigger.disabled
               ? trigger
               : heading.current;
-          }}
-        />
-      )}
-      {cropOpen && review && (
-        <DocumentCropDialog
-          crop={value.crop}
-          src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(review.step.assetId)}/original?v=${imageRetry}`}
-          altText={value.altText}
-          decorative={value.decorative}
-          annotations={value.annotations}
-          source={review.source}
-          disabled={disabled}
-          onFailed={() => {
-            setImageFailed(true);
-            setImageLoaded(false);
-            setCropOpen(false);
-            onReconnect();
-          }}
-          onClose={() => setCropOpen(false)}
-          onApply={(crop) => {
-            grouped((current) => {
-              const { crop: old, ...rest } = current;
-              return crop ? { ...rest, crop } : rest;
-            });
-            setCropOpen(false);
           }}
         />
       )}

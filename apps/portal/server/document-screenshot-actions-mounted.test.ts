@@ -5,12 +5,16 @@ import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { runFreshSourceProcess } from './fresh-source-process';
+import { annotationDigest } from '../src/annotation-receipt';
+import type { DocumentAnnotationProposal } from '@ossie/shared';
 
 // Actual screenshot toolbar, inline redaction, and legacy Library-copy path with a synthetic image.
 const enabled = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1', native = enabled ? test : test.skip;
 const session = `ossie-screenshot-actions-${crypto.randomUUID().slice(0, 8)}`;
 let root: string, server: ReturnType<typeof Bun.serve>, started = false;
 const redactionRequests: Array<{method: string; path: string; body?: unknown}> = [];
+const edited = { draft: '01M3XCHYABZKBWQS08VDFWX741', step: '01M3XCHYABZKBWQS08VDFWX742', image: '01M3XCHYABZKBWQS08VDFWX743' };
+const saved: DocumentAnnotationProposal[] = [];
 async function browser(...args: string[]) {
   started = true;
   const result = await runFreshSourceProcess({ command: ['agent-browser', '--session', session, ...args], cwd: resolve('.'),
@@ -36,21 +40,23 @@ import{DocumentRedactionDialog}from'${resolve('apps/portal/src/DocumentRedaction
 import{useDraftScreenshotFlow}from'${resolve('apps/portal/src/useDraftScreenshotFlow.tsx')}';
 import'${resolve('packages/ui/src/styles/globals.css')}';import'${resolve('apps/portal/src/draft-editor.css')}';
 const p=new URL(location.href).searchParams;window.actions=[];window.opens=0;
-const receipt={content:{id:'draft',projectId:'project',kind:'document',generation:1}};
-const group={id:'step',title:'Step 1',assetId:'image',fields:[]};
-const collaboration={connected:true,synced:true,pending:0,prepareAnnotations:async()=>{},focus:()=>{},retry:()=>{},acceptRedactionState:async()=>{}};
+const ids=p.has('editing')?${JSON.stringify(edited)}:{draft:'draft',step:'step',image:'image'};
+const receipt={content:{id:ids.draft,projectId:'project',kind:'document',generation:1}};
+const group={id:ids.step,title:'Step 1',assetId:ids.image,fields:[]};
+const collaboration={connected:true,synced:true,pending:0,prepareAnnotations:async()=>{},focus:()=>{},retry:()=>{},acceptRedactionState:async()=>{},acceptAnnotationState:async()=>{}};
 function Fixture(){
  const editorHeading=useRef(null), flow=useDraftScreenshotFlow({receipt,collaboration,editorHeading,onAccessLost:()=>{},onNotice:()=>{},onSelect:()=>{}});
  const [library,setLibrary]=useState(false);
  const menu=<DocumentScreenshotActions name="Step 1" hasImage={p.has('image')} disabled={p.has('disabled')}
    captureDisabled={p.has('captureDisabled')} onOpen={()=>window.opens++} onAction={action=>window.actions.push(action)}/>;
  return flow.view??<main style={{padding:24}}><h1 ref={editorHeading}>Screenshot actions fixture</h1>
- <section id="document-screenshot-step">
-   {p.has('image') ? <DocumentScreenshotToolbar disabled={p.has('disabled')||p.has('failed')||!!flow.inlineStep}
+ <section id={'document-screenshot-'+ids.step}>
+   {flow.inlineStep && p.has('editing') ? null : p.has('image') ? <DocumentScreenshotToolbar disabled={p.has('disabled')||p.has('failed')||!!flow.inlineStep}
      selected={flow.redacting?'redact':undefined} onTool={tool=>{
        window.actions.push(tool);
        if(tool==='redact' && p.has('library'))setLibrary(true);
        else if(tool==='redact' && p.has('redaction'))void flow.openInline(group,false,tool);
+       else if(p.has('editing'))void flow.openInline(group,false,tool);
      }}>{!flow.inlineStep && menu}</DocumentScreenshotToolbar> : menu}
    {flow.inlineView}
  </section>
@@ -75,14 +81,29 @@ createRoot(document.getElementById('root')).render(<Fixture/>);`);
       redactionRequests.push({method: request.method, path});
       return Response.json({operationId, asset: {id: '01M3XCHYABZKBWQS08VDFWX74R', projectId: 'project', sourceAssetId: 'image', sourceType: 'derivative'}});
     }
+    const content = { id: edited.draft, projectId: 'project', kind: 'document', generation: 1, revision: 2 };
+    const step = { id: edited.step, assetId: edited.image, title: 'Step 1', type: 'step', annotations: [], altText: 'Example guide' };
+    if (path.startsWith(`/api/contents/${edited.draft}/annotation-operations/`) && request.method === 'POST') {
+      const proposal = await request.json() as DocumentAnnotationProposal;
+      saved.push(proposal);
+      const { annotations, crop } = proposal;
+      const state = { ...step, annotations, ...(crop && { crop }) };
+      const stateDigest = await annotationDigest({ annotations, altText: state.altText, decorative: false, ...(crop && { crop }) });
+      return Response.json({ content, draft: { kind: 'document', sections: [{ blocks: [state] }] },
+        operation: { operationId: path.split('/').at(-1), generation: 1, stepId: step.id, assetId: step.assetId, revision: 2, changed: true, stateDigest } });
+    }
     if (request.method !== 'GET') return new Response('Read-only fixture', { status: 405 });
+    if (path === `/api/contents/${edited.draft}/steps/${edited.step}/annotation-review`) return Response.json({
+      content: { ...content, revision: 1 }, step: { ...step, decorative: false },
+      source: { width: 800, height: 600 }, baselineDigest: 'a'.repeat(64),
+    });
     if (path === '/api/contents/draft') return Response.json({ content: { id: 'draft', projectId: 'project', kind: 'document', generation: 1 } });
     if (path === '/api/contents/draft/steps/step/redaction-review') return Response.json({
       content: { id: 'draft', projectId: 'project', kind: 'document', generation: 1, revision: 1 },
       step: { id: 'step', assetId: 'image', title: 'Step 1', annotations: [], altText: 'Example guide', decorative: false },
       source: { width: 800, height: 600, pages: 1 }, baselineDigest: 'a'.repeat(64),
     });
-    if (path === '/api/projects/project/media/image/original') return new Response(
+    if (path === '/api/projects/project/media/image/original' || path === `/api/projects/project/media/${edited.image}/original`) return new Response(
       '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#ece8ff"/><rect x="130" y="115" width="540" height="370" rx="20" fill="white"/><text x="180" y="190" font-size="36">Example screenshot</text><rect x="180" y="230" width="385" height="24" rx="6" fill="#947aff"/><rect x="180" y="285" width="280" height="18" rx="6" fill="#eee"/></svg>',
       {headers: { 'Content-Type': 'image/svg+xml' }},
     );
@@ -216,3 +237,41 @@ native('Library-only redaction checks the original operation and never sends a S
   await click('button','Done');
   await wait('!document.querySelector(".document-redaction-dialog")');
 },60_000);
+
+native('crop edits directly on the screenshot and saves once, with keyboard controls and cancellation', async () => {
+  for (const width of [1280, 320]) {
+    await open(width, '?image&editing');
+    const before = saved.length;
+    const start = async () => {
+      await click('button', 'Crop screenshot');
+      await wait(`document.querySelector('[aria-label="Choose central crop"]')?.disabled === false`);
+      expect(await evaluate('!!document.querySelector("[role=dialog]")')).toBe(false);
+      expect(await evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+      expect(await evaluate('document.activeElement.classList.contains("crop-stage")')).toBe(true);
+    };
+    await start();
+    await browser('press', 'Enter');
+    await wait('document.querySelectorAll(".crop-resize").length === 4');
+    await browser('press', 'ArrowRight');
+    expect(await evaluate('parseFloat(document.querySelector(".crop-selection").style.left)')).toBeCloseTo(10.125);
+    await browser('press', 'Control+z');
+    expect(await evaluate('parseFloat(document.querySelector(".crop-selection").style.left)')).toBe(10);
+    await click('button', 'Remove crop');
+    expect(await evaluate('!!document.querySelector(".crop-selection")')).toBe(false);
+    await click('button', 'Undo crop adjustment');
+    expect(await evaluate('!!document.querySelector(".crop-selection")')).toBe(true);
+    await click('button', 'Cancel crop');
+    await wait('!document.querySelector(".crop-stage")');
+    expect(saved.length).toBe(before);
+    await start();
+    const bounds = await evaluate('document.querySelector(".crop-stage").getBoundingClientRect().toJSON()');
+    const move = (x: number, y: number) => browser('mouse', 'move', String(Math.round(bounds.left + bounds.width * x)), String(Math.round(bounds.top + bounds.height * y)));
+    await move(.15, .2); await browser('mouse', 'down');
+    await move(.85, .7); await browser('mouse', 'up');
+    await click('button', 'Save crop');
+    await wait('!document.querySelector(".annotation-workbench")');
+    expect(saved.length).toBe(before + 1);
+    expect(saved.at(-1)?.crop?.x).toBeCloseTo(.15, 2);
+    expect(saved.at(-1)?.crop?.height).toBeCloseTo(.5, 2);
+  }
+}, 90_000);
