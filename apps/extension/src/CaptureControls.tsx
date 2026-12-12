@@ -372,7 +372,7 @@ export function CaptureControls({
   const canContinue = !review && actorMatches && !!capture?.session && capture.canContinueOnTab === true &&
     (capturePaused || capture.status === "interrupted") && (capture.activeOriginalTab !== true || capture.status === "interrupted");
   const showPendingRetake = !review && actorMatches && !!capture?.retake?.pending;
-  const needsCaptureCheck = !showPendingRetake && unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
+  const needsCaptureCheck = actorMatches && !showPendingRetake && unresolved && !capture.finishUnknown && capture.status !== "finalizing" &&
     (!capture.redaction?.pending || toolbarInReview) && (capture.pending || (capture.status === "interrupted" && !canContinue) || uncertain);
   const finalFocus = () =>
     trigger.current?.isConnected && !trigger.current.disabled
@@ -507,7 +507,7 @@ export function CaptureControls({
             {capture.pending && <span>One action awaiting confirmation.</span>}
             {actorMatches && capture.status === "recording" && capture.notice && <span className="capture-progress-notice">{capture.notice}</span>}
           </div>}
-          {capture.error && !showPendingRetake && !needsCaptureCheck && !capture.redaction?.pending && (
+          {actorMatches && capture.error && !showPendingRetake && !needsCaptureCheck && !capture.redaction?.pending && (
             <div className="extension-status" data-state="error" role="alert">
               {capture.error}
             </div>
@@ -596,7 +596,7 @@ export function CaptureControls({
                   />
                 </div>
               )}
-              {!toolbarInReview && !capture.retake?.pending && capture.status !== "finalizing" && <div
+              {!toolbarInReview && (!capture.retake?.pending || (!actorMatches && !discardBlocked)) && capture.status !== "finalizing" && <div
                 ref={toolbar}
                 className="capture-toolbar"
                 data-review={toolbarInReview}
@@ -604,7 +604,7 @@ export function CaptureControls({
                 {!capture.finishUnknown && <IconButton className="capture-discard-action" variant="neutral"
                   disabled={busy}
                   onClick={(event) => confirmDiscard(event.currentTarget)} label="Discard capture"><CaptureTrash2Icon aria-hidden="true" /></IconButton>}
-                {capture.status === "recording" && <IconButton variant="neutral"
+                {!capture.retake?.pending && capture.status === "recording" && <IconButton variant="neutral"
                   disabled={pausing}
                   onClick={() => void pause()} label={pausing ? "Pausing…" : "Pause capture"}><CapturePauseIcon aria-hidden="true" /></IconButton>}
                 {!review && canResume && capturePaused && actorMatches && !reviewDisabled && !capture.redaction?.pending && !capture.retake?.results.some(row => row.choice === null) && (
@@ -640,7 +640,7 @@ export function CaptureControls({
                   {capture.progress.latest.map(item =>
                     <li key={item.sequence}><span>{item.sequence}</span>{item.instruction}</li>)}
                 </ol>}
-              {!review && canResume && !showPendingRetake && !capture.finishUnknown && (capture.status === "paused" || capture.status === "recording") && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
+              {!review && actorMatches && canResume && !showPendingRetake && !capture.finishUnknown && (capture.status === "paused" || capture.status === "recording") && <details className="capture-shortcut-details"><summary>Keyboard shortcut</summary>
               {capture.shortcut && (
                 <p className="capture-shortcut">
                   Pause or resume with {capture.shortcut}.

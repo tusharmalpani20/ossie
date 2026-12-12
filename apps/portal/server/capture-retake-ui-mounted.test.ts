@@ -55,7 +55,7 @@ window.chrome={runtime:{sendMessage:async m=>{f.log.push(structuredClone(m));
  throw Error('Unexpected broker command '+m.action);
 }}};
 const root=createRoot(document.getElementById('root'));
-function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=useState(true);f.setState=setState;return <><header>Ossie · synthetic capture broker</header><p>Ossie local · Product team · Website redesign</p>{f.mode.startsWith('controls')?<CaptureControls connection={connection} connectionDisabled={false} onBlocked={()=>{}} onHasRecord={()=>{}} onRefreshConnection={()=>{}}/>:privateView?<CaptureReview capture={state} connection={connection} disabled={false} onFinish={p=>f.finish=p} onBack={()=>{}} onError={()=>{}} onState={s=>{f.state=s;setState(s)}}/>:<p>Check access to the original capture.</p>}</>}
+function App(){const[state,setState]=useState(f.state),[privateView,setPrivate]=useState(true);f.setState=setState;return <><header>Ossie · synthetic capture broker</header><p>Ossie local · Product team · Website redesign</p>{f.mode.startsWith('controls')?<CaptureControls connection={f.mode==="controlsSignedOut"?null:connection} connectionDisabled={false} onBlocked={()=>{}} onHasRecord={()=>{}} onRefreshConnection={()=>{}}/>:privateView?<CaptureReview capture={state} connection={connection} disabled={false} onFinish={p=>f.finish=p} onBack={()=>{}} onError={()=>{}} onState={s=>{f.state=s;setState(s)}}/>:<p>Check access to the original capture.</p>}</>}
 f.reset=(mode='ready')=>{flushSync(()=>root.render(null));f.mode=mode;f.state=baseline();if(mode.startsWith('controls-')){f.state.status=mode.slice(9);f.state.session.state=mode==='controls-recording'?'active':'paused';f.state.pending=mode==='controls-interrupted';}f.log=[];f.choices=[];if(mode==='restart'||mode==='restartArmed')f.state.canRetake=false;if(mode==='restartArmed')f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};if(mode==='controlsPaused'){f.state.retake={review:{title:'Website redesign',summary:'',actions:[{actionId:id(6),instruction:original.instruction,altText:'Original screenshot description'}],excluded:[],selectedActionId:id(6)},pending:{sourceActionId:id(6),operationId:op},results:[]};confirm();f.state.status='paused';f.state.canRetake=false;}flushSync(()=>root.render(<App/>));};
 f.pending=()=>{f.state.pending=true;f.state.status='interrupted';flushSync(()=>f.setState(structuredClone(f.state)));};
 f.confirm=()=>{confirm();flushSync(()=>f.setState(structuredClone(f.state)));};
@@ -393,4 +393,24 @@ nativeTest('failed comparison metadata reload restores edited instructions witho
  await click('Keep original');await wait('Retake Step');
  expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Keep this instruction');
  expect(await evaluate("fixture.log.filter(m=>m.action==='captureArmRetake').length")).toBe(1);
+},30000);
+
+
+nativeTest('signed-out retake keeps the original destination private and allows confirmed discard after upload',async()=>{
+ await reset('controls-reviewing');
+ await arm();
+ await evaluate("fixture.mode='controlsSignedOut';fixture.state.retakeUploading=true;fixture.pending();window.dispatchEvent(new Event('focus'))");
+ await wait('Sign in to the original instance to recover this capture');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Discard capture"]')`)).toBe(false);
+ await evaluate("fixture.state.retakeUploading=false;window.dispatchEvent(new Event('focus'))");
+ await wait('Discard capture');
+ expect(await evaluate(`!!document.querySelector('[aria-label="Resume retake"],[aria-label="Cancel retake"],[aria-label="Check capture status"]')`)).toBe(false);
+ await click('Discard capture');await wait('Discard this capture?');
+ expect(await evaluate("document.querySelector('[role=dialog]').textContent")).not.toContain('Website redesign');
+ await wait('One unconfirmed action will be discarded.');
+ await click('Keep capture');
+ expect(await evaluate("fixture.log.some(m=>m.action==='captureDiscard')")).toBe(false);
+ await click('Discard capture');await click('Discard capture');
+ await browser('wait','--fn','fixture.state===null');
+ expect(await evaluate("fixture.log.filter(m=>m.action==='captureDiscard').map(m=>m.captureSessionId)")).toEqual(['01K6M000000000000000000005']);
 },30000);
