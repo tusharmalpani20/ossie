@@ -481,7 +481,7 @@ native('full App: Demo secondary actions use native More and retain lifecycle fo
     // Picking a point opens its only settings owner; secondary lifecycle
     // actions remain fenced while this local proposal exists.
     expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
-    expect(await evaluate("document.querySelector('[role=dialog]').classList.contains('document-editor-inspector-sheet')")).toBe(true);
+    expect(await evaluate("document.querySelector('[role=dialog]').classList.contains('demo-guide-composer')")).toBe(true);
     expect(await evaluate("document.querySelector('[role=menu]')===null")).toBe(true);
     expect(await evaluate("document.querySelector('button[aria-label=\"More Demo actions\"]').disabled")).toBe(true);
     expect(await pin()).toEqual(before);
@@ -548,7 +548,7 @@ native('full App: Document title and Demo Rename expose the current editable ide
       } else {if(width===1280)await editorHeaderScroll(kind);await browser('focus', `#${fieldId}`);}
       await browser('wait', '--fn', `document.activeElement?.id===${JSON.stringify(fieldId)}`);
       const focused = await evaluate(`(() => {const field=document.activeElement,r=field.getBoundingClientRect();return {tag:field.tagName,value:field.value,enabled:!field.disabled,count:document.querySelectorAll('#${fieldId}').length,visible:r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,title:document.querySelector('[aria-label="${noun} editor header"] h1').textContent};})()`);
-      expect(focused).toEqual({tag:'INPUT',value:title,enabled:true,count:1,visible:true,title});
+      expect(focused).toEqual({tag:kind === 'document' ? 'TEXTAREA' : 'INPUT',value:title,enabled:true,count:1,visible:true,title});
       await expectFocusExposed();
       expect(await pin()).toEqual(before);
       await browser('screenshot', `/tmp/${session}-rename138-${kind}-${width}.png`);
@@ -705,6 +705,12 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
   expect(await evaluate("document.querySelector('[role=dialog] #demo-new-guide-x')===null&&document.querySelector('[role=dialog] #demo-new-guide-y')===null")).toBe(true);
   await fill('Instruction', 'Added Guide140');
+  await browser('mouse', 'move', '8', '8');
+  await browser('mouse', 'down');
+  await browser('mouse', 'up');
+  await browser('wait', '--text', 'Discard this instruction?');
+  await click('Keep editing');
+  expect(await evaluate("document.getElementById('demo-new-guide-title')?.value")).toBe('Added Guide140');
   await browser('snapshot', '-i');
   await chooseGuideDestination('Finish');
   // Choosing a point and typing are local until the explicit Add action.
@@ -748,8 +754,11 @@ native('full App: narrow Guide creation focuses details and an actual drag commi
   await Bun.write(`/tmp/${session}-authoring140-drag-bounds.json`, JSON.stringify(bounds, null, 2));
   await browser('screenshot', `/tmp/${session}-authoring140-before-drag.png`);
   const x = Math.round(bounds.left + bounds.width / 2), y = Math.round(bounds.top + bounds.height / 2);
+  const originalTop = await evaluate("document.querySelector('.demo-screen-image img').getBoundingClientRect().top");
   await browser('mouse', 'move', String(x), String(y)); await browser('mouse', 'down');
-  await browser('mouse', 'move', String(x + 30), String(y + 20)); await browser('mouse', 'up');
+  await browser('mouse', 'move', String(x + 30), String(y + 20));
+  expect(await evaluate("document.querySelector('.demo-screen-image img').getBoundingClientRect().top")).toBe(originalTop);
+  await browser('mouse', 'up');
   await waitRevision(id, created.content[0].revision + 1);
   await waitText('All changes saved', 'authoring140-drag');
   await browser('wait', '--fn', "!document.querySelector('[role=dialog]')");
