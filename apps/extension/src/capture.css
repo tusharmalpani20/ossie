@@ -313,8 +313,8 @@ html.extension-sidepanel #root {
   box-shadow: var(--shadow);
 }
 .capture-start-actions button { min-height: 46px; height: auto; font-weight: 700; }
-.capture-start-actions button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; white-space: normal; padding-inline: 8px; }
-.capture-start-actions button:last-child { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; width: 100%; }
+.capture-start-actions > button:first-of-type { border-start-end-radius: 0; border-end-end-radius: 0; white-space: normal; padding-inline: 8px; }
+.capture-start-actions > button:last-of-type { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; width: 100%; }
 .capture-start-actions button:is(:hover, [data-popup-open]) { filter: brightness(.92); }
 .capture-start-actions button:focus-visible { position: relative; z-index: 1; }
 .capture-start-target { display: grid; overflow-wrap: anywhere; }

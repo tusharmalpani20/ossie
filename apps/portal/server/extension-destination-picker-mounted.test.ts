@@ -232,6 +232,27 @@ mounted('ready capture and navigation actions stay grouped in the popup and side
       fits: true,
     });
     await browser('screenshot', `${evidence}/${surface}-${width}.png`);
+    await browser('find', 'role', 'button', 'click', '--name', 'Capture type', '--exact');
+    await browser('wait', '--fn', `!!document.querySelector('[role="menu"]')`);
+    await browser('screenshot', `${evidence}/${surface}-${width}-open.png`);
+    expect(await evaluate(`(() => {
+      const group = document.querySelector('.capture-start-actions');
+      const [start, trigger] = group.querySelectorAll('button');
+      const a = start.getBoundingClientRect(), b = trigger.getBoundingClientRect();
+      const style = getComputedStyle(trigger);
+      return {
+        aligned: a.right === b.left && a.top === b.top && a.bottom === b.bottom && b.right === group.getBoundingClientRect().right,
+        innerCorners: [getComputedStyle(start).borderTopRightRadius, style.borderTopLeftRadius, style.borderBottomLeftRadius],
+        extraBorder: style.borderLeftWidth,
+      };
+    })()`)).toEqual({ aligned: true, innerCorners: ['0px', '0px', '0px'], extraBorder: '0px' });
+    await browser('find', 'role', 'menuitem', 'click', '--name', 'Demo', '--exact');
+    await browser('wait', '--fn', `!!document.querySelector('[aria-label="Start Demo capture"]')`);
+    await browser('find', 'role', 'button', 'click', '--name', 'Capture type', '--exact');
+    await browser('wait', '--fn', `!!document.querySelector('[role="menu"]')`);
+    await browser('screenshot', `${evidence}/${surface}-${width}-demo.png`);
+    await browser('find', 'role', 'menuitem', 'click', '--name', 'Document', '--exact');
+    await browser('wait', '--fn', `!!document.querySelector('[aria-label="Start Document capture"]')`);
   }
   console.info('Ready screen screenshots:', evidence);
 }, 30000);
