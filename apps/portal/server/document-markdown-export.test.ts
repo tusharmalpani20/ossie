@@ -450,6 +450,7 @@ test("all annotation kinds use source coordinates and disabling theme colors lea
       label: "Arrow"
     }];
   const themed = unzipSync((await buildDocumentMarkdownArchive(input)).bytes);
+  expect(strFromU8(themed["guide.md"]!)).toContain("**Annotations:**\n\n- Box: Box\n- Arrow: Arrow");
   const colored = await sharp(themed["media/presentation-1.png"]!).ensureAlpha().raw().toBuffer();
   const box = (5 * 40 + 10) * 4;
   expect([...colored.subarray(box, box + 4)]).toEqual([255, 200, 69, 255]);

@@ -4,6 +4,7 @@ import type { DocumentExportInput } from "./document-export-input";
 import { documentExportLimits, DocumentExportLimitError, type DocumentExportLimits } from "./document-export-limits";
 import { documentExportAnnotationColors } from "./document-export-theme";
 import { renderMarkdownScreenshot, type MarkdownImageBudget } from "./document-markdown-image";
+import { annotationIntersectsCrop } from "../src/annotation-geometry";
 
 /** Escape all ASCII punctuation; entities preserve author newlines without introducing blocks. */
 function text(value: string): string {
@@ -121,7 +122,11 @@ export async function buildDocumentMarkdownArchive(
         step.push(`![${text(documentStepImageDescription(block))}](${path})`);
         if (path !== originalPath) step.push(`[Original screenshot](${originalPath})`);
         if (input.options.includeCaptions && block.annotations.length) {
-          const captions = block.annotations.map((mark, markIndex) => `${markIndex + 1}. ${mark.type === "arrow" ? "Arrow" : mark.type === "box" ? "Box" : mark.type === "blur" ? "Blur" : "Highlight"} ${markIndex + 1}: ${text(mark.label)}`).join("\n");
+          const captions = block.annotations.map(mark => {
+            const kind = { arrow: "Arrow", box: "Box", blur: "Blur", highlight: "Highlight" }[mark.type];
+            const outside = annotationIntersectsCrop(mark, block.crop) ? "" : " (outside crop)";
+            return `- ${kind}${outside}: ${text(mark.label)}`;
+          }).join("\n");
           step.push(`**Annotations:**\n\n${captions}`);
           if (block.annotations.some(mark => mark.type === "blur")) step.push("Blur changes appearance only. The original screenshot still contains these pixels.");
         }
