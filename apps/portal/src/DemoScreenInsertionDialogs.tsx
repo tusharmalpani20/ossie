@@ -19,8 +19,8 @@ export function DemoScreenInsertionDialogs({draft,placement,screenChoice,project
         const id=await collaboration.createDemoCard(input,anchor,revision);onCreated(id);
       }} onCheck={()=>void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen}
       onClose={()=>{collaboration.dismissDemoScreen();onClose();}} />}
-    {placement && screenChoice === 'screenshot' && <DemoScreenInsertDialog projectId={projectId} uploadScopeKey={`${contentId}:${generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale} returnFocus={insertionReturnFocus}
+    {placement && screenChoice === 'screenshot' && <DemoScreenInsertDialog key={`${contentId}:${generation}`} projectId={projectId} uploadScopeKey={`${contentId}:${generation}`} draft={draft} placement={placement} state={collaboration.demoScreen} stale={collaboration.stale} returnFocus={insertionReturnFocus}
       onFailure={onFailure} onPrepare={collaboration.reviewDemoScreenInsertion} onCreate={async (input, anchor, revision, dimensions) => {
-        const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); onCreated(id);
+        const id = await collaboration.createDemoScreen(input, anchor, revision, dimensions); onCreated(id); return id;
       }} onCheck={() => void collaboration.checkDemoScreen()} onReview={collaboration.dismissDemoScreen} onClose={() => { collaboration.dismissDemoScreen(); onClose(); }} />}
  </>; }

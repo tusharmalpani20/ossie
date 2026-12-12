@@ -14,11 +14,12 @@ type Metadata = { projectId: string; maxFileBytes: number };
 type UploadContext = { epoch: number; maxFileBytes: number; projectName: string | null };
 
 /** Upload saves a Project asset; choosing it for the enclosing review is separate. */
-export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, onChoose, pastedImage, onUploadedImage,
+export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, selectionOrder, onChoose, pastedImage, onUploadedImage,
   onFailure, targetName = "Step", disabled, onUploadOpenChange }: {
   projectId: string;
   currentAssetId: string | null;
   selected: MediaAsset | null;
+  selectionOrder?: ReadonlyMap<string, number>;
   onChoose: (asset: MediaAsset) => void;
   pastedImage?: File;
   onUploadedImage?: (asset: MediaAsset) => void;
@@ -139,7 +140,7 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
       <IconButton label="Upload images" ref={trigger} variant="neutral" disabled={disabled || !!context || metadata?.projectId !== projectId || denied} onClick={openUpload}><Upload aria-hidden="true" /></IconButton>
     </header>
     {!metadata && !denied && <p className="project-image-source-help">Upload is available after the current Project file limit is confirmed.</p>}
-    {!denied && <ProjectMediaPicker projectId={projectId} currentAssetId={currentAssetId} selected={selected}
+    {!denied && <ProjectMediaPicker projectId={projectId} currentAssetId={currentAssetId} selected={selected} selectionOrder={selectionOrder}
       disabled={disabled || !!context || paused.current}
       targetName={targetName} fillGallery={false} refreshKey={refresh}
       onMetadata={value => {
@@ -188,6 +189,8 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
         // Never substitute another file recovered from an earlier upload.
         if (pastedImage && file === pastedImage && onUploadedImage && !busy.current) {
           close(context.epoch);
+          // Batch selection stays in the gallery, where this upload can be deselected.
+          if (selectionOrder) setRefresh(value => value + 1);
           onUploadedImage(asset);
           return;
         }

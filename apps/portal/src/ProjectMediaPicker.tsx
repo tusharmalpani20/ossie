@@ -31,6 +31,7 @@ export function ProjectMediaPicker({
   mode = "image",
   currentAssetId,
   selected,
+  selectionOrder,
   onChoose,
   onFailure,
   targetName = "Step",
@@ -43,6 +44,7 @@ export function ProjectMediaPicker({
   mode?: "image" | "gif";
   currentAssetId: string | null;
   selected: MediaAsset | null;
+  selectionOrder?: ReadonlyMap<string, number>;
   onChoose: (asset: MediaAsset) => void;
   onFailure: (reason: unknown) => Promise<boolean>;
   targetName?: "Step" | "Screen" | "Cover";
@@ -280,33 +282,37 @@ export function ProjectMediaPicker({
               total={result.total}
               offset={(result.page - 1) * result.pageSize}
               resetKey={`${mode}:${applied}:${filter}:${sort}:${result.page}:${result.pageSize}`}
-              renderItem={(asset) => (
-                <Button
-                  className="replacement-media-row"
-                  title={gallery ? asset.title : undefined}
-                  variant="neutral"
-                  disabled={disabled || updating || asset.id === currentAssetId}
-                  aria-pressed={selected?.id === asset.id}
-                  onClick={() => onChoose(asset)}
-                >
-                  <PickerThumbnail key={asset.id} projectId={projectId} assetId={asset.id} />
-                  {gallery && selected?.id === asset.id && <span className="replacement-selected-mark" aria-hidden="true"><Check /></span>}
-                  <span>
-                    <strong>{asset.title}</strong>
+              renderItem={(asset) => {
+                const order = selectionOrder?.get(asset.id);
+                const chosen = selectionOrder ? order !== undefined : selected?.id === asset.id;
+                return (
+                  <Button
+                    className="replacement-media-row"
+                    title={gallery ? asset.title : undefined}
+                    variant="neutral"
+                    disabled={disabled || updating || asset.id === currentAssetId}
+                    aria-pressed={chosen}
+                    onClick={() => onChoose(asset)}
+                  >
+                    <PickerThumbnail key={asset.id} projectId={projectId} assetId={asset.id} />
+                    {gallery && chosen && <span className="replacement-selected-mark" aria-hidden="true">{order ?? <Check />}</span>}
                     <span>
-                      {asset.width} × {asset.height}
-                      {targetName !== 'Cover' && <> · {mediaBytes(asset.byteSize)} · {mediaOrigin(asset.sourceType)}</>}
+                      <strong>{asset.title}</strong>
+                      <span>
+                        {asset.width} × {asset.height}
+                        {targetName !== 'Cover' && <> · {mediaBytes(asset.byteSize)} · {mediaOrigin(asset.sourceType)}</>}
+                      </span>
+                      <span className={gallery || targetName === 'Cover' && asset.id !== currentAssetId && selected?.id !== asset.id ? 'sr-only' : undefined}>
+                        {asset.id === currentAssetId
+                          ? `${targetName === "Cover" ? "Current cover image" : "Current screenshot"} · Choose a different image`
+                          : chosen
+                            ? order ? `Selected ${order} of ${selectionOrder?.size}. Click to remove.` : "Selected"
+                            : mode === "gif" ? "Choose this GIF" : "Choose this image"}
+                      </span>
                     </span>
-                    <span className={gallery || targetName === 'Cover' && asset.id !== currentAssetId && selected?.id !== asset.id ? 'sr-only' : undefined}>
-                      {asset.id === currentAssetId
-                        ? `${targetName === "Cover" ? "Current cover image" : "Current screenshot"} · Choose a different image`
-                        : selected?.id === asset.id
-                          ? "Selected"
-                          : mode === "gif" ? "Choose this GIF" : "Choose this image"}
-                    </span>
-                  </span>
-                </Button>
-              )}
+                  </Button>
+                );
+              }}
             />
           )}
           {result.total > 0 && (
