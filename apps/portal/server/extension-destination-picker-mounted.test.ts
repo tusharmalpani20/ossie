@@ -137,6 +137,7 @@ mounted('successful label and destination mutations return focus after their con
     await browser('wait', '--fn', `!document.querySelector('[data-slot="dialog-content"]') && document.activeElement?.getAttribute('aria-label')==='Account settings'`);
     expect(await evaluate("document.activeElement.getAttribute('aria-label')")).toBe('Account settings');
     expect(await evaluate("document.querySelector('[role=status].sr-only')?.textContent")).toContain('Instance label updated');
+    await browser('wait','--fn', "!!document.querySelector('.extension-destination-grid button:enabled')");
     await browser('snapshot', '-i');
     await browser('find', 'role', 'button', 'click', '--name', 'Organization Organization', '--exact');
     await browser('wait', '--fn', `!!document.querySelector('[aria-label="Organization destinations"] button:not(:disabled)')`);
@@ -207,10 +208,10 @@ mounted('the popup masks a completed receipt outside its original account and pr
   expect(await evaluate('fixture.clearSavedCalls')).toBe(1);
 
   await browser('open', `${server.url.href}?popup=1&saved=1`);
-  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Edit Draft in portal"]')`);
+  await browser('wait', '--fn', `!!document.querySelector('[aria-label="Edit Document"]')`);
   expect(await evaluate(`document.querySelector('.capture-saved h2').textContent.trim()`)).toBe('Private capture title');
   await evaluate('window.open=(...args)=>{fixture.openedDraft=args};');
-  await browser('find', 'role', 'button', 'click', '--name', 'Edit Draft in portal', '--exact');
+  await browser('find', 'role', 'button', 'click', '--name', 'Edit Document', '--exact');
   expect(await evaluate('fixture.openedDraft')).toEqual([
     'https://example.invalid/projects/00000000000000000000000003?view=documents&contentId=00000000000000000000000006&contentEdit=1',
     '_blank', 'noopener,noreferrer',
@@ -284,15 +285,24 @@ mounted('a peer destination change retires the old Start dialog and the new dial
 
 mounted('Recent work uses singular Step and Screen for one capture and plural otherwise', async () => {
   await browser('open', `${server.url.href}?popup=1&recent=1`);
+  await browser('wait', '--text', 'Longer guide');
+  expect(await evaluate("document.querySelectorAll('.extension-recent-row').length")).toBe(3);
+  await browser('open', server.url.origin + '/sidepanel.html?popup=1&recent=1');
   await browser('wait', '--text', 'Longer demo');
   expect(await evaluate("Array.from(document.querySelectorAll('.extension-recent-row small'), row=>row.textContent)"))
     .toEqual(['Document · Draft · 1 Step', 'Demo · Draft · 1 Screen', 'Document · Draft · 2 Steps', 'Demo · Draft · 2 Screens']);
-  await evaluate("document.querySelector('[aria-label=\"Open Project overview\"]').focus()");
+  await browser('find', 'role', 'button', 'click', '--name', 'Demos', '--exact');
+  await browser('find', 'label', 'Search recent work', 'fill', 'longer');
+  expect(await evaluate("Array.from(document.querySelectorAll('.extension-recent-row strong'), row=>row.textContent)")).toEqual(['Longer demo']);
+  await browser('find', 'role', 'button', 'click', '--name', 'Clear search', '--exact');
+  await browser('find', 'role', 'button', 'click', '--name', 'All', '--exact');
+  await browser('wait', '--fn', "document.querySelectorAll('.extension-recent-row').length===4");
+  await evaluate("document.querySelector('[aria-label=\"Filter recent work\"] button:last-child').focus()");
   await browser('press','Tab');
-  expect(await evaluate("document.activeElement.classList.contains('extension-recent-row')")).toBe(true);
+  expect(await evaluate("document.activeElement.className")).toContain('extension-recent-row');
   await browser('wait','--fn',"[...document.querySelectorAll('[data-slot=tooltip-content][data-open]')].some(tip=>tip.textContent==='Open Document')");
   await evaluate('fixture.holdRecents=true');
-  await browser('find','role','button','click','--name','Refresh recent items','--exact');
+  await evaluate('window.dispatchEvent(new Event("focus"))');
   await browser('wait','--fn','!!fixture.resolveRecents');
   expect(await evaluate("document.querySelectorAll('.extension-recent-row').length")).toBe(4);
   await evaluate("fixture.resolveRecents({ok:false,status:403,error:'Access changed'})");

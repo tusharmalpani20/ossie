@@ -99,6 +99,7 @@ export function Popup() {
       old?.project?.id !== value.project?.id
     ) {
       setPicker(null);
+      setDialog(null);
       setNotice("");
     }
     current.current = value;
@@ -515,7 +516,7 @@ export function Popup() {
         />
         {!captureHasRecord && state?.user && state.project &&
           state.organization && state.instance && !busy && !unknown && !readError && (
-          <RecentContents connection={state} onRefreshConnection={() => void refresh(true)} />
+          <RecentContents key={JSON.stringify([state.instance.id, state.user.id, state.project.id])} connection={state} onRefreshConnection={() => void refresh(true)} />
         )}
 
       </div>
@@ -627,7 +628,7 @@ export function Popup() {
                 <IconButton
                   label={dialog === "label" ? "Save label" : "Sign out and change instance"}
                   variant={dialog === "signout" ? "danger" : "default"}
-                  disabled={busy || (dialog === "label" && !label.trim())}
+                  disabled={busy || captureBlocked || (dialog === "label" && !label.trim())}
                   onClick={() =>
                     void act(
                       dialog === "label" ? "label" : "signout",
