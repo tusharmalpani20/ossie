@@ -1,3 +1,4 @@
+import { editActionTitle } from "./demo-action-name";
 import { draftConnectionFeedback, initialDraftConnectionFailure } from "./draft-connection-feedback";
 import { confirmedDeletionFeedback } from "./draft-history-feedback";
 import { StepScreenshotCaptureIdentities } from './step-screenshot-capture-identity';
@@ -101,6 +102,7 @@ export function useDraftCollaboration(
   const reconnectScope = `${actorUserId}:${receipt.content.id}:${receipt.content.generation}`;
   const pendingRecovery = useDraftPendingRecovery(view.pending > 0 && view.connected && view.synced && !view.stale,
     reconnectScope);
+  const customActionName = useRef<string | null>(null);
   const runtime = useRef<{
     content: Pick<ContentReceipt["content"], "id" | "projectId" | "generation">;
     doc: Y.Doc;
@@ -737,7 +739,9 @@ export function useDraftCollaboration(
       )
         return false;
       return (
-        current.undo.edit(path, value) ||
+        ((path.type === "guide" || path.type === "cta") && path.field === "title"
+          ? editActionTitle(current.undo, path, value, customActionName)
+          : current.undo.edit(path, value)) ||
         getDraftLabel(current.doc, path).toString() === value
       );
     },
@@ -825,6 +829,7 @@ export function useDraftCollaboration(
       );
     },
     focus(path: DraftLabelPath | null) {
+      customActionName.current = null;
       runtime.current?.provider?.awareness?.setLocalStateField("cursor", null);
       runtime.current?.undo.stopCapturing();
       runtime.current?.provider.flushPendingUpdates();
