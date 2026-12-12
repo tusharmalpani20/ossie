@@ -275,3 +275,41 @@ native('crop edits directly on the screenshot and saves once, with keyboard cont
     expect(saved.at(-1)?.crop?.height).toBeCloseTo(.5, 2);
   }
 }, 90_000);
+
+native('an inline crop stays one undoable edit alongside label, color and placement changes', async () => {
+  for (const width of [1280, 320]) {
+    await open(width, '?image&editing');
+    const before = saved.length;
+    await click('button', 'Box');
+    await wait('document.activeElement?.classList.contains("annotation-stage")');
+    await browser('press', 'Enter');
+    await wait('document.activeElement?.id === "annotation-label"');
+    await browser('fill', '#annotation-label', 'Account menu');
+    await click('button', 'Use primary color');
+    await click('button', 'Place callout below');
+    expect(await evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+    expect(await evaluate(`document.querySelector('.document-image-callouts .document-image-note, .document-callout-caption-list li')?.textContent`)).toBe('Account menu');
+    expect(await evaluate(`document.querySelector('button[aria-label="Place callout below"]').ariaPressed`)).toBe('true');
+    await click('button', 'Crop screenshot');
+    await wait('document.activeElement?.classList.contains("crop-stage")');
+    await browser('press', 'Enter');
+    await browser('press', 'ArrowRight');
+    await click('button', 'Apply crop');
+    const cropped = '!!document.querySelector(".annotation-stage")?.style.left';
+    await wait(cropped);
+    expect(saved.length).toBe(before);
+    await click('button', 'Undo annotation edit');
+    expect(await evaluate(cropped)).toBe(false);
+    await click('button', 'Redo annotation edit');
+    expect(await evaluate(cropped)).toBe(true);
+    await click('button', 'Edit crop');
+    await click('button', 'Remove crop');
+    await browser('press', 'Escape');
+    await wait(cropped);
+    await click('button', 'Save annotations');
+    await wait('!document.querySelector(".annotation-workbench")');
+    expect(saved.length).toBe(before + 1);
+    expect(saved.at(-1)?.crop?.x).toBeCloseTo(.10125, 5);
+    expect(saved.at(-1)?.annotations[0]).toMatchObject({ type: 'box', label: 'Account menu', color: 'primary', placement: 'bottom' });
+  }
+}, 90_000);

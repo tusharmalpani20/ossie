@@ -70,6 +70,7 @@ export function AnnotationStage({
   compactControls?: boolean;
   inline?: {
     drawing: boolean;
+    callouts?: ReactNode;
     selection?: ReactNode;
     crop?: DocumentCrop;
     onDrawEnd?: (id: string) => void;
@@ -465,6 +466,7 @@ export function AnnotationStage({
           })}
         </div>
       </div>
+      {inline?.callouts}
       {inline ? selectedMark && !gesture.current && inline.selection : compactControls ? <details className="annotation-stage-help"><summary>Drawing shortcuts</summary>
       <p className="annotation-stage-help">
         Draw a Highlight, Arrow, Box or Blur, or select a mark to move it. Arrow

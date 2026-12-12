@@ -30,6 +30,7 @@ import { AnnotationSaveController } from "./annotation-save-controller";
 import { AnnotationStage } from "./annotation-stage";
 import { AnnotationInspector } from "./AnnotationInspector";
 import { DocumentAnnotationContext } from "./DocumentAnnotationContext";
+import { DocumentEditingCallouts } from "./DocumentImageCallouts";
 import { annotationKind } from "./AnnotationOverlay";
 import { adjustAnnotation, type MarkAdjustment } from "./annotation-geometry";
 import "./document-annotations.css";
@@ -814,6 +815,7 @@ export function DocumentAnnotationWorkbench({
                 inline={inline ? {
                   drawing: inlineTool !== "select",
                   crop: value.crop,
+                  callouts: <DocumentEditingCallouts annotations={value.annotations} crop={value.crop} />,
                   onDrawEnd: focusNewInlineLabel,
                   onKeyboardDraw: add,
                   selection: selectedMark && <DocumentAnnotationContext mark={selectedMark} stageRef={stage} crop={value.crop}>{inspector}</DocumentAnnotationContext>,
