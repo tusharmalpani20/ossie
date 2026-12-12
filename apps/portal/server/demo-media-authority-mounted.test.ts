@@ -511,7 +511,8 @@ nativeTest('Demo numbered Screen outline loads its protected thumbnail at deskto
             const preview = await evaluate(`(() => {const image=document.querySelector('${scope} img[src*="${s.asset}/thumbnail"]');return {alt:image.alt,referrer:image.referrerPolicy,loading:image.loading,source:image.getAttribute('src'),rect:image.getBoundingClientRect().toJSON(),name:image.closest('button').getAttribute('aria-label')||image.closest('button').textContent.trim()}})()`);
             expect(preview.alt).toBe(''); expect(preview.referrer).toBe('no-referrer'); expect(preview.loading).toBe('lazy');
             expect(preview.name).toBe('Screen 1: Captured Screen134');
-            expect(preview.rect.width > 0 && preview.rect.height > 0).toBe(true);
+            expect(preview.rect.width > 0 && preview.rect.width <= 80 && preview.rect.height > 0).toBe(true);
+            expect(await evaluate("Array.from(document.querySelectorAll('.demo-contents-dialog .demo-outline-screen-button')).every(row=>row.offsetHeight<=80&&row.scrollWidth<=row.clientWidth)")).toBe(true);
             const rows = await evaluate(`Array.from(document.querySelectorAll('${scope} [data-demo-outline-screen]')).map(row=>({name:row.querySelector('button').getAttribute('aria-label'),number:row.querySelector('.demo-outline-screen-number').textContent,current:row.getAttribute('data-current-screen'),width:row.getBoundingClientRect().width}))`);
             expect(rows.map((row: {name:string})=>row.name)).toEqual(['Screen 1: Captured Screen134', 'Screen 2: Later Screen142 with a deliberately long title for narrow navigation']);
             expect(rows.map((row: {number:string})=>row.number)).toEqual(['1','2']);
