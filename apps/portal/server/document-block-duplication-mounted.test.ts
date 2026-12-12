@@ -682,7 +682,7 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
   expect(await evaluate("document.querySelector('[aria-label=\"More Document actions\"]')===null")).toBe(true);
   await click('Back to saved Draft');await browser('wait','--fn',"document.querySelector('.content-draft')!==null&&!document.querySelector('.draft-editor')");
   for(const width of [1280,390])for(const cancel of ['Cancel','Escape']){
-   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('Duplicate Document');
+   await browser('set','viewport',String(width),width===390?'844':'800');await browser('scroll','up','10000');await click('More Document actions');await browser('find','role','menuitem','click','--name','Duplicate Document','--exact');
    await browser('wait','--fn',"document.querySelector('[role=dialog]')!==null&&!document.querySelector('[role=menu]')");
    await browser('wait','--fn',"document.activeElement.closest('[role=dialog]')!==null");
    expect(await evaluate("document.querySelectorAll('[role=dialog]').length===1&&document.activeElement.closest('[role=dialog]')!==null")).toBe(true);
@@ -690,11 +690,11 @@ nativeTest('Document header actions fit both widths and healthy editors omit Rec
    await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-dialog.png`);
    await Bun.write(`${evidence}/document-saved-133-${width}-duplicate-dialog-focus.json`,JSON.stringify(await evaluate("({html:document.activeElement.outerHTML.slice(0,1200),insideDialog:!!document.activeElement.closest('[role=dialog]')})")));
    if(cancel==='Escape')await browser('press','Escape');else await click('Cancel',true);
-   await browser('wait','--fn',"!document.querySelector('[role=dialog],[role=menu]')&&document.activeElement.getAttribute('aria-label')==='Duplicate Document'");
+   await browser('wait','--fn',"!document.querySelector('[role=dialog],[role=menu]')&&document.activeElement.getAttribute('aria-label')==='More Document actions'");
    expect(await evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return e.isConnected&&!e.disabled&&r.height>=44&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&!!document.querySelector('.content-draft')})()")).toBe(true);
    expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);await browser('screenshot',`${evidence}/document-saved-133-${width}-duplicate-${cancel.toLowerCase()}.png`);
   }
-  await click('Document history');expect(await evaluate('window.duplicationHistory')).toBe(true);
+  await click('More Document actions');await browser('find','role','menuitem','click','--name','Document history','--exact');expect(await evaluate('window.duplicationHistory')).toBe(true);
   expect(await repairPin129(s.id,s.projectId)).toEqual(lifecycleBase);
   expect(await readFile(s.image.path)).toEqual(s.image.bytes); expect(await readFile(s.gif.path)).toEqual(s.gif.bytes);
  } catch(error) { await failureEvidence('document-header-127'); throw error; }

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { AnalyticsActionIcon, DuplicateActionIcon, HistoryActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { Ellipsis } from "lucide-react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Button } from "@ossie/ui/components/button";
@@ -8,7 +9,7 @@ type Action = (invoker: HTMLButtonElement) => boolean;
 
 /** Lifecycle dialogs retain this button after their menu item has disappeared. */
 export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicateDisabled,
-  deleteDisabled, onHistory, onDuplicate, onDelete, historyDescriptionId, renameDisabled, onRename, compact = false }: {
+  deleteDisabled, onAnalytics, onHistory, onDuplicate, onDelete, historyDescriptionId, renameDisabled, onRename, compact = false }: {
   kind: "document" | "demo";
   compact?: boolean;
   unavailable: boolean;
@@ -18,6 +19,7 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
   renameDisabled?: boolean;
   onRename?: () => boolean;
   onHistory?: () => boolean;
+  onAnalytics?: () => void;
   historyDescriptionId?: string;
   onDuplicate?: Action;
   onDelete?: Action;
@@ -35,7 +37,7 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
       handingOff.current = action(trigger.current);
     }
   };
-  if (!onRename && !onHistory && !onDuplicate && !onDelete) return null;
+  if (!onAnalytics && !onRename && !onHistory && !onDuplicate && !onDelete) return null;
   return <Menu open={open && !unavailable} onOpenChange={value => {
     if (value) handingOff.current = false;
     setOpen(value && !unavailable);
@@ -47,9 +49,12 @@ export function DraftActionsMenu({ kind, unavailable, historyDisabled, duplicate
       {onRename && <MenuItem disabled={renameDisabled}
         onClick={() => choose(!!renameDisabled, onRename)}>Rename {noun}</MenuItem>}
       {onHistory && <MenuItem disabled={historyDisabled} aria-describedby={historyDescriptionId}
-        onClick={() => choose(historyDisabled, onHistory)}>{noun} history</MenuItem>}
+        onClick={() => choose(historyDisabled, onHistory)}>{kind === "document" && <HistoryActionIcon />}{noun} history</MenuItem>}
+      {onAnalytics && <MenuItem onClick={() => choose(false, () => { onAnalytics(); return true; })}>
+        <AnalyticsActionIcon />{noun} analytics</MenuItem>}
       {onDuplicate && <MenuItem disabled={duplicateDisabled}
-        onClick={() => choose(duplicateDisabled, onDuplicate)}>Duplicate saved {noun}</MenuItem>}
+        onClick={() => choose(duplicateDisabled, onDuplicate)}>{kind === "document"
+          ? <><DuplicateActionIcon />Duplicate Document</> : <>Duplicate saved {noun}</>}</MenuItem>}
       {onDelete && <>
         {(onRename || onHistory || onDuplicate) && <MenuSeparator />}
         <MenuItem variant="danger" disabled={deleteDisabled}

@@ -1,5 +1,5 @@
 import { SavedDocumentActions } from './SavedDocumentActions';
-import { SavedDocumentReading, SavedDocumentContents } from "./SavedDocumentReading";
+import { SavedDocumentReading } from "./SavedDocumentReading";
 import type { StepScreenshotCaptureReturn } from "@ossie/shared";
 import { DemoPlayback } from "./DemoPlayback";
 import { useEffect, useRef, useState } from "react";
@@ -218,27 +218,33 @@ export function ContentDraft({
   </p>;
   return (
     <section className={`content-draft${draft.kind === "document" ? " content-draft-document" : " content-draft-demo"}`}>
-      <div className="collection-heading content-preview-heading">
-        <div className="content-preview-identity">
-          <IconButton variant="neutral" label={`Back to ${draft.kind === "document" ? "Documents" : "Demos"}`} disabled={publicationBlocked} onClick={onBack}><BackActionIcon /></IconButton>
-          <div>
-            <h1 ref={heading} tabIndex={-1}>
-              {content.title}
-            </h1>
-            {content.summary && <p>{content.summary}</p>}
+      {draft.kind === "document" ? <>
+        <SavedDocumentActions contentId={id} projectId={projectId} generation={content.generation} draft={draft}
+          heading={heading} ready={!loading && !error && !lifecycleOpen} onBlocked={setPublicationBlocked}
+          hasItems={!!itemCount} onBack={onBack} onHistory={onHistory} onAnalytics={onAnalytics} onDuplicate={onDuplicate}
+          onEdit={() => changeEditing(true)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />
+        <div className="saved-document-intro">
+          <h1 ref={heading} tabIndex={-1} lang={draft.locale}>{content.title}</h1>
+          {content.summary && <p lang={draft.locale}>{content.summary}</p>}
+          {updatedMetadata}
+        </div>
+      </> : (
+        <div className="collection-heading content-preview-heading">
+          <div className="content-preview-identity">
+            <IconButton variant="neutral" label="Back to Demos" disabled={publicationBlocked} onClick={onBack}><BackActionIcon /></IconButton>
+            <div>
+              <h1 ref={heading} tabIndex={-1}>{content.title}</h1>
+              {content.summary && <p>{content.summary}</p>}
+            </div>
+          </div>
+          <div className="content-preview-actions">
+            {onDuplicate && <IconButton variant="neutral" label="Duplicate Demo" disabled={publicationBlocked} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
+            {onAnalytics && <IconButton variant="neutral" label="Demo analytics" disabled={publicationBlocked} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
+            <IconButton variant="neutral" label="Demo history" disabled={publicationBlocked} onClick={onHistory}><HistoryActionIcon /></IconButton>
+            <IconButton label="Edit Demo" disabled={publicationBlocked} onClick={() => changeEditing(true)}><EditActionIcon /></IconButton>
           </div>
         </div>
-        <div className="content-preview-actions">
-          {draft.kind === "document" && !!itemCount && <SavedDocumentContents key={id} contentId={id} draft={draft} />}
-          {draft.kind === "document" && <SavedDocumentActions contentId={id} projectId={projectId} generation={content.generation} draft={draft}
-            heading={heading} ready={!loading && !error && !lifecycleOpen} onBlocked={setPublicationBlocked}
-            onEdit={() => changeEditing(true)} onAccessLost={() => { setResult(null); callbacks.current.onAccessLost(); }} />}
-          {onDuplicate && <IconButton variant="neutral" label={`Duplicate ${draft.kind === 'document' ? 'Document' : 'Demo'}`} disabled={publicationBlocked} onClick={event => onDuplicate(event.currentTarget)}><DuplicateActionIcon /></IconButton>}
-          {onAnalytics && <IconButton variant="neutral" label={`${draft.kind === "demo" ? "Demo" : "Document"} analytics`} disabled={publicationBlocked} onClick={onAnalytics}><AnalyticsActionIcon /></IconButton>}
-          <IconButton variant="neutral" label={draft.kind === "document" ? "Document history" : "Demo history"} disabled={publicationBlocked} onClick={onHistory}><HistoryActionIcon /></IconButton>
-          <IconButton label={draft.kind === "document" ? "Edit Document" : "Edit Demo"} disabled={publicationBlocked} onClick={() => changeEditing(true)}><EditActionIcon /></IconButton>
-        </div>
-      </div>
+      )}
       {error && (
         <div className="form-error" role="alert">
           {error} This is the last confirmed Draft.{" "}
@@ -247,7 +253,6 @@ export function ContentDraft({
           </Button>
         </div>
       )}
-      {draft.kind === "document" && updatedMetadata}
       {!itemCount ? (
         <div className="collection-state content-preview-empty">
           <EmptyStateIllustration

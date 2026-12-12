@@ -32,15 +32,33 @@
 .saved-document-step-heading > span[aria-hidden] { display: inline-grid; place-items: center; flex: 0 0 32px; min-height: 32px; background: var(--eyebrow); color: var(--highlight-foreground); border: 1px solid var(--border); border-radius: 50%; font-size: 16px; }
 .saved-document-section-link { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; height: auto; min-height: 44px; overflow-wrap: anywhere; }
 .saved-document-section-link span { min-width: 0; }
-.content-draft-document > .content-preview-heading { flex-wrap: wrap; gap: 20px; }
-.content-draft-document .content-preview-identity { flex: 1 1 320px; }
-.content-draft-document .content-preview-actions { margin-left: auto; }
+/* Keep only the controls pinned. The full title and summary scroll with the document. */
+.saved-document-bar, .saved-document-actions, .saved-document-actions .document-publication-editor-actions {
+  display: flex; align-items: center; min-width: 0; gap: 8px; flex-wrap: wrap; margin-block: 0;
+}
+.saved-document-bar {
+  position: sticky; top: var(--draft-editor-sticky-top, 0px); z-index: 20;
+  background: var(--background); padding-block: 10px; border-bottom: 1px solid var(--border);
+}
+.saved-document-actions { margin-inline-start: auto; }
+.saved-document-intro { width: min(100%, 860px); margin-inline: auto; overflow-wrap: anywhere; }
+.saved-document-intro h1 {
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2; scroll-margin-top: var(--draft-editor-top-clearance, 144px);
+}
+.saved-document-intro p { margin-top: 8px; white-space: pre-wrap; }
+.content-draft-document > .saved-document-reading { margin-top: 0; }
+.content-draft-document > .saved-document-reading [data-reader-node] {
+  scroll-margin-top: var(--draft-editor-top-clearance, 144px);
+}
+@media (max-width: 380px) {
+  .saved-document-bar, .saved-document-actions, .saved-document-actions .document-publication-editor-actions { gap: 4px; }
+}
 @media (max-width: 700px) {
   .saved-document-reading { gap: 32px; margin-top: 16px; }
   .saved-document-section-heading { font-size: 22px; padding: 16px; }
   .saved-document-block { padding: 16px; }
   .saved-document-block-divider { padding: 0; }
-  .content-draft-document .content-preview-identity { flex: none; }
 }
 
 .saved-document-block-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 50%; background: var(--eyebrow); color: var(--highlight-foreground); }
@@ -50,4 +68,3 @@
 
 .saved-document-contents { max-height: min(480px, calc(100dvh - 180px)); overflow-y: auto; padding: 4px 8px 4px 4px; scrollbar-gutter: stable; }
 .saved-document-block { scroll-margin-top: 88px; }
-.saved-document-actions .document-publication-editor-actions { margin-block: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

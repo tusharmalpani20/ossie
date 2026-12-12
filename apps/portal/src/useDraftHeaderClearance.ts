@@ -27,7 +27,7 @@ export function useDraftHeaderClearance(header: RefObject<HTMLElement | null>) {
       const navigationTop = navigation && ['sticky', 'fixed'].includes(getComputedStyle(navigation).position)
         ? Math.ceil(navigation.getBoundingClientRect().height) : 0;
       element.style.setProperty('--draft-editor-sticky-top', `${navigationTop}px`);
-      const height = desktop.matches ? navigationTop + Math.ceil(element.getBoundingClientRect().height) + 16 : 0;
+      const height = getComputedStyle(element).position === 'sticky' ? navigationTop + Math.ceil(element.getBoundingClientRect().height) + 16 : 0;
       root.style.setProperty(property, `${height}px`);
     };
     const observer = new ResizeObserver(update);
