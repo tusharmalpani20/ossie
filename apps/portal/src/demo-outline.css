@@ -29,9 +29,6 @@
 }
 
 /* Contents is a list. Keep the number outside the thumbnail, even for cards. */
-.demo-contents-dialog.document-contents-dialog .document-contents-list [role="list"] {
-  --virtual-list-max-height: min(560px, calc(100dvh - 240px));
-}
 .demo-contents-dialog .demo-outline-screen-button {
   display: grid;
   grid-template-columns: auto min(80px, 34%) minmax(0, 1fr);

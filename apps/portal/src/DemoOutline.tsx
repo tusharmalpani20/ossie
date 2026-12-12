@@ -60,7 +60,7 @@ export function DemoOutline({ groups, draft, selectedScreenId, activeId, editorS
   const rows = outlineRows(groups, draft);
   const screens = new Map(draft.chapters.flatMap(chapter => chapter.screens)
     .map((screen, index) => [screen.id, { screen, position: index + 1 }]));
-  return <VirtualList items={rows} getKey={row => row.key} label="Demo Chapters and Screens"
+  return <VirtualList items={rows} rowGap={6} getKey={row => row.key} label="Demo Chapters and Screens"
     resetKey={`${editorScope}:${rows.map(row => row.key).join(':')}`} renderItem={row => {
       if (!('group' in row)) return <div className="demo-outline-insertion">
         <IconButton label={row.title} variant="neutral" disabled={insertionDisabled}
