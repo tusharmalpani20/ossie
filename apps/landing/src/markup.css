@@ -1,0 +1,124 @@
+.markup {
+  padding-block: clamp(64px, 8vw, 112px);
+  background: var(--demo-card);
+  color: var(--foreground);
+}
+.wrap.markup-layout {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+}
+.markup-intro h2 span {
+  background: linear-gradient(transparent 74%, var(--highlight) 74%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.markup-intro p {
+  margin: 24px 0;
+  max-width: 38ch;
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.6;
+}
+.markup-tip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 700;
+  max-width: 40ch;
+}
+.markup-tip img { flex: none; object-fit: contain; }
+.markup-editor {
+  background: var(--surface);
+  padding: clamp(12px, 2vw, 24px);
+  border: 2px solid var(--foreground);
+  border-radius: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  box-shadow: 5px 5px 0 var(--foreground);
+}
+.markup-tools, .markup-options, .markup-colors, .markup-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.markup-tools, .markup-options { flex-wrap: wrap; }
+.markup-options {
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+}
+.markup-options > span { margin-inline-end: auto; }
+.markup-editor .sr-only { position: absolute; overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
+.markup-reset { margin-inline-start: auto; }
+.markup-edit { flex: 1 1 13rem; }
+.markup-colors { gap: 2px; }
+.markup-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--foreground);
+}
+.markup-colors [aria-pressed="true"] .markup-swatch {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+.markup-picture {
+  width: 100%;
+  margin-inline: auto;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.markup .annotation-stage-scroll {
+  position: relative;
+  overflow: hidden;
+  max-height: none;
+  border: 0;
+}
+.markup .annotation-stage:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.markup .annotation-mark-move-indicator {
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  color: white;
+  background: var(--main);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.markup .crop-selection { box-shadow: 0 0 0 100vw rgb(31 15 77 / 30%); }
+.markup-label {
+  position: absolute;
+  max-width: 55%;
+  width: max-content;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--foreground);
+  background: var(--secondary-background);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  .wrap.markup-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 680px; }
+  .markup-intro p { max-width: 52ch; margin: 16px 0; }
+  .markup-tip { max-width: none; gap: 12px; font-size: 14px; }
+  .markup-tip img { width: 56px; height: 56px; }
+  .markup-editor { box-shadow: 3px 3px 0 var(--foreground); }
+}
+@media (max-width: 410px) {
+  .markup-tools { display: grid; grid-template-columns: repeat(3, 44px); justify-content: space-around; }
+  .markup-label { font-size: 12px; padding: 4px 6px; }
+}
