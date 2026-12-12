@@ -163,6 +163,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
   const [chapterPlacement, setChapterPlacement] = useState<DemoChapterPlacement | null>(null);
   const [movingScreen, setMovingScreen] = useState<string | null>(null);
   const [movingChapter, setMovingChapter] = useState<string | null>(null);
+  const [redacting, setRedacting] = useState(false);
   const [replacingScreen, setReplacingScreen] = useState<string | null>(null);
   const [duplicatingScreen, setDuplicatingScreen] = useState<string | null>(null);
   const [deletingScreen, setDeletingScreen] = useState<string | null>(null);
@@ -681,7 +682,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
             screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
             unavailable={inspectorSuspended || moving || collaboration.stale}
             insertionDisabled={insertionDisabled || capture.isOpen} orderingDisabled={orderingUnavailable}
-            onReplace={openReplacement} onCrop={()=>openCrop(false)} onClearCrop={()=>openCrop(true)} cropped={!!screen && !('cardKind' in screen) && !!screen.crop} onDuplicate={openDuplication} onMoveScreen={openMove}
+            onReplace={openReplacement} onRedact={() => { if (!openReplacement()) return false; setRedacting(true); return true; }} onCrop={()=>openCrop(false)} onClearCrop={()=>openCrop(true)} cropped={!!screen && !('cardKind' in screen) && !!screen.crop} onDuplicate={openDuplication} onMoveScreen={openMove}
             onDeleteScreen={openScreenDeletion} onMoveChapter={openChapterMove} onDeleteChapter={openChapterDeletion} />}
 
     {inspectorControl}
@@ -983,7 +984,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         await collaboration.moveDemoChapter(value, from, to, revision); setNotice("");
       }} onCheck={() => void collaboration.checkDemoChapterMove()} onReview={collaboration.dismissDemoChapterMove}
       onClose={() => { collaboration.dismissDemoChapterMove(); setMovingChapter(null); }} />}
-    {replacingScreen && draft && <DemoScreenReplaceDialog projectId={receipt.content.projectId} draft={draft} screenId={replacingScreen}
+    {replacingScreen && draft && <DemoScreenReplaceDialog redact={redacting} projectId={receipt.content.projectId} draft={draft} screenId={replacingScreen}
       state={collaboration.demoScreenReplacement} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
       onPrepare={collaboration.reviewDemoScreenReplacement} onReplace={async (id, source, replacement, revision, dimensions) => {
         await collaboration.replaceDemoScreenImage(id, source, replacement, revision, dimensions);
@@ -996,7 +997,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
         setNotice("");
         if (replacement.keepGuides) setHistoryNotice("Check that the guides still point to the right places.");
       }} onFailure={mediaFailure} onCheck={() => void collaboration.checkDemoScreenReplacement()} onReview={collaboration.dismissDemoScreenReplacement}
-      onClose={() => { collaboration.dismissDemoScreenReplacement(); setReplacingScreen(null); }} />}
+      onClose={() => { collaboration.dismissDemoScreenReplacement(); setRedacting(false); setReplacingScreen(null); }} />}
     {duplicatingScreen && draft && <DemoScreenDuplicateDialog projectId={receipt.content.projectId} draft={draft} screenId={duplicatingScreen}
       state={collaboration.demoScreen} stale={collaboration.stale} connected={collaboration.connected && collaboration.synced}
       onPrepare={collaboration.reviewDemoScreenDuplication} onDuplicate={async review => {
