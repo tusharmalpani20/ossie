@@ -37,6 +37,8 @@ export function DemoOverlayPlacementCapture({ picking, bounds, crop = fullSource
   current.current = { picking, bounds, crop, resetKey };
   const [preview, setPreview] = useState<DemoCtaRect | null>(null);
   const [keyboardRect, setKeyboardRect] = useState(() => fitPlacementRectangle(picking.rect, picking.rect, crop));
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const outline = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ pointerId: number; target: HTMLButtonElement; bounds: ImageBounds; crop: SourceViewport;
     start: GuidePoint; client: GuidePoint; rect: DemoCtaRect; kind: string; resetKey: string } | null>(null);
   function cancelGesture(render = true) {
@@ -49,7 +51,11 @@ export function DemoOverlayPlacementCapture({ picking, bounds, crop = fullSource
     cancelGesture();
     setKeyboardRect(fitPlacementRectangle(picking.rect, picking.rect, crop));
     picker.current?.focus({preventScroll:true});
+    setKeyboardVisible(!!picker.current?.matches(':focus-visible'));
   }, [resetKey, picking.kind]);
+  useLayoutEffect(() => {
+    if (keyboardVisible) outline.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [keyboardVisible, keyboardRect]);
   useEffect(() => {
     alive.current = true;
     const cancel = () => cancelGesture();
@@ -72,7 +78,7 @@ export function DemoOverlayPlacementCapture({ picking, bounds, crop = fullSource
     try { active.start = point(active, event.clientX, event.clientY); }
     catch { return; }
     event.preventDefault(); event.stopPropagation();
-    gesture.current = active; setPreview(null);
+    gesture.current = active; setPreview(null); setKeyboardVisible(false);
     event.currentTarget.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId);
   }
   function update(event: PointerEvent<HTMLButtonElement>, finish = false) {
@@ -93,19 +99,28 @@ export function DemoOverlayPlacementCapture({ picking, bounds, crop = fullSource
     if (!alive.current || gesture.current) return;
     current.current.picking.onRect(keyboardRect); current.current.picking.onReview();
   }
+  const displayed = keyboardVisible ? keyboardRect : preview;
   return <div style={{position:'absolute',inset:0,zIndex:20,pointerEvents:'none'}}>
     <Button ref={picker} autoFocus variant="noShadow" aria-label={`Place ${picking.kind}`} aria-describedby={help}
       style={{position:'absolute',inset:0,width:'100%',height:'100%',minWidth:0,minHeight:0,padding:0,border:0,borderRadius:0,background:'transparent',boxShadow:'none',transform:'none',translate:'none',cursor:'crosshair',touchAction:'none',pointerEvents:'auto'}}
       onPointerDown={begin} onPointerMove={event=>update(event)} onPointerUp={event=>update(event,true)}
       onPointerCancel={()=>cancelGesture()} onLostPointerCapture={()=>{if(gesture.current)cancelGesture();}}
+      onFocus={event => setKeyboardVisible(!gesture.current && event.currentTarget.matches(':focus-visible'))}
+      onBlur={() => setKeyboardVisible(false)}
       onClick={event=>{event.stopPropagation();if(event.detail===0)keyboardPlace();}}
       onKeyDown={event=>{
         const next = nudgeDemoCtaRect(keyboardRect,'move',event.key,event.shiftKey);
-        if (next) { event.preventDefault(); event.stopPropagation(); setKeyboardRect(fitPlacementRectangle(next,next,crop)); }
+        if (next) {
+          event.preventDefault(); event.stopPropagation();
+          if (!gesture.current) { setKeyboardRect(fitPlacementRectangle(next,next,crop)); setKeyboardVisible(true); }
+        }
         else if(event.key==='Enter') { event.preventDefault(); event.stopPropagation(); keyboardPlace(); }
         else if(event.key==='Escape') { event.preventDefault(); event.stopPropagation(); cancelGesture(); current.current.picking.onCancel(); }
       }} />
-    {preview && <div aria-hidden="true" style={{position:'absolute',pointerEvents:'none',left:`${(preview.x-crop.x)/crop.width*100}%`,top:`${(preview.y-crop.y)/crop.height*100}%`,width:`${preview.width/crop.width*100}%`,height:`${preview.height/crop.height*100}%`,border:'2px dashed var(--main)',background:'color-mix(in srgb, var(--main) 15%, transparent)'}} />}
+    {displayed && <div ref={outline} className="demo-cta-placement-outline" aria-hidden="true" style={{
+      left: `${(displayed.x-crop.x)/crop.width*100}%`, top: `${(displayed.y-crop.y)/crop.height*100}%`,
+      width: `${displayed.width/crop.width*100}%`, height: `${displayed.height/crop.height*100}%`,
+    }} />}
     <span id={help} className="sr-only">Drag to draw {picking.kind}, or click to place its default size. Arrow keys move the keyboard rectangle 1%; Shift plus Arrow moves 0.1%. Enter opens settings. Escape cancels placement.</span>
   </div>;
 }
