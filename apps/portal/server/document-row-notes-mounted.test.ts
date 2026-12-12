@@ -22,6 +22,13 @@ const annotations = ${JSON.stringify(labels)}.map((label, i) => ({
   ...(i === 3 ? { x:.56, y:.72, width:.39, height:.12 }
      : { x:.03, y:.2 + i*.115, width:.94, height:.115 }),
 }));
+// Separate the saved drawing order from the top-to-bottom reading order.
+if (params.has('reverse')) annotations.reverse();
+if (params.has('long')) annotations[1].label += '\\nTransfer reference: ' + 'INV-1234'.repeat(14);
+if (params.has('sparse')) {
+  annotations.length = 1;
+  Object.assign(annotations[0], { x:.27, y:.17, width:.46, height:.66 });
+}
 const step = { id:'step', type:'step', title:'Check the rows', assetId:'transfer',
   altText:'Warehouse transfer', decorative:false, annotations,
   ...(params.has('crop') && { crop: { x:0, y:.16, width:1, height:.5 } }) };
@@ -83,8 +90,122 @@ async function open(page: Page, query: string) {
   await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 }
 
+async function checkReaderKey(page: Page) {
+  const key = page.locator('.document-annotation-key');
+  const captions = key.locator('button.document-key-caption');
+  const markers = page.locator('button.document-key-marker');
+  const callouts = page.locator('.document-image-callouts .document-image-note:visible');
+  const marker = markers.nth(1);
+  const caption = captions.nth(1);
+  async function pressed(value: boolean) {
+    for (const button of [caption, marker]) {
+      expect(await button.getAttribute('aria-pressed')).toBe(String(value));
+      if (value) expect(await button.getAttribute('data-active')).toBe('true');
+    }
+  }
+  await open(page, 'reverse');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height:860 });
+    await key.waitFor();
+    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    expect(await page.locator('.document-editor-note, [data-selectable-annotation]').count()).toBe(0);
+    expect(await callouts.count()).toBe(0);
+    expect(await page.locator('.document-callout-connectors polyline:visible').count()).toBe(0);
+    const numbers = labels.map((_, index) => String(index + 1));
+    for (const buttons of [captions, markers]) {
+      expect(await buttons.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-note-number')))).toEqual(numbers);
+    }
+    const text = await captions.allTextContents();
+    for (const [index, label] of labels.entries()) expect(text[index]).toContain(label);
+    const geometry = await markers.evaluateAll(nodes => {
+      const frame = document.querySelector('.document-reader-screenshot')!;
+      const bounds = frame.getBoundingClientRect();
+      const image = frame.querySelector('img')!.getBoundingClientRect();
+      const boxes = nodes.map(node => node.getBoundingClientRect());
+      return {
+        unused: Math.abs(frame.clientWidth - image.width),
+        ordered: boxes.every((box, i) => !i || box.top >= boxes[i-1].top),
+        inside: boxes.every(box => box.width > 0 && box.height > 0 && box.left >= bounds.left - 1 &&
+          box.right <= bounds.right + 1 && box.top >= image.top - 1 && box.bottom <= image.bottom + 1),
+        overlap: boxes.some((a, i) => boxes.slice(i+1).some(b =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)),
+      };
+    });
+    // At most a 36px marker gutter plus the screenshot frame.
+    expect(geometry.unused).toBeLessThanOrEqual(39);
+    expect(geometry.ordered).toBe(true);
+    expect(geometry.inside).toBe(true);
+    expect(geometry.overlap).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await key.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+
+    await marker.hover();
+    expect(await caption.getAttribute('data-active')).toBe('true');
+    await page.mouse.move(0, 0);
+    await captions.first().focus();
+    await page.keyboard.press('Tab');
+    expect(await caption.evaluate(node => node === document.activeElement)).toBe(true);
+    expect(await marker.getAttribute('data-active')).toBe('true');
+    await caption.press('Enter');
+    await pressed(true);
+    await caption.press('Escape');
+    await pressed(false);
+    await marker.click();
+    await page.mouse.move(0, 0);
+    await marker.blur();
+    await pressed(true);
+    await marker.click();
+    await pressed(false);
+    // The boxes are drawn in reverse. Clicking the second visual row must
+    // address the same pair as its marker and caption.
+    await page.locator('.document-box[data-review-mark]').nth(labels.length - 2).click();
+    await pressed(true);
+    await page.keyboard.press('Escape');
+    await pressed(false);
+  }
+  await open(page, 'crop');
+  await key.waitFor();
+  expect(await markers.count()).toBe(3);
+  expect(await page.locator('figcaption').innerText()).toContain('Outside crop');
+  expect(await page.locator('figcaption').innerText()).toContain(labels[3]);
+  await open(page, 'blur&long');
+  await key.waitFor();
+  expect(await page.getByText('Blur changes appearance only.').isVisible()).toBe(true);
+  expect(await caption.evaluate(button => button.scrollWidth <= button.clientWidth + 1 &&
+    button.scrollHeight <= button.clientHeight + 1)).toBe(true);
+  expect((await caption.boundingBox())!.height).toBeGreaterThan((await captions.first().boundingBox())!.height);
+  await captions.first().click();
+  const blur = page.locator('.document-blur');
+  expect(await blur.evaluate(node => getComputedStyle(node).opacity)).toBe('1');
+  const filter = await blur.locator('image').getAttribute('filter');
+  expect(filter).toMatch(/^url\(#/);
+  await captions.last().click();
+  expect(await blur.locator('.document-review-blur-outline').isVisible()).toBe(true);
+  expect(await blur.locator('image').getAttribute('filter')).toBe(filter);
+  expect(await page.locator('.document-note-detail').count()).toBe(0);
+
+  // A single tall target has room beside it on desktop. Resize the same
+  // mounted reader to verify that the key appears and disappears in place.
+  await page.setViewportSize({ width:1280, height:860 });
+  await open(page, 'sparse');
+  for (const width of [1280, 390, 1280]) {
+    await page.setViewportSize({ width, height:860 });
+    if (width === 390) {
+      await key.waitFor();
+      expect(await captions.allTextContents()).toHaveLength(1);
+      expect(await callouts.count()).toBe(0);
+      await captions.first().focus();
+    } else {
+      await callouts.waitFor();
+      expect(await callouts.allTextContents()).toEqual([labels[0]]);
+      expect(await key.count()).toBe(0);
+    }
+  }
+  expect(await page.locator('figure').evaluate(node => document.activeElement === node)).toBe(true);
+}
+
 const native = Bun.env.OSSIE_BROWSER_ACCEPTANCE === '1' ? test : test.skip;
-native('Crowded rows use a single full-width editor note and retain every saved reader caption', async () => {
+native('Document editor previews a single note while the reader pairs crowded labels with numbered markers', async () => {
   const browser = await chromium.launch({ executablePath: '/usr/bin/chromium', chromiumSandbox: true });
   try {
     const page = await browser.newPage();
@@ -136,13 +257,6 @@ native('Crowded rows use a single full-width editor note and retain every saved 
       await mark(0).click();
       expect(await page.evaluate(() => (window as Window & { edits?: string[] }).edits)).toEqual(['target-1', 'target-1', 'target-0']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-
-      await open(page, '');
-      expect(await bar.count()).toBe(0);
-      expect(await page.locator('[data-selectable-annotation]').count()).toBe(0);
-      const visibleNotes = page.locator('.document-image-callouts .document-image-note, .document-callout-caption-list > li:not(.document-callout-screen-reader)');
-      expect(await visibleNotes.allTextContents()).toEqual(labels);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     }
     await open(page, 'editor&crop');
     expect(await mark(3).count()).toBe(0);
@@ -162,6 +276,7 @@ native('Crowded rows use a single full-width editor note and retain every saved 
     await caption(3);
     expect(await page.getByText('Blur changes appearance only.', { exact:false }).isVisible()).toBe(true);
     expect(await page.locator('.document-note-detail').count()).toBe(0);
+    await checkReaderKey(page);
     expect(errors).toEqual([]);
   } finally { await browser.close(); }
 }, 60_000);
