@@ -18,19 +18,21 @@ export function DraftEditorHeader({ kind, title, heading, children, summary, sta
   useDraftHeaderClearance(bar);
   const noun = kind === "document" ? "Document" : "Demo";
   const displayTitle = title.trim() ? title : `Untitled ${noun}`;
+  const details = <div className="draft-editor-header-details">
+    <div className="draft-editor-header-context">{status}{presence}</div>
+    {help}
+  </div>;
   return <>
     <header ref={bar} className="draft-editor-header" aria-label={`${noun} editor header`}>
     <div className="draft-editor-header-main">
-      <div className="draft-editor-header-identity">
+      <div className={kind === "document" ? "draft-editor-header-identity sr-only" : "draft-editor-header-identity"}>
         <h1 ref={heading} tabIndex={-1} title={displayTitle}>{displayTitle}</h1>
         <p className="draft-editor-header-tagline"><span>Private Working Draft</span>{summary && <span className="draft-editor-header-summary">{summary}</span>}</p>
       </div>
+      {kind === "document" && details}
       <div className="draft-editor-header-actions">{collaborators}{children}</div>
     </div>
     </header>
-    <div className="draft-editor-header-details">
-      <div className="draft-editor-header-context">{status}{presence}</div>
-      {help}
-    </div>
+    {kind === "demo" && details}
   </>;
 }

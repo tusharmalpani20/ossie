@@ -28,7 +28,16 @@ export function DraftLabelFields({ fields, proposals, errors, disabled, getValue
     };
     return <div className="draft-label-field" key={key}>
       <label htmlFor={id}>{field.label}{field.optional ? " (optional)" : ""}</label>
-      {field.path.field === "title" ? <Input {...attributes} /> : <Textarea {...attributes} />}
+      {field.path.field !== "title" ? <Textarea {...attributes} />
+        : !inlineDraft ? <Input {...attributes} />
+        : <Textarea {...attributes} className="document-title-field" rows={1}
+          onKeyDown={event => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              document.getElementById("draft-label-draft--summary")?.focus();
+            }
+          }}
+          onChange={event => edit(field, event.target.value.replace(/[\r\n]+/g, " "))} />}
       <small id={`${id}-help`}>{value.length}/{field.maximum} characters. Changes save automatically.</small>
       {errors[key] && <p id={`${id}-error`} className="field-error" role="alert">{errors[key]}</p>}
     </div>;

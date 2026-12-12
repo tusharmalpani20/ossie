@@ -36,3 +36,20 @@
 .draft-editor-header-help { margin: 0; color: var(--muted-ink); font-size: 12px; overflow-wrap: anywhere; }
 
 .draft-editor-header-identity h1[data-preview-return-focus]:focus { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+
+/* One visible title lives in the document. Keep the action row compact even
+   when the title wraps over several lines or multiple people are present. */
+.document-draft-editor .draft-editor-header-main { justify-content: space-between; }
+.document-draft-editor .draft-editor-header-details { flex: 1 1 auto; }
+.document-draft-editor .draft-editor-header-context { gap: 12px; }
+.document-draft-editor .draft-editor-header-context .draft-editor-presence { flex: 0 0 auto; }
+.document-draft-editor .draft-editor-header-actions { margin-inline-start: auto; }
+.document-draft-editor .draft-editor-header-actions .draft-editor-people { flex-shrink: 1; }
+.document-draft-editor .draft-editor-header .draft-editor-header-identity:has([data-preview-return-focus]:focus) {
+  position: static; width: 100%; height: auto; clip: auto; overflow: visible; margin: 0;
+}
+@media (max-width: 700px) {
+  .document-draft-editor .draft-editor-header-context { justify-content: space-between; }
+  .document-draft-editor .draft-editor-header-actions { width: 100%; gap: 6px; justify-content: space-between; }
+  .document-draft-editor .draft-editor-header .document-publication-editor-actions { gap: 6px; }
+}
