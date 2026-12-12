@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ossie/ui/components/select";
-import { DemoNavigationIssues } from "./DemoNavigationIssues";
+import { DemoMoveSummary } from "./DemoMoveSummary";
 import type { StructureView } from "./draft-structure-controller";
 
 // Freeze the whole target, but only sibling metadata used to review navigation.
@@ -94,7 +94,7 @@ export function DemoChapterMoveDialog({
     : chapters.findIndex(chapter => chapter.id === to.nextChapterId);
   const options = Array.from({ length: chapters.length + 1 }, (_, i) => ({
     value: String(i),
-    label: `${i + 1} of ${chapters.length + 1} · ${i === 0
+    label: `${i + 1} · ${i === 0
       ? "At the start"
       : `After “${chapters[i - 1]!.title}”`}`,
   }));
@@ -125,10 +125,6 @@ export function DemoChapterMoveDialog({
   const consequences = showConsequences
     ? demoChapterMoveConsequences(snapshot, { chapterId, from, to })
     : null;
-  const screenName = (value: DemoDraft, id: string | null) => id === null
-    ? "No Screen"
-    : value.chapters.flatMap(chapter => chapter.screens)
-      .find(screen => screen.id === id)?.title ?? "Unavailable Screen";
   const chapterName = (value: DemoDraft, id: string) =>
     value.chapters.find(chapter => chapter.id === id)?.title ?? "Unavailable Chapter";
 
@@ -210,11 +206,10 @@ export function DemoChapterMoveDialog({
       </DialogTitle>
       <DialogDescription>{state.unknown
         ? "Editing is paused. The order behind this dialog is unverified; check this exact attempt before moving again."
-        : `Move “${selected.title}” with all ${selected.screens.length} of its Screens.`}
+        : `Chapter ${snapshot.chapters.findIndex(item => item.id === chapterId) + 1} · ${selected.title} (${selected.screens.length} ${selected.screens.length === 1 ? "screen" : "screens"})`}
       </DialogDescription>
       </div>
       <div className="demo-ordering-review">
-      <p className="demo-move-current">Currently Chapter {snapshot.chapters.findIndex(chapter=>chapter.id===chapterId)+1} of {snapshot.chapters.length}</p>
       {state.unknown && <div className="demo-move-positions">{describe(snapshot, from, "Last confirmed position")}{describe(snapshot, to, "Requested position")}</div>}
       <div className="demo-move-controls demo-chapter-move-controls">
         <label>Insert Chapter position
@@ -231,18 +226,7 @@ export function DemoChapterMoveDialog({
           </Select>
         </label>
       </div>
-      {consequences && (consequences.nextChanges.length>0 || consequences.start.beforeScreenId!==consequences.start.afterScreenId || consequences.after.issues.length>0) && <div className="demo-reviewed-gap">
-        <strong>Navigation after this move</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => {
-          const guide = snapshot.chapters.flatMap(chapter => chapter.screens)
-            .flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId);
-          return <li key={change.overlayId}>“{screenName(snapshot, change.screenId)}” · Overlay “{guide?.title}”:
-            Next changes from “{screenName(snapshot, change.beforeScreenId)}” to “{screenName(snapshot, change.afterScreenId)}”.</li>;
-        })}</ul> : null}
-        {consequences.start.beforeScreenId !== consequences.start.afterScreenId && <p>Demo start changes from “{screenName(snapshot, consequences.start.beforeScreenId)}” to “{screenName(snapshot, consequences.start.afterScreenId)}”.</p>}
-        <DemoNavigationIssues draft={previewDemoChapterMove(snapshot, { chapterId, from, to })}
-          issues={consequences.after.issues} />
-      </div>}
+      {consequences && <DemoMoveSummary changes={consequences} draft={previewDemoChapterMove(snapshot, { chapterId, from, to })} />}
       {!locked && needsReview &&
         <div className="form-error demo-move-stale-review" role="alert">
           <p>Your requested position is retained. {anchorMissing

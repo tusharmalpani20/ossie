@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRightLeft, RefreshCw } from "lucide-react";
 import "./demo-move-dialog.css";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ossie/ui/components/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ossie/ui/components/select";
-import { DemoNavigationIssues } from "./DemoNavigationIssues";
+import { DemoMoveSummary } from "./DemoMoveSummary";
 import { previewDemoScreenMove } from "@ossie/shared";
 import type { StructureView } from "./draft-structure-controller";
 
@@ -37,10 +37,12 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
   const changed = reviewKey(snapshot, screenId) !== reviewKey(draft, screenId);
   const locked = working || state.pending || state.unknown;
   const unchanged = JSON.stringify(from) === JSON.stringify(to);
+  const source = snapshot.chapters.find(chapter => chapter.id === from.chapterId)!;
+  const currentNumber = snapshot.chapters.flatMap(chapter => chapter.screens).findIndex(screen => screen.id === screenId) + 1;
   const destination = snapshot.chapters.find(chapter => chapter.id === to.chapterId)!;
   const screens = destination.screens.filter(screen => screen.id !== screenId);
   const index = to.nextScreenId === null ? screens.length : screens.findIndex(screen => screen.id === to.nextScreenId);
-  const options = Array.from({ length: screens.length + 1 }, (_, i) => ({ value: String(i), label: `${i + 1} of ${screens.length + 1} · ${i === 0 ? "At the start" : `After “${screens[i - 1]!.title}”`}` }));
+  const options = Array.from({ length: screens.length + 1 }, (_, i) => ({ value: String(i), label: `${i + 1} · ${i === 0 ? "At the start" : `After “${screens[i - 1]!.title}”`}` }));
   const position = (chapterId: string, i: number): DemoScreenPlacement => {
     const items = snapshot.chapters.find(chapter => chapter.id === chapterId)!.screens.filter(screen => screen.id !== screenId);
     return { chapterId, previousScreenId: items[i - 1]?.id ?? null, nextScreenId: items[i]?.id ?? null };
@@ -93,24 +95,19 @@ export function DemoScreenMoveDialog({ draft, screenId, state, stale, onPrepare,
       finalFocus={() => confirmed.current ? false : demoDialogReturnFocus(trigger.current)}>
       <div className="demo-ordering-heading">
       <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Check the Screen order" : "Move Screen"}</DialogTitle>
-      <DialogDescription>{state.unknown ? "The outcome is unknown. The order behind this dialog is unverified; check this exact attempt before moving again." : `Choose a Chapter and position for “${selected.title}”.`}</DialogDescription>
+      <DialogDescription>{state.unknown ? "The outcome is unknown. The order behind this dialog is unverified; check this exact attempt before moving again." : `Screen ${currentNumber} · ${selected.title}${snapshot.chapters.length > 1 ? ` (${source.title})` : ""}`}</DialogDescription>
       </div>
       <div className="demo-ordering-review">
-      <p className="demo-move-current">Currently in {snapshot.chapters.find(chapter=>chapter.id===from.chapterId)?.title} · Screen {snapshot.chapters.find(chapter=>chapter.id===from.chapterId)!.screens.findIndex(screen=>screen.id===screenId)+1}</p>
       {state.unknown && <div className="demo-move-positions">{describe(snapshot, from, "Last confirmed position")}{describe(snapshot, to, "Requested position")}</div>}
-      <div className="demo-move-controls"><label>Destination Chapter<Select items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={to.chapterId}
+      <div className="demo-move-controls">{snapshot.chapters.length > 1 && <label>Destination Chapter<Select items={snapshot.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={to.chapterId}
         disabled={unavailable} onValueChange={id => { if (id) choose(id, 0); }}>
         <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{snapshot.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent>
-      </Select></label>
+      </Select></label>}
       <label>Insert position<Select items={options} value={String(index)} disabled={unavailable}
         onValueChange={value => { if (value !== null) choose(to.chapterId, Number(value)); }}>
         <SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
       </Select></label></div>
-      {consequences && (consequences.nextChanges.length>0 || consequences.start.beforeScreenId!==consequences.start.afterScreenId || consequences.after.issues.length>0) && <div className="demo-reviewed-gap"><strong>Navigation after this move</strong>
-        {consequences.nextChanges.length ? <ul>{consequences.nextChanges.map(change => <li key={change.overlayId}>“{name(snapshot, change.screenId)}” · Overlay “{snapshot.chapters.flatMap(chapter => chapter.screens).flatMap(screen => screen.overlays).find(guide => guide.id === change.overlayId)?.title}”: Next changes from “{name(snapshot, change.beforeScreenId)}” to “{name(snapshot, change.afterScreenId)}”.</li>)}</ul> : null}
-        {consequences.start.beforeScreenId !== consequences.start.afterScreenId && <p>Demo start changes from “{name(snapshot, consequences.start.beforeScreenId)}” to “{name(snapshot, consequences.start.afterScreenId)}”.</p>}
-        <DemoNavigationIssues draft={previewDemoScreenMove(snapshot, { screenId, from, to })} issues={consequences.after.issues} />
-      </div>}
+      {consequences && <DemoMoveSummary changes={consequences} draft={previewDemoScreenMove(snapshot, { screenId, from, to })} />}
       {!locked && needsReview && <div className="form-error" role="alert"><p>Your requested position is retained. {anchorMissing ? "Its Chapter, anchor or Screen is unavailable. Cancel and choose again." : "Review the current position before submitting."}</p>
         {!anchorMissing && <>{describe(draft, candidate, "Current position for review")}</>}
       </div>}
