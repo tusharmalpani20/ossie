@@ -1,6 +1,6 @@
 import "./demo-dialog-anatomy.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Plus, Eye, Settings2, MapPin, ChevronDown } from "lucide-react";
+import { ArrowLeft, Plus, Eye, Settings2, MapPin, ChevronDown, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { demoCardPositionLabels } from './insertion-position-copy';
 import * as Y from 'yjs';
@@ -273,7 +273,12 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
           <div id="demo-card-body" role="group" aria-label="Card body" aria-describedby={errors.body || bodyError ? 'demo-card-body-error' : undefined}><DocumentBodyEditor fragment={local.fragment} awareness={null} blockId={identity.current.screenId} caretsEnabled={false} manager={local.manager} disabled={disabled} focusInitially={false} accessibleLabel={`${kindName} card body`} onBoundary={() => { if (isCurrentRender()) local.manager.stopCapturing(); }} onFocus={() => {}} onUndo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.undo(); }} onRedo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.redo(); }} />
       {(errors.body || bodyError) && <p id="demo-card-body-error" className="form-error" role="alert">{errors.body || bodyError}</p>}</div>
           <div className="demo-card-button-field" data-style={style}>
-            <Field id="demo-card-action" label="Button label (required)" error={errors.action}><Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setActionTitle(event.target.value); clearError('action'); } }} /></Field>
+            <Field id="demo-card-action" label="Button label (required)" error={errors.action}>
+              <div className="demo-card-button-input">
+                <Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setActionTitle(event.target.value); clearError('action'); } }} />
+                <Pencil aria-hidden="true" size={15} />
+              </div>
+            </Field>
           </div>
         </div>
         <div className="demo-card-action-summary">
@@ -306,9 +311,11 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
           <ArrowLeft />
         </IconButton>
         {!reviewing && <IconButton label={`Review ${kindName} card`} variant="neutral" disabled={disabled || gapMissing || changed || state.conflict} onClick={() => void prepare(false)}><Eye /></IconButton>}
-        <IconButton label={working || state.pending ? 'Checking card…' : `Add ${kindName} card`}
+        <Button aria-label={working || state.pending ? 'Checking card…' : `Add ${kindName} card`}
           disabled={disabled || gapMissing || changed || state.conflict || (reviewing && (revision === null || !resolved || !!destinationError))}
-          onClick={reviewing ? submit : () => void prepare(false, true)}><Plus /></IconButton>
+          onClick={reviewing ? submit : () => void prepare(false, true)}>
+          <Plus aria-hidden="true" />{working || state.pending ? 'Checking…' : 'Add'}
+        </Button>
       </div>
       {discard && <Dialog open onOpenChange={open => { if (!open) setDiscard(false); }}>
         <DialogContent>

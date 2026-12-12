@@ -253,6 +253,12 @@ async function cardFields(kind: 'welcome' | 'finish', title: string) {
     await click('Add Screen');
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
+    // The pencil is part of the editable input, never a second action or a dead target.
+    await browser('wait', '--fn', `(() => {
+        const pencil = document.querySelector('.demo-card-button-input svg')?.getBoundingClientRect();
+        return pencil?.width > 0 && document.elementFromPoint(pencil.x + pencil.width / 2, pencil.y + pencil.height / 2)?.id === 'demo-card-action';
+    })()`);
+    expect(await evaluate("document.querySelector('.demo-card-insert-actions > button').textContent.trim()")).toBe('Add');
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
     await click("Button settings");
     await fill('Screen reader label', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
