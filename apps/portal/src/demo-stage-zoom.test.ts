@@ -6,6 +6,7 @@ test('Fit uses available width and remaining viewport height for either aspect r
   expect(demoStageWidth(1600,900,400,'fit')).toBe(400);
   expect(demoStageWidth(360,720,400,'fit',480)).toBe(240);
   expect(demoStageWidth(1600,900,1200,'fit',800)).toBe(1200);
+  expect(demoStageWidth(80,48,1200,'fit',650)).toBe(420);
   expect(demoStageWidth(620,670,1200,'fit',900)).toBe(620);
 });
 test('explicit zoom uses source pixels even when it exceeds the narrow viewport',()=>{

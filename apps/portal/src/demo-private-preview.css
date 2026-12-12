@@ -132,16 +132,16 @@
  display: grid;
 }
 /* Long author text expands the page, keeping the action in normal reading order. */
-.demo-playback-stage:has(> .demo-card-stage) { grid-template-rows: auto; }
+.demo-playback-stage:has(> .demo-card-stage) { display: block; aspect-ratio: auto; }
 .demo-playback-stage > .demo-card-stage {
- min-height: 0; box-shadow: none;
+ min-height: min-content; aspect-ratio: var(--demo-playback-aspect); box-shadow: none;
 }
 .demo-playback-stage > .demo-screen-stage { min-height: 0; align-self: center; }
 /* Fit the visible crop into the steady canvas in both dimensions. A portrait
    crop needs a narrower width to stay within a landscape canvas's height. */
 .demo-preview-focused .demo-playback-stage .demo-screen-image,
 .demo-preview-focused .demo-playback-stage .demo-screenshot-status {
- max-width: min(100%, var(--demo-source-width), calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
+ max-width: min(100%, max(420px, var(--demo-source-width)), calc(100% * var(--demo-stage-aspect) / var(--demo-playback-aspect))) !important;
 }
 .demo-playback-stage .demo-card-stage h2 { font-size: clamp(1.25rem, 2vw, 2rem); }
 
