@@ -46,22 +46,24 @@ export function Screen({ index, demo, advance }: { index: number; demo: boolean;
   return (
     <div className="hike-screen" data-step={index}>
       <img src={image(index)} width="1120" height="630" alt={step.alt} />
-      <Button
-        className="hike-hotspot"
-        variant="ghost"
-        onClick={advance}
-        aria-label={step.action}
-        aria-describedby={demo ? prompt : undefined}
-      >
+      <div className="hike-target">
+        <Button
+          className="hike-hotspot"
+          variant="ghost"
+          onClick={advance}
+          aria-label={step.action}
+          aria-describedby={demo ? prompt : undefined}
+        >
+          <span className="click-point" key={index}>
+            <MousePointer2 fill="currentColor" />
+          </span>
+        </Button>
         {demo && (
           <span id={prompt} className="guide-prompt">
             {step.text}
           </span>
         )}
-        <span className="click-point" key={index}>
-          <MousePointer2 fill="currentColor" />
-        </span>
-      </Button>
+      </div>
     </div>
   );
 }
@@ -100,21 +102,25 @@ function DocumentPreview({ index, select }: { index: number; select: (n: number)
 export function ProductPreview() {
   const [mode, setMode] = useState<Mode>('capture');
   const [index, setIndex] = useState(0);
-  const [auto, setAuto] = useState(false);
+  const [playback, setPlayback] = useState<'paused' | 'intro' | 'manual'>('paused');
+  const playing = playback !== 'paused';
   const root = useRef<HTMLDivElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visibleRatio, setVisibleRatio] = useState(0);
+  // Explicit Play also works when a short viewport only shows the top of the example.
+  const visible = visibleRatio >= (playback === 'manual' ? 0.001 : 0.45);
   const done = index === steps.length;
   const demo = mode === 'demo';
 
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const node = root.current!;
-    if (!motion.matches) setAuto(true);
-    const stop = () => setAuto(false);
+    if (!motion.matches) setPlayback('intro');
+    const stop = () => setPlayback('paused');
     motion.addEventListener('change', stop);
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= 0.45), {
-      threshold: 0.45,
+    const observer = new IntersectionObserver(([entry]) => setVisibleRatio(entry.intersectionRatio), {
+      threshold: [0.001, 0.45],
     });
     observer.observe(node);
     return () => {
@@ -124,13 +130,14 @@ export function ProductPreview() {
   }, []);
 
   useEffect(() => {
-    if (!auto || !visible) return;
+    if (!playing || !visible) return;
     const timer = window.setTimeout(
       () => {
         if (mode === 'document') {
+          if (document.activeElement === playButton.current) focusActiveTab();
           setMode('demo');
           setIndex(0);
-          setAuto(false);
+          setPlayback('paused');
         } else if (done) {
           setMode('document');
           setIndex(0);
@@ -139,19 +146,24 @@ export function ProductPreview() {
       mode === 'document' ? 3500 : done ? 1800 : 3100,
     );
     return () => clearTimeout(timer);
-  }, [auto, visible, index, mode, done]);
+  }, [playing, visible, index, mode, done]);
 
+  function focusActiveTab() {
+    requestAnimationFrame(() =>
+      root.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true }),
+    );
+  }
+  function pause() {
+    setPlayback('paused');
+  }
   function show(next: Mode, focus = false) {
-    setAuto(false);
+    pause();
     setIndex(0);
     setMode(next);
-    if (focus)
-      requestAnimationFrame(() =>
-        root.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true }),
-      );
+    if (focus) focusActiveTab();
   }
   function advance() {
-    setAuto(false);
+    pause();
     setIndex(index + 1);
     if (index === steps.length - 1) requestAnimationFrame(() => result.current?.focus({ preventScroll: true }));
   }
@@ -163,7 +175,7 @@ export function ProductPreview() {
           <span className="stage-label">
             <i /> Interactive example
           </span>
-          <TabsList aria-label="Explore Ossie" onFocus={() => setAuto(false)} onPointerDown={() => setAuto(false)}>
+          <TabsList aria-label="Explore Ossie" onFocus={pause} onPointerDown={pause}>
             <TabsTrigger value="capture">
               <Scan />
               Capture
@@ -180,14 +192,15 @@ export function ProductPreview() {
           <div className="stage-controls">
             {!demo && (
               <IconButton
+                ref={playButton}
                 variant="ghost"
-                label={auto ? 'Pause animation' : 'Play animation'}
+                label={playing ? 'Pause animation' : 'Play animation'}
                 onClick={() => {
-                  if (done && !auto) setIndex(0);
-                  setAuto(!auto);
+                  if (done && !playing) setIndex(0);
+                  setPlayback(playing ? 'paused' : 'manual');
                 }}
               >
-                {auto ? <Pause /> : <Play />}
+                {playing ? <Pause /> : <Play />}
               </IconButton>
             )}
             <IconButton variant="ghost" label="Restart sample capture" onClick={() => show('capture')}>
@@ -198,8 +211,8 @@ export function ProductPreview() {
         <TabsContent
           value="document"
           className="sample-layout"
-          onFocus={() => setAuto(false)}
-          onPointerDown={() => setAuto(false)}
+          onFocus={pause}
+          onPointerDown={pause}
         >
           <DocumentPreview index={index} select={setIndex} />
         </TabsContent>
@@ -208,8 +221,8 @@ export function ProductPreview() {
             key={value}
             value={value}
             className="sample-layout"
-            onFocus={() => setAuto(false)}
-            onPointerDown={() => setAuto(false)}
+            onFocus={pause}
+            onPointerDown={pause}
           >
             <div className="sample-browser">
               <div className="sample-chrome" aria-hidden="true">
@@ -233,7 +246,7 @@ export function ProductPreview() {
                 <Screen index={index} demo={demo} advance={advance} />
               )}
             </div>
-            <div className="sample-side" aria-live={auto ? 'off' : 'polite'}>
+            <div className="sample-side" aria-live={playing ? 'off' : 'polite'}>
               <h3>{demo ? 'Book a hike at Cedar Ridge' : 'Try capturing a hike booking'}</h3>
               <p>
                 {done

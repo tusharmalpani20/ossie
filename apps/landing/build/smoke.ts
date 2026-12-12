@@ -173,12 +173,17 @@ async function checkAnimation(page: Page, url: string) {
   await stage.scrollIntoViewIfNeeded();
   const control = (name: string) => stage.getByRole('button', { name });
   await control('Pause animation').click();
+  await stage.evaluate((element) => {
+    const top = element.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top - window.innerHeight + 125, behavior: 'instant' });
+  });
   await control('Play animation').click();
   await stage.getByText('Three clicks captured!').waitFor({ timeout: 15000 });
   await stage.getByRole('tab', { name: 'Document', selected: true }).waitFor({ timeout: 6000 });
   await control('Pause animation').click();
-  await control('Play animation').click();
+  await control('Play animation').press('Space');
   await stage.getByRole('tab', { name: 'Demo', selected: true }).waitFor({ timeout: 6000 });
+  await stage.locator('[role=tab][aria-selected=true]:focus').waitFor({ timeout: 2000 });
   await control('Restart sample capture').click();
   await control('Play animation').waitFor();
   await control('Book a hike').waitFor();

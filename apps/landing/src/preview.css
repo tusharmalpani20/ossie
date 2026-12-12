@@ -113,13 +113,22 @@
   width: 100%;
   height: auto;
 }
-.hike-screen .hike-hotspot,
+.hike-target,
 .doc-mark {
   position: absolute;
   left: 6.07%;
   top: 75.55%;
   width: 26.1%;
   height: max(10.16%, 36px);
+}
+.hike-screen .hike-hotspot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hike-screen .hike-hotspot,
+.doc-mark {
   padding: 0;
   border: 0;
   border-radius: 40px;
@@ -128,7 +137,7 @@
     0 0 0 3px white,
     0 0 0 6px var(--main);
 }
-.hike-screen[data-step='1'] :is(.hike-hotspot, .doc-mark) {
+.hike-screen[data-step='1'] :is(.hike-target, .doc-mark) {
   left: 64.1%;
 }
 .hike-screen .hike-hotspot:hover {
@@ -160,6 +169,7 @@
   padding: 10px 14px;
   white-space: normal;
   font-size: clamp(0.78rem, 1.2vw, 0.95rem);
+  font-weight: 600;
   line-height: 1.4;
   text-align: left;
   background: var(--main);
@@ -402,9 +412,11 @@
   .sample-finished h3 {
     font-size: 1rem;
   }
-  .hike-screen .hike-hotspot {
+  .hike-target {
     height: 44px;
     transform: translateY(-25%);
+  }
+  .hike-screen .hike-hotspot {
     box-shadow: none;
   }
   .hike-hotspot:before {
