@@ -7,6 +7,8 @@ import { Button } from "@ossie/ui/components/button";
 import { compactCtaBounds, croppedCtaLabel, fitDemoCtaButton } from "./demo-cta-layout";
 import "./demo-cta-button.css";
 
+const fullImage = { x: 0, y: 0, width: 1, height: 1 };
+
 /** Source rectangle stays intact; only the rendered button fits the current stage. */
 export function DemoCtaButton({ cta, crop, disabled, selected, onSelect, onInspect, onEditPosition, onActivate, externalUrl, drag }: {
   drag?: DemoOverlayDragHandlers;
@@ -14,6 +16,7 @@ export function DemoCtaButton({ cta, crop, disabled, selected, onSelect, onInspe
   cta: DemoCta; disabled?: boolean; selected?: boolean;
   onSelect?: () => void; onInspect?: () => void; onEditPosition?: () => void; onActivate?: () => void; externalUrl?: string | null;
 }) {
+  const visibleArea = crop ?? (onActivate ? fullImage : undefined);
   const CompactIcon = externalUrl ? ExternalLink : cta.destination.type === "finish" ? Check : ArrowRight;
   const anchor=useRef<HTMLDivElement>(null),label=useRef<HTMLSpanElement>(null);
   const [fit,setFit]=useState<(ReturnType<typeof fitDemoCtaButton> & { label?: ReturnType<typeof croppedCtaLabel> })|null>(null);
@@ -36,17 +39,17 @@ export function DemoCtaButton({ cta, crop, disabled, selected, onSelect, onInspe
       // A hidden label in an icon-sized control wraps differently. Measure
       // cropped playback from the independent probe, even after a resize.
       const buttonFit = fitDemoCtaButton(cta.rect, bounds.width, bounds.height,
-        (crop ? intrinsic.height : copy.scrollHeight) + padding, intrinsic.width + horizontalPadding);
-      const label = crop && croppedCtaLabel(buttonFit, crop, bounds.width, bounds.height,
+        (visibleArea ? intrinsic.height : copy.scrollHeight) + padding, intrinsic.width + horizontalPadding);
+      const label = visibleArea && croppedCtaLabel(buttonFit, visibleArea, bounds.width, bounds.height,
         intrinsic.width + 4, intrinsic.height + 4);
-      const compact = crop && label?.tooSmall ? compactCtaBounds(cta.rect, crop, bounds.width, bounds.height) : undefined;
+      const compact = visibleArea && label?.tooSmall ? compactCtaBounds(cta.rect, visibleArea, bounds.width, bounds.height) : undefined;
       const next = { ...buttonFit, ...compact, label };
       setFit(previous=>JSON.stringify(previous)===JSON.stringify(next)?previous:next);
     };
     const observer=new ResizeObserver(measure);observer.observe(stage);observer.observe(copy);measure();
     document.fonts.addEventListener("loadingdone",measure);
     return()=>{observer.disconnect();document.fonts.removeEventListener("loadingdone",measure);};
-  },[cta.rect.x,cta.rect.y,cta.rect.width,cta.rect.height,cta.title,crop]);
+  },[cta.rect.x,cta.rect.y,cta.rect.width,cta.rect.height,cta.title,visibleArea]);
   const geometry=fit?{left:`${fit.left}px`,top:`${fit.top}px`,width:`${fit.width}px`,height:`${fit.height}px`}
     :{left:`${cta.rect.x*100}%`,top:`${cta.rect.y*100}%`,width:`max(44px, ${cta.rect.width*100}%)`,minHeight:"44px"};
   // Playback and external links retain activation even if an editor callback is supplied.

@@ -17,7 +17,8 @@ export function croppedCtaLabel(button: ReturnType<typeof fitDemoCtaButton>, cro
   const top = Math.max(0, crop.y * height - button.top);
   const right = Math.max(0, button.left + button.width - (crop.x + crop.width) * width);
   const bottom = Math.max(0, button.top + button.height - (crop.y + crop.height) * height);
-  if (left + top + right + bottom < 0.5) return;
+  // A long title can consume the full frame even with no horizontal crop.
+  if (left + top + right + bottom < 0.5 && labelWidth <= button.width && labelHeight <= button.height) return;
   return {
     translate: `${(left - right) / 2}px ${(top - bottom) / 2}px`,
     tooSmall: button.width - left - right < labelWidth || button.height - top - bottom < labelHeight,

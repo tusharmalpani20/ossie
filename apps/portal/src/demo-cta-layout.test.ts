@@ -34,3 +34,10 @@ test("a cropped sliver stays actionable without painting over the entire screen"
     .toEqual({ left:296, top:66, width:44, height:44 });
   expect(compactCtaBounds({ x:.86, y:.35, width:.1, height:.18 }, crop, 400, 200)).toBeUndefined();
 });
+
+test("an oversized playback label also uses a compact action with no horizontal crop", () => {
+  const fit = fitDemoCtaButton({ x:.69, y:.35, width:.24, height:.18 }, 288, 160, 30, 410);
+  for (const crop of [{ x:0, y:.1, width:1, height:.8 }, { x:0, y:0, width:1, height:1 }]) {
+    expect(croppedCtaLabel(fit, crop, 288, 160, 390, 24)?.tooSmall).toBe(true);
+  }
+});
