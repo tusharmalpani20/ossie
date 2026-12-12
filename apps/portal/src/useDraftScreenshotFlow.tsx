@@ -40,16 +40,27 @@ export function useDraftScreenshotFlow({
   const [redactionStep, setRedactionStep] = useState<{ id: string; generation: number } | null>(null);
   const pendingRedaction = useRef<typeof redactionStep>(null);
   const inlineStep = redactionStep?.id ?? annotationStep?.id;
+  const [returnMark, setReturnMark] = useState<{ stepId: string; id: string; pencil: boolean } | null>(null);
   const restoreInlineFocus = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (inlineStep) restoreInlineFocus.current = inlineStep;
     else if (restoreInlineFocus.current) {
-      const target = document.getElementById(`document-screenshot-${restoreInlineFocus.current}`)
-        ?.querySelector<HTMLButtonElement>("[data-screenshot-tool]:not(:disabled)");
+      const section = document.getElementById(`document-screenshot-${restoreInlineFocus.current}`);
+      const mark = returnMark?.stepId === restoreInlineFocus.current
+        ? section?.querySelector<SVGElement>(`[data-annotation-id="${CSS.escape(returnMark.id)}"]`) : null;
+      const pencil = mark && section?.querySelector<HTMLButtonElement>("[data-edit-annotation]:not(:disabled)");
+      const target = section?.querySelector<HTMLButtonElement>("[data-screenshot-tool]:not(:disabled)");
       restoreInlineFocus.current = undefined;
+      if (mark) {
+        const origin = returnMark?.pencil && pencil ? pencil : mark;
+        origin.focus({ preventScroll: true });
+        if (document.activeElement === origin) return;
+        // A cropped image can still be hidden until its dimensions are known.
+        if (pencil) { pencil.focus({ preventScroll: true }); return; }
+      }
       (target ?? editorHeading.current)?.focus({ preventScroll: true });
     }
-  }, [inlineStep, editorHeading]);
+  }, [inlineStep, editorHeading, returnMark]);
   const [replacement, setReplacement] = useState<{
     id: string;
     title: string;
@@ -125,6 +136,7 @@ export function useDraftScreenshotFlow({
       title: active.fields[0]?.value ?? active.title,
       assetId: active.assetId,
     };
+    const pencil = !!document.activeElement?.hasAttribute("data-edit-annotation");
     preparing.current = true; setPreparing(true);
     try {
       // Capture Return already checked the fixed saved receipt and original native
@@ -133,6 +145,7 @@ export function useDraftScreenshotFlow({
       if (!capture) await collaboration.prepareAnnotations();
       if (!alive.current || !current()) return false;
       onSelect(candidate.id);
+      setReturnMark(markId ? { stepId: candidate.id, id: markId, pencil } : null);
       if (action === "attach") setAttachment({ ...candidate, capture, pastedImage });
       else if (action === "annotate") setAnnotationStep({ ...candidate, generation: receipt.content.generation,
         tool: tool === "crop" || tool === "redact" ? "select" : tool, initialCrop: tool === "crop", markId });
@@ -334,7 +347,7 @@ export function useDraftScreenshotFlow({
       />
     );
   return {
-    view, inlineView, inlineStep, redacting: !!redactionStep, open, pasteImage,
+    view, inlineView, inlineStep, returnMark, redacting: !!redactionStep, open, pasteImage,
     openInline: (group: Group | undefined, unresolved: boolean, tool: DocumentScreenshotTool, markId?: string) =>
       open(group, unresolved, tool === "redact" ? "redact" : "annotate", { tool, markId }),
     openCaptured: (active: Group, unresolved: boolean, capture: StepScreenshotCaptureAttachmentDestination, current: () => boolean) => open(active, unresolved, "attach", { capture, current }), preparing: isPreparing, isPreparing: () => preparing.current, replacementTrigger,

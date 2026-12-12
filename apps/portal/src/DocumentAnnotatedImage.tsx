@@ -1,9 +1,9 @@
 import { AnnotationOverlay } from "./AnnotationOverlay";
 import { DocumentAnnotationLabels, DocumentBlurWarning } from "./DocumentAnnotationLabels";
-import { useRef, useState, type SyntheticEvent } from "react";
-import { DocumentImageCallouts, DocumentNoteList, useDocumentImageCallouts } from "./DocumentImageCallouts";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { DocumentEditorNote, DocumentImageCallouts, DocumentNoteList, useDocumentImageCallouts } from "./DocumentImageCallouts";
 import { cropProjection } from "./document-crop";
-import { crowdedDocumentRows } from "./document-callout-layout";
+import { crowdedDocumentRows, documentNoteDetails } from "./document-callout-layout";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import "./document-annotated-image.css";
 export function DocumentAnnotatedImage({
@@ -14,6 +14,8 @@ export function DocumentAnnotatedImage({
   decorative = false,
   annotations,
   readerPresentation = false,
+  editor = false,
+  initialMarkId,
   className,
   onLoad,
   onError,
@@ -26,6 +28,8 @@ export function DocumentAnnotatedImage({
   decorative?: boolean;
   annotations: readonly DocumentAnnotation[];
   readerPresentation?: boolean;
+  editor?: boolean;
+  initialMarkId?: string;
   className?: string;
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError?: () => void;
@@ -40,9 +44,28 @@ export function DocumentAnnotatedImage({
   const projection =
     crop && dimensions ? cropProjection(dimensions, crop) : null;
   const labels = useRef<HTMLDivElement>(null);
-  const layout = useDocumentImageCallouts(labels, annotations, crop ?? undefined,
-    readerPresentation && !!dimensions && (!crop || !!projection));
   const hasRows = readerPresentation && crowdedDocumentRows(annotations, crop ?? undefined).length > 0;
+  // The author needs the full drawing width even when the reader would
+  // reserve a column for captions. Follow marks by ID through peer edits.
+  const [previewId, setPreviewId] = useState(initialMarkId);
+  const hoverTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [src, hasRows, onAnnotationSelect == null]);
+  function show(id: string) {
+    window.clearTimeout(hoverTimer.current);
+    setPreviewId(id);
+  }
+  function hover(id: string | null) {
+    // Passing over another row on the way to the pencil must not retarget it.
+    window.clearTimeout(hoverTimer.current);
+    if (id) hoverTimer.current = window.setTimeout(() => setPreviewId(id), 160);
+  }
+  const rows = editor && hasRows
+    ? documentNoteDetails(annotations, { width: 0, height: 0 }, crop ?? undefined) : [];
+  const current = Math.max(0, rows.findIndex(row => annotations[row.index]!.id === previewId));
+  const row = rows[current];
+  const active = row && annotations[row.index];
+  const layout = useDocumentImageCallouts(labels, annotations, crop ?? undefined,
+    readerPresentation && !row && !!dimensions && (!crop || !!projection));
   const naturalWidth = readerPresentation && dimensions && (!crop || projection)
     ? dimensions.width * (crop?.width ?? 1) + layout.right : undefined;
   const showCaption = annotations.some((mark, index) => mark.type === "blur" || !layout.positions[index]);
@@ -84,6 +107,7 @@ export function DocumentAnnotatedImage({
         src={src}
         onImageError={onError}
         onSelect={onAnnotationSelect}
+        preview={active ? { id: active.id, show, hover } : undefined}
         crop={crop}
       />
     </div>
@@ -92,7 +116,7 @@ export function DocumentAnnotatedImage({
     <figure className={`document-annotated-image ${className ?? ""}`}
       style={{ maxInlineSize: naturalWidth, minInlineSize: readerPresentation && showCaption ? "min(100%, 18rem)" : undefined }}>
       {/* On tiny captures give captions enough room to wrap without stretching the bitmap. */}
-      <div className="document-annotated-stage" data-row-notes={hasRows || undefined}
+      <div className="document-annotated-stage" data-row-notes={hasRows && !editor || undefined}
         style={{ paddingBottom: layout.bottom, paddingRight: layout.right, maxInlineSize: naturalWidth, marginInline: "auto" }}>
         {crop ? (
           <div
@@ -106,7 +130,7 @@ export function DocumentAnnotatedImage({
             {source}
           </div>
         ) : source}
-        {readerPresentation && !!annotations.length && <DocumentImageCallouts
+        {readerPresentation && !row && !!annotations.length && <DocumentImageCallouts
           annotations={annotations} labels={labels} layout={layout} contentLanguage={contentLanguage} />}
       </div>
       {crop && !dimensions && <p role="status">Loading cropped screenshot…</p>}
@@ -115,7 +139,14 @@ export function DocumentAnnotatedImage({
           This crop is too small to display. Enlarge it to preview.
         </p>
       )}
-      {!!annotations.length && (
+      {active && row ? <figcaption>
+        <DocumentEditorNote mark={active} contentLanguage={contentLanguage} outside={row.outside}
+          onEdit={onAnnotationSelect} onMove={delta => {
+            const next = rows[(current + delta + rows.length) % rows.length]!;
+            show(annotations[next.index]!.id);
+          }} />
+        {annotations.some(mark => mark.type === "blur") && <DocumentBlurWarning />}
+      </figcaption> : !!annotations.length && (
         <figcaption className={readerPresentation && !showCaption ? "document-callout-screen-reader" : "document-highlight-labels"}>
           {readerPresentation ? <>
             {annotations.some(mark => mark.type === "blur") && <DocumentBlurWarning />}

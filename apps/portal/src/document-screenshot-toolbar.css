@@ -1,4 +1,5 @@
 .document-editor-screenshot {
+  container-type: inline-size;
   display: grid;
   min-width: 0;
   gap: .625rem;
@@ -20,6 +21,45 @@
 }
 .document-annotated-source [data-selectable-annotation] .annotation-arrow-pointer {
   pointer-events: stroke;
+}
+/* Keep neighboring outlines quiet without ever fading a blur. */
+.document-annotated-source [data-previewed="false"]:not(.document-blur) {
+  opacity: .45;
+}
+.document-annotated-source .document-box[data-previewed="true"] {
+  stroke: var(--annotation-color, var(--main));
+  fill: color-mix(in srgb, var(--annotation-color, var(--main)) 10%, transparent);
+  stroke-width: 2.5px;
+}
+.document-annotated-source .document-blur[data-previewed="true"] {
+  outline: 2px solid var(--main);
+}
+.document-editor-note {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .375rem .625rem .375rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.document-editor-note-text {
+  flex: 1;
+  min-width: 0;
+  padding-inline-start: .75rem;
+  border-inline-start: 3px solid var(--main);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.document-editor-note [role="group"] {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+}
+.document-editor-note + p { padding: .75rem; font-size: .875rem; }
+@container (max-width: 415px) {
+  .document-editor-note { flex-direction: column; align-items: stretch; padding: .75rem .625rem .25rem; gap: .25rem; }
 }
 
 @media (max-width: 458px) {

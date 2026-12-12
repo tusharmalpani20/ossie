@@ -121,10 +121,20 @@ native('Crowded rows use a single full-width editor note and retain every saved 
       await caption(0);
       await mark(2).hover();
       await caption(2);
+      // Traveling to the edit button crosses another row. A quick pass
+      // must not switch which annotation the pencil will open.
+      await mark(1).hover();
+      await caption(1);
+      const crossing = await mark(2).boundingBox();
+      const pencil = await edit.boundingBox();
+      await page.mouse.move(crossing!.x + crossing!.width / 2, crossing!.y + crossing!.height / 2);
+      await page.mouse.move(pencil!.x + pencil!.width / 2, pencil!.y + pencil!.height / 2);
+      await edit.click();
+      await caption(1);
       await mark(3).focus();
       await caption(3);
       await mark(0).click();
-      expect(await page.evaluate(() => (window as Window & { edits?: string[] }).edits)).toEqual(['target-1', 'target-0']);
+      expect(await page.evaluate(() => (window as Window & { edits?: string[] }).edits)).toEqual(['target-1', 'target-1', 'target-0']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
       await open(page, '');

@@ -18,12 +18,14 @@ export function AnnotationOverlay({
   onImageError,
   onArrowPointerDown,
   onSelect,
+  preview,
   crop,
 }: {
   annotations: readonly DocumentAnnotation[];
   src: string;
   onImageError?: () => void;
   onSelect?: (id: string) => void;
+  preview?: { id: string; show: (id: string) => void; hover: (id: string | null) => void };
   crop?: DocumentCrop | null;
   onArrowPointerDown?: (
     mark: DocumentArrow,
@@ -55,6 +57,11 @@ export function AnnotationOverlay({
     if (!onSelect || !annotationIntersectsCrop(mark, crop ?? undefined)) return {};
     return {
       "data-selectable-annotation": true,
+      "data-annotation-id": mark.id,
+      "data-previewed": preview ? preview.id === mark.id : undefined,
+      onPointerEnter: preview ? () => preview.hover(mark.id) : undefined,
+      onPointerLeave: preview ? () => preview.hover(null) : undefined,
+      onFocus: preview ? () => preview.show(mark.id) : undefined,
       tabIndex: 0,
       role: "button" as const,
       "aria-label": `Edit ${annotationKind(mark.type)} ${index + 1}: ${mark.label}`,

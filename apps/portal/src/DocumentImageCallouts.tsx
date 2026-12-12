@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
+import { IconButton } from "@ossie/ui/components/icon-button";
+import { ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { documentCalloutConnector, documentNoteDetails, measureDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
 import "./document-image-callouts.css";
 
@@ -92,6 +94,27 @@ export function DocumentNoteList({ annotations, crop, contentLanguage, positions
       </li>;
     })}
   </ul>;
+}
+
+export function DocumentEditorNote({ mark, outside, contentLanguage, onMove, onEdit }: {
+  mark: DocumentAnnotation;
+  outside?: boolean;
+  contentLanguage?: string;
+  onMove(delta: number): void;
+  onEdit?: (id: string) => void;
+}) {
+  return <div className="document-editor-note">
+    <div className="document-editor-note-text" aria-live="polite" aria-atomic="true">
+      {outside && <span className="document-note-outside">Outside crop · </span>}
+      <span lang={contentLanguage}>{mark.label}</span>
+    </div>
+    <div role="group" aria-label="Screenshot annotations">
+      {!outside && <IconButton label="Edit annotation" data-edit-annotation variant="ghost" disabled={!onEdit}
+        onClick={() => onEdit?.(mark.id)}><Pencil aria-hidden="true" /></IconButton>}
+      <IconButton label="Previous annotation" variant="ghost" onClick={() => onMove(-1)}><ChevronLeft aria-hidden="true" /></IconButton>
+      <IconButton label="Next annotation" variant="ghost" onClick={() => onMove(1)}><ChevronRight aria-hidden="true" /></IconButton>
+    </div>
+  </div>;
 }
 
 export function DocumentEditingCallouts({ annotations, crop }: Notes) {

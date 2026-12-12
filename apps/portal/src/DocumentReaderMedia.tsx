@@ -12,8 +12,10 @@ export type DocumentReaderMediaProps = {
 function retryUrl(url: string, retry: number) { return `${url}${url.includes('?') ? '&' : '?'}readerRetry=${retry}`; }
 
 /** Protected media transport belongs to the caller; local viewing never changes an asset. */
-export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMediaFailure, onAnnotationSelect}: DocumentReaderMediaProps & {
+export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMediaFailure, onAnnotationSelect, editor, initialMarkId}: DocumentReaderMediaProps & {
     step:DocumentStep;
+    editor?: boolean;
+    initialMarkId?: string;
     onAnnotationSelect?: (id: string) => void;
 }) {
     const [failed,setFailed]=useState(false),[ready,setReady]=useState(false),[retry,setRetry]=useState(0);
@@ -27,7 +29,7 @@ export function DocumentReaderScreenshot({step, contentLanguage, mediaUrl, onMed
                 <DocumentNoteList annotations={step.annotations} crop={step.crop ?? undefined} contentLanguage={contentLanguage} positions={[]} />
             </div>}
             <Button variant="neutral" onClick={()=>{setFailed(false);setReady(false);setRetry(value=>value+1);}}>Retry screenshot</Button></div>
-            : <><DocumentAnnotatedImage readerPresentation src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} onAnnotationSelect={onAnnotationSelect} />
+            : <><DocumentAnnotatedImage readerPresentation editor={editor} initialMarkId={initialMarkId} src={src} annotations={step.annotations} crop={step.crop} altText={documentStepImageDescription(step)} decorative={step.decorative} contentLanguage={contentLanguage} onLoad={()=>setReady(true)} onError={failure} onAnnotationSelect={onAnnotationSelect} />
                 {!ready && <p role="status">Loading screenshot…</p>}</>}
     </div>;
 }

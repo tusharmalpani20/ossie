@@ -810,7 +810,8 @@ function DocumentDraftEditor({
                     onDescribe={() => { selectCanvas(step.id, false); setStepSettingsId(step.id); }}
                     triggerRef={active?.id === step.id ? node => { replacementTrigger.current = node; removalTrigger.current = node; } : undefined} />}
                 </DocumentScreenshotToolbar>}
-                {editing ? <div ref={inlineScreenshotTarget} /> : <DocumentReaderScreenshot key={step.assetId} step={step} contentLanguage={documentDraft.locale}
+                {editing ? <div ref={inlineScreenshotTarget} /> : <DocumentReaderScreenshot editor key={step.assetId} step={step} contentLanguage={documentDraft.locale}
+                  initialMarkId={screenshotFlow.returnMark?.stepId === step.id ? screenshotFlow.returnMark.id : undefined}
                   mediaUrl={(assetId, variant) => `/api/projects/${encodeURIComponent(receipt.content.projectId)}/media/${encodeURIComponent(assetId)}/${variant}`}
                   onMediaFailure={mediaFailure}
                   onAnnotationSelect={disabled ? undefined : markId => { void screenshotFlow.openInline(group, disabled, "select", markId); }} />}
