@@ -495,7 +495,10 @@ native('six-theme native Guide point moves Undo Redo remain usable at actual 200
     await browser('mouse','move',String(start.x),String(start.y));await browser('mouse','down');
     await browser('mouse','move',String(end.x),String(end.y));
     const candidate=await evaluate(`(()=>{const target=document.querySelector('.demo-screen-image .demo-guide-target[aria-pressed=true]');return {x:parseFloat(target.style.left)/100,y:parseFloat(target.style.top)/100}})()`);
-    expect(candidate.x).toBeCloseTo(.2+(end.x-start.x)/drag.width,8);expect(candidate.y).toBeCloseTo(.3+(end.y-start.y)/drag.height,8);
+    // CSS serializes percentage coordinates with finite precision. Compare
+    // actual pointer displacement in CSS pixels, including fractional fit widths.
+    expect(Math.abs((candidate.x - .2) * drag.width - (end.x - start.x))).toBeLessThan(.01);
+    expect(Math.abs((candidate.y - .3) * drag.height - (end.y - start.y))).toBeLessThan(.01);
     expect(await pin(s.id)).toEqual(before);
     await browser('press','Escape');await browser('mouse','up');
     expect(await pin(s.id)).toEqual(before);expect(guidePoint(decodeDraft(Y.encodeStateAsUpdate(peer.doc)),s.guide)).toEqual(baselineGuide.point);
