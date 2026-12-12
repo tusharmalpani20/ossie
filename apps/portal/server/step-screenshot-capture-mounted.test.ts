@@ -315,7 +315,7 @@ async function invalidDarkComparison(id:string,saved:Awaited<ReturnType<typeof p
 }
 async function openExtension(surface:'popup'|'sidepanel'='popup'){
   await browser('open',`${server.url.origin}/${surface}.html`);
-  await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('.step-screenshot-entry,.step-screenshot-controls')`);
+  await browser('wait','--fn',`!document.body.textContent.includes('Checking the original screenshot…')&&!!document.querySelector('[aria-label="Attach a screenshot"],.step-screenshot-controls')`);
   // The first visit exposes the attachment entry. Recovered records open their
   // controls directly. The scenario explicitly activates the entry when empty.
 }
