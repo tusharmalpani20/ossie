@@ -330,3 +330,28 @@ nativeTest('narrow annotation review validates labels and saves the applied mark
  await click('Apply marks to review');await click('Save Document');await click('Create draft');
  expect(await evaluate('fixture.finish.actions[0].annotations.map(mark=>[mark.type,mark.label])')).toEqual([['box','Delivery reports']]);
 },30000);
+
+nativeTest('review preserves focus at boundaries and guards unsaved changes on Back',async()=>{
+ await browser('set','viewport','320','568');
+ await reset();await evaluate('fixture.preparePreviewSwitch()');await wait('Step 1 of 2');
+ await click('Next Step');
+ await browser('wait','--fn',"document.activeElement.matches('.capture-review-outline summary')");
+ await click('Previous Step');await click('Exclude');await click('Exclude');
+ await browser('wait','--fn',"document.activeElement.getAttribute('aria-label')==='Undo last exclusion'");
+ await click('Undo last exclusion');
+ await browser('find','label','Instruction','fill','Retain my review edits');
+ await click('Back to capture');await wait('Leave review?');
+ await click('Keep editing');
+ expect(await evaluate("document.getElementById('capture-review-instruction').value")).toBe('Retain my review edits');
+ await evaluate("fixture.reset('controls-reviewing')");await wait('Back to capture');
+ await browser('find','label','Instruction','fill','Discard this edit');
+ await click('Back to capture');await click('Leave review');await wait('Resume capture');
+ expect(await evaluate("fixture.log.some(m=>['captureFinish','captureDiscard'].includes(m.action))")).toBe(false);
+},30000);
+
+nativeTest('review closes when the same capture resumes on another surface',async()=>{
+ await evaluate("fixture.reset('controls-reviewing')");await wait('Back to capture');
+ await evaluate("fixture.state.status='recording';window.dispatchEvent(new Event('focus'))");
+ await wait('Pause capture');
+ expect(await evaluate("document.body.textContent.includes('Save Document')")).toBe(false);
+},30000);

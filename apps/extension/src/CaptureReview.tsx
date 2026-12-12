@@ -106,6 +106,13 @@ export function CaptureReview({
     [retry, setRetry] = useState(0),
     [previewRetry, setPreviewRetry] = useState(0);
   const outline = useRef<HTMLDetailsElement>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  // Review edits are in memory only. Back unmounts this view.
+  const baseline = useRef<Reviewed[]>([]);
+  const modified = !loading && !error && (items.length !== baseline.current.length ||
+    items.some((row, i) => row !== baseline.current[i] && JSON.stringify(row) !== JSON.stringify(baseline.current[i])));
   const dragging = useRef<string | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [excluded, setExcluded] = useState<{ id: string; index: number } | null>(null);
@@ -154,6 +161,7 @@ export function CaptureReview({
   useEffect(() => {
     alive.current = true;
     const version = ++epoch.current;
+    setConfirmExit(false);
     setExcluded(null);
     setFields({});
     setLoading(true);
@@ -192,6 +200,7 @@ export function CaptureReview({
             "The captured action list is incomplete. Retry loading before finishing.",
           );
         const view = captureRetakeReview(rows, { kind: capture.scope.kind, confirmedCount: total ?? 0, retake: currentInputs.current.capture.retake });
+        baseline.current = view.items;
         setItems(view.items); setRemoved(view.removed); setTitle(view.title); setSummary(view.summary);
         setRetakeComparison(view.unresolved);
         const pendingAction = currentInputs.current.capture.redaction?.pending?.proposal.actionId;
@@ -291,6 +300,8 @@ export function CaptureReview({
     if (!alive.current || currentContext.current !== finishContext) return;
     previewReads.current++;
     setPreview(null); setPreviewDimensions(null); setLoadedPreview(null);
+    baseline.current = [];
+    setConfirmExit(false);
     setItems([]); setRemoved([]); setSelected(null); setTitle(''); setSummary('');
     setRetakeOpen(false); setRetakeComparison(null);
     setProposal(null); setProposalContext(null); setRedactionEdit(null); setAnnotationEdit(null);
@@ -316,12 +327,21 @@ export function CaptureReview({
       outline.current.querySelector("summary")?.focus();
     }
   }
+  function focusOutline() {
+    requestAnimationFrame(() => outline.current?.querySelector("summary")?.focus());
+  }
+  function navigate(to: number) {
+    selectItem(items[to]);
+    // A disabled boundary control cannot keep keyboard focus.
+    if (to === 0 || to === items.length - 1) focusOutline();
+  }
   function move(from: number, to: number) {
     if (reviewLocked || !items[from] || !items[to] || from === to) return;
     const next = [...items];
     next.splice(from, 1);
     next.splice(to, 0, items[from]);
     setItems(next);
+    if (!outline.current?.open && (to === 0 || to === items.length - 1)) focusOutline();
   }
   function undoExclude() {
     const row = removed.find(item => item.actionId === excluded?.id);
@@ -332,7 +352,7 @@ export function CaptureReview({
     setRemoved(removed.filter(item => item !== row));
     setExcluded(null);
     selectItem(row);
-    requestAnimationFrame(() => outline.current?.querySelector("summary")?.focus());
+    focusOutline();
   }
   function remove() {
     if (reviewLocked || !active) return;
@@ -342,6 +362,7 @@ export function CaptureReview({
     const next = items.filter((row) => row.actionId !== active.actionId);
     setItems(next);
     setSelected(next[Math.min(index, next.length - 1)]?.actionId ?? null);
+    if (!next.length) requestAnimationFrame(() => undoButton.current?.focus());
   }
   function finish() {
     if (currentContext.current !== finishContext || reviewLocked || loading || error || (existing && !reviewedDestination)) return;
@@ -429,7 +450,7 @@ export function CaptureReview({
         <>
           <div className="review-navigation">
             <IconButton label={`Previous ${unit}`} variant="ghost" disabled={reviewLocked || index <= 0}
-              onClick={() => selectItem(items[index - 1])}><ChevronLeft aria-hidden="true" /></IconButton>
+              onClick={() => navigate(index - 1)}><ChevronLeft aria-hidden="true" /></IconButton>
             <details className="capture-review-outline" ref={outline} onToggle={e => setOutlineOpen(e.currentTarget.open)}>
               <summary>
                 <span aria-live="polite">{active ? `${unit} ${index + 1} of ${items.length}` : "All excluded"}</span>
@@ -477,7 +498,7 @@ export function CaptureReview({
               />
             </details>
             <IconButton label={`Next ${unit}`} variant="ghost" disabled={reviewLocked || index >= items.length - 1}
-              onClick={() => selectItem(items[index + 1])}><ChevronRight aria-hidden="true" /></IconButton>
+              onClick={() => navigate(index + 1)}><ChevronRight aria-hidden="true" /></IconButton>
           </div>
           {active && (
             <div className="capture-reviewed-action">
@@ -629,7 +650,7 @@ export function CaptureReview({
           {removed.length > 0 && (
             <div className="review-excluded">
               <p role="status">{removed.length} excluded. Images stay in the Media Library.</p>
-              {excluded && <IconButton variant="ghost" label="Undo last exclusion" disabled={reviewLocked}
+              {excluded && <IconButton ref={undoButton} variant="ghost" label="Undo last exclusion" disabled={reviewLocked}
                 onClick={undoExclude}><Undo2 aria-hidden="true" /></IconButton>}
               <IconButton variant="neutral"
                 disabled={reviewLocked}
@@ -639,6 +660,7 @@ export function CaptureReview({
                   if (!items.length) selectItem(removed[0]);
                   setExcluded(null);
                   setRemoved([]);
+                  focusOutline();
                 }} label="Include excluded actions at end"><CaptureCheckIcon aria-hidden="true" /></IconButton>
             </div>
           )}
@@ -655,8 +677,12 @@ export function CaptureReview({
 
         </>
       )}
+      {modified && !annotationEdit && !redactionOpen && <p className="review-unsaved">Save before closing to keep your edits.</p>}
       {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
-        <IconButton variant="neutral" disabled={reviewLocked} onClick={onBack} label="Back to capture"><CaptureArrowLeftIcon aria-hidden="true" /></IconButton>
+        <IconButton variant="neutral" ref={backButton} disabled={reviewLocked}
+          onClick={() => modified ? setConfirmExit(true) : onBack()} label="Back to capture">
+          <CaptureArrowLeftIcon aria-hidden="true" />
+        </IconButton>
         <Button ref={finishButton}
           disabled={reviewLocked || loading || !!error || !items.length || (existing && !reviewedDestination)}
           onClick={finish}>
@@ -664,6 +690,16 @@ export function CaptureReview({
           {existing ? `Add ${items.length} ${captureUnits(capture.scope.kind, items.length)}` : `Save ${draftKind}`}
         </Button>
       </div>}
+      {confirmExit && modified && <Dialog open onOpenChange={open => { if (!open) setConfirmExit(false); }}>
+        <DialogContent className="extension-dialog" finalFocus={() => backButton.current ?? heading.current}>
+          <DialogTitle>Leave review?</DialogTitle>
+          <DialogDescription>Your capture stays available, but you’ll lose your unsaved edits.</DialogDescription>
+          <DialogFooter>
+            <Button variant="neutral" onClick={() => setConfirmExit(false)}>Keep editing</Button>
+            <Button variant="danger" disabled={reviewLocked} onClick={onBack}>Leave review</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>}
       {proposal && proposalContext === finishContext && (!("destination" in proposal) || (reviewedDestination && JSON.stringify(reviewedDestination.destination) === JSON.stringify(proposal.destination))) && (
         <Dialog
           open

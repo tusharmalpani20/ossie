@@ -176,3 +176,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.capture-review .review-unsaved {
+  margin: 0;
+  font-size: 13px;
+}
