@@ -3,6 +3,23 @@ import { chromium, type Page } from 'playwright-core';
 import { preview } from 'vite';
 import assert from 'node:assert/strict';
 
+async function checkEditorMascot(page: Page, state: 'working' | 'resting', animated: boolean) {
+  const mascot = page.locator('#edit .markup-tip img');
+  await mascot.scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    ({ state, animated }) => {
+      const image = document.querySelector<HTMLImageElement>('#edit .markup-tip img');
+      return (
+        image?.naturalWidth &&
+        image.currentSrc.includes('ossie-' + state) &&
+        image.currentSrc.includes('-animated') === animated
+      );
+    },
+    { state, animated },
+    { timeout: 5000 },
+  );
+}
+
 async function check(page: Page, url: string, width: number) {
   page.setDefaultTimeout(6000);
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
@@ -83,6 +100,7 @@ async function check(page: Page, url: string, width: number) {
   await button('Close').click();
 
   await button('Box').click();
+  await checkEditorMascot(page, 'working', false);
   const stage = page.locator('#edit .annotation-stage');
   await stage.click({ position: { x: 60, y: 50 } });
   await page.getByLabel('Callout label').fill('Check the date');
@@ -92,6 +110,7 @@ async function check(page: Page, url: string, width: number) {
   await button('Crop').click();
   await button('Apply crop').click();
   await button('Redact').click();
+  await checkEditorMascot(page, 'resting', false);
   await button('Apply redaction').click();
   await page.locator('#edit img[src^="data:"]').waitFor();
   await button('Reset sample').click();
@@ -135,7 +154,12 @@ async function checkAnimation(page: Page, url: string) {
   await control('Restart sample capture').click();
   await control('Play animation').waitFor();
   await control('Book a hike').waitFor();
-  console.log('Passed animation, pause and restart');
+  await checkEditorMascot(page, 'working', true);
+  await page.getByRole('button', { name: 'Redact', exact: true }).click();
+  await checkEditorMascot(page, 'resting', true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await checkEditorMascot(page, 'resting', false);
+  console.log('Passed animation, pause, restart and mascot motion preferences');
 }
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } });

@@ -5,8 +5,10 @@ import { CropStage } from '@ossie/ui/components/crop-stage';
 import { IconButton } from '@ossie/ui/components/icon-button';
 import { Input } from '@ossie/ui/components/input';
 import { sourcePoint, type Point, type Rectangle } from '@ossie/ui/lib/annotation-geometry';
-import working from '@ossie/brand/generated/ossie-pop/states/ossie-working.svg';
-import resting from '@ossie/brand/generated/ossie-pop/states/ossie-resting.svg';
+import working from '@ossie/brand/generated/ossie-pop/animated/ossie-working-animated.svg';
+import workingStill from '@ossie/brand/generated/ossie-pop/states/ossie-working.svg';
+import resting from '@ossie/brand/generated/ossie-pop/animated/ossie-resting-animated.svg';
+import restingStill from '@ossie/brand/generated/ossie-pop/states/ossie-resting.svg';
 import './markup.css';
 
 type Mark = ComponentProps<typeof AnnotationStage>['annotations'][number];
@@ -127,7 +129,10 @@ export function Markup() {
         <h2 id="markup-title">Show exactly <span>where to click.</span></h2>
         <p>Point to a button, highlight a field, or hide a private detail before you share.</p>
         <div className="markup-tip">
-          <img src={tool === 'redact' ? resting : working} width="86" height="86" alt="" loading="lazy" />
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcSet={tool === 'redact' ? restingStill : workingStill} />
+            <img src={tool === 'redact' ? resting : working} width="86" height="86" alt="" loading="lazy" />
+          </picture>
           <span role="status">{hint}</span>
         </div>
       </div>

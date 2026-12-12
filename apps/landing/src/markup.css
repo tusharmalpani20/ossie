@@ -29,7 +29,8 @@
   font-weight: 700;
   max-width: 40ch;
 }
-.markup-tip img { flex: none; object-fit: contain; }
+.markup-tip picture { flex: none; }
+.markup-tip img { object-fit: contain; }
 .markup-editor {
   background: var(--surface);
   padding: clamp(12px, 2vw, 24px);
