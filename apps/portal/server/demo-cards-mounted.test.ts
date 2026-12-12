@@ -311,6 +311,8 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await click('Add Finish card');
         await browser('wait', '--text', 'Card insertion not confirmed');
         expect(screens(peer.doc)).toHaveLength(2);
+        expect(await evaluate("Array.from(document.querySelectorAll('.demo-card-insert-dialog button')).filter(button=>button.getClientRects().length).map(button=>button.ariaLabel||button.textContent.trim())")).toEqual(['Check card outcome']);
+        expect(await evaluate("document.querySelector('.demo-card-insert-scroll').textContent.includes('Check where the card will go')")).toBe(false);
         await widths('create-unknown');
         await click('Check card outcome');
         await saved();

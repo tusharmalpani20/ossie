@@ -134,7 +134,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       scrollArea.current?.scrollTo({top:0});
       heading.current?.focus({preventScroll:true});
     }
-  }, [locked, reviewing]);
+  }, [locked, reviewing, state.unknown]);
 
   let resolved: ReturnType<typeof describeDemoGuideDestination> | null = null, destinationError = '';
   let input: DemoCardInput | null = null;
@@ -243,6 +243,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const positionLabels = demoCardPositionLabels(reviewedChapter, position);
   const positionLabel = reviewing ? positionLabels.join(' · ') : positionLabels[0];
   const pendingNext = resolved?.route.issue === 'terminal-next';
+  const showPreview = reviewing || state.unknown;
   const destinationLabel = pendingNext ? 'Add a screen after this card before publishing.'
     : resolved && !resolved.error ? resolved.target
     : demoCtaDestinationLabels[destination];
@@ -252,21 +253,21 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
       <div className="demo-ordering-heading">
         <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle>
-        <DialogDescription className="sr-only">Edit the title, optional description and button. Add saves this card to your draft.</DialogDescription>
+        <DialogDescription className="sr-only">{state.unknown ? 'Check whether this card was added to your draft.' : 'Edit the title, optional description and button. Add saves this card to your draft.'}</DialogDescription>
       </div>
       <div className="demo-card-insert-scroll" ref={scrollArea}>
         <div className="demo-card-position">
           <MapPin size={16} aria-hidden="true" />
           <span>{reviewedChapter ? `${reviewedChapter.title} · ${positionLabel}` : 'Choose a position'}</span>
-          <IconButton label="Change Chapter or position" density="compact" variant="neutral" disabled={disabled} aria-expanded={changingGap} onClick={openGap}><ChevronDown /></IconButton>
+          {!state.unknown && <IconButton label="Change Chapter or position" density="compact" variant="neutral" disabled={disabled} aria-expanded={changingGap} onClick={openGap}><ChevronDown /></IconButton>}
         </div>
-        {changingGap && <div className="demo-card-gap-fields"><label>Destination Chapter<Select items={draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={chapterChoice} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && value) { setChapterChoice(value); chooseGap(null); } }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent></Select></label>
+        {changingGap && !state.unknown && <div className="demo-card-gap-fields"><label>Destination Chapter<Select items={draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={chapterChoice} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && value) { setChapterChoice(value); chooseGap(null); } }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent></Select></label>
           <label>Insert position<Select items={gapOptions} value={chosenAt === null || chosenAt === undefined ? null : String(chosenAt)} disabled={disabled || !chosenChapter} onValueChange={value => { if (!isCurrentRender() || disabled || busy.current || value === null || !chosenChapter) return; const at = Number(value); chooseGap({ chapterId: chosenChapter.id, previousScreenId: chosenChapter.screens[at - 1]?.id ?? null, nextScreenId: chosenChapter.screens[at]?.id ?? null }); setSnapshot(structuredClone(draft)); }}><SelectTrigger><SelectValue placeholder="Choose an insertion position" /></SelectTrigger><SelectContent>{gapOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></label></div>}
-        {reviewing && <section className="demo-card-local-preview" aria-label="Local card preview">
+        {showPreview && <section className="demo-card-local-preview" aria-label="Local card preview">
           <h2>{title}</h2><DocumentBodyRenderer body={body} />
           <span className={buttonVariants({variant:style === 'neutral' ? 'neutral' : 'default'})} aria-hidden="true">{actionTitle}</span>
         </section>}
-        <div className="demo-card-fields" hidden={reviewing}>
+        <div className="demo-card-fields" hidden={showPreview}>
           <div className="demo-card-title-field">
             <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Textarea rows={1} id="demo-card-title" ref={titleInput} placeholder={cardKind === 'welcome' ? 'Welcome to your Demo' : 'You’re all done!'} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setTitle(event.target.value.replace(/[\r\n]+/g, " ")); clearError('title'); } }} /></Field>
           </div>
@@ -282,13 +283,13 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
           </div>
         </div>
         <div className="demo-card-action-summary">
-          {reviewing ? <strong>{resolved?.choice}</strong> :
+          {showPreview ? <strong>{resolved?.choice}</strong> :
             <IconButton label="Button settings" density="compact" variant="neutral" aria-expanded={settings}
               disabled={disabled} onClick={() => setSettings(value => !value)}><Settings2 /></IconButton>}
           <span>{destinationLabel}</span>
         </div>
-        {reviewing && customName.trim() && <p>Screen reader label · {accessible}</p>}
-        {!reviewing && settings && <div className="demo-card-settings">
+        {showPreview && customName.trim() && <p>Screen reader label · {accessible}</p>}
+        {!showPreview && settings && <div className="demo-card-settings">
           {cardKind === 'welcome' && <Field id="demo-card-destination" label="On click" error={errors.destination}>
       <Select items={Object.entries(demoCtaDestinationLabels).map(([value, label]) => ({ value, label }))} value={destination} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'next' || value === 'screen' || value === 'chapter' || value === 'url' || value === 'finish')) { setDestination(value); setTarget(''); clearError('destination'); } }}><SelectTrigger id="demo-card-destination" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? 'demo-card-destination-error' : undefined}><SelectValue placeholder="Choose a destination" /></SelectTrigger><SelectContent>{Object.entries(demoCtaDestinationLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
     </Field>}
@@ -299,23 +300,26 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     <label>Button style<Select items={[{ value: 'primary', label: 'Primary' }, { value: 'neutral', label: 'Neutral' }]} value={style} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'primary' || value === 'neutral')) setStyle(value); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
           <Field id="demo-card-accessible" label="Screen reader label" error={errors.accessible}><Input id="demo-card-accessible" placeholder={actionTitle} maxLength={1000} disabled={disabled} value={customName} aria-invalid={!!errors.accessible} aria-describedby={errors.accessible ? 'demo-card-accessible-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) { setCustomName(event.target.value); clearError('accessible'); } }} /></Field>
         </div>}
-        {(changed || state.conflict || gapMissing) && <div className="form-error" role="alert"><p>{gapMissing ? 'The Chapter or preceding Screen is unavailable. Choose a current Chapter and position.' : 'The Demo changed. Your text is here. Check where the card will go.'}</p>{!gapMissing && <Button variant="outline" disabled={disabled} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
-        {stale && <p role="status">This proposal belongs to an earlier Draft. Check any unknown outcome before reopening the current Draft.</p>}
-        {!connected && <p role="status">Reconnect before reviewing or adding. Your local card is retained.</p>}
-        {state.unknown && <><p role="status">Editing is paused. Check this exact attempt before adding another card.</p><Button disabled={state.pending} variant="neutral" onClick={() => { if (isCurrentRender() && !state.pending) onCheck(); }}>Check card outcome</Button></>}
+        {!state.unknown && (changed || state.conflict || gapMissing) && <div className="form-error" role="alert"><p>{gapMissing ? 'The Chapter or preceding Screen is unavailable. Choose a current Chapter and position.' : 'The Demo changed. Your text is here. Check where the card will go.'}</p>{!gapMissing && <Button variant="outline" disabled={disabled} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
+        {!state.unknown && stale && <p role="status">This proposal belongs to an earlier Draft. Check any unknown outcome before reopening the current Draft.</p>}
+        {!state.unknown && !connected && <p role="status">Reconnect before reviewing or adding. Your local card is retained.</p>}
         {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>
       <div className="demo-dialog-actions demo-card-insert-actions">
-        <IconButton label={reviewing && !state.unknown ? 'Back to fields' : 'Cancel'} variant="neutral" disabled={locked}
-          onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing) setReviewing(false); else leave(); }}>
-          <ArrowLeft />
-        </IconButton>
-        {!reviewing && <IconButton label={`Review ${kindName} card`} variant="neutral" disabled={disabled || gapMissing || changed || state.conflict} onClick={() => void prepare(false)}><Eye /></IconButton>}
-        <Button aria-label={working || state.pending ? 'Checking card…' : `Add ${kindName} card`}
-          disabled={disabled || gapMissing || changed || state.conflict || (reviewing && (revision === null || !resolved || !!destinationError))}
-          onClick={reviewing ? submit : () => void prepare(false, true)}>
-          <Plus aria-hidden="true" />{working || state.pending ? 'Checking…' : 'Add'}
-        </Button>
+        {state.unknown ? <Button disabled={state.pending} onClick={() => { if (isCurrentRender() && !state.pending) onCheck(); }}>
+          {state.pending ? 'Checking…' : 'Check card outcome'}
+        </Button> : <>
+          <IconButton label={reviewing ? 'Back to fields' : 'Cancel'} variant="neutral" disabled={locked}
+            onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing) setReviewing(false); else leave(); }}>
+            <ArrowLeft />
+          </IconButton>
+          {!reviewing && <IconButton label={`Review ${kindName} card`} variant="neutral" disabled={disabled || gapMissing || changed || state.conflict} onClick={() => void prepare(false)}><Eye /></IconButton>}
+          <Button aria-label={working || state.pending ? 'Checking card…' : `Add ${kindName} card`}
+            disabled={disabled || gapMissing || changed || state.conflict || (reviewing && (revision === null || !resolved || !!destinationError))}
+            onClick={reviewing ? submit : () => void prepare(false, true)}>
+            <Plus aria-hidden="true" />{working || state.pending ? 'Checking…' : 'Add'}
+          </Button>
+        </>}
       </div>
       {discard && <Dialog open onOpenChange={open => { if (!open) setDiscard(false); }}>
         <DialogContent>
