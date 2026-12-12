@@ -32,6 +32,7 @@ import type {
   CaptureSnapshot,
 } from "./capture-ui-types";
 
+import { clearReviewEdits, rememberReview, restoreReview, reviewIdentity } from "./review-session";
 import "./review.css";
 
 type Reviewed = CaptureSelection & { source: CaptureAction };
@@ -134,9 +135,15 @@ export function CaptureReview({
   const editing = modified || annotationEdit !== null || redactionEdit !== null;
   useLayoutEffect(() => {
     if (!editing) return;
+    // Share only an ownership flag with other live extension views. Never
+    // persist draft text, annotations or screenshots for this guard.
+    document.documentElement.dataset.editingCapture = capture.session?.id;
     onDirtyChange?.(true);
-    return () => onDirtyChange?.(false);
-  }, [editing, onDirtyChange]);
+    return () => {
+      delete document.documentElement.dataset.editingCapture;
+      onDirtyChange?.(false);
+    };
+  }, [editing, onDirtyChange, capture.session?.id]);
   const retakeWaiting = !!capture.retake?.pending || !!capture.retake?.results.some(row => row.choice === null);
   const reviewLocked = retakeOpen || retakeWaiting || disabled || annotationEdit !== null || redactionEdit !== null || !!capture.redaction?.pending;
   const redactionDisabled = disabled || !connection?.sessionExpiresAt || !(Date.parse(connection.sessionExpiresAt) > Date.now())
@@ -152,6 +159,19 @@ export function CaptureReview({
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
   const sessionId = capture.session?.id;
+  const identity = reviewIdentity(capture);
+  const wroteEdits = useRef(false);
+  const [recoveryUnavailable, setRecoveryUnavailable] = useState(false);
+  useLayoutEffect(() => {
+    if (loading || error || retakeWaiting || !sessionId) return;
+    if (!modified && !wroteEdits.current) return;
+    wroteEdits.current = modified;
+    let current = true;
+    const write = modified ? rememberReview(identity, capture.scope.kind, items, removed, selected) : clearReviewEdits();
+    void write.then(() => { if (current) setRecoveryUnavailable(false); })
+      .catch(() => { if (current) setRecoveryUnavailable(true); });
+    return () => { current = false; };
+  }, [modified, identity, sessionId, capture.scope.kind, loading, error, retakeWaiting, items, removed, selected]);
   const retakeContext = JSON.stringify(capture.retake);
   const existing = capture.scope.destination?.type === "existing";
   const finishContext = JSON.stringify([capture.scope, capture.session,
@@ -210,11 +230,16 @@ export function CaptureReview({
             "The captured action list is incomplete. Retry loading before finishing.",
           );
         const view = captureRetakeReview(rows, { kind: capture.scope.kind, confirmedCount: total ?? 0, retake: currentInputs.current.capture.retake });
+        const restored = await restoreReview(currentInputs.current.capture, view).catch(() => {
+          if (alive.current && version === epoch.current) setRecoveryUnavailable(true);
+          return view;
+        });
+        if (!alive.current || version !== epoch.current) return;
         baseline.current = view.items;
-        setItems(view.items); setRemoved(view.removed); setTitle(view.title); setSummary(view.summary);
+        setItems(restored.items); setRemoved(restored.removed); setTitle(view.title); setSummary(view.summary);
         setRetakeComparison(view.unresolved);
         const pendingAction = currentInputs.current.capture.redaction?.pending?.proposal.actionId;
-        setSelected(view.items.find(row => row.actionId === pendingAction)?.actionId ?? view.selected);
+        setSelected(view.items.find(row => row.actionId === pendingAction)?.actionId ?? restored.selected);
         window.requestAnimationFrame(() => heading.current?.focus());
       } catch (failure) {
         if (!alive.current || version !== epoch.current) return;
@@ -310,6 +335,7 @@ export function CaptureReview({
     if (!alive.current || currentContext.current !== finishContext) return;
     previewReads.current++;
     setPreview(null); setPreviewDimensions(null); setLoadedPreview(null);
+    void clearReviewEdits().catch(() => {});
     baseline.current = [];
     setConfirmExit(false);
     setItems([]); setRemoved([]); setSelected(null); setTitle(''); setSummary('');
@@ -689,7 +715,9 @@ export function CaptureReview({
 
         </>
       )}
-      {modified && !annotationEdit && !redactionOpen && <p className="review-unsaved">Save before closing to keep your edits.</p>}
+      {modified && !annotationEdit && !redactionOpen && <p className="review-unsaved">{recoveryUnavailable
+        ? "Keep this view open until you save. Temporary recovery is unavailable."
+        : "Unsaved edits. Save to keep them after closing the browser."}</p>}
       {!annotationEdit && !redactionOpen && <div className="capture-review-footer">
         <IconButton variant="neutral" ref={backButton} disabled={reviewLocked}
           onClick={() => modified ? setConfirmExit(true) : onBack()} label="Back to capture">
@@ -708,7 +736,11 @@ export function CaptureReview({
           <DialogDescription>Your capture stays available, but you’ll lose your unsaved edits.</DialogDescription>
           <DialogFooter>
             <Button variant="neutral" onClick={() => setConfirmExit(false)}>Keep editing</Button>
-            <Button variant="danger" disabled={reviewLocked} onClick={onBack}>Leave review</Button>
+            <Button variant="danger" disabled={reviewLocked} onClick={async () => {
+              try { await clearReviewEdits(); }
+              catch { setRecoveryUnavailable(true); setConfirmExit(false); return; }
+              onBack();
+            }}>Leave review</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>}

@@ -402,6 +402,15 @@ export function CaptureControls({
     checkedStartNow.current = null; setCheckedStart(null);
     setDestinationMode("new"); setStartBinding(startContext); setDialog(kind);
   }
+  // Fresh capture snapshots arrive on focus and every two seconds. A second
+  // view must not offer Resume, Discard or Finish over an active editor.
+  const sessionId = capture?.session?.id;
+  if (actorMatches && sessionId && capture.status !== "saved" &&
+      typeof chrome !== "undefined" && chrome.extension?.getViews?.().some(view =>
+        view !== window && !view.closed && view.document.documentElement?.dataset.editingCapture === sessionId
+      )) {
+    return <p className="extension-status" role="status">You have unsaved edits in another Ossie window. Finish your review there.</p>;
+  }
   if (loading && !capture)
     return (
       <div className="extension-status" role="status">

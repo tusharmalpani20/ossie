@@ -1,3 +1,4 @@
+import { clearReviewEdits } from "./review-session";
 import { CaptureAdmission } from './capture-admission';
 import { captureStartBinding, matchesCaptureStartBinding } from './capture-start-binding';
 import { createToolbarIconSync } from './toolbar-icon';
@@ -123,7 +124,7 @@ function randomCredential() {
 }
 function base64(bytes: Uint8Array) { return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 async function hash(value: string) { return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))); }
-function clearSession(value: StoredConnection) { value.user = null; value.credential = null; value.sessionExpiresAt = null; value.organization = null; value.project = null; value.signoutUnknown = false; }
+function clearSession(value: StoredConnection) { void clearReviewEdits().catch(() => {}); value.user = null; value.credential = null; value.sessionExpiresAt = null; value.organization = null; value.project = null; value.signoutUnknown = false; }
 async function api<T>(origin: string, path: string, credential?: string | null, body?: unknown, discovery = false): Promise<T> {
   if (!await chrome.permissions.contains({ origins: [instanceHostPermission(origin)] })) throw new BrokerError("Instance access is unavailable. Grant access to this exact instance again.", 403);
   let response: Response;
@@ -598,14 +599,20 @@ async function captureAction(args: Record<string, unknown>, sender: chrome.runti
     case "captureContinueOnTab": return capture.continueOnTab(args.captureSessionId);
     case "captureCheck": return capture.check();
     case "captureReview": return capture.review();
-    case "captureDiscard": { const result = await capture.discard(args.captureSessionId); await editorBroker.clear(); return result; }
+    case "captureDiscard": { const result = await capture.discard(args.captureSessionId); await clearReviewEdits().catch(() => {}); await editorBroker.clear(); return result; }
     case "captureActions": return capture.actions(args.page);
     case "capturePreview": return capture.preview(args.actionId);
     case "captureFinish": {
       const { action: _action, ...proposal } = args;
-      return capture.finish(proposal as unknown as import("./capture-ui-types").CaptureFinishProposal);
+      const result = await capture.finish(proposal as unknown as import("./capture-ui-types").CaptureFinishProposal);
+      if (result?.saved) await clearReviewEdits().catch(() => {});
+      return result;
     }
-    case "captureCheckFinish": return capture.checkFinish();
+    case "captureCheckFinish": {
+      const result = await capture.checkFinish();
+      if (result?.saved) await clearReviewEdits().catch(() => {});
+      return result;
+    }
     case "captureClearSaved": { const result = await capture.clearSaved(); await editorBroker.clear(); return result; }
     default: throw new CaptureError("This capture action is unavailable.");
   }
