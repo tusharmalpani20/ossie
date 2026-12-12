@@ -411,7 +411,7 @@ async function cancelStageReview(title: string, returnLabel?: string) {
     expect(focus.rect.width > 0 && focus.rect.top >= 0 && focus.rect.bottom <= focus.height).toBe(true);
 }
 nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigation without saved writes', async () => {
-    const s = await setup('demo-stage-actions141'), before = await pin(s);
+    const s = await setup('demo-stage-actions141', true), before = await pin(s);
     try {
         for (const width of [1280, 390, 320]) {
             await open(s, width);
@@ -432,7 +432,7 @@ nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigatio
             await browser('press', 'Escape');
             await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
             expect(await pin(s)).toEqual(before);
-            for (const [name, title] of [['Replace screenshot', 'Select Project media'], ['Duplicate Screen', 'Duplicate screen?'], ['Move Screen', 'Move Screen'], ['Delete Screen', 'Delete this Screen?'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+            for (const [name, title] of [['Replace screenshot', 'Select Project media'], ['Duplicate Screen', 'Duplicate screen?'], ['Move Screen', 'Move Screen'], ['Delete Screen', 'Delete this Screen?'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Delete this Chapter?']]) {
                 if(width>640&&['Replace screenshot','Duplicate Screen'].includes(name!))await click(name!);
                 else {await stageMenu('Screen actions'); await browser('snapshot', '-i');
                 await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');}
@@ -445,7 +445,7 @@ nativeTest('Demo selected stage secondary menu owns Screen and Chapter navigatio
             await browser('screenshot', `${evidence}/stage-actions141-chapter-${width}.png`);
             await browser('press', 'Escape');
             await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Chapter actions'");
-            for (const [name, title] of [['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
+            for (const [name, title] of [['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Delete this Chapter?']]) {
                 await stageMenu('Chapter actions'); await browser('snapshot', '-i');
                 await browser('find', 'role', 'menuitem', 'click', '--name', name!, '--exact');
                 await cancelStageReview(title!); expect(await pin(s)).toEqual(before);

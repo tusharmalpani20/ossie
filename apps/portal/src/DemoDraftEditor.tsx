@@ -682,7 +682,7 @@ export function DemoDraftEditor({ receipt, actorUserId, onBack, onAccessLost, on
     onAddScreen={openInsertion} onAddGuide={()=>openOverlayPlacement('guide')} onAddHighlight={()=>openOverlayPlacement('highlight')} onAddTextNote={()=>openOverlayPlacement('text')} onAddCta={()=>openOverlayPlacement('cta')}>
           {active?.id !== "draft" && <DemoStageActionsMenu
             key={`${inspectorScope}:${active?.id}:${screen?.id}:${chapter?.id}`}
-            screen={screen ?? null} chapter={chapter ?? null} screenshot={!!screen && !('cardKind' in screen)}
+            screen={screen ?? null} chapter={draft && draft.chapters.length > 1 ? chapter ?? null : null} screenshot={!!screen && !('cardKind' in screen)}
             unavailable={inspectorSuspended || moving || collaboration.stale}
             insertionDisabled={insertionDisabled || capture.isOpen} orderingDisabled={orderingUnavailable}
             onReplace={openReplacement} onRedact={() => { if (!openReplacement()) return false; setRedacting(true); return true; }} onCrop={()=>openCrop(false)} onClearCrop={()=>openCrop(true)} cropped={!!screen && !('cardKind' in screen) && !!screen.crop} onDuplicate={openDuplication} onMoveScreen={openMove}

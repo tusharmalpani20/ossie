@@ -426,7 +426,7 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
             await browser('snapshot', '-i'); await browser('focus', '[aria-label="Screen actions"]'); await browser('press', 'Enter');
             await browser('wait', '--fn', "Array.from(document.querySelectorAll('[role=menuitem]')).some(item=>item.getClientRects().length)");
             await browser('wait', '--fn', "!document.querySelector('[role=menu]').hasAttribute('data-starting-style')&&document.querySelector('[role=menu]').getAnimations().every(animation=>!animation.pending&&animation.playState!=='running')");
-            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).filter(item=>item.getClientRects().length).map(item=>item.textContent.trim())")).toEqual([...(width <= 640 ? ['Duplicate Screen'] : []), 'Move Screen', 'Move Chapter', 'Delete Screen', 'Delete Chapter']);
+            expect(await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).filter(item=>item.getClientRects().length).map(item=>item.textContent.trim())")).toEqual([...(width <= 640 ? ['Duplicate Screen'] : []), 'Move Screen', 'Delete Screen']);
             await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}.png`);
             await browser('press', 'Escape');
             await browser('wait', '--fn', "!document.querySelector('[role=menu]')&&document.activeElement?.getAttribute('aria-label')==='Screen actions'");
@@ -453,11 +453,9 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
             await waitButton('Delete card');
             await widths(`delete-review-${width}`);
             await keyboardCancel('All done',true);
-            for (const [action, title] of [['Move Screen', 'Move Screen'], ['Move Chapter', 'Move Chapter'], ['Delete Chapter', 'Keep at least one Chapter']]) {
-                await click(action!); await browser('wait', '--text', title!);
-                await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}-${action!.replaceAll(' ', '-')}.png`);
-                await keyboardCancel('All done',true);
-            }
+            await click('Move Screen'); await browser('wait', '--text', 'Move Screen');
+            await browser('screenshot', `/tmp/${browserSession}-card-stage141-${width}-Move-Screen.png`);
+            await keyboardCancel('All done',true);
             expect(await durable(s.id)).toEqual(beforeNarrowCancel);
         }
         await browser('set', 'viewport', '1280', '800');
