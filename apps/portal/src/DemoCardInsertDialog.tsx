@@ -1,6 +1,6 @@
 import "./demo-dialog-anatomy.css";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft, Plus, Eye } from "lucide-react";
+import { ArrowLeft, Plus, Eye, Settings2, MapPin, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { demoCardPositionLabels } from './insertion-position-copy';
 import * as Y from 'yjs';
@@ -33,7 +33,7 @@ function currentGap(draft: DemoDraft, placement: DemoScreenPlacement): DemoScree
   return { chapterId: chapter.id, previousScreenId: chapter.screens[at - 1]?.id ?? null, nextScreenId: chapter.screens[at]?.id ?? null };
 }
 
-/** Card text lives in a detached document until one explicitly reviewed creation. */
+/** Card text lives in a detached document until the author adds the card at its verified position. */
 export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale, connected, onPrepare, onCreate, onCheck, onReview, onClose, returnFocus }: {
   draft: DemoDraft; cardKind: DemoCardKind; placement: DemoScreenPlacement;
   state: StructureView; stale: boolean; connected: boolean;
@@ -51,9 +51,13 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     return { doc, fragment, manager };
   });
   const [body, setBody] = useState<DraftBody>(emptyBody), [bodyError, setBodyError] = useState('');
-  const [title, setTitle] = useState(''), [actionTitle, setActionTitle] = useState(''), [accessible, setAccessible] = useState('');
+  const [title, setTitle] = useState('');
+  const [actionTitle, setActionTitle] = useState(cardKind === 'welcome' ? 'Get started' : 'Finish');
+  const [customName, setCustomName] = useState('');
+  const accessible = customName.trim() ? customName : actionTitle;
+  const [settings, setSettings] = useState(false);
   const [style, setStyle] = useState<'primary' | 'neutral'>('primary');
-  const [destination, setDestination] = useState<DemoGuideDestination['type'] | null>(cardKind === 'finish' ? 'finish' : null);
+  const [destination, setDestination] = useState<DemoGuideDestination['type']>(cardKind === 'finish' ? 'finish' : 'next');
   const [target, setTarget] = useState('');
   const [snapshot, setSnapshot] = useState(() => structuredClone(draft));
   const [chosen, setChosen] = useState<DemoScreenPlacement | null>(() => ({ ...placement }));
@@ -117,12 +121,13 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
         const card = initialDemoCard(identity.current.screenId, identity.current.actionId, input);
         chapter.screens.splice(at, 0, card);
         resolved = describeDemoGuideDestination(proposed, identity.current.actionId);
-        destinationError = resolved.error;
+        // A draft can start with Welcome. The shared navigation validator still
+        // blocks publication until another screen resolves this relative action.
+        destinationError = resolved.route.issue === 'terminal-next' ? '' : resolved.error;
       }
     }
   } catch {
-    if (destination === null) destinationError = 'Choose an explicit destination for this Welcome card.';
-    else if ((destination === 'screen' || destination === 'chapter') && !target) destinationError = 'Choose an available target.';
+    if ((destination === 'screen' || destination === 'chapter') && !target) destinationError = 'Choose an available target.';
     else if (destination === 'url') {
       try { validateDemoGuideDestination({ type: 'url', url: target }); }
       catch { destinationError = 'Use an absolute HTTPS URL, or HTTP on localhost, without credentials.'; }
@@ -132,6 +137,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     if (!isCurrentRender()) return;
     const sequence = epoch.current;
     setReviewing(false);
+    if (field === 'destination' || field === 'accessible') setSettings(true);
     requestAnimationFrame(() => {
       if (!alive.current || epoch.current !== sequence) return;
       const targetId = field === 'destination' ? destination === 'url' ? 'url' : destination === 'screen' || destination === 'chapter' ? 'target' : 'destination' : field;
@@ -144,7 +150,7 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     const next: Record<string, string> = {};
     if (!label(title)) next.title = 'Enter a card title using 1–1,000 valid characters.';
     if (!label(actionTitle)) next.action = 'Enter a button label using 1–1,000 valid characters.';
-    if (!label(accessible)) next.accessible = 'Enter an accessible name using 1–1,000 valid characters.';
+    if (customName.trim() && !label(accessible)) next.accessible = 'Enter an accessible name using 1–1,000 valid characters.';
     if (bodyError) next.body = bodyError;
     if (destinationError) next.destination = destinationError;
     if (!input && !Object.keys(next).length) next.body = 'Review the card body and action before continuing.';
@@ -156,8 +162,9 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
     }
     return true;
   }
-  async function prepare(refresh: boolean) {
+  async function prepare(refresh: boolean, add = false) {
     if (!isCurrentRender() || busy.current || disabled || !chosen || gapMissing || !validateFields()) return;
+    if (add && (changed || state.conflict || !resolved || !input)) return;
     const candidate = { ...(refresh ? freshGap! : chosen) }, sequence = epoch.current;
     busy.current = true; setWorking(true); setRevision(null); setError('');
     try {
@@ -167,8 +174,16 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
       const exact = validateDemoScreenPlacement(result.placement), actual = currentGap(result.draft, exact);
       if (!Number.isSafeInteger(result.revision) || result.revision < 1 || result.revision > 2147483646 || !sameGap(exact, candidate) || !actual || !sameGap(actual, exact))
         throw Error('The exact Chapter and insertion position could not be reviewed.');
+      // The ordinary Add path still checks the exact gap and saved revision.
+      // When another author changed the route, show the new preview first.
+      if (add && input && reviewKey(result.draft) === key) {
+        local.manager.stopCapturing();
+        await onCreate(structuredClone(input), exact, result.revision);
+        if (alive.current) { confirmed.current = true; onClose(); }
+        return;
+      }
       setSnapshot(structuredClone(result.draft)); setChosen(exact); setReviewed(exact); setRevision(result.revision); setReviewing(true); setChangingGap(false); onReview();
-    } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : 'The card position could not be reviewed.'); }
+    } catch (reason) { if (alive.current) setError(reason instanceof Error ? reason.message : 'Check the card position and try again.'); }
     finally { busy.current = false; if (alive.current) setWorking(false); }
   }
   function submit() {
@@ -187,44 +202,76 @@ export function DemoCardInsertDialog({ draft, cardKind, placement, state, stale,
   const chosenAt = chosen && chosen.chapterId === chapterChoice ? chosen.nextScreenId === null ? chosenChapter?.screens.length : chosenChapter?.screens.findIndex(screen => screen.id === chosen.nextScreenId) : null;
   const position = reviewing ? reviewed : chosen;
   const reviewedChapter = snapshot.chapters.find(chapter => chapter.id === position?.chapterId);
-  const fields = <div className="demo-card-fields">
-    <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Input id="demo-card-title" ref={titleInput} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTitle(event.target.value); }} /></Field>
-    <div id="demo-card-body" role="group" aria-label="Card body" aria-describedby={errors.body || bodyError ? 'demo-card-body-error' : undefined}><DocumentBodyEditor fragment={local.fragment} awareness={null} blockId={identity.current.screenId} caretsEnabled={false} manager={local.manager} disabled={disabled} focusInitially={false} accessibleLabel={`${kindName} card body`} helpText="Paragraphs, headings, lists and links. This body stays local until you add the card." onBoundary={() => { if (isCurrentRender()) local.manager.stopCapturing(); }} onFocus={() => {}} onUndo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.undo(); }} onRedo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.redo(); }} />
+  const positionLabels = demoCardPositionLabels(reviewedChapter, position);
+  const positionLabel = reviewing ? positionLabels.join(' · ') : positionLabels[0];
+  const pendingNext = resolved?.route.issue === 'terminal-next';
+  const destinationLabel = pendingNext ? 'Add a screen after this card before publishing.'
+    : resolved && !resolved.error ? resolved.target
+    : demoCtaDestinationLabels[destination as keyof typeof demoCtaDestinationLabels];
+
+  return <Dialog open onOpenChange={open => { if (isCurrentRender() && !open && !locked && !busy.current) onClose(); }}>
+    <DialogContent className="demo-dialog-anatomy demo-card-insert-dialog" initialFocus={titleInput} showCloseButton={!locked}
+      finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
+      <div className="demo-ordering-heading">
+        <DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle>
+        <DialogDescription className="sr-only">Edit the title, optional description and button. Add saves this card to your draft.</DialogDescription>
+      </div>
+      <div className="demo-card-insert-scroll" ref={scrollArea}>
+        <div className="demo-card-position">
+          <MapPin size={16} aria-hidden="true" />
+          <span>{reviewedChapter ? `${reviewedChapter.title} · ${positionLabel}` : 'Choose a position'}</span>
+          <IconButton label="Change Chapter or position" density="compact" variant="neutral" disabled={disabled} aria-expanded={changingGap} onClick={openGap}><ChevronDown /></IconButton>
+        </div>
+        {changingGap && <div className="demo-card-gap-fields"><label>Destination Chapter<Select items={draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={chapterChoice} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && value) { setChapterChoice(value); chooseGap(null); } }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent></Select></label>
+          <label>Insert position<Select items={gapOptions} value={chosenAt === null || chosenAt === undefined ? null : String(chosenAt)} disabled={disabled || !chosenChapter} onValueChange={value => { if (!isCurrentRender() || disabled || busy.current || value === null || !chosenChapter) return; const at = Number(value); chooseGap({ chapterId: chosenChapter.id, previousScreenId: chosenChapter.screens[at - 1]?.id ?? null, nextScreenId: chosenChapter.screens[at]?.id ?? null }); setSnapshot(structuredClone(draft)); }}><SelectTrigger><SelectValue placeholder="Choose an insertion position" /></SelectTrigger><SelectContent>{gapOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></label></div>}
+        {reviewing && <section className="demo-card-local-preview" aria-label="Local card preview">
+          <h2>{title}</h2><DocumentBodyRenderer body={body} />
+          <span className={buttonVariants({variant:style === 'neutral' ? 'neutral' : 'default'})} aria-hidden="true">{actionTitle}</span>
+        </section>}
+        <div className="demo-card-fields" hidden={reviewing}>
+          <div className="demo-card-title-field">
+            <Field id="demo-card-title" label="Card title (required)" error={errors.title}><Input id="demo-card-title" ref={titleInput} placeholder={cardKind === 'welcome' ? 'Welcome to your Demo' : 'You’re all done!'} required maxLength={1000} disabled={disabled} value={title} aria-invalid={!!errors.title} aria-describedby={errors.title ? 'demo-card-title-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTitle(event.target.value); }} /></Field>
+          </div>
+          <div id="demo-card-body" role="group" aria-label="Card body" aria-describedby={errors.body || bodyError ? 'demo-card-body-error' : undefined}><DocumentBodyEditor fragment={local.fragment} awareness={null} blockId={identity.current.screenId} caretsEnabled={false} manager={local.manager} disabled={disabled} focusInitially={false} accessibleLabel={`${kindName} card body`} onBoundary={() => { if (isCurrentRender()) local.manager.stopCapturing(); }} onFocus={() => {}} onUndo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.undo(); }} onRedo={() => { if (isCurrentRender() && !disabled && !busy.current) local.manager.redo(); }} />
       {(errors.body || bodyError) && <p id="demo-card-body-error" className="form-error" role="alert">{errors.body || bodyError}</p>}</div>
-    <Field id="demo-card-action" label="Button label (required)" error={errors.action}><Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setActionTitle(event.target.value); }} /></Field>
-    <Field id="demo-card-accessible" label="Accessible name (required)" error={errors.accessible}><Input id="demo-card-accessible" required maxLength={1000} disabled={disabled} value={accessible} aria-invalid={!!errors.accessible} aria-describedby={errors.accessible ? 'demo-card-accessible-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setAccessible(event.target.value); }} /></Field>
-    {cardKind === 'finish' ? <div className="demo-reviewed-gap"><strong>Explicit Finish action</strong><p>The viewer must activate this button to complete the Demo. Arriving at this card does not complete it.</p></div> : <Field id="demo-card-destination" label="Destination" error={errors.destination}>
+          <div className="demo-card-button-field" data-style={style}>
+            <Field id="demo-card-action" label="Button label (required)" error={errors.action}><Input id="demo-card-action" required maxLength={1000} disabled={disabled} value={actionTitle} aria-invalid={!!errors.action} aria-describedby={errors.action ? 'demo-card-action-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setActionTitle(event.target.value); }} /></Field>
+          </div>
+        </div>
+        <div className="demo-card-action-summary">
+          {reviewing ? <strong>{resolved?.choice}</strong> :
+            <IconButton label="Button settings" density="compact" variant="neutral" aria-expanded={settings}
+              disabled={disabled} onClick={() => setSettings(value => !value)}><Settings2 /></IconButton>}
+          <span>{destinationLabel}</span>
+        </div>
+        {reviewing && customName.trim() && <p>Screen reader label · {accessible}</p>}
+        {!reviewing && settings && <div className="demo-card-settings">
+          {cardKind === 'welcome' && <Field id="demo-card-destination" label="On click" error={errors.destination}>
       <Select items={Object.entries(demoCtaDestinationLabels).map(([value, label]) => ({ value, label }))} value={destination} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'next' || value === 'screen' || value === 'chapter' || value === 'url' || value === 'finish')) { setDestination(value); setTarget(''); } }}><SelectTrigger id="demo-card-destination" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? 'demo-card-destination-error' : undefined}><SelectValue placeholder="Choose a destination" /></SelectTrigger><SelectContent>{Object.entries(demoCtaDestinationLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select>
     </Field>}
     {(destination === 'screen' || destination === 'chapter') && <Field id="demo-card-target" label={destination === 'screen' ? 'Target Screen' : 'Target Chapter'} error={errors.destination}>
       <Select items={destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => ({ value: screen.id, label: `${chapter.title} · ${screen.title}` }))) : draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={target} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current) setTarget(value ?? ''); }}><SelectTrigger id="demo-card-target" aria-invalid={!!errors.destination} aria-describedby={errors.destination ? "demo-card-target-error" : undefined}><SelectValue placeholder="Choose a target" /></SelectTrigger><SelectContent>{destination === 'screen' ? draft.chapters.flatMap(chapter => chapter.screens.map(screen => <SelectItem key={screen.id} value={screen.id}>{chapter.title} · {screen.title}</SelectItem>)) : draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}{!chapter.screens.length && ' · No Screens'}</SelectItem>)}</SelectContent></Select>
     </Field>}
     {destination === 'url' && <Field id="demo-card-url" label="External URL" error={errors.destination} help="Absolute HTTPS; HTTP on localhost is supported for testing."><Input id="demo-card-url" type="url" value={target} disabled={disabled} aria-invalid={!!errors.destination} aria-describedby={`demo-card-url-help${errors.destination ? ' demo-card-url-error' : ''}`} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setTarget(event.target.value); }} /></Field>}
-    <Button className="demo-card-gap-fields-action" variant="neutral" disabled={disabled} onClick={openGap}>Change Chapter or position</Button>
     <label>Button style<Select items={[{ value: 'primary', label: 'Primary' }, { value: 'neutral', label: 'Neutral' }]} value={style} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && (value === 'primary' || value === 'neutral')) setStyle(value); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="neutral">Neutral</SelectItem></SelectContent></Select></label>
-  </div>;
-  return <Dialog open onOpenChange={open => { if (isCurrentRender() && !open && !locked && !busy.current) onClose(); }}>
-    <DialogContent className={`demo-dialog-anatomy demo-card-insert-dialog${reviewing ? ' demo-card-reviewing' : ''}`} initialFocus={heading} showCloseButton={!locked} finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected ? trigger.current : document.getElementById('demo-selected-heading')}>
-      <div className="demo-ordering-heading"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? 'Card insertion not confirmed' : reviewing ? `Review ${kindName} card` : `Add ${kindName} card`}</DialogTitle><DialogDescription>Local proposal. Review the content, named position and action before adding.</DialogDescription></div>
-      <div className="demo-card-insert-scroll" ref={scrollArea}>
-        <div className="demo-card-insert-layout">{fields}<div className="demo-card-review">
-          <div className="demo-reviewed-gap"><strong>{reviewing ? 'Reviewed' : 'Proposed'} Screen position</strong><p>{reviewedChapter?.title ?? 'Choose a Chapter'}</p>{demoCardPositionLabels(reviewedChapter, position).map(label => <p key={label}>{label}</p>)}
-            {position && snapshot.chapters[0]?.id === position.chapterId && position.previousScreenId === null && <small>This card will start the Demo.</small>}</div>
-          <section className="demo-card-local-preview" aria-label="Local card preview"><h2>{title || `${kindName} card title`}</h2><DocumentBodyRenderer body={body} /><span className={`demo-card-action-preview ${buttonVariants({variant:style === 'neutral' ? 'neutral' : 'default'})}`} aria-hidden="true">{actionTitle || 'Button label'}</span></section>
-          <div className="demo-reviewed-gap" role="status"><strong>{reviewing ? 'Reviewed' : 'Proposed'} destination</strong><p>{resolved ? `${resolved.choice} → ${resolved.target}` : 'Complete the fields and choose the action to preview its destination.'}</p>{destinationError && (reviewing || errors.destination) && <p className="form-error">{destinationError}</p>}<small>The viewer activates the button. There is no automatic advance.</small></div>
-          <p><strong>Accessible name:</strong> {accessible || 'Enter the name readers will hear.'}</p>
-          <Button variant="outline" disabled={disabled} onClick={openGap}>Change Chapter or position</Button>
-        </div></div>
-        {changingGap && <div className="demo-card-gap-fields"><label>Destination Chapter<Select items={draft.chapters.map(chapter => ({ value: chapter.id, label: chapter.title }))} value={chapterChoice} disabled={disabled} onValueChange={value => { if (isCurrentRender() && !disabled && !busy.current && value) { setChapterChoice(value); chooseGap(null); } }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{draft.chapters.map(chapter => <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>)}</SelectContent></Select></label>
-          <label>Insert position<Select items={gapOptions} value={chosenAt === null || chosenAt === undefined ? null : String(chosenAt)} disabled={disabled || !chosenChapter} onValueChange={value => { if (!isCurrentRender() || disabled || busy.current || value === null || !chosenChapter) return; const at = Number(value); chooseGap({ chapterId: chosenChapter.id, previousScreenId: chosenChapter.screens[at - 1]?.id ?? null, nextScreenId: chosenChapter.screens[at]?.id ?? null }); setSnapshot(structuredClone(draft)); }}><SelectTrigger><SelectValue placeholder="Choose an insertion position" /></SelectTrigger><SelectContent>{gapOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></label></div>}
-        {(changed || state.conflict || gapMissing) && <div className="form-error" role="alert"><p>{gapMissing ? 'The Chapter or preceding Screen is unavailable. Choose a current Chapter and position.' : 'The Draft changed. Your card text is retained; explicitly review the current position and destination.'}</p>{!gapMissing && <Button variant="outline" disabled={disabled} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
+          <Field id="demo-card-accessible" label="Screen reader label" error={errors.accessible}><Input id="demo-card-accessible" placeholder={actionTitle} maxLength={1000} disabled={disabled} value={customName} aria-invalid={!!errors.accessible} aria-describedby={errors.accessible ? 'demo-card-accessible-error' : undefined} onChange={event => { if (isCurrentRender() && !disabled && !busy.current) setCustomName(event.target.value); }} /></Field>
+        </div>}
+        {(changed || state.conflict || gapMissing) && <div className="form-error" role="alert"><p>{gapMissing ? 'The Chapter or preceding Screen is unavailable. Choose a current Chapter and position.' : 'The Demo changed. Your text is here. Check where the card will go.'}</p>{!gapMissing && <Button variant="outline" disabled={disabled} onClick={() => void prepare(true)}>Review current position</Button>}</div>}
         {stale && <p role="status">This proposal belongs to an earlier Draft. Check any unknown outcome before reopening the current Draft.</p>}
         {!connected && <p role="status">Reconnect before reviewing or adding. Your local card is retained.</p>}
-        <p>This card has no screenshot. Existing Screens, destinations and Publications stay unchanged.</p>
         {state.unknown && <><p role="status">Editing is paused. Check this exact attempt before adding another card.</p><Button disabled={state.pending} variant="neutral" onClick={() => { if (isCurrentRender() && !state.pending) onCheck(); }}>Check card outcome</Button></>}
         {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>
-      <div className="demo-dialog-actions demo-card-insert-actions"><IconButton label={reviewing && !state.unknown ? "Back to fields" : "Cancel"} variant="neutral" disabled={locked} onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing && !state.unknown) setReviewing(false); else onClose(); }}><ArrowLeft /></IconButton><IconButton label={working || state.pending ? reviewing ? 'Adding card…' : 'Reviewing position…' : reviewing ? `Add ${kindName} card` : `Review ${kindName} card`} disabled={disabled || gapMissing || (reviewing && (changed || state.conflict || revision === null || !resolved || !!destinationError))} onClick={reviewing ? submit : () => void prepare(false)}>{reviewing ? <Plus /> : <Eye />}</IconButton></div>
+      <div className="demo-dialog-actions demo-card-insert-actions">
+        <IconButton label={reviewing && !state.unknown ? 'Back to fields' : 'Cancel'} variant="neutral" disabled={locked}
+          onClick={() => { if (!isCurrentRender() || locked) return; if (reviewing) setReviewing(false); else onClose(); }}>
+          <ArrowLeft />
+        </IconButton>
+        {!reviewing && <IconButton label={`Review ${kindName} card`} variant="neutral" disabled={disabled || gapMissing || changed || state.conflict} onClick={() => void prepare(false)}><Eye /></IconButton>}
+        <IconButton label={working || state.pending ? 'Checking card…' : `Add ${kindName} card`}
+          disabled={disabled || gapMissing || changed || state.conflict || (reviewing && (revision === null || !resolved || !!destinationError))}
+          onClick={reviewing ? submit : () => void prepare(false, true)}><Plus /></IconButton>
+      </div>
     </DialogContent>
   </Dialog>;
 }

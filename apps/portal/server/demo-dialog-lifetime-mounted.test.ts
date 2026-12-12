@@ -68,7 +68,8 @@ afterAll(async () => {
 async function click(name: string) { await browser('find', 'role', 'button', 'click', '--name', name, '--exact'); }
 async function reviewedCard() {
   await evaluate("fixture.mount('card')");
-  for (const [label, value] of [['Card title (required)', 'Private proposal'], ['Button label (required)', 'Finish'], ['Accessible name (required)', 'Complete walkthrough']])
+  await click("Button settings");
+  for (const [label, value] of [['Card title (required)', 'Private proposal'], ['Button label (required)', 'Finish'], ['Screen reader label', 'Complete walkthrough']])
     await browser('find', 'label', label!, 'fill', value!);
   await click('Review Finish card');
   await browser('wait', '[role=dialog] button[aria-label="Add Finish card"]');

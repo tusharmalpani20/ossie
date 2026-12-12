@@ -254,7 +254,8 @@ async function cardFields(kind: 'welcome' | 'finish', title: string) {
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
-    await fill('Accessible name (required)', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
+    await click("Button settings");
+    await fill('Screen reader label', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
     await browser('find', 'role', 'group', 'click', '--name', kind === 'welcome' ? 'Edit Welcome card body' : 'Edit Finish card body', '--exact');
     await browser('focus', `[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]`);
     await browser('press', 'Control+a');
@@ -281,14 +282,17 @@ nativeTest('authored cards: full authenticated editor creates, edits and retains
         await widths('welcome-fields');
         await click('Cancel');
         expect(screens(peer.doc)).toHaveLength(0);
-        await cardFields('welcome', 'Welcome authors');
-        await click('Review Welcome card');
-        await widths('welcome-review');
+        await click('Add Screen');
+        await browser('find', 'role', 'button', 'click', '--name', 'Welcome card');
+        await fill('Card title (required)', 'Welcome authors');
+        await browser('wait', '--text', 'Add a screen after this card before publishing.');
+        await widths('welcome-default');
         await click('Add Welcome card');
         await saved();
         await waitFor(() => screens(peer.doc).length === 1, 'Welcome create ACK');
         const welcome = screens(peer.doc)[0]!;
-        expect(welcome).toMatchObject({ cardKind: 'welcome', title: 'Welcome authors' });
+        expect(welcome).toMatchObject({ cardKind: 'welcome', title: 'Welcome authors',
+            overlays: [{ title: 'Get started', accessibleText: 'Get started', destination: { type: 'next' } }] });
         await browser('set', 'viewport', '390', '844');
         await cardFields('finish', 'All done');
         expect(screens(peer.doc)).toHaveLength(1);

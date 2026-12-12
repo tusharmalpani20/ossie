@@ -203,7 +203,8 @@ async function cardFields(kind: 'welcome' | 'finish', title: string) {
     await browser('find', 'role', 'button', 'click', '--name', kind === 'welcome' ? 'Welcome card' : 'Finish card');
     await fill('Card title (required)', title);
     await fill('Button label (required)', kind === 'welcome' ? 'Continue' : 'Finish');
-    await fill('Accessible name (required)', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
+    await click("Button settings");
+    await fill('Screen reader label', kind === 'welcome' ? 'Continue the card Demo' : 'Finish the card Demo');
     await browser('find', 'role', 'group', 'click', '--name', kind === 'welcome' ? 'Edit Welcome card body' : 'Edit Finish card body', '--exact');
     await browser('focus', `[contenteditable="true"][aria-label="${kind === 'welcome' ? 'Welcome' : 'Finish'} card body"]`);
     await browser('press', 'Control+a');
