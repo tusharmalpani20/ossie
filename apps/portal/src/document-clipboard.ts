@@ -11,6 +11,28 @@ export function clipboardImage(data: DataTransfer): File | null {
     ? file : new File([file], `Screenshot.${file.type.split('/')[1]}`, { type: file.type });
 }
 
+/** Read only an inert template. Never mount clipboard nodes or request image URLs. */
+function clipboardContent(html: string) {
+  if (!html || html.length > DRAFT_BODY_MAX_CHARACTERS * 10) return;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const root = template.content;
+  root.querySelectorAll('script, style, title, noscript, template, iframe, object, embed, svg, math, img, [hidden]').forEach(element => element.remove());
+  root.querySelectorAll<HTMLElement>('[style]').forEach(element => {
+    if (element.style.display === 'none' || element.style.visibility === 'hidden') element.remove();
+  });
+  return root.textContent?.trim() ? root : undefined;
+}
+
+// Copy Image can include the image's URL as a plain text fallback. Give the
+// actual file precedence over that URL without hijacking text from a rich copy.
+function imagePaste(data: DataTransfer) {
+  if (!data.files.length || data.getData('text/markdown').trim()) return false;
+  const plain = data.getData('text/plain').trim();
+  if (plain && !/^https?:\/\/\S+$/i.test(plain)) return false;
+  return !clipboardContent(data.getData('text/html'));
+}
+
 /** A file drop must never reach the text editor's native replace-selection behavior. */
 export function stepImageEvents(paste: PasteImage): HTMLAttributes<HTMLElement> {
   return {
@@ -26,7 +48,7 @@ export function stepImageEvents(paste: PasteImage): HTMLAttributes<HTMLElement> 
       paste(clipboardImage(event.dataTransfer));
     },
     onPasteCapture(event) {
-      if (!event.clipboardData.files.length || event.clipboardData.getData('text/plain').trim()) return;
+      if (!imagePaste(event.clipboardData)) return;
       event.preventDefault();
       event.stopPropagation();
       paste(clipboardImage(event.clipboardData));
@@ -42,16 +64,21 @@ function code(text: string, block: boolean) {
   return fence + pad + text + pad + fence;
 }
 
-/** Read only an inert template. Never mount clipboard nodes or request image URLs. */
 function richMarkdown(html: string, plain: string) {
-  if (html.length > DRAFT_BODY_MAX_CHARACTERS * 10) return plain;
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const root = template.content;
-  if (plain && root.querySelector('pre[data-markdown-source], [data-pm-slice]')) return plain;
-  root.querySelectorAll('script, style, noscript, template, iframe, object, embed, svg, math, img, [hidden]').forEach(element => element.remove());
-  if (!root.textContent?.trim()) return plain;
+  const root = clipboardContent(html);
+  if (!root || (plain && root.querySelector('pre[data-markdown-source]'))) return plain;
   let rich = false;
+  // Collapse separators between adjacent blocks only. Code can legitimately
+  // contain any number of consecutive line breaks.
+  function children(node: Node, depth: number) {
+    const parts: string[] = [];
+    for (const item of node.childNodes) {
+      const text = read(item, depth);
+      const part = parts.at(-1)?.endsWith('\n\n') ? text.trimStart() : text;
+      if (part) parts.push(part);
+    }
+    return parts.join('');
+  }
   function read(node: Node, depth: number): string {
     if (depth > 48) throw new Error('Clipboard formatting is nested too deeply.');
     if (node.nodeType === Node.TEXT_NODE)
@@ -85,7 +112,7 @@ function richMarkdown(html: string, plain: string) {
         return '\n\n' + rows.map(row => '| ' + row.join(' | ') + ' |').join('\n') + '\n\n';
       }
     }
-    let text = Array.from(el.childNodes, child).join('');
+    let text = children(el, depth + 1);
     if (!text.trim()) return text;
     if (/^h[1-6]$/.test(tag)) {
       rich = true;
@@ -98,8 +125,9 @@ function richMarkdown(html: string, plain: string) {
         return '[' + text + '](<' + href.replace(/</g, '%3C').replace(/>/g, '%3E') + '>)';
       } catch { return text; }
     }
-    const bold = /^(b|strong)$/.test(tag) || /^(bold|[6-9]00)$/.test(el.style.fontWeight);
-    const italic = /^(i|em)$/.test(tag) || el.style.fontStyle === 'italic';
+    // Google Docs wraps copied paragraphs in a normal-weight <b>.
+    const bold = el.style.fontWeight ? /^(bold|[6-9]00)$/.test(el.style.fontWeight) : /^(b|strong)$/.test(tag);
+    const italic = el.style.fontStyle ? el.style.fontStyle === 'italic' : /^(i|em)$/.test(tag);
     const marker = /^(s|del|strike)$/.test(tag) ? '~~' : (bold ? '**' : '') + (italic ? '*' : '');
     if (marker) {
       rich = true;
@@ -108,12 +136,13 @@ function richMarkdown(html: string, plain: string) {
     return /^(p|div|section|article)$/.test(tag) ? '\n\n' + text + '\n\n' : text;
   }
   try {
-    const result = Array.from(root.childNodes, node => read(node, 0)).join('').trim().replace(/\n(?: *\n){2,}/g, '\n\n');
+    const result = children(root, 0).trim();
     return (rich || !plain) && result ? result : plain;
   } catch { return plain; }
 }
 
 export function clipboardMarkdown(data: DataTransfer) {
+  if (imagePaste(data)) return '';
   const plain = data.getData('text/plain');
   const html = data.getData('text/html');
   const source = data.getData('text/markdown') || (html ? richMarkdown(html, plain) : plain);

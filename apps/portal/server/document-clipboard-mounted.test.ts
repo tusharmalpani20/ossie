@@ -106,7 +106,9 @@ native('Document clipboard preserves selections, converts supported formatting, 
       return route.abort();
     });
     await open(page);
-    for (const input of [{html:'<script>bad()</script><img src="https://external.test/x.png">'},{html:'<b> </b>'},{files:2},{plain:'a'.repeat(100001)}]) {
+    for (const input of [{html:'<script>bad()</script><img src="https://external.test/x.png">'},{html:'<b> </b>'},
+      {html:'<title>hidden</title><b style="display:none">also hidden</b>'},
+      {files:2},{plain:'\ud800'},{plain:'a'.repeat(100001)}]) {
       expect(await paste(page,input)).toBe(true);
       expect(await read(page)).toBe('Keep me');
       expect(await page.evaluate(()=>getSelection()?.toString())).toBe('Keep me');
@@ -115,6 +117,12 @@ native('Document clipboard preserves selections, converts supported formatting, 
       [{plain:'# Title\r\n\r\n- **One**'},'# Title\n\n- **One**'],
       [{html:'<b>Stock</b>',plain:'Stock'},'**Stock**'],
       [{html:'<b>Stock</b>'},'**Stock**'],
+      [{html:'<b>Stock 🐙</b><img src="https://external.test/x.png">',plain:'Stock 🐙',files:1},'**Stock 🐙**'],
+      [{html:'<em>Caption</em><img src="https://external.test/x.png">',files:1},'*Caption*'],
+      [{html:'<p data-pm-slice="1 1 []"><strong>Stock</strong></p>',plain:'Stock'},'**Stock**'],
+      [{html:'<pre data-markdown-source data-pm-slice="1 1 []"><code>**Stock**</code></pre>',plain:'**Stock**'},'**Stock**'],
+      [{html:'<b style="font-weight:normal"><p>One <span style="font-weight:700">word</span></p></b>'},'One **word**'],
+      [{html:'<p>Before</p>\n<pre><code>one\n\n\n  two</code></pre><p>After</p>'},'Before\n\n```\none\n\n\n  two\n```\n\nAfter'],
       [{html:'<h2>Title</h2><ol><li><em>One</em></li><li>Two</li></ol>'},'## Title\n\n1. *One*\n2. Two'],
       [{html:'<a href="javascript:alert(1)">Label</a><img src="https://external.test/x.png">'},'Label'],
       [{html:'<table><tr><th>Item</th></tr><tr><td>Milk</td></tr></table>'},'| Item |\n| --- |\n| Milk |'],
@@ -126,7 +134,7 @@ native('Document clipboard preserves selections, converts supported formatting, 
       expect(await read(page)).toBe('Keep me');
     }
     await open(page,true);
-    await paste(page,{files:1});
+    await paste(page,{files:1,plain:'https://external.test/x.png',html:'<img src="https://external.test/x.png">'});
     await page.getByText(/already has an image/).waitFor();
     expect(await read(page)).toBe('Keep me');
     await open(page);

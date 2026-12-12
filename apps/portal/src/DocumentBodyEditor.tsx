@@ -93,7 +93,7 @@ export function DocumentBodyEditor({ fragment, awareness, blockId, caretsEnabled
           }
           const {doc, selection} = view.state;
           const remaining = doc.textContent.length - doc.textBetween(selection.from, selection.to).length;
-          if (remaining + text.length > DRAFT_BODY_MAX_CHARACTERS || text.includes('\0')) {
+          if (remaining + text.length > DRAFT_BODY_MAX_CHARACTERS || /[\0\uD800-\uDFFF]/u.test(text)) {
             setPasteError('Paste plain text or Markdown within the 100,000 character limit.');
             return true;
           }
