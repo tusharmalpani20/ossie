@@ -45,6 +45,8 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
   const [uploading, setUploading] = useState(false);
   const uploadOpen = useRef(false);
   const [preparing, setPreparing] = useState(false);
+  const original = useRef({ title: "", alt: "" });
+  const [discard, setDiscard] = useState<"close" | "replace" | null>(null);
   const [screenTitle, setScreenTitle] = useState("");
   const [alt, setAlt] = useState("");
   const [error, setError] = useState("");
@@ -59,15 +61,27 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
   const current = snapshot(draft, reviewed.chapterId);
   const changed = JSON.stringify(chapter?.screens.map(screen => screen.id)) !== JSON.stringify(current?.screens.map(screen => screen.id));
   const anchorMissing = !current || (placement.previousScreenId !== null && !current.screens.some(screen => screen.id === placement.previousScreenId));
+  const dirty = screenTitle !== original.current.title || alt !== original.current.alt;
+  function leave(action: "close" | "replace", approved = false) {
+    if (locked || busy.current || uploadOpen.current) return;
+    if (dirty && !approved) { setDiscard(action); return; }
+    setDiscard(null);
+    if (action === "close") onClose();
+    else {
+      setScreenTitle(original.current.title);
+      setAlt(original.current.alt);
+      setReviewing(false);
+    }
+  }
   const locked = state.pending || state.unknown || working || uploading;
   useEffect(() => {
     const guard = (event: Event) => {
-      if (!uploadOpen.current) return;
+      if (!uploadOpen.current && !dirty) return;
       event.preventDefault();
-      setError("Close or confirm the upload review before leaving this Screen position.");
+      setError(uploadOpen.current ? "Finish or cancel the upload first." : "Save or discard your edits before leaving.");
     };
     const unload = (event: BeforeUnloadEvent) => {
-      if (!uploadOpen.current) return;
+      if (!uploadOpen.current && !dirty) return;
       event.preventDefault(); event.returnValue = "";
     };
     window.addEventListener(beforeNavigateEvent, guard);
@@ -76,7 +90,7 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
       window.removeEventListener(beforeNavigateEvent, guard);
       window.removeEventListener("beforeunload", unload);
     };
-  }, []);
+  }, [dirty]);
   useEffect(() => {
     if (uploadOpen.current) return;
     const focused = document.activeElement;
@@ -109,7 +123,8 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
       ? asset.title.replace(/\.(png|jpe?g|webp|gif)$/i, "").replace(/[_-]+/g, " ").trim()
       : asset.title;
     if (selected?.id !== asset.id) {
-      setScreenTitle(name || asset.title);
+      original.current = { title: name || asset.title, alt: asset.altText };
+      setScreenTitle(original.current.title);
       setAlt(asset.altText);
     }
     setSelected({ ...asset }); setPreview("loading"); setRetry(value => value + 1);
@@ -122,7 +137,11 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
     let input: DemoScreenInput;
     try { input = validateDemoScreenInput({ assetId: selected.id, title: screenTitle, altText: alt }); }
     catch {
-      if (!errors.title && !errors.alt) errors.title = "Use labels of up to 1,000 characters without unsupported characters.";
+      if (!errors.title && !errors.alt) {
+        const message = "Use up to 1,000 characters without unsupported characters.";
+        try { validateDemoScreenInput({ assetId: selected.id, title: screenTitle, altText: "Test" }); errors.alt = message; }
+        catch { errors.title = message; }
+      }
       setFieldErrors(errors); (errors.title ? titleInput : altInput).current?.focus(); return;
     }
     busy.current = true; setWorking(true); setError(""); setFieldErrors({ title: "", alt: "" });
@@ -132,16 +151,16 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
     }).catch(reason => { if (alive.current) setError(reason instanceof Error ? reason.message : "The Screen could not be added."); })
       .finally(() => { busy.current = false; if (alive.current) setWorking(false); });
   }
-  return <Dialog open onOpenChange={open => { if (!open && !uploadOpen.current && !locked && !busy.current) onClose(); }}>
-    <DialogContent ref={popup} className="demo-dialog-anatomy demo-screen-insert-dialog" data-details={reviewing || undefined} initialFocus={heading} showCloseButton={!locked}
+  return <Dialog open onOpenChange={open => { if (!open) leave("close"); }}>
+    <DialogContent ref={popup} {...(!reviewing && !locked && !stale && stepImageEvents(file => {
+        if (file) { setPasted(file); setError(""); }
+        else setError("Use one PNG, JPEG, WebP or GIF image.");
+      }))} className="demo-dialog-anatomy demo-screen-insert-dialog" data-details={reviewing || undefined} initialFocus={heading} showCloseButton={!locked}
       finalFocus={() => confirmed.current ? false : returnFocus ? returnFocus() : trigger.current?.isConnected && trigger.current.getClientRects().length
         ? trigger.current : document.getElementById("demo-selected-heading")}>
       <header className="demo-dialog-header"><DialogTitle ref={heading} tabIndex={-1}>{state.unknown ? "Screen insertion not confirmed" : preparing ? "Review Screen position" : reviewing ? "Add Screen from Library" : "Choose a Project image"}</DialogTitle>
       <DialogDescription>{state.unknown ? "Check this exact attempt before adding another Screen." : reviewing ? "Check the title and describe what the screenshot shows." : "Choose an image, paste it or drop it here."}</DialogDescription></header>
-      <div className="demo-dialog-body" {...(!reviewing && !locked && !stale && stepImageEvents(file => {
-        if (file) { setPasted(file); setError(""); }
-        else setError("Use one PNG, JPEG, WebP or GIF image.");
-      }))}>
+      <div className="demo-dialog-body">
       {stale && <p className="content-note" role="status">This proposal belongs to an earlier Draft. Check any unconfirmed outcome before closing this review and reopening the current Draft.</p>}
       {!reviewing && !state.pending && !state.unknown && !working ? <>
         <ProjectImageSourcePicker key={`${projectId}:${uploadScopeKey}:${placement.chapterId}`} projectId={projectId} currentAssetId={null} selected={selected} onChoose={choose} onFailure={onFailure} targetName="Screen" disabled={stale || uploading}
@@ -187,14 +206,24 @@ export function DemoScreenInsertDialog({ draft, projectId, uploadScopeKey, place
       {(error || state.error) && <p className="form-error" role="alert">{error || state.error}</p>}
       </div>
       <footer className="demo-dialog-actions">
-        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={() => { if (!uploadOpen.current) onClose(); }}><ArrowLeft /></IconButton>
+        <IconButton label="Cancel" variant="neutral" disabled={locked} onClick={() => leave("close")}><ArrowLeft /></IconButton>
         {state.unknown ? <IconButton label="Check Screen outcome" disabled={state.pending} onClick={onCheck}><RefreshCw /></IconButton>
           : !reviewing && !state.pending && !working ? selected && <IconButton label="Review selected image" disabled={stale || locked || !selected || changed || anchorMissing} onClick={() => void prepare(false)}><Eye /></IconButton>
           : <>
-            <IconButton label="Choose another image" variant="neutral" disabled={stale || locked} onClick={() => setReviewing(false)}><Image /></IconButton>
+            <IconButton label="Choose another image" variant="neutral" disabled={stale || locked} onClick={() => leave("replace")}><Image /></IconButton>
             <IconButton label={preparing ? "Reviewing position…" : state.pending || working ? "Adding Screen…" : "Add Screen"} disabled={stale || locked || changed || state.conflict || anchorMissing || preview !== "ready" || revision === null} onClick={submit}><Plus /></IconButton>
           </>}
       </footer>
+      {discard && <Dialog open onOpenChange={open => { if (!open) setDiscard(null); }}>
+        <DialogContent>
+          <DialogTitle>Discard screenshot edits?</DialogTitle>
+          <DialogDescription>Your title and image description have unsaved changes.</DialogDescription>
+          <div className="demo-dialog-actions">
+            <Button variant="neutral" onClick={() => setDiscard(null)}>Keep editing</Button>
+            <Button disabled={locked} onClick={() => leave(discard, true)}>Discard changes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>}
     </DialogContent>
   </Dialog>;
 }
