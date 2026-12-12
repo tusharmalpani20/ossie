@@ -114,7 +114,7 @@ export function CaptureReview({
   const backButton = useRef<HTMLButtonElement>(null);
   const undoButton = useRef<HTMLButtonElement>(null);
   const [confirmExit, setConfirmExit] = useState(false);
-  // Review edits are in memory only. Back unmounts this view.
+  const [clearFailed, setClearFailed] = useState(false);
   const baseline = useRef<Reviewed[]>([]);
   const modified = !loading && !error && (items.length !== baseline.current.length ||
     items.some((row, i) => row !== baseline.current[i] && JSON.stringify(row) !== JSON.stringify(baseline.current[i])));
@@ -169,7 +169,11 @@ export function CaptureReview({
     let current = true;
     const write = modified ? rememberReview(identity, capture.scope.kind, items, removed, selected) : clearReviewEdits();
     void write.then(() => { if (current) setRecoveryUnavailable(false); })
-      .catch(() => { if (current) setRecoveryUnavailable(true); });
+      .catch(() => {
+        if (!current) return;
+        setRecoveryUnavailable(true);
+        if (modified) void clearReviewEdits().catch(() => {});
+      });
     return () => { current = false; };
   }, [modified, identity, sessionId, capture.scope.kind, loading, error, retakeWaiting, items, removed, selected]);
   const retakeContext = JSON.stringify(capture.retake);
@@ -730,17 +734,17 @@ export function CaptureReview({
           {existing ? `Add ${items.length} ${captureUnits(capture.scope.kind, items.length)}` : `Save ${draftKind}`}
         </Button>
       </div>}
-      {confirmExit && modified && <Dialog open onOpenChange={open => { if (!open) setConfirmExit(false); }}>
+      {confirmExit && modified && <Dialog open onOpenChange={open => { if (!open) { setClearFailed(false); setConfirmExit(false); } }}>
         <DialogContent className="extension-dialog" finalFocus={() => backButton.current ?? heading.current}>
           <DialogTitle>Leave review?</DialogTitle>
-          <DialogDescription>Your capture stays available, but you’ll lose your unsaved edits.</DialogDescription>
+          <DialogDescription>{clearFailed ? "Chrome couldn’t clear the temporary copy. Your edits may reappear if you leave." : "Your capture stays available, but you’ll lose your unsaved edits."}</DialogDescription>
           <DialogFooter>
-            <Button variant="neutral" onClick={() => setConfirmExit(false)}>Keep editing</Button>
+            <Button variant="neutral" onClick={() => { setClearFailed(false); setConfirmExit(false); }}>Keep editing</Button>
             <Button variant="danger" disabled={reviewLocked} onClick={async () => {
-              try { await clearReviewEdits(); }
-              catch { setRecoveryUnavailable(true); setConfirmExit(false); return; }
+              try { if (!clearFailed) await clearReviewEdits(); }
+              catch { setRecoveryUnavailable(true); setClearFailed(true); return; }
               onBack();
-            }}>Leave review</Button>
+            }}>{clearFailed ? "Leave anyway" : "Leave review"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>}

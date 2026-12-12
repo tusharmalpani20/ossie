@@ -1,3 +1,4 @@
+import { hasReviewEdits, reviewIdentity, watchReviewEdits } from "./review-session";
 import { Button } from "@ossie/ui/components/button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FilePenLine, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
@@ -344,6 +345,17 @@ export function CaptureControls({
     connection.instance?.origin === capture.scope.origin &&
     !!connection.sessionExpiresAt && Date.parse(connection.sessionExpiresAt) > Date.now() &&
     !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
+  // A restarted worker can return paused even if the popup closed mid-review.
+  const recoverable = actorMatches && capture.session && capture.status === "paused" &&
+    !capture.pending && !capture.retake?.pending && !capture.finishUnknown ? reviewIdentity(capture) : null;
+  useEffect(() => {
+    if (!recoverable) return;
+    let active = true;
+    void hasReviewEdits(recoverable).then(found => {
+      if (active && found && !locked.current) setReview(true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [recoverable]);
   const hiddenSavedReceipt = capture?.status === "saved" && !actorMatches;
   const visibleSavedReceipt = capture?.status === "saved" && actorMatches;
   const canPreviewSavedDemo = visibleSavedReceipt && capture.saved?.kind === "demo" && capture.scope.destination?.type === "existing"
@@ -405,6 +417,19 @@ export function CaptureControls({
   // Fresh capture snapshots arrive on focus and every two seconds. A second
   // view must not offer Resume, Discard or Finish over an active editor.
   const sessionId = capture?.session?.id;
+  // A popup can edit and close between polls. Recheck ownership in this
+  // parent before mounting a fresh review so two views cannot claim the edit.
+  const [editRevision, setEditRevision] = useState(0);
+  const reviewKey = actorMatches && sessionId && (capturePaused || review) ? reviewIdentity(capture) : null;
+  useEffect(() => {
+    if (!reviewKey || !sessionId) return;
+    return watchReviewEdits(reviewKey, () => {
+      if (document.documentElement.dataset.editingCapture === sessionId || locked.current) return;
+      setEditRevision(value => value + 1);
+      setDialog(null);
+      setReview(true);
+    });
+  }, [reviewKey, sessionId]);
   if (actorMatches && sessionId && capture.status !== "saved" &&
       typeof chrome !== "undefined" && chrome.extension?.getViews?.().some(view =>
         view !== window && !view.closed && view.document.documentElement?.dataset.editingCapture === sessionId
@@ -575,7 +600,7 @@ export function CaptureControls({
                   }
                 >
                   <CaptureReview
-                    key={`${capture.session?.id}:${capture.session?.confirmedCount}`}
+                    key={`${capture.session?.id}:${capture.session?.confirmedCount}:${editRevision}`}
                     capture={capture}
                     connection={connection}
                     disabled={reviewDisabled}
