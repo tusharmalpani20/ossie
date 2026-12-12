@@ -1,4 +1,5 @@
 import { interruptFirstScreenSave, reviewOrderedScreens } from './demo-screen-selection-test-fixture';
+import { insertTools, checkComposerDismissal } from './demo-overlay-composer-test-fixture';
 import { buildMountedEditor } from './mounted-editor-build';
 import {isDedicatedTestDatabasePath,isDedicatedTestDatabasePort} from './test-database-target';
 import { afterAll, beforeAll, expect, test } from 'bun:test';
@@ -770,12 +771,6 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
             expect(await evaluate("document.querySelector('.demo-tool-actions > .sr-only').textContent")).toBe('Selected Guide: Captured Screen134');
             expect(await evaluate("document.querySelector('.demo-screen-image img')===window.image145")).toBe(true);
             await browser('screenshot',`${evidence}/tools145-selected-${width}.png`);
-            const insertTools=[
-                {name:'Add Guide',kind:'Guide',capture:'Choose Guide position',input:'demo-new-guide-title'},
-                {name:'Add Highlight',kind:'Highlight',capture:'Place Highlight',input:'demo-highlight-name'},
-                {name:'Add Text note',kind:'Text note',capture:'Place Text note',input:'demo-new-text-note-name'},
-                {name:'Add CTA',kind:'CTA',capture:'Place CTA',input:'demo-new-cta-title'},
-            ];
             // Every picker is local, toggleable and replaceable before placement.
             for(const tool of insertTools) {
                 await click(tool.name);
@@ -812,11 +807,12 @@ nativeTest('Demo contextual editing tools group preserves selected and placement
                     await browser('mouse','up');
                     await browser('wait','--fn',`document.activeElement?.id===${JSON.stringify(tool.input)}&&document.activeElement.closest('[role=dialog]')!==null`);
                     expect(await evaluate("document.querySelectorAll('[role=dialog]').length")).toBe(1);
-                    const panel = tool.kind === 'Guide' ? 'demo-guide-composer' : 'document-editor-inspector-sheet';
+                    const panel = tool.kind === 'Guide' ? 'demo-guide-composer' : 'demo-overlay-composer';
                     expect(await evaluate(`document.querySelector('[role=dialog]').classList.contains('${panel}')`)).toBe(true);
                     await browser('wait','--fn',"!!document.querySelector('[role=dialog] button[aria-label=Cancel]:not(:disabled)')");
                     await browser('screenshot',`${evidence}/tools145-${tool.kind.replace(' ','-')}-${width}-${cancel}.png`);
-                    if(cancel==='button')await click('Cancel');
+                    if (width === 320 && cancel === 'escape') await checkComposerDismissal(tool, browser, click);
+                    else if(cancel==='button')await click('Cancel');
                     else {await browser('snapshot','-i');await browser('focus',`#${tool.input}`);await browser('press','Escape');}
                     await browser('wait','--fn',`(document.activeElement?.getAttribute('aria-label')||document.activeElement?.textContent.trim())===${JSON.stringify(tool.name)}`);
                     expect(await evaluate("document.querySelectorAll('.demo-editor-tools button[aria-pressed=true]').length")).toBe(0);
