@@ -110,7 +110,7 @@ beforeAll(async () => {
   } });
   service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: storage });
   api = createApi(fixture.db, server.url.origin, { storageRoot: storage }, service);
-});
+}, 30000); // Allow cold schema migration and signup to finish before teardown.
 
 async function until(check: () => boolean | Promise<boolean>, label: string) {
   const deadline = Date.now() + 10000;

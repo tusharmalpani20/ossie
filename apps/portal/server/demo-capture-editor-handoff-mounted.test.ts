@@ -109,7 +109,7 @@ beforeAll(async () => {
   } });
   service = await createCollaboration(fixture.db, server.url.origin, { storageRoot: storage });
   api = createApi(fixture.db, server.url.origin, { storageRoot: storage }, service);
-});
+}, 30000); // Allow cold schema migration and signup to finish before teardown.
 
 async function until(check: () => boolean | Promise<boolean>, label: string) {
   const deadline = Date.now() + 10000;
@@ -379,7 +379,13 @@ async function popup() {
   await browser('wait','--fn',`!!document.querySelector('[aria-label="Capture type"]:enabled')`);
   if (!(await evaluate(`!!document.querySelector('[aria-label="Start Demo capture"]')`))) {
     await click('Capture type');
-    await browser('find','role','menuitem','click','--name','Demo','--exact');
+    // The trigger click cached the old button tree. Resolve a fresh reference
+    // from the portalled menu after it has mounted.
+    await browser('wait', '[role="menuitem"]');
+    const menu = await browser('snapshot', '-i');
+    const demo = menu.split('\n').find(line => line.includes('menuitem "Demo"'))?.match(/\bref=(\w+)/)?.[1];
+    if (!demo) throw Error(`Missing Demo capture format: ${menu}`);
+    await browser('click', `@${demo}`);
   }
   await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start Demo capture'&&!b.disabled)`);
   await click('Start Demo capture');
