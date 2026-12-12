@@ -243,7 +243,7 @@ test("Letter landscape without cover prints long content across pages and dark t
   expect(proof.text).toContain("Paragraph 60:");
   expect(proof.text).toContain("Last callout");
 });
-test("PDF prints crowded screenshot annotation labels once and beside their screenshot", async () => {
+async function crowdedStep() {
   const input = await fixture();
   const step = input.draft.sections[0]!.blocks[0]!;
   if (step.type !== "step")
@@ -260,13 +260,68 @@ test("PDF prints crowded screenshot annotation labels once and beside their scre
     id: `row-${index}`, type: "box", x: 0.04, y: 0.27 + index * 0.14, width: 0.92, height: 0.14, label
   }));
 
+  return { input, labels, step };
+}
+
+test("PDF prints crowded screenshot annotation labels once and beside their screenshot", async () => {
+  const { input, labels, step } = await crowdedStep();
   const { text } = await inspect((await buildDocumentPdf(input, { ...options, includeCover: false })).bytes);
   const screenshotPage = text.split("\f").find(page => page.includes(step.title))!;
   const normalized = screenshotPage.replace(/\s+/g, " ");
   for (const label of labels)
     expect(normalized.split(label)).toHaveLength(2);
-  expect(screenshotPage).toMatch(/^\s*2\s+Crate row added automatically/m);
+  expect(screenshotPage).not.toMatch(/^\s*2\s+Crate row added automatically/m);
 });
+test("exported notes align beside rows for print and pair with row details on narrow screens", async () => {
+  const { withDocumentPdfBrowser } = await import("./document-pdf-browser");
+  const { installDocumentPdfResources, documentPdfOrigin } = await import("./document-pdf-resources");
+  const { buildDocumentHtmlFiles } = await import("./document-html-export");
+  const { assertDocumentPdfReady, fitDocumentPdfImages } = await import("./document-pdf-ready");
+  const { input, labels, step } = await crowdedStep();
+  step.annotations.reverse();
+  const files = await buildDocumentHtmlFiles(input);
+  await withDocumentPdfBrowser(performance.now() + 10000, undefined, async browser => {
+    const context = await browser.newContext({ viewport: { width: 700, height: 1000 }, serviceWorkers: "block" });
+    await installDocumentPdfResources(context, files);
+    const page = await context.newPage();
+    await page.emulateMedia({ media: "print" });
+    await page.goto(documentPdfOrigin + "/index.html");
+    await assertDocumentPdfReady(page);
+    await fitDocumentPdfImages(page, 720);
+    const layout = await page.evaluate(() => {
+      const image = document.querySelector(".document-annotated-source")!.getBoundingClientRect();
+      const notes = [...document.querySelectorAll(".document-image-callouts .document-image-note:not([hidden])")];
+      const rows = [...document.querySelectorAll(".document-box")];
+      const lines = [...document.querySelectorAll("polyline")];
+      return notes.map((note, index) => {
+        const rect = note.getBoundingClientRect(), row = rows[index]!.getBoundingClientRect();
+        const points = lines[index]!.points;
+        return {
+          text: note.textContent, top: rect.top, bottom: rect.bottom,
+          nextToImage: rect.left > image.right && rect.right < document.body.clientWidth,
+          sourceOffset: points[0]!.y + image.top - (row.top + row.height / 2),
+          noteOffset: points[2]!.y + image.top - (rect.top + rect.height / 2),
+        };
+      }).reverse();
+    });
+    expect(layout.map(note => note.text)).toEqual(labels);
+    for (const [index, note] of layout.entries()) {
+      expect(note.nextToImage).toBe(true);
+      expect(Math.abs(note.sourceOffset)).toBeLessThan(1);
+      expect(Math.abs(note.noteOffset)).toBeLessThan(1);
+      if (index) expect(note.top).toBeGreaterThan(layout[index - 1]!.bottom);
+    }
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.reload();
+    await page.waitForSelector("figcaption .document-note-detail", { state: "visible" });
+    expect(await page.locator(".document-callout-caption-list li").allTextContents()).toEqual(labels);
+    expect(await page.locator(".document-note-detail:visible").count()).toBe(labels.length);
+    expect(await page.locator(".document-image-callouts .document-image-note:visible").count()).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+});
+
 test("missing executable is safe actionable runtime failure; bounded output and cancellation return no PDF", async () => {
   const input = await fixture(), prior = Bun.env.PDF_CHROMIUM_EXECUTABLE;
   Bun.env.PDF_CHROMIUM_EXECUTABLE = "/tmp/ossie-missing-chromium-076";

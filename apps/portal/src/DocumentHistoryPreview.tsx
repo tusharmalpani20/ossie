@@ -138,6 +138,8 @@ export function DocumentHistoryPreview({
                     </p>
                   ) : !imageFailed ? (
                     <DocumentAnnotatedImage
+                      readerPresentation
+                      contentLanguage={draft.locale}
                       className="content-image"
                       src={`/api/projects/${encodeURIComponent(projectId)}/media/${encodeURIComponent(active.block.assetId)}/original?v=${retry}`}
                       altText={active.block.altText}

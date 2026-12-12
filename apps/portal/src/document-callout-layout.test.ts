@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { documentCalloutGutter, layoutDocumentCallouts } from "./document-callout-layout";
+import { documentNoteDetails, layoutDocumentCallouts } from "./document-callout-layout";
 
 const box = (id: string, x: number, y: number, width: number, height: number) =>
   ({ id, type: "box" as const, x, y, width, height, label: id });
@@ -18,48 +18,70 @@ test("places separated labels beside their targets and honors the preferred side
   expect(layout[1]!.left + 120).toBeLessThan(520);
 });
 
-test("uses spaced numbered markers when full labels cannot fit without obstructing dense targets", () => {
-  const marks = [box("one", .04, .16, .92, .28), box("two", .04, .46, .92, .28)];
-  const layout = layoutDocumentCallouts({ width: 300, height: 140 }, marks, [
-    { width: 170, height: 70 }, { width: 170, height: 70 },
-  ]);
-  expect(layout.map(item => item?.kind)).toEqual(["number", "number"]);
-  expect(layout[1]!.top - layout[0]!.top).toBeGreaterThanOrEqual(22);
-});
-
-test("gives every visible narrow row a matching number, even when only the screenshot edge is clear", () => {
-  const marks = Array.from({ length: 6 }, (_, index) =>
-    box(String(index), .02, .07 + index * .13, .96, .13));
-  for (const stage of [{ width: 300, height: 110 }, { width: 800, height: 293 }]) {
-    const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 170, height: 70 })));
-    layout.forEach((item, index) => {
-      const mark = marks[index]!;
-      expect(item).toMatchObject({ kind: "number", left: stage.width + 16, width: 18 });
-      expect(item!.anchor!.y).toBeCloseTo((mark.y + mark.height / 2) * stage.height);
-      expect(item!.via).toEqual({ x: stage.width, y: item!.anchor!.y });
-      expect(item!.edge!.x).toBe(item!.left);
-      if (index) expect(item!.top).toBeGreaterThan(layout[index - 1]!.top + 18);
-    });
-    if (stage.width === 300) expect(documentCalloutGutter(stage.height, layout)).toBeGreaterThan(0);
+test("narrow or long row notes fall back to cropped details in visual order, without numbered keys", () => {
+  const marks = [box("second", .04, .46, .92, .28), box("first", .04, .16, .92, .28)];
+  for (const column of [false, true]) {
+    const layout = layoutDocumentCallouts({ width: 300, height: 140 }, marks, [
+      { width: 170, height: 174 }, { width: 170, height: 70 },
+    ], undefined, column);
+    expect(layout).toEqual([null, null]);
   }
+  const details = documentNoteDetails(marks, { width: 1000, height: 500 });
+  expect(details.map(detail => detail.index)).toEqual([1, 0]);
+  expect(details[0]!.viewBox?.split(" ").map(value => Math.round(Number(value)))).toEqual([40, 80, 920, 140]);
 });
 
-test("neighboring rows use the same markers at reader and print sizes while an isolated callout stays clear", () => {
+test("detail strips cannot reveal pixels outside the crop or behind a blur", () => {
+  const marks = [box("first", .1, .2, .8, .1), box("second", .1, .31, .8, .1)];
+  const crop = { x: .25, y: .22, width: .5, height: .5 };
+  const dimensions = { width: 1000, height: 500 };
+  const details = documentNoteDetails(marks, dimensions, crop);
+  expect(details[0]!.viewBox?.split(" ").map(value => Math.round(Number(value)))).toEqual([250, 110, 500, 40]);
+  const blurred = documentNoteDetails([...marks, { ...marks[0]!, type: "blur" }], dimensions, crop);
+  expect(blurred.every(detail => !detail.viewBox)).toBe(true);
+});
+
+test("adjacent rows and the confirmation share ordered notes at reader and print sizes", () => {
   const marks = [
     box("item", .03, .29, .935, .075),
     box("crate", .02, .365, .925, .075),
     box("third", .01, .44, .925, .075),
     box("confirmation", .59, .70, .37, .14),
-  ];
-  for (const width of [600, 900]) {
+  ].reverse();
+  for (const width of [400, 600]) {
     const stage = { width, height: width * .328 };
-    const layout = layoutDocumentCallouts(stage, marks, marks.map(() => ({ width: 175, height: 32 })));
-    expect(layout.map(item => item?.kind)).toEqual(["number", "number", "number", "callout"]);
-    for (const row of layout.slice(0, 3)) {
-      expect(row!.anchor!.y).toBeLessThan(layout[3]!.top);
-      expect(row!.via!.x).toBe(stage.width);
+    const sizes = marks.map((_, i) => ({ width: 175, height: i % 2 ? 50 : 32 }));
+    const layout = layoutDocumentCallouts(stage, marks, sizes, undefined, true);
+    for (const [index, note] of layout.entries()) {
+      const mark = marks[index]!;
+      expect(note).toMatchObject({ kind: "row", left: width + 24, width: 175 });
+      expect(note!.anchor!.y).toBeCloseTo((mark.y + mark.height / 2) * stage.height);
+      expect(note!.via).toEqual({ x: width, y: note!.anchor!.y });
+      expect(note!.edge!.x).toBe(note!.left);
+      if (index) expect(note!.top + note!.height).toBeLessThan(layout[index - 1]!.top);
     }
   }
+});
+
+test("row connectors never cross a vertical arrow, even when its tip is outside the row", () => {
+  const marks = [
+    box("one", .02, .2, .70, .08), box("two", .02, .29, .70, .08),
+    { id: "arr", type: "arrow" as const, label: "arrow", x: .85, y: .1, endX: .85, endY: .85 },
+  ];
+  const layout = layoutDocumentCallouts({ width: 800, height: 400 }, marks,
+    marks.map(() => ({ width: 180, height: 35 })), undefined, true);
+  expect(layout.slice(0, 2)).toEqual([null, null]);
+  expect(layout[2]?.kind).toBe("row");
+});
+
+test("ordinary callout connectors also avoid arrow shafts", () => {
+  const marks = [
+    { ...box("one", .22, .43, .18, .14), placement: "right" as const },
+    { id: "arr", type: "arrow" as const, label: "arrow", x: .4075, y: .1, endX: .4075, endY: .85 },
+  ];
+  const [first] = layoutDocumentCallouts({ width: 800, height: 400 }, marks, marks.map(() => ({ width: 80, height: 22 })));
+  expect(first?.kind).toBe("callout");
+  expect(first?.left).not.toBe(332);
 });
 
 test("reads browser DOMRect dimensions when checking callout collisions", () => {

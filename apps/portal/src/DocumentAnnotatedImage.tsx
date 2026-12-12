@@ -1,9 +1,9 @@
 import { AnnotationOverlay } from "./AnnotationOverlay";
 import { DocumentAnnotationLabels, DocumentBlurWarning } from "./DocumentAnnotationLabels";
 import { useRef, useState, type SyntheticEvent } from "react";
-import { DocumentImageCallouts, useDocumentImageCallouts } from "./DocumentImageCallouts";
+import { DocumentImageCallouts, DocumentNoteList, useDocumentImageCallouts } from "./DocumentImageCallouts";
 import { cropProjection } from "./document-crop";
-import { crowdedDocumentRows, documentRowMarkerGutter } from "./document-callout-layout";
+import { crowdedDocumentRows } from "./document-callout-layout";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
 import "./document-annotated-image.css";
 export function DocumentAnnotatedImage({
@@ -39,12 +39,11 @@ export function DocumentAnnotatedImage({
   const dimensions = loaded?.src === src ? loaded : null;
   const projection =
     crop && dimensions ? cropProjection(dimensions, crop) : null;
-  const imageStage = useRef<HTMLDivElement>(null), labels = useRef<HTMLDivElement>(null);
-  const { positions, gutter } = useDocumentImageCallouts(imageStage, labels, annotations, crop ?? undefined,
+  const labels = useRef<HTMLDivElement>(null);
+  const layout = useDocumentImageCallouts(labels, annotations, crop ?? undefined,
     readerPresentation && !!dimensions && (!crop || !!projection));
-  const rowGutter = readerPresentation && crowdedDocumentRows(annotations, crop ?? undefined).length
-    ? documentRowMarkerGutter : 0;
-  const showCaption = annotations.some(mark => positions[mark.id]?.kind !== "callout");
+  const hasRows = readerPresentation && crowdedDocumentRows(annotations, crop ?? undefined).length > 0;
+  const showCaption = annotations.some((mark, index) => mark.type === "blur" || !layout.positions[index]);
   const source = (
     <div
       className="document-annotated-source"
@@ -62,6 +61,7 @@ export function DocumentAnnotatedImage({
     >
       <img
         src={src}
+        loading={readerPresentation && !onAnnotationSelect ? "lazy" : undefined}
         alt={decorative ? "" : altText}
         lang={decorative ? undefined : contentLanguage}
         onLoad={(event) => {
@@ -86,9 +86,9 @@ export function DocumentAnnotatedImage({
   return (
     <figure className={`document-annotated-image ${className ?? ""}`}
       style={readerPresentation && dimensions && (!crop || projection)
-        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) + rowGutter } : undefined}>
-      <div ref={imageStage} className="document-annotated-stage"
-        style={gutter || rowGutter ? { paddingBottom: gutter, paddingRight: rowGutter } : undefined}>
+        ? { maxInlineSize: dimensions.width * (crop?.width ?? 1) + layout.right } : undefined}>
+      <div className="document-annotated-stage" data-row-notes={hasRows || undefined}
+        style={{ paddingBottom: layout.bottom, paddingRight: layout.right }}>
         {crop ? (
           <div
             className="document-crop-viewport"
@@ -101,12 +101,8 @@ export function DocumentAnnotatedImage({
             {source}
           </div>
         ) : source}
-        {readerPresentation && !!annotations.length && <>
-          <div ref={labels} className="document-callout-measurer" aria-hidden="true">
-            {annotations.map(mark => <span key={mark.id} className="document-callout-label" lang={contentLanguage}>{mark.label}</span>)}
-          </div>
-          <DocumentImageCallouts annotations={annotations} positions={positions} contentLanguage={contentLanguage} />
-        </>}
+        {readerPresentation && !!annotations.length && <DocumentImageCallouts
+          annotations={annotations} labels={labels} layout={layout} contentLanguage={contentLanguage} />}
       </div>
       {crop && !dimensions && <p role="status">Loading cropped screenshot…</p>}
       {crop && dimensions && !projection && (
@@ -115,16 +111,11 @@ export function DocumentAnnotatedImage({
         </p>
       )}
       {!!annotations.length && (
-        <figcaption className={readerPresentation && !showCaption ? "sr-only" : "document-highlight-labels"}>
+        <figcaption className={readerPresentation && !showCaption ? "document-callout-screen-reader" : "document-highlight-labels"}>
           {readerPresentation ? <>
             {annotations.some(mark => mark.type === "blur") && <DocumentBlurWarning />}
-            <ol className="document-callout-caption-list" aria-label="Screenshot annotations">
-              {annotations.map((mark, index) => <li key={mark.id} value={index + 1}
-                className={positions[mark.id]?.kind === "callout" ? "document-callout-screen-reader" : undefined}>
-                <span className="document-callout-number" aria-hidden="true">{index + 1}</span>
-                <span lang={contentLanguage}>{mark.label}</span>
-              </li>)}
-            </ol>
+            <DocumentNoteList annotations={annotations} crop={crop ?? undefined} contentLanguage={contentLanguage}
+              positions={layout.positions} image={dimensions ?? undefined} />
           </> : <DocumentAnnotationLabels annotations={annotations} contentLanguage={contentLanguage} />}
         </figcaption>
       )}

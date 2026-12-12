@@ -1,70 +1,106 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { DocumentAnnotation, DocumentCrop } from "@ossie/shared";
-import { documentCalloutConnector, documentCalloutGutter, layoutDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
+import { documentCalloutConnector, documentNoteDetails, measureDocumentCallouts, type DocumentCalloutPosition } from "./document-callout-layout";
 import "./document-image-callouts.css";
 
-type Positions = Record<string, DocumentCalloutPosition>;
-const emptyLayout = { positions: {} as Positions, gutter: 0 };
+type Notes = {
+  annotations: readonly DocumentAnnotation[];
+  crop?: DocumentCrop;
+  contentLanguage?: string;
+};
+type Positions = readonly (DocumentCalloutPosition | null)[];
+const emptyLayout = { positions: [] as Positions, right: 0, bottom: 0, left: 0, top: 0 };
 
 export function useDocumentImageCallouts(
-  imageStage: RefObject<HTMLDivElement | null>,
   labels: RefObject<HTMLDivElement | null>,
-  annotations: readonly DocumentAnnotation[],
-  crop: DocumentCrop | undefined,
+  annotations: Notes["annotations"],
+  crop: Notes["crop"],
   ready: boolean,
+  editing = false,
 ) {
   const [layout, setLayout] = useState(emptyLayout);
   useLayoutEffect(() => {
-    const stage = imageStage.current, ruler = labels.current;
-    const viewport = stage?.firstElementChild;
-    if (!ready || !viewport || !ruler) {
+    const ruler = labels.current, frame = ruler?.parentElement;
+    const viewport = frame?.firstElementChild;
+    if (!ready || !frame || !viewport || !ruler) {
       setLayout(emptyLayout);
       return;
     }
-    const nodes = Array.from(ruler.children);
     const measure = () => {
-      const sizes = nodes.map(node => {
-        const { width, height } = node.getBoundingClientRect();
-        return { width, height };
-      });
-      const bounds = viewport.getBoundingClientRect();
-      const placed = layoutDocumentCallouts(bounds, annotations, sizes, crop);
-      const positions: Positions = {};
-      placed.forEach((position, index) => {
-        if (position) positions[annotations[index]!.id] = position;
-      });
-      const next = { positions, gutter: documentCalloutGutter(bounds.height, placed) };
+      const bounds = viewport.getBoundingClientRect(), parent = frame.getBoundingClientRect();
+      const next = {
+        ...measureDocumentCallouts(frame, viewport, ruler, annotations, crop, editing),
+        left: bounds.left - parent.left, top: bounds.top - parent.top,
+      };
       setLayout(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
     };
     const observer = new ResizeObserver(measure);
+    observer.observe(frame);
     observer.observe(viewport);
-    nodes.forEach(node => observer.observe(node));
+    for (const node of ruler.children) observer.observe(node);
     measure();
     return () => observer.disconnect();
-  }, [imageStage, labels, annotations, crop, ready]);
+  }, [labels, annotations, crop, ready, editing]);
   return layout;
 }
 
-export function DocumentImageCallouts({ annotations, positions, contentLanguage }: {
-  annotations: readonly DocumentAnnotation[];
-  positions: Positions;
-  contentLanguage?: string;
+export function DocumentImageCallouts({ annotations, layout, labels, contentLanguage }: Notes & {
+  layout: typeof emptyLayout;
+  labels: RefObject<HTMLDivElement | null>;
 }) {
-  return <div className="document-image-callouts" aria-hidden="true" lang={contentLanguage}>
-    {Object.values(positions).some(position => position.anchor) && <svg className="document-callout-connectors" aria-hidden="true">
-      {Object.entries(positions).map(([id, position]) => {
-        const points = documentCalloutConnector(position);
-        return points && <polyline key={id} points={points} />;
+  return <>
+    <div ref={labels} className="document-callout-measurer" aria-hidden="true" lang={contentLanguage}>
+      {annotations.map(mark => <span key={mark.id} className="document-image-note">{mark.label}</span>)}
+    </div>
+    <div className="document-image-callouts" aria-hidden="true" lang={contentLanguage} style={{ left: layout.left, top: layout.top }}>
+      <svg className="document-callout-connectors" aria-hidden="true">
+        {layout.positions.map((position, index) => {
+          const points = documentCalloutConnector(position);
+          return points && <polyline key={index} points={points} />;
+        })}
+      </svg>
+      {annotations.map((mark, index) => {
+        const position = layout.positions[index];
+        if (!position) return null;
+        return <span key={mark.id} className="document-image-note"
+          style={{ left: position.left, top: position.top, width: position.width }}>
+          {mark.label}
+        </span>;
       })}
-    </svg>}
-    {annotations.map((mark, index) => {
-      const position = positions[mark.id];
-      if (!position) return null;
-      return <span key={mark.id} className={position.kind === "number" ? "document-callout-number" : "document-callout-label"}
-        style={{ left: position.left, top: position.top, width: position.width, height: position.height }}>
-        {position.kind === "number" ? index + 1 : mark.label}
-      </span>;
-    })}
-  </div>;
+    </div>
+  </>;
 }
 
+export function DocumentNoteList({ annotations, crop, contentLanguage, positions, image }: Notes & {
+  positions: Positions;
+  image?: { src: string; width: number; height: number };
+}) {
+  const details = documentNoteDetails(annotations, image ?? { width: 0, height: 0 }, crop);
+  return <ul className="document-callout-caption-list" aria-label="Screenshot annotations">
+    {details.map(({ index, outside, viewBox, maxWidth }) => {
+      const mark = annotations[index]!;
+      return <li key={mark.id} data-note-index={index} className={positions[index] ? "document-callout-screen-reader" : undefined}>
+        {image && !positions[index] && viewBox &&
+          <svg aria-hidden="true" viewBox={viewBox} className="document-note-detail"
+            preserveAspectRatio="none" style={{ maxWidth }}>
+            <image href={image.src} width={image.width} height={image.height} preserveAspectRatio="none" />
+          </svg>}
+        <span>
+          {outside && <span lang="en" className="document-note-outside">Outside crop · </span>}
+          <span lang={contentLanguage}>{mark.label}</span>
+        </span>
+      </li>;
+    })}
+  </ul>;
+}
+
+export function DocumentEditingCallouts({ annotations, crop }: Notes) {
+  const labels = useRef<HTMLDivElement>(null);
+  const layout = useDocumentImageCallouts(labels, annotations, crop, annotations.length > 0, true);
+  if (!annotations.length) return null;
+  return <>
+    <DocumentImageCallouts annotations={annotations} layout={layout} labels={labels} />
+    {annotations.some((mark, index) => mark.label && !layout.positions[index]) &&
+      <DocumentNoteList annotations={annotations} crop={crop} positions={layout.positions} />}
+  </>;
+}

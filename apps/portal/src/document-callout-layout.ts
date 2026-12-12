@@ -5,7 +5,7 @@ type Size = { width: number; height: number };
 type Rect = Size & { left: number; top: number };
 type Side = "top" | "right" | "bottom" | "left";
 export type DocumentCalloutPosition = Rect & {
-  kind: "callout" | "number";
+  kind: "callout" | "row";
   anchor?: Point;
   via?: Point;
   edge?: Point;
@@ -15,7 +15,7 @@ const sides: Side[] = ["right", "bottom", "top", "left"];
 const inset = 6;
 const gap = 12;
 const fullImage = { x: 0, y: 0, width: 1, height: 1 };
-export const documentRowMarkerGutter = 40;
+const noteGap = 24;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function documentCalloutConnector(position?: DocumentCalloutPosition | null) {
@@ -108,39 +108,56 @@ function arrowCrosses(mark: DocumentAnnotation, rect: Rect, stage: Size, crop: D
   return true;
 }
 
+// Keep the original row order even when annotations were drawn bottom to top.
+// The horizontal segment stays at the row centre. All vertical adjustment
+// happens outside the screenshot, in the same order on both ends of the gap.
+function rowNotes(
+  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop: DocumentCrop, targets: (Rect | null)[],
+) {
+  const notes = marks.map<DocumentCalloutPosition | null>(() => null);
+  const rows = targets.flatMap((target, index) => {
+    const size = sizes[index];
+    if (!target || !size || !size.width || !size.height || !marks[index]!.label.trim()) return [];
+    const anchor = { x: target.left + target.width, y: target.top + target.height / 2 };
+    const via = { x: stage.width, y: anchor.y };
+    const line = connectorBounds(anchor, via);
+    if (line.width > stage.width * .3 || targets.some((other, i) =>
+      other && i !== index && intersects(line, other, 2)) ||
+      marks.some((mark, i) => i !== index && arrowCrosses(mark, line, stage, crop))) return [];
+    return [{ index, anchor, via, size }];
+  }).sort((a, b) => a.anchor.y - b.anchor.y);
+
+  // Large groups and paragraphs need normal page flow, especially for print.
+  const stack = rows.reduce((sum, row) => sum + row.size.height + inset, inset);
+  if (stack > stage.height + 110 || rows.some(row => row.size.height > 112)) return notes;
+  let bottom = Math.max(stage.height, stack);
+  for (const row of rows.reverse()) {
+    const { index, anchor, via, size } = row;
+    const top = Math.min(anchor.y - size.height / 2, bottom - inset - size.height);
+    notes[index] = { kind: "row", left: stage.width + noteGap, top, width: size.width, height: size.height, anchor, via };
+    bottom = top;
+  }
+  let next = inset;
+  for (const { index } of rows.reverse()) {
+    const note = notes[index]!;
+    note.top = Math.max(next, note.top);
+    note.edge = { x: note.left, y: note.top + note.height / 2 };
+    next = note.top + note.height + inset;
+  }
+  return notes;
+}
+
 export function layoutDocumentCallouts(
-  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage, badgeSize = 24,
+  stage: Size, marks: readonly DocumentAnnotation[], sizes: Size[], crop = fullImage, sideColumn = false,
 ): (DocumentCalloutPosition | null)[] {
   const targets = marks.map(mark => targetOf(mark, stage, crop));
-  const crowded = crowdedDocumentRows(marks, crop);
+  if (crowdedDocumentRows(marks, crop).length)
+    return sideColumn ? rowNotes(stage, marks, sizes, crop, targets) : marks.map(() => null);
   const placed: Rect[] = [];
   const connectors: Rect[] = [];
-  const rows = new Map<number, DocumentCalloutPosition>();
-  const badgeHeight = 18;
-  const orderedRows = crowded.map(index => ({ index, target: targets[index]! }))
-    .sort((a, b) => a.target.top + a.target.height / 2 - (b.target.top + b.target.height / 2) || a.index - b.index);
-  let nextTop = 0;
-  for (const { index, target } of orderedRows) {
-    const anchor = { x: target.left + target.width, y: target.top + target.height / 2 };
-    const top = Math.max(nextTop, anchor.y - badgeHeight / 2);
-    const left = stage.width + 16;
-    const via = { x: stage.width, y: anchor.y };
-    const edge = { x: left, y: top + badgeHeight / 2 };
-    const corridor = connectorBounds(anchor, via);
-    const clear = !targets.some((other, i) => other && i !== index && intersects(corridor, other, 1));
-    if (clear) connectors.push(corridor);
-    rows.set(index, {
-      kind: "number", left, top, width: badgeHeight, height: badgeHeight,
-      ...(clear ? { anchor, via, edge } : {}),
-    });
-    nextTop = top + badgeHeight + 4;
-  }
-
-  const result = marks.map<DocumentCalloutPosition | null>((mark, index) => {
-    const row = rows.get(index);
-    if (row) return row;
+  return marks.map<DocumentCalloutPosition | null>((mark, index) => {
     const target = targets[index], label = sizes[index];
-    if (mark.type === "blur" || !target || !label?.width || !label.height) return null;
+    if (mark.type === "blur" || !mark.label.trim() || !target || !label?.width || !label.height) return null;
     const order = mark.placement ? [mark.placement, ...sides.filter(side => side !== mark.placement)] : sides;
     for (const side of order) {
       const position = candidate(stage, target, label, side);
@@ -148,7 +165,8 @@ export function layoutDocumentCallouts(
       const connector = connectorBounds(position.anchor, position.edge);
       if (targets.some((other, i) => other && (intersects(position, other, 4)
         || i !== index && intersects(connector, other, 3)))) continue;
-      if (marks.some(other => arrowCrosses(other, position, stage, crop))) continue;
+      if (marks.some((other, i) => arrowCrosses(other, position, stage, crop)
+        || i !== index && arrowCrosses(other, connector, stage, crop))) continue;
       if (placed.some(other => intersects(position, other, 6) || intersects(connector, other, 3))
         || connectors.some(other => intersects(position, other, 3) || intersects(connector, other, 3))) continue;
       placed.push(position);
@@ -157,80 +175,45 @@ export function layoutDocumentCallouts(
     }
     return null;
   });
-
-  // Prefer a badge near its mark. Targets that still cannot fit one use the
-  // space just below the image, where the number cannot obscure its contents.
-  const badge = { width: badgeSize, height: badgeSize };
-  const positions = result.map<DocumentCalloutPosition | null>((position, index) => {
-    const target = targets[index];
-    if (position || !target) return position;
-    if (stage.width < badgeSize + inset * 2 || stage.height < badgeSize + inset * 2) return null;
-    const adjacent = sides.flatMap(side => {
-      const option = candidate(stage, target, badge, side);
-      return option ? [option] : [];
-    });
-    const inside = [badgeSize, 16].filter(size => size <= target.width && size <= target.height)
-      .map((size): DocumentCalloutPosition => ({
-        width: size, height: size, kind: "number",
-        left: clamp(target.left + (target.width - size) / 2, inset, stage.width - inset - size),
-        top: clamp(target.top + (target.height - size) / 2, inset, stage.height - inset - size),
-      }));
-    for (const spot of [...adjacent, ...inside]) {
-      const connector = spot.anchor && spot.edge
-        ? connectorBounds(spot.anchor, spot.edge) : null;
-      if (targets.some((other, i) => other && i !== index
-        && (intersects(spot, other, 2) || connector && intersects(connector, other, 2)))) continue;
-      if (marks.some((other, i) => i !== index && arrowCrosses(other, spot, stage, crop))) continue;
-      if (placed.some(other => intersects(spot, other, 4) || connector && intersects(connector, other, 2))
-        || connectors.some(other => intersects(spot, other, 2) || connector && intersects(connector, other, 2))) continue;
-      placed.push(spot);
-      if (connector) connectors.push(connector);
-      return { ...spot, kind: "number" };
-    }
-    return null;
-  });
-  const pending = targets.flatMap((target, index) => {
-    if (!target || positions[index]) return [];
-    const y = target.top + target.height;
-    const center = target.left + target.width / 2;
-    const corner = Math.min(1, target.width / 2);
-    // If another row sits underneath the target, attach the line near the
-    // target's corner instead of drawing through the row's contents.
-    const makeLine = (x: number) => connectorBounds({ x, y }, { x, y: stage.height });
-    const corners = [target.left + corner, target.left + target.width - corner];
-    const clearOfLabels = [center, ...corners].filter(x => !placed.some(label => intersects(makeLine(x), label, 1)));
-    const x = clearOfLabels.find(x => !targets.some((other, i) => i !== index && other && intersects(makeLine(x), other, 1)))
-      ?? corners.find(x => clearOfLabels.includes(x)) ?? clearOfLabels[0] ?? center;
-    return [{ index, x, y }];
-  });
-  pending.sort((a, b) => a.x - b.x || a.index - b.index);
-  const width = Math.min(badgeSize, stage.width);
-  const spacing = width + inset;
-  const columns = Math.max(1, Math.floor((stage.width - inset) / spacing));
-  let nextLeft = inset;
-  pending.forEach(({ index, x, y }, order) => {
-    const column = order % columns;
-    const row = Math.floor(order / columns);
-    const remaining = Math.min(columns - column, pending.length - order) - 1;
-    const maxLeft = Math.max(0, stage.width - inset - width - remaining * spacing);
-    const left = clamp(x - width / 2, column ? nextLeft : Math.min(inset, maxLeft), maxLeft);
-    const top = stage.height + inset + row * (badgeSize + inset);
-    const anchor = { x, y }, edge = { x: left + width / 2, y: top };
-    const line = connectorBounds(anchor, edge);
-    const clear = !targets.some((other, i) => other && i !== index && intersects(line, other, 1))
-      && !placed.some(label => intersects(line, label, 1)) && !connectors.some(other => intersects(line, other, 1));
-    if (clear) connectors.push(line);
-    positions[index] = {
-      kind: "number", width, height: badgeSize, left, top, ...(clear ? { anchor, edge } : {}),
-    };
-    nextLeft = left + spacing;
-  });
-  return positions;
 }
 
-export function documentCalloutGutter(
-  imageHeight: number, positions: readonly (DocumentCalloutPosition | null)[],
-): number {
-  return positions.reduce((height, position) => position && position.top + position.height > imageHeight
-    ? Math.max(height, position.top + position.height + inset - imageHeight) : height, 0);
+/** Reader, editor, packaged HTML and PDF all measure the final font and image.
+ * Never resize an active drawing surface while a pointer gesture is in progress. */
+export function measureDocumentCallouts(
+  frame: Element, viewport: Element, labels: Element, annotations: readonly DocumentAnnotation[],
+  crop?: DocumentCrop, editing = false,
+) {
+  const bounds = viewport.getBoundingClientRect();
+  const sizes = Array.from(labels.children, label => label.getBoundingClientRect());
+  const width = frame.getBoundingClientRect().width;
+  const column = !editing && width >= 510 && crowdedDocumentRows(annotations, crop).length > 0;
+  const room = column ? labels.getBoundingClientRect().width + noteGap + inset : 0;
+  const stage = room && bounds.width
+    ? { width: width - room, height: bounds.height * (width - room) / bounds.width }
+    : bounds;
+  const positions = layoutDocumentCallouts(stage, annotations, sizes, crop, column);
+  const right = positions.some(position => position?.kind === "row") ? room : 0;
+  const bottom = positions.reduce((extra, note) => note?.kind === "row"
+    ? Math.max(extra, note.top + note.height + inset - stage.height) : extra, 0);
+  return { positions, right, bottom };
+}
+
+/** Pair hard-to-place notes with a clipped detail instead of a numbered key.
+ * Never expose pixels outside the crop or bypass a visual blur with a duplicate. */
+export function documentNoteDetails(
+  marks: readonly DocumentAnnotation[], source: Size, crop = fullImage,
+) {
+  const hasBlur = marks.some(mark => mark.type === "blur");
+  return marks.map((mark, index) => {
+    const target = targetOf(mark, { width: 1, height: 1 }, crop);
+    if (!target) return { index, outside: true, center: Infinity };
+    const center = target.top + target.height / 2;
+    if (hasBlur || target.width < .14 || target.height > .35 || !source.width || !source.height)
+      return { index, center };
+    const left = (crop.x + target.left * crop.width) * source.width;
+    const top = (crop.y + target.top * crop.height) * source.height;
+    const width = target.width * crop.width * source.width;
+    const height = target.height * crop.height * source.height;
+    return { index, center, viewBox: [left, top, width, height].join(" "), maxWidth: Math.min(width, 84 * width / height) };
+  }).sort((a, b) => a.center - b.center);
 }

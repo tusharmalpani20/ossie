@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { DocumentNoteList } from "../src/DocumentImageCallouts";
 import { MarkdownBody } from "../src/MarkdownBody";
 import { neutralThemeCss } from "./document-export-theme";
 import { appearanceFontPairs } from "@ossie/ui/lib/appearance";
@@ -170,10 +171,12 @@ export async function buildDocumentHtmlFiles(input: DocumentHtmlExportInput, lim
     if (!input.options.includeCaptions || !step.annotations.length) return `<figure>${screenshot}</figure>`;
     const locale = escape(input.draft.locale);
     const crop = step.crop ? ` data-callout-crop="${escape(JSON.stringify(step.crop))}"` : "";
-    const captions = step.annotations.map((mark, index) =>
-      `<li value="${index + 1}"><span class="document-callout-number" aria-hidden="true">${index + 1}</span><span lang="${locale}">${escape(mark.label)}</span></li>`).join("");
-    const labels = step.annotations.map(mark => `<span class="document-callout-label">${escape(mark.label)}</span>`).join("");
-    return `<figure><div class="document-annotated-stage"${crop}>${screenshot}<div class="document-callout-measurer" aria-hidden="true" lang="${locale}">${labels}</div><div class="document-image-callouts" aria-hidden="true" lang="${locale}"></div></div><figcaption lang="en">${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}<ol class="document-callout-caption-list" aria-label="Screenshot annotations">${captions}</ol></figcaption></figure>`;
+    const captions = renderToStaticMarkup(createElement(DocumentNoteList, {
+      annotations: step.annotations, crop: step.crop, contentLanguage: input.draft.locale,
+      image: { src, ...viewport }, positions: [],
+    }));
+    const labels = step.annotations.map(mark => `<span class="document-image-note">${escape(mark.label)}</span>`).join("");
+    return `<figure><div class="document-annotated-stage"${crop}>${screenshot}<div class="document-callout-measurer" aria-hidden="true" lang="${locale}">${labels}</div><div class="document-image-callouts" aria-hidden="true" lang="${locale}"></div></div><figcaption lang="en">${blur ? "<p>Blur changes appearance only. The original screenshot still contains these pixels.</p>" : ""}${captions}</figcaption></figure>`;
   }
   const sections = input.draft.sections.map((section, index) => `<section id="section-${index + 1}"><h2>${escape(section.title)}</h2>${section.blocks.map(block => {
     if (block.type === "divider")
