@@ -32,7 +32,7 @@ export function CaptureEditorDestination({connection,disabled,onChecked,onAuthor
    <h3>{checked.review.content.title}</h3>
    <p>{kind === 'demo' ? 'Chapter' : 'Section'}: {checked.review.gap.parent.title}</p>
    <p>{checked.review.gap.previous?`After ${checked.review.gap.previous.title??checked.review.gap.previous.type}`:'At the start'} · {checked.review.gap.next?`Before ${checked.review.gap.next.title??checked.review.gap.next.type}`:'At the end'}</p>
-   <p>Open Ossie on the recording tab to start.</p>
+   <p>Open the extension on the tab you want to record.</p>
   </div>:!view?.error?<p>Choose Capture at a position in the {kind === 'demo' ? 'Demo' : 'Document'} editor, then check it here.</p>:null}
   {view?.error&&<p role="alert" className="field-error">{view.error}</p>}
   <div className="capture-destination-search-actions">

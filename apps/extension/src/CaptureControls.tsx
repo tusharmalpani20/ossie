@@ -1,5 +1,5 @@
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FilePenLine, FileText as CaptureFileTextIcon, MonitorPlay as CaptureMonitorPlayIcon, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
+import { ArrowLeft as CaptureArrowLeftIcon, Check as CaptureCheckIcon, Eye as CapturePreviewIcon, FilePenLine, RefreshCw as CaptureRefreshCwIcon, LogOut as CaptureLogOutIcon, Plus as CapturePlusIcon, Pause as CapturePauseIcon, Play as CapturePlayIcon, SquareArrowRightEnter, Trash2 as CaptureTrash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validateCaptureDestination, type CaptureDestination } from "@ossie/shared";
 import { captureReviewCurrent } from "./capture-review-guards";
@@ -13,6 +13,7 @@ import {
 } from "@ossie/ui/components/dialog";
 import { request } from "./runtime-client";
 import { connectionError, type ConnectionState } from "./extension-types";
+import { CaptureStart } from "./CaptureStart";
 import { CaptureRetake } from "./CaptureRetake";
 import { CaptureReview } from "./CaptureReview";
 import { RadioGroup, RadioGroupItem } from "@ossie/ui/components/radio-group";
@@ -89,9 +90,9 @@ export function CaptureControls({
   const callbacks = useRef({ onBlocked, onHasRecord, onRefreshConnection });
   callbacks.current = { onBlocked, onHasRecord, onRefreshConnection };
   const focusCaptureHeading = useRef(false);
-  const startDocumentButton = useRef<HTMLButtonElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const target = heading.current ?? startDocumentButton.current;
+    const target = heading.current ?? startButton.current;
     if (focusCaptureHeading.current && !busy && !pausing && target &&
       !(target instanceof HTMLButtonElement && target.disabled)) {
       focusCaptureHeading.current = false;
@@ -371,7 +372,7 @@ export function CaptureControls({
   if (loading && !capture)
     return (
       <div className="extension-status" role="status">
-        Checking capture recovery…
+        Checking capture…
       </div>
     );
   return (
@@ -402,26 +403,11 @@ export function CaptureControls({
       ) : !capture ? (
         <>
           {canStart ? (
-            <div className="capture-start">
-              <h2>Capture</h2>
-              <div className="capture-start-actions">
-                <IconButton label="Start Document capture" ref={startDocumentButton} disabled={busy || !!readError || uncertain}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    openCaptureDialog("document");
-                  }}>
-                  <CaptureFileTextIcon aria-hidden="true" />
-                </IconButton>
-                <IconButton label="Start Demo capture"
-                  disabled={busy || !!readError || uncertain}
-                  onClick={(event) => {
-                    trigger.current = event.currentTarget;
-                    openCaptureDialog("demo");
-                  }}>
-                  <CaptureMonitorPlayIcon aria-hidden="true" />
-                </IconButton>
-              </div>
-            </div>
+            <CaptureStart disabled={busy || !!readError || uncertain} startRef={startButton}
+              onStart={(format, button) => {
+                trigger.current = button;
+                openCaptureDialog(format);
+              }} />
           ) : connection?.project && !startBlocked ? (
             <div className="extension-status">
               <strong>Capture is unavailable</strong>
@@ -435,11 +421,11 @@ export function CaptureControls({
             {capture.status === "saved"
               ? "Capture saved"
               : capture.finishUnknown
-                ? "Finish outcome needs checking"
+                ? "Check if your draft was saved"
                 : capture.status === "recording"
                   ? "Recording this tab"
                   : capture.status === "finalizing"
-                    ? "Saving your Draft"
+                    ? "Saving your draft"
                     : capture.status === "interrupted"
                       ? "Capture interrupted"
                       : capture.status === "starting"
@@ -502,7 +488,7 @@ export function CaptureControls({
               {capture.finishUnknown ? (
                 <div className="extension-status">
                   <p>
-                    Check whether your Draft was saved before trying again.
+                    Check before trying again to avoid saving twice.
                   </p>
                   <IconButton disabled={busy}
                     onClick={() => void act("captureCheckFinish")} label={busy ? "Checking…" : "Check Finish status"}><CaptureRefreshCwIcon aria-hidden="true" /></IconButton>
@@ -642,7 +628,7 @@ export function CaptureControls({
             <DialogDescription>
               {dialog === "discard"
                 ? "Uploaded screenshots stay in the Project Library."
-                : "Clicks and screenshots upload as you record. Pause before opening anything sensitive."}
+                : "Clicks and screenshots upload as you record. Pause before opening sensitive information."}
             </DialogDescription>
             {dialog === "discard" ? (
               <div className="capture-scope">
@@ -652,14 +638,15 @@ export function CaptureControls({
                   : "Original destination required"}</span>
               </div>
             ) : (
-              <p>
-                {connection?.instance?.label} · {connection?.organization?.name} / {connection?.project?.name}
-              </p>
+              <div className="capture-start-target">
+                <strong>{connection?.project?.name}</strong>
+                <span>{connection?.organization?.name} · {connection?.instance?.label}</span>
+              </div>
             )}
             {dialog === "discard" && capture?.pending && <p>One unconfirmed action will be discarded.</p>}
             {(dialog === "document" || dialog === "demo") && <>
               <fieldset className="capture-destination-mode" disabled={busy || uncertain}>
-                <legend>{dialog === "demo" ? "Demo" : "Document"} destination</legend>
+                <legend className="sr-only">{dialog === "demo" ? "Demo" : "Document"} destination</legend>
                 <RadioGroup value={destinationMode} onValueChange={value => {
                   if (value !== "new" && value !== "existing" && value !== "editor") return;
                   if (startGuard.current.context !== startContext || startGuard.current.binding !== startContext || startGuard.current.dialog !== dialog) return;

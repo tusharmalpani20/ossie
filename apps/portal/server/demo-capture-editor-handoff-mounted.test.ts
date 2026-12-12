@@ -376,6 +376,11 @@ async function editor(id:string) {
 }
 async function popup() {
   await browser('open',`${server.url.origin}/popup.html`);
+  await browser('wait','--fn',`!!document.querySelector('[aria-label="Capture type"]:enabled')`);
+  if (!(await evaluate(`!!document.querySelector('[aria-label="Start Demo capture"]')`))) {
+    await click('Capture type');
+    await browser('find','role','menuitem','click','--name','Demo','--exact');
+  }
   await browser('wait','--fn',`Array.from(document.querySelectorAll('button')).some(b=>(b.ariaLabel||b.textContent.trim())==='Start Demo capture'&&!b.disabled)`);
   await click('Start Demo capture');
   await browser('snapshot','-i');await browser('find','role','radio','click','--name','Position from editor','--exact');
