@@ -8,7 +8,7 @@ Ossie is a simple tool for capturing a workflow and turning it into a step-by-st
 - A User can sign up, sign in, create an Organization, and join another through a copied invitation link or a recipient-bound email invitation. Resend delivery is optional; no WorkOS is required.
 - An Organization has an **Organization Admin** and **Organization Members**. Admins manage the whole Organization, invite Members, and may transfer Project ownership.
 - Organization Members can create Projects and manage Projects they own.
-- Each Project has a **Project Owner** and **Project Members**. The Owner manages membership, shared links, and publication. Members can edit Documents and Demos.
+- Each Project has one **Project Owner** and can have several **Project Admins** and **Project Members**. Members create and edit Documents and Demos. Project Admins also manage content, publication, sharing and ordinary members in that Project. The Owner can assign Admins, transfer ownership and delete the Project.
 - A Project contains its media library, shared links, Documents, and Demos.
 - Meaningful committed Document or Demo edits, including grouped autosaves, are recorded as durable Audit Events. Both editors target live co-editing and presence; actor-scoped Undo remains in browser memory.
 

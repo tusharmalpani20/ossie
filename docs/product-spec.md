@@ -16,8 +16,8 @@ The first experience starts empty. No migration from the older Ossie database. R
 | User | One local login identity. May belong to multiple Organizations and switch between them. |
 | Organization | Tenant boundary for membership, Projects, theme and font selection. Created by its first Admin. |
 | Organization Membership | Exactly one active role per User and Organization: Admin or Member. |
-| Project | Content and media boundary inside an Organization, with exactly one Owner and zero or more Members. |
-| Project Membership | User must be an Organization member; role Owner or Member. An Organization Admin has management power without being added to every Project. |
+| Project | Content and media boundary inside an Organization, with exactly one Owner and any number of Project Admins and Members. |
+| Project Membership | User must be an Organization member; role Owner, Project Admin or Member. An Organization Admin has management power without being added to every Project. |
 | Media Asset | Project-owned saved screenshot, uploaded PNG/JPEG/WebP/GIF, or derived image; includes MIME type, dimensions, size, origin, uploader, creation time, and usage references. Audio upload waits for an audio feature. |
 | Capture Session | Temporary recording against one Project and one destination type; contains ordered candidate events and screenshot assets until saved or discarded. |
 | Document | Project-owned ordered reading flow with metadata, blocks, screenshots, annotations, draft, audit events, and Publications. |
@@ -32,30 +32,32 @@ Use ULIDs for durable IDs. The installed PostgreSQL `pgx_ulid` type/generator is
 
 ## Permission matrix
 
-Legend: A = Organization Admin; O = Project Owner; M = Project Member; U = Organization Member without Project membership; V = public viewer using an active Link. A user can be A and O/M; apply the strongest applicable permission.
+Legend: A = Organization Admin; O = Project Owner; P = Project Admin; M = Project Member; U = Organization Member without Project membership; V = public viewer using an active Link. A user can be A and O/P/M; apply the strongest applicable permission.
 
-| Action | A | O | M | U | V |
-| --- | :---: | :---: | :---: | :---: | :---: |
-| Create Organization | ✓ | ✓ | ✓ | ✓ | — |
-| Change Organization settings, theme, fonts | ✓ | — | — | — | — |
-| Invite, remove, or change Organization members | ✓ | — | — | — | — |
-| Create Project in Organization | ✓ | ✓ | ✓ | ✓ | — |
-| View a Project | ✓ | ✓ | ✓ | — | — |
-| Rename or delete Project | ✓ | ✓ | — | — | — |
-| Transfer Project ownership | ✓ | ✓ | — | — | — |
-| Add or remove Project Members | ✓ | ✓ | — | — | — |
-| Create/edit Documents and Demos | ✓ | ✓ | ✓ | — | — |
-| Upload media or save captured media | ✓ | ✓ | ✓ | — | — |
-| Request deletion of a Document/Demo Draft | ✓ | ✓ | — | — | — |
-| Delete unreferenced Project media | ✓ | ✓ | — | — | — |
-| Publish or manage Shared Links | ✓ | ✓ | — | — | — |
-| View Project analytics and content audit history | ✓ | ✓ | ✓ | — | — |
-| Restore whole Document/Demo Draft | ✓ | ✓ | — | — | — |
-| View authorized published content | ✓ | ✓ | ✓ | — | ✓ |
+| Action | A | O | P | M | U | V |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Create Organization | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| Change Organization settings, theme, fonts | ✓ | — | — | — | — | — |
+| Invite, remove, or change Organization members | ✓ | — | — | — | — | — |
+| Create Project in Organization | ✓ | ✓ | ✓ | ✓ | ✓ | — |
+| View a Project | ✓ | ✓ | ✓ | ✓ | — | — |
+| Rename Project or edit description | ✓ | ✓ | ✓ | — | — | — |
+| Change Project slug, delete or restore Project | ✓ | ✓ | — | — | — | — |
+| Assign, demote or remove Project Admins | ✓ | ✓ | — | — | — | — |
+| Transfer Project ownership | ✓ | ✓ | — | — | — | — |
+| Add or remove Project Members | ✓ | ✓ | ✓ | — | — | — |
+| Create/edit Documents and Demos | ✓ | ✓ | ✓ | ✓ | — | — |
+| Upload media or save captured media | ✓ | ✓ | ✓ | ✓ | — | — |
+| Request deletion of a Document/Demo Draft | ✓ | ✓ | ✓ | — | — | — |
+| Delete unreferenced Project media | ✓ | ✓ | ✓ | — | — | — |
+| Publish or manage Shared Links | ✓ | ✓ | ✓ | — | — | — |
+| View Project analytics and content audit history | ✓ | ✓ | ✓ | ✓ | — | — |
+| Restore whole Document/Demo Draft | ✓ | ✓ | ✓ | — | — | — |
+| View authorized published content | ✓ | ✓ | ✓ | ✓ | — | ✓ |
 
 Organization Admins can change Project ownership even if not listed on the Project. A Project Owner must remain an Organization member. Removing a user from an Organization also ends their Project memberships and sessions for that tenant. An Organization must retain at least one Admin; a Project must retain one Owner. Reject attempts that break either invariant. Membership and authorization checks are server-side for every route and media request, including exports and analytic details.
 
-**Accepted:** Project Members may edit, upload, and view their Project's analytics and content audit history, but may not delete a Document/Demo, remove Project media, manage Links, or restore a whole Draft. Organization Admins and Project Owners may perform those actions subject to protected references and the 30-day soft-delete policy. There is no separate Unpublish action; revoking a Link stops its public access without erasing the Publication.
+**Accepted:** Project Members may edit, upload, and view their Project's analytics and content audit history, but may not delete a Document/Demo, remove Project media, manage Links, or restore a whole Draft. Organization Admins, Project Owners and Project Admins may perform those actions subject to protected references and the 30-day soft-delete policy. There is no separate Unpublish action; revoking a Link stops its public access without erasing the Publication.
 
 ## Entry and Organization flows
 

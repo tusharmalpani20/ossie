@@ -5,9 +5,9 @@ Status: design target for the new Ossie product. This expands [product-spec.md](
 ## Boundaries and vocabulary
 
 - One deployment hosts multiple Organizations. A User can belong to several Organizations; membership in one grants no visibility into another.
-- An Organization has Admin and Member roles. A Project belongs to one Organization and has exactly one Owner plus zero or more direct Project Members.
-- A Project Owner and every Project Member must also be an active member of its Organization. Organization Admins inherit management access to all Projects without being added to each Project's direct member list.
-- A copied invitation link is an **Organization** invitation. It does not automatically enroll the invitee in a Project. A Project Owner can add an existing Organization Member from the Project's Members page.
+- An Organization has Admin and Member roles. A Project belongs to one Organization and has exactly one Owner plus any number of Project Admins and Project Members.
+- The Project Owner, Project Admins and Project Members must also be an active member of its Organization. Organization Admins inherit management access to all Projects without being added to each Project's direct member list.
+- A copied invitation link is an **Organization** invitation. It does not automatically enroll the invitee in a Project. A Project Owner or Project Admin can add an existing Organization Member from the Project's Members page.
 - Shared Links to published Documents and Demos have their own audience rules. Neither Organization nor Project membership is a substitute for checking a Shared Link's access policy.
 
 ## Permission checks
@@ -17,7 +17,8 @@ Status: design target for the new Ossie product. This expands [product-spec.md](
 | Create/copy/revoke Organization invitation | Organization Admin | Invitation belongs only to the active Organization and deployment. |
 | Change an Organization member's Admin/Member role | Organization Admin | Never leave the Organization with zero Admins. |
 | Remove an Organization member | Organization Admin | End their direct Project memberships and Organization access; handle owned Projects first. |
-| Add/remove direct Project Member | Project Owner or Organization Admin | Candidate must be an active member of the same Organization. |
+| Add/remove direct Project Member | Project Owner, Project Admin or Organization Admin | Candidate must be an active member of the same Organization. |
+| Assign, demote or remove a Project Admin | Project Owner or Organization Admin | Confirm the current direct role before changing it. |
 | Transfer Project ownership | Project Owner or Organization Admin | New Owner must be an active member of the same Organization; Project always has one Owner. |
 | See Organization members and invitation administration | Organization Admin | An ordinary Organization Member sees only the navigation needed for their own accessible Projects. |
 
@@ -45,9 +46,9 @@ All checks happen on the server for reads, mutations, media, exports, and analyt
 
 ## Project Members page
 
-- The direct list shows one Owner and each Member, plus an explanation that Organization Admins have inherited access. Search and an empty/filtered state do not imply the Project lacks an Owner.
-- Add-member picker searches active Organization Members without direct membership. An Admin with inherited access is not offered as a redundant Project Member choice. The chosen person is added as a Project Member; ownership is a separate flow.
-- A Project Owner or Organization Admin can remove a direct Member. Confirmation names the person and Project, explains that Project Draft and Media access ends, and says Project content and existing published links remain. Failure leaves membership unchanged and the dialog open for retry.
+- The direct list shows one Owner, Project Admins and Members, plus an explanation that Organization Admins have inherited access. Search and an empty/filtered state do not imply the Project lacks an Owner.
+- Add-member picker searches active Organization Members without direct membership. An Admin with inherited access is not offered as a redundant Project Member choice. New users default to Project Member. Owners and Organization Admins can choose Project Admin when adding someone or change an existing role in the roster. Ownership transfer stays separate.
+- A Project Owner, Organization Admin or Project Admin can remove a direct Member. Project Admins cannot remove other Admins or the Owner. Confirmation names the person and Project, explains that Project Draft and Media access ends, and says Project content and existing published links remain. Failure leaves membership unchanged and the dialog open for retry.
 - A Project Owner cannot be removed through the Member removal action. Transfer ownership first. Transfer selects an active Organization member and confirms that the recipient becomes the one Owner. Existing content and links are not republished. The current screen proposal leaves the previous Owner as a direct Member.
 - Removing someone from the Organization also removes their direct Project memberships. If they own a Project, ownership must be transferred first. Apply and verify the Organization removal atomically enough that no Project is left ownerless.
 
