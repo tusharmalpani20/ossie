@@ -88,15 +88,17 @@ async function setup() {
     }
     const publish = (input: Input, credentialInput = access, signal = AbortSignal.timeout(10_000)) =>
       mcpPublishContent(fixture.db, rooms!, credentialInput, input, storage, signal);
-    async function call(name: string, args: object, credentialInput = access) {
+    async function rpc(method: string, params: object, credentialInput = access) {
       const response = await transport!.fetch(new Request(`${fixture.origin}/mcp/connections/${credentialInput.connectionId}`, {
         method: "POST", headers: { Authorization: credentialInput.authorization, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
       }));
       expect(response?.status).toBe(200);
       const text = await response!.text();
       return JSON.parse(text.split("\n").find(line => line.startsWith("data: "))?.slice(6) ?? text).result;
     }
+    const call = (name: string, args: object, credentialInput = access) =>
+      rpc("tools/call", { name, arguments: args }, credentialInput);
     async function counts() {
       return {
         publications: (await fixture.db`SELECT id FROM document_publications WHERE project_id=${projectId}`).length +
@@ -109,7 +111,7 @@ async function setup() {
       };
     }
     return { fixture, owner, auth, access, credential, storage, bytes, key, projectId, organizationId, contents, create, source,
-      publish, call, savedDrafts, counts, get rooms() { return rooms!; },
+      publish, call, rpc, savedDrafts, counts, get rooms() { return rooms!; },
       async restart() { await transport!.close(); await rooms!.close(); await start(); },
       async close() { await transport?.close(); await rooms?.close(); await fixture.teardown(); await rm(directory, { recursive: true, force: true }); } };
   } catch (error) {
@@ -188,6 +190,46 @@ test("MCP publishes both exact native kinds through the SDK, seals both receipts
     expect((await f.call("get_operation_status", { proposal: { tool: "publish_content", arguments: proposals[0] } }, another)).isError).toBe(true);
     await f.fixture.db`UPDATE mcp_connections SET policy=jsonb_set(policy,'{capabilities}','[]'::jsonb) WHERE id=${f.access.connectionId}`;
     expect((await f.call("get_operation_status", { proposal: { tool: "publish_content", arguments: proposals[0] } })).isError).toBe(true);
+  } finally { await f.close(); }
+}, 30_000);
+
+test("a Project Admin can publish both kinds and manage links until demotion", async () => {
+  const f = await setup();
+  try {
+    const { client, userId } = await f.fixture.signup("mcp-project-admin");
+    await f.fixture.db`INSERT INTO organization_memberships(organization_id,user_id,role)
+      VALUES (${f.organizationId},${userId},'member')`;
+    await f.fixture.db`INSERT INTO project_memberships(project_id,organization_id,user_id,role)
+      VALUES (${f.projectId},${f.organizationId},${userId},'admin')`;
+    const access = await f.credential(defaultConnectionPolicy(f.organizationId), client);
+    const listed = async () => (await f.rpc("tools/list", {}, access)).tools.map((t: { name: string }) => t.name);
+    expect(await listed()).toContain("publish_content");
+    const project = `/api/projects/${f.projectId}`;
+    const directory = `${project}/shared-links?q=&kind=all&status=all&sort=newest&page=1&pageSize=25`;
+    const targets = `${project}/link-targets?kind=all&q=&page=1`;
+    for (const { content } of f.contents) {
+      const id = String(content.id), path = `/api/contents/${id}`;
+      expect((await f.fixture.request(`${path}/publication-review`, client)).data.canPublish).toBe(true);
+      const source = await f.source(id);
+      const result = await f.call("publish_content", { operation_id: crypto.randomUUID(), source }, access);
+      expect(result.structuredContent.state).toBe("committed");
+      const publicationId = result.structuredContent.result.publication_id;
+      const created = await f.fixture.request(`${path}/link-operations/${crypto.randomUUID()}`, client,
+        { publicationId, name: "Project Admin link", slug: `guide-${content.kind}`, expiresAt: null });
+      expect(created.status).toBe(200);
+      expect((await f.fixture.request(`${path}/links`, client)).data.canManage).toBe(true);
+      const link = created.data.operation.link;
+      expect((await f.fixture.request(`${path}/link-revoke-operations/${crypto.randomUUID()}`, client,
+        { linkId: link.id, revision: link.revision })).status).toBe(200);
+    }
+    for (const route of [directory, targets]) expect((await f.fixture.request(route, client)).data.canManage).toBe(true);
+    await f.fixture.db`UPDATE project_memberships SET role='member' WHERE project_id=${f.projectId} AND user_id=${userId}`;
+    expect(await listed()).not.toContain("publish_content");
+    for (const route of [directory, targets]) expect((await f.fixture.request(route, client)).data.canManage).toBe(false);
+    for (const { content } of f.contents) {
+      const source = await f.source(String(content.id));
+      await expect(f.publish({ operation_id: crypto.randomUUID(), source }, access)).rejects.toMatchObject({ status: 404 });
+    }
   } finally { await f.close(); }
 }, 30_000);
 

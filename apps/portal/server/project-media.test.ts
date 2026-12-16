@@ -120,6 +120,10 @@ test("protected references block management deletion and scoped reads never expo
   const path = `/api/projects/${id}/media/${saved.data.asset.id}`;
   expect((await fixture.request(path, member.client)).data.canDelete).toBe(false);
   expect((await fixture.request(`${path}/delete`, member.client, { revision: 1 })).status).toBe(403);
+  await db`UPDATE project_memberships SET role='admin' WHERE project_id=${id} AND user_id=${member.userId}`;
+  expect((await fixture.request(path, member.client)).data.canDelete).toBe(true);
+  const unused = await upload(id, member.client, await image("purple"));
+  expect((await fixture.request(`/api/projects/${id}/media/${unused.data.asset.id}/delete`, member.client, { revision: 1 })).status).toBe(200);
   await db.begin(async tx => {
     await tx`SELECT id FROM organizations WHERE id=${org} FOR UPDATE`;
     await tx`SELECT id FROM projects WHERE id=${id} FOR UPDATE`;
@@ -127,6 +131,7 @@ test("protected references block management deletion and scoped reads never expo
     await protectMediaReference(tx, id, saved.data.asset.id, "history", refs[0].id);
   });
   expect((await fixture.request(path, actor.client)).data.asset.usageCount).toBe(1);
+  expect((await fixture.request(`${path}/delete`, member.client, { revision: 1 })).status).toBe(409);
   const blocked = await fixture.request(`${path}/delete`, actor.client, { revision: 1 });
   expect(blocked.status).toBe(409);
   expect(blocked.data.asset.usageCount).toBe(1);

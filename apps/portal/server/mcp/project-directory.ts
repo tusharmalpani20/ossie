@@ -1,3 +1,4 @@
+import { canManageProjectContent, type ProjectRole } from "@ossie/shared";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { TransactionSQL } from "bun";
 import type { ToolInput } from "@ossie/mcp/contracts";
@@ -45,7 +46,7 @@ export async function mcpListProjects(
   const limit = input.limit ?? 25;
   const selected = policy.projects.mode === "selected" ? JSON.stringify(policy.projects.projectIds) : null;
   const rows = await tx`SELECT p.id::text,p.name,
-      CASE WHEN om.role='admin' THEN 'admin' WHEN p.owner_id=${authority.userId} THEN 'owner' ELSE 'member' END AS role
+      CASE WHEN om.role='admin' THEN 'admin' WHEN p.owner_id=${authority.userId} THEN 'owner' WHEN pm.role='admin' THEN 'project_admin' ELSE 'member' END AS role
     FROM projects p
     JOIN organization_memberships om ON om.organization_id=p.organization_id AND om.user_id=${authority.userId}
     LEFT JOIN project_memberships pm ON pm.project_id=p.id AND pm.user_id=${authority.userId}
@@ -54,7 +55,7 @@ export async function mcpListProjects(
       AND (${selected}::text IS NULL OR p.id::text IN (SELECT jsonb_array_elements_text(${selected}::text::jsonb)))
       AND (${cursor}::ulid IS NULL OR p.id<${cursor}::ulid)
       AND (${query}='' OR strpos(lower(p.name),lower(${query}))>0)
-    ORDER BY p.id DESC LIMIT ${limit + 1}` as { id: string; name: string; role: "admin" | "owner" | "member" }[];
+    ORDER BY p.id DESC LIMIT ${limit + 1}` as { id: string; name: string; role: ProjectRole }[];
   await authority.assertCurrent(tx);
   return {
     projects: rows.slice(0, limit),
@@ -77,7 +78,7 @@ export async function mcpConnectionInfo(tx: TransactionSQL, authority: LockedMcp
   await authority.assertCurrent(tx);
   const project = projectId ? await mcpProjectAccess(tx, authority, "get_connection_info", projectId, []) : undefined;
   const projectTools = project && policy.tools.filter(tool => permitsProjectTool(policy, tool, {
-    projectId: project.id, organizationId: project.organizationId, canManage: project.role !== "member",
+    projectId: project.id, organizationId: project.organizationId, canManage: canManageProjectContent(project.role),
   }));
   return {
     ...(project && { project: { id: project.id, role: project.role, tools: projectTools } }),

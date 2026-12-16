@@ -76,6 +76,26 @@ test("locked MCP credentials use exact resource, fresh Project roles and separat
 
     await expect(withMcpAuthority(fixture.db, pat, (tx, principal) =>
       mcpProjectAccess(tx, principal, "publish_content", projectId, []))).rejects.toMatchObject({ status: 404 });
+    // The same open connection sees promotion and demotion without widening other Projects.
+    const second = (await fixture.request(`/api/organizations/${organization}/projects`, owner.client, {
+      name: "Other project", slug: "other-project",
+    })).data.project.id;
+    await fixture.db`INSERT INTO project_memberships(project_id,organization_id,user_id,role)
+      VALUES (${second},${organization},${member.userId},'member')`;
+    await fixture.db`UPDATE project_memberships SET role='admin' WHERE project_id=${projectId} AND user_id=${member.userId}`;
+    const publishAccess = (id: string) => withMcpAuthority(fixture.db, pat, (tx, principal) =>
+      mcpProjectAccess(tx, principal, "publish_content", id, []));
+    expect(await publishAccess(projectId)).toMatchObject({ role: "project_admin" });
+    await expect(publishAccess(second)).rejects.toMatchObject({ status: 404 });
+    expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
+      mcpListProjects(tx, principal, { query: "Guide" }, "cursor-secret"))).toMatchObject({
+      projects: [{ id: projectId, role: "project_admin" }],
+    });
+    const info = await withMcpAuthority(fixture.db, pat, (tx, principal) => mcpConnectionInfo(tx, principal, projectId));
+    expect(info.project?.role).toBe("project_admin");
+    expect(info.project?.tools).toContain("publish_content");
+    await fixture.db`UPDATE project_memberships SET role='member' WHERE project_id=${projectId} AND user_id=${member.userId}`;
+    await expect(publishAccess(projectId)).rejects.toMatchObject({ status: 404 });
     await fixture.db`UPDATE organization_memberships SET role='admin' WHERE organization_id=${organization} AND user_id=${member.userId}`;
     expect(await withMcpAuthority(fixture.db, pat, (tx, principal) =>
       mcpProjectAccess(tx, principal, "publish_content", projectId, []))).toMatchObject({ role: "admin" });

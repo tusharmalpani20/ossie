@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import type { SQL } from "bun";
 import { ApiError, assertCurrentSession, authenticatedMutation, jsonBody, requiredId, value, type Session } from "./core";
 import { projectAccess, projectAudit } from "./projects";
@@ -70,7 +71,7 @@ export async function projectMediaRoutes(db: SQL, storage: MediaStorage, request
     return await authenticatedMutation(db, auth, async tx => {
       const project = await projectAccess(tx, auth, projectId);
       const asset = await readAsset(tx, projectId, assetId);
-      if (!action) return respond({ asset, canDelete: project.role !== "member" && asset.usageCount === 0 });
+      if (!action) return respond({ asset, canDelete: canManageProjectContent(project.role) && asset.usageCount === 0 });
       const keys = await tx`SELECT original_key,thumbnail_key FROM media_assets WHERE project_id=${projectId} AND id=${assetId}`;
       // Resolve bytes under Project authorization locks; lazy file responses can
       // otherwise race asset deletion/cleanup after authorization has returned.

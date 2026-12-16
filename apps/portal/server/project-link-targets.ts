@@ -1,5 +1,5 @@
 import type { SQL } from 'bun';
-import { validateProjectLinkTargets, type ProjectLinkTargetsQuery } from '@ossie/shared';
+import { canManageProjectContent, validateProjectLinkTargets, type ProjectLinkTargetsQuery } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
 
@@ -36,7 +36,7 @@ export function readProjectLinkTargets(db: SQL, auth: Session, projectId: string
     const items = result.items.map((item: { content: unknown; publication: { id: string; publishedAt: string } }) => ({
       ...item, publication: { ...item.publication, publishedAt: new Date(item.publication.publishedAt).toISOString() },
     }));
-    const receipt = validateProjectLinkTargets({ projectId, canManage: project.role === 'admin' || project.role === 'owner',
+    const receipt = validateProjectLinkTargets({ projectId, canManage: canManageProjectContent(project.role),
       ...query, pageSize: 25, total: result.total, items });
     if (!receipt) throw new ApiError(503, 'Published targets could not be loaded. Try again.');
     await assertCurrentSession(tx, auth);

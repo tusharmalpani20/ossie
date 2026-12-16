@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from 'bun';
 import {
-  canonicalDocumentPublicationProposal, decodeDraft, documentPublicationReadiness,
+  canManageProjectContent, canonicalDocumentPublicationProposal, decodeDraft, documentPublicationReadiness,
   validateDocumentPublicationOperation, type DocumentDraft, type DocumentPublication,
   type DocumentPublicationDetail, type DocumentPublicationOperation, type DocumentPublicationProposal,
   type DocumentPublicationReview, type DocumentPublicationReviewIssue,
@@ -48,7 +48,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, manage: 
   catch (error) {
     if (error instanceof ApiError && error.status === 404) throw unavailableContent();
     if (error instanceof ApiError && error.status === 403)
-      throw new ApiError(403, 'Only Organization Admins and Project Owners can publish this Document.');
+      throw new ApiError(403, 'Only Project Owners, Project Admins and Organization Admins can publish this Document.');
     throw error;
   }
   const row = (await tx`SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",
@@ -57,7 +57,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, manage: 
     WHERE c.id=${id} AND c.kind='document' AND c.deleted_at IS NULL FOR UPDATE OF c,d`)[0] as Omit<Scope, 'canPublish'> | undefined;
   if (!row || row.schemaVersion !== 1 || row.generation !== row.draftGeneration || row.revision !== row.draftRevision)
     throw unavailableContent();
-  return { ...row, canPublish: project.role === 'admin' || project.role === 'owner' };
+  return { ...row, canPublish: canManageProjectContent(project.role) };
 }
 function savedDocument(scope: Scope): DocumentDraft {
   try {
@@ -225,7 +225,7 @@ export async function createDocumentPublicationForActor(
   const proposalDigest = extensionDigest(canonicalDocumentPublicationProposal({ contentId: id, ...proposal }));
   await operationLock(tx, actor.userId, operationId);
   const scope = await authorize(tx, id), saved = await prior(tx, actor.userId, operationId);
-  if (scope.id !== id || !scope.canPublish) throw new ApiError(403, 'Only Organization Admins and Project Owners can publish this Document.');
+  if (scope.id !== id || !scope.canPublish) throw new ApiError(403, 'Only Project Owners, Project Admins and Organization Admins can publish this Document.');
   match(saved, scope, proposalDigest);
   if (saved) {
     const operation = { operationId, publication: await recoveredPublication(tx, scope, saved, actor.userId) };

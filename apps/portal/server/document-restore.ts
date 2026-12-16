@@ -64,7 +64,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, expected
     if (error instanceof ApiError && error.status === 404)
       throw unavailableContent();
     if (error instanceof ApiError && error.status === 403)
-      throw new ApiError(403, "Only Organization Admins and Project Owners can restore this Draft.");
+      throw new ApiError(403, "Only Project Owners, Project Admins and Organization Admins can restore this Draft.");
     throw error;
   }
   const rows = await tx `SELECT c.id::text,c.project_id::text AS "projectId",c.organization_id::text AS "organizationId",c.kind,c.title,c.revision,c.generation,

@@ -1,3 +1,4 @@
+import { canManageProjectContent, type ProjectRole } from "@ossie/shared";
 import type { TransactionSQL } from "bun";
 import {
   narrowConnectionPolicy,
@@ -55,9 +56,9 @@ export async function mcpProjectAccess(
   const project = await projectAccessForActor(
     tx, authority, projectId, { organizationId: policy.organizationId },
   );
-  const canManage = project.role === "admin" || project.role === "owner";
+  const canManage = canManageProjectContent(project.role);
   if (!permitsProjectTool(policy, tool, { projectId, organizationId: policy.organizationId, canManage }, requiredSource)) {
     throw unavailable();
   }
-  return { id: projectId, organizationId: policy.organizationId, role: project.role as "admin" | "owner" | "member" };
+  return { id: projectId, organizationId: policy.organizationId, role: project.role as ProjectRole };
 }

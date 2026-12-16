@@ -236,6 +236,27 @@ test('current management authority and exact title/version/UUID fences reject wr
   expect(await durable(s.id, s.projectId)).toEqual(after);
 }, 20000);
 
+test('Project Admins can delete and restore both content kinds, and lose recovery access on demotion', async () => {
+  for (const kind of ['document', 'demo'] as const) {
+    const s = await scenario(kind, `admin-${kind}`), path = `/api/contents/${s.id}`;
+    const { client, userId } = await http.signup(`manager-${kind}`);
+    const [project] = await http.db`SELECT organization_id::text AS org FROM projects WHERE id=${s.projectId}`;
+    await http.db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${project.org},${userId},'member')`;
+    await http.db`INSERT INTO project_memberships(project_id,organization_id,user_id,role)
+      VALUES(${s.projectId},${project.org},${userId},'admin')`;
+    const review = (await request(`${path}/lifecycle?kind=${kind}`, client)).data;
+    const saved = await request(`${path}/lifecycle-delete-operations/${crypto.randomUUID()}`, client,
+      { ...proposal(review), confirmationTitle: review.content.title, dependencies: review.dependencies });
+    expect(saved.status).toBe(200);
+    const restore = () => request(`${path}/lifecycle-restore-operations/${crypto.randomUUID()}`, client, proposal(saved.data.review));
+    await http.db`UPDATE project_memberships SET role='member' WHERE project_id=${s.projectId} AND user_id=${userId}`;
+    expect((await restore()).status).toBe(404);
+    await http.db`UPDATE project_memberships SET role='admin' WHERE project_id=${s.projectId} AND user_id=${userId}`;
+    expect((await restore()).status).toBe(200);
+    expect((await request(path, client)).status).toBe(200);
+  }
+}, 20000);
+
 test('late owner failure rolls back lifecycle, Audit, receipt and Project revision together', async () => {
   const s = await scenario('demo', 'lifecycle-rollback');
   const review = (await request(`/api/contents/${s.id}/lifecycle?kind=demo`, s.owner.client)).data;

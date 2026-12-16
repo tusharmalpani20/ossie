@@ -198,6 +198,10 @@ test("Owner/Admin restoration authority remains narrower than Member history ins
     expect((await request(path, client, body)).status).toBe(status);
   }
   expect(await snapshot(s)).toEqual(before);
+  await fixture.db`UPDATE project_memberships SET role='admin' WHERE project_id=${s.projectId} AND user_id=${member.userId}`;
+  expect((await request(review, member.client)).status).toBe(200);
+  await fixture.db`UPDATE project_memberships SET role='member' WHERE project_id=${s.projectId} AND user_id=${member.userId}`;
+  expect((await request(path, member.client, body)).status).toBe(403);
   const restored = await request(path, admin.client, body);
   expect(restored.status).toBe(200);
   // UUID recovery remains actor-scoped even for another manager.

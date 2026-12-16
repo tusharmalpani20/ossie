@@ -1,6 +1,6 @@
 import type { SQL } from 'bun';
 import {
-  validateProjectSharedLinks, type ProjectSharedLinksQuery,
+  canManageProjectContent, validateProjectSharedLinks, type ProjectSharedLinksQuery,
 } from '@ossie/shared';
 import { ApiError, assertCurrentSession, authenticatedMutation, type Session } from './core';
 import { projectAccess } from './projects';
@@ -113,7 +113,7 @@ export function readProjectSharedLinks(db: SQL, auth: Session, projectId: string
           contentTitle: row.content_title, publishedAt: new Date(row.published_at).toISOString(), views: row.views };
       } catch { throw unavailable(); }
     });
-    const receipt = validateProjectSharedLinks({ projectId, canManage: project.role === 'admin' || project.role === 'owner',
+    const receipt = validateProjectSharedLinks({ projectId, canManage: canManageProjectContent(project.role),
       publicBaseUrl, asOf: asOf.toISOString(), ...query, total: result.total, counts: result.counts, items });
     if (!receipt) throw unavailable();
     await assertCurrentSession(tx, auth);

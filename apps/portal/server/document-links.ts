@@ -1,6 +1,6 @@
 import type { SQL, TransactionSQL } from 'bun';
 import {
-  canonicalDocumentLinkCreateProposal, canonicalDocumentLinkRevokeProposal, canonicalDocumentLinkRenameProposal,
+  canManageProjectContent, canonicalDocumentLinkCreateProposal, canonicalDocumentLinkRevokeProposal, canonicalDocumentLinkRenameProposal,
   validateDocumentLinkCreateProposal, validateDocumentLinkRevokeProposal, validateDocumentLinkRenameProposal,
   validateDocumentLink, validateDocumentLinkOperation, type DocumentPublication,
 } from '@ossie/shared';
@@ -37,7 +37,7 @@ async function authority(tx: TransactionSQL, auth: Session, id: string, manage: 
     o.slug AS "organizationSlug",p.slug AS "projectSlug" FROM contents c JOIN projects p ON p.id=c.project_id
     JOIN organizations o ON o.id=c.organization_id WHERE c.id=${id} AND c.kind='document' AND c.deleted_at IS NULL FOR UPDATE OF c`)[0];
   if (!row || row.organizationId !== project.organizationId) throw unavailable();
-  return { ...row, canManage: project.role === 'admin' || project.role === 'owner' } as Scope;
+  return { ...row, canManage: canManageProjectContent(project.role) } as Scope;
 }
 function assertRequest(signal?: AbortSignal) {
   if (signal?.aborted) throw new ApiError(408, "The Link request was interrupted.");
