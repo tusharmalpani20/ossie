@@ -67,7 +67,7 @@
 .member-row-labels,
 .member-row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr) minmax(
+  grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr) minmax(
       90px,
       0.8fr
     ) minmax(104px, 0.7fr);
@@ -137,6 +137,7 @@
   max-width: 100%;
   font-size: 11px;
 }
+.member-role.admin,
 .member-role.owner,
 .member-avatar.owner {
   background: var(--secondary-background);
@@ -273,7 +274,7 @@
 @media (max-width: 1000px) {
   .member-row-labels,
   .member-row {
-    grid-template-columns: minmax(0, 1.6fr) minmax(100px, 0.9fr) minmax(
+    grid-template-columns: minmax(0, 1.6fr) minmax(160px, 0.9fr) minmax(
         150px,
         1fr
       );
@@ -291,7 +292,7 @@
     gap: 10px;
   }
   .member-search-form .project-search {
-    flex-basis: 100%;
+    flex: 1 1 0;
     min-width: 0;
   }
   .member-search-form > button {
@@ -312,7 +313,10 @@
     display: block;
     grid-row: 3;
   }
-  .member-row > button,
+  .member-row > button {
+    grid-column: 2;
+    grid-row: 2;
+  }
   .member-readonly {
     grid-column: 2;
     grid-row: 3;
@@ -354,4 +358,19 @@
 }
 @media (max-width: 640px) {
   .member-dialog-actions { margin-inline: -16px; padding-inline: 16px; }
+}
+.project-member-role {
+  min-width: 0;
+}
+.member-row .project-member-role {
+  width: min(100%, 172px);
+}
+.member-row .project-member-role [data-slot="select-trigger"] {
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .member-row .project-member-role {
+    grid-column: 1;
+    grid-row: 2;
+  }
 }

@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { InviteMemberIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
@@ -16,8 +17,12 @@ import {
   navigate,
   useBrowserLocation,
 } from "./navigation";
+import { ProjectMemberRole } from "./ProjectMemberRole";
 import { ProjectMemberAction } from "./ProjectMemberAction";
 import {
+  canAssignRoles,
+  isRegularMember,
+  roleName,
   failureMessage,
   type Member,
   type MemberAction,
@@ -79,13 +84,14 @@ export function ProjectMembers({
   const consumedIntent = useRef(false);
   const latestProject = useRef<Project | null>(null);
   const path = `/api/projects/${project.id}`;
-  const canManage = !!current && current.role !== "member" && !error;
-  function openAction(next: MemberAction) {
+  const canManage = !!current && canManageProjectContent(current.role) && !error;
+  const canAssign = canManage && canAssignRoles(current);
+  function openAction(next: MemberAction, trigger?: HTMLElement) {
     setActionError("");
-    dialogTrigger.current =
+    dialogTrigger.current = trigger ?? (
       document.activeElement instanceof HTMLElement
         ? document.activeElement
-        : null;
+        : null);
     setAction(next);
   }
   function closeAction() {
@@ -121,7 +127,12 @@ export function ProjectMembers({
     latestProject.current = next;
     setCurrent(next);
     callbacks.current.onProject(next);
-    if (next.role === "member" && !blocked.current) setAction(null);
+    if (blocked.current) return;
+    setAction(previous => {
+      if (!previous || next.role === "member") return null;
+      if (previous.kind === "add" || canAssignRoles(next)) return previous;
+      return previous.kind === "remove" && isRegularMember(previous.member) ? previous : null;
+    });
   }
   function busyChange(value: boolean) {
     blocked.current = value;
@@ -193,7 +204,7 @@ export function ProjectMembers({
           );
           if (intent) {
             update({ memberAction: "" });
-            if (intent === "transfer" && next.project.role !== "member")
+            if (intent === "transfer" && canAssignRoles(next.project))
               setAction({ kind: "transfer" });
           }
         }
@@ -385,15 +396,20 @@ export function ProjectMembers({
                           <span title={member.email}>{member.email}</span>
                         </div>
                       </div>
-                      <span
-                        className={`member-role ${member.role === "owner" ? "owner" : ""}`}
-                      >
-                        Project {member.role === "owner" ? "Owner" : "Member"}
-                      </span>
+                      {canAssign && member.role !== "owner" ? (
+                        <ProjectMemberRole
+                          label={`Project role for ${member.name}`}
+                          role={member.role}
+                          disabled={busy || loading}
+                          onChange={(role, trigger) => openAction({ kind: "role", member, role }, trigger)}
+                        />
+                      ) : (
+                        <span className={`member-role ${member.role}`}>{roleName(member.role)}</span>
+                      )}
                       <time dateTime={member.joinedAt}>
                         {new Date(member.joinedAt).toLocaleDateString()}
                       </time>
-                      {canManage ? (
+                      {canAssign || (canManage && isRegularMember(member)) ? (
                         <IconButton label={member.role === "owner" ? "Transfer ownership" : `Remove from Project: ${member.name}`}
                           density="compact"
                           variant={member.role === "owner" ? "neutral" : "danger"}
@@ -410,7 +426,7 @@ export function ProjectMembers({
                         </IconButton>
                       ) : (
                         <span className="member-readonly">
-                          Read-only roster
+                          {canManage ? "—" : "Read-only roster"}
                         </span>
                       )}
                     </article>

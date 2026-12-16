@@ -167,7 +167,7 @@ native("Add Screen Library keeps visible selectable images at desktop and narrow
     expect(await evaluate("document.querySelectorAll('.replacement-media-row').length")).toBeGreaterThan(0);
     expect(await evaluate("(()=>{const image=document.querySelector('.replacement-media-row img').getBoundingClientRect(),footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions').getBoundingClientRect();return image.height>0&&image.top<footer.top})()")).toBe(true);
     expect(await evaluate("!!document.querySelector('.project-image-source-heading button')&&!document.querySelector('.project-image-source-heading button').disabled")).toBe(true);
-    expect(await evaluate("(()=>{const footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions'),buttons=[...footer.querySelectorAll('button')].map(button=>button.getBoundingClientRect());return buttons.length===1&&buttons[0].height>=44&&footer.getBoundingClientRect().bottom<=innerHeight})()")).toBe(true);
+    expect(await evaluate("(()=>{const footer=document.querySelector('.demo-screen-insert-dialog .demo-dialog-actions'),buttons=[...footer.querySelectorAll('button')].map(button=>button.getBoundingClientRect());return buttons.length===2&&buttons.every(button=>button.height>=44&&button.left>=0&&button.right<=innerWidth)&&footer.getBoundingClientRect().bottom<=innerHeight})()")).toBe(true);
     await browser("snapshot", "-i"); await browser("click", ".replacement-picker-gallery [data-index=\"0\"] .replacement-media-row");
 
     await browser("wait", "#demo-new-title");
@@ -302,7 +302,7 @@ native("Add Project member modal searches, resets and reviews without sending a 
       expect(await evaluate(`!!${reset}`)).toBe(false);
     }
     await browser("snapshot", "-i"); await browser("click", ".member-candidate");
-    await click("Review member"); await browser("wait", "--text", "Project role: Member");
+    await click("Review member"); await browser("wait", '[role="dialog"] [aria-label="Project role"]');
     expect(await evaluate("Array.from(document.querySelectorAll('[role=dialog] button')).some(b=>(b.getAttribute('aria-label')||b.textContent)==='Add Fixture Candidate to Project'&&!b.disabled)")).toBe(true);
     expect(memberWrites).toBe(0);
     await click("Cancel");

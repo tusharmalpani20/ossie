@@ -1,7 +1,7 @@
 import "./project-action-dialog.css";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { IconButton } from "@ossie/ui/components/icon-button";
-import { InviteMemberIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
+import { InviteMemberIcon, ManageRoleIcon, RemoveMemberIcon, TransferOwnershipIcon } from "@ossie/ui/components/member-action-icons";
 import { BackActionIcon, EditActionIcon, PreviewActionIcon, RefreshAnalyticsIcon, SearchActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@ossie/ui/components/button";
@@ -15,9 +15,14 @@ import {
 import { VirtualList } from "@ossie/ui/components/virtual-list";
 import { CollectionPagination } from "@ossie/ui/components/collection-pagination";
 import { api, ApiError } from "./api";
+import { ProjectMemberRole } from "./ProjectMemberRole";
 import type { Project } from "./projects-api";
 import {
   failureMessage,
+  canAssignRoles,
+  isRegularMember,
+  roleName,
+  type AssignableRole,
   type Candidate,
   type Member,
   type MemberAction,
@@ -44,19 +49,23 @@ export function ProjectMemberAction({
   onRejected: (message: string) => void;
 }) {
   const [selected, setSelected] = useState<Candidate | null>(
-    action.kind === "remove"
-      ? { ...action.member, organizationRole: "member" }
-      : null,
+    "member" in action ? action.member : null,
   );
+  const [role, setRole] = useState<AssignableRole>(action.kind === "role" ? action.role : "member");
+  const canAssign = canAssignRoles(project);
+  const allowed = canAssign || (project.role === "project_admin" && (
+    action.kind === "add" && role === "member" ||
+    action.kind === "remove" && isRegularMember(action.member)
+  ));
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [result, setResult] = useState<MembershipPage<Candidate> | null>(null);
-  const [loading, setLoading] = useState(action.kind !== "remove");
+  const [loading, setLoading] = useState(!("member" in action));
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [review, setReview] = useState(action.kind === "remove");
+  const [review, setReview] = useState("member" in action);
   const [pending, setPending] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [error, setError] = useState("");
@@ -88,6 +97,14 @@ export function ProjectMemberAction({
       candidateSearch.current?.focus();
     }
   }, [review, unknown, retry]);
+  useEffect(() => {
+    // A refreshed roster can withdraw the ability to grant admin access mid-review.
+    if (!blocked && !canAssign && action.kind === "add" && role === "admin") {
+      setReview(false);
+      setRole("member");
+      setError("Your permissions changed. You can only add Project Members.");
+    }
+  }, [action.kind, blocked, canAssign, role]);
   function reviewCandidates() {
     // Ownership is a reviewed pair. A fresh Owner review requires a fresh
     // eligible choice; never expose the previous candidate page as current.
@@ -132,7 +149,7 @@ export function ProjectMemberAction({
     }
   }
   useEffect(() => {
-    if (action.kind === "remove" || blocked) return;
+    if ("member" in action || blocked) return;
     let active = true;
     const token = ++reading.current;
     setLoading(true);
@@ -203,7 +220,7 @@ export function ProjectMemberAction({
       !selected ||
       unknown ||
       ownerChanged ||
-      project.role === "member" ||
+      !allowed ||
       !begin()
     )
       return;
@@ -212,15 +229,17 @@ export function ProjectMemberAction({
       const endpoint =
         action.kind === "transfer"
           ? `${path}/ownership`
-          : action.kind === "remove"
-            ? `${path}/members/${selected.userId}/remove`
-            : `${path}/members`;
+          : action.kind === "add"
+            ? `${path}/members`
+            : `${path}/members/${selected.userId}/${action.kind}`;
       const payload =
         action.kind === "transfer"
           ? { userId: selected.userId, expectedOwnerId: expectedOwner.id }
-          : action.kind === "remove"
-            ? {}
-            : { userId: selected.userId };
+          : action.kind === "add"
+            ? { userId: selected.userId, role }
+            : action.kind === "role"
+              ? { expectedRole: action.member.role, role }
+              : { expectedRole: action.member.role };
       const next = await api<{ project: Project }>(endpoint, payload);
       if (!mounted.current) return;
       callbacks.current.onProject(next.project);
@@ -229,7 +248,9 @@ export function ProjectMemberAction({
           ? `${selected.name} is now the Project Owner. ${expectedOwner.name} remains a direct Project Member.`
           : action.kind === "remove"
             ? `${selected.name} was removed from this Project.`
-            : `${selected.name} was added as a Project Member.`,
+            : action.kind === "role"
+              ? `${selected.name} is now a ${roleName(role)}.`
+              : `${selected.name} was added as a ${roleName(role)}.`,
       );
     } catch (failure) {
       if (!mounted.current) return;
@@ -250,6 +271,11 @@ export function ProjectMemberAction({
           : failureMessage(failure),
       );
       if (conflictProject) callbacks.current.onProject(conflictProject);
+      if ("member" in action && failure instanceof ApiError && [403, 404, 409].includes(failure.status)) {
+        rejectedToParent.current = true;
+        onRejected(failureMessage(failure));
+        return;
+      }
       if (
         failure instanceof ApiError &&
         [401, 403, 404].includes(failure.status)
@@ -287,7 +313,7 @@ export function ProjectMemberAction({
           ? next.project.owner.id === selected.userId
           : action.kind === "remove"
             ? !next.member
-            : !!next.member;
+            : next.member?.role === role;
       remainsUnknown = false;
       if (matches) {
         callbacks.current.onComplete(
@@ -295,9 +321,7 @@ export function ProjectMemberAction({
             ? `Current ownership checked: ${selected.name} is the Project Owner.`
             : action.kind === "remove"
               ? `Current membership checked: ${selected.name} is not a direct Project Member.`
-              : next.member?.role === "owner"
-                ? `Current membership checked: ${selected.name} is the Project Owner.`
-                : `Current membership checked: ${selected.name} is a direct Project Member.`,
+              : `Current membership checked: ${selected.name} is a ${roleName(role)}.`,
         );
       } else {
         setError(
@@ -309,7 +333,12 @@ export function ProjectMemberAction({
           setExpectedOwner(next.project.owner);
           reviewCandidates();
         } else {
-          setReview(action.kind === "remove");
+          if ("member" in action && next.member?.role !== action.member.role) {
+            rejectedToParent.current = true;
+            onRejected("Membership changed. Review the current roster before trying again.");
+            return;
+          }
+          setReview("member" in action);
           setRetry((value) => value + 1);
         }
       }
@@ -330,7 +359,7 @@ export function ProjectMemberAction({
       ? `Remove ${selected?.name} from ${project.name}?`
       : action.kind === "transfer"
         ? "Transfer Project ownership"
-        : "Add a Project Member";
+        : action.kind === "role" ? `Make ${selected?.name} a ${roleName(role)}?` : "Add a Project Member";
   return (
     <Dialog
       open
@@ -347,7 +376,11 @@ export function ProjectMemberAction({
             ? "Remove their direct membership. Organization Admins keep their inherited access."
             : action.kind === "transfer"
               ? `Choose an active Organization member to own ${project.name}. The Project must always have one Owner.`
-              : "Choose a member from your Organization."}
+              : action.kind === "role"
+                ? `This change applies only to ${project.name}.`
+                : review && canAssign
+                  ? `Review their role in ${project.name}.`
+                  : "Choose a member from your Organization."}
         </DialogDescription>
           </header>
           <div className="project-action-body">
@@ -396,15 +429,15 @@ export function ProjectMemberAction({
             <strong>
               {action.kind === "transfer"
                 ? "Proposed Owner"
-                : action.kind === "remove"
-                  ? "Direct member"
+                : "member" in action
+                  ? roleName(action.member.role)
                   : "Selected Organization Member"}
               : {selected.name}
             </strong>
             <span>{selected.email}</span>
           </div>
         )}
-        {action.kind !== "remove" && !review && !unknown && (
+        {!("member" in action) && !review && !unknown && (
           <div className="member-candidates">
             <form
               onSubmit={(event) => {
@@ -489,6 +522,7 @@ export function ProjectMemberAction({
                         disabled={pending || loading}
                         aria-pressed={selected?.userId === person.userId}
                         onClick={() => {
+                          if (selected?.userId !== person.userId) setRole("member");
                           setSelected(person);
                           setError("");
                         }}
@@ -553,11 +587,17 @@ export function ProjectMemberAction({
               </>
             ) : (
               <>
-                <strong>Project role: Member</strong>
+                {action.kind === "add" && canAssign ? (
+                  <ProjectMemberRole label="Project role" role={role} disabled={blocked} onChange={setRole} />
+                ) : (
+                  <strong>{roleName(role)}</strong>
+                )}
                 <p>
-                  {selected?.name} can edit Draft Documents and Demos and upload
-                  Project media. Ownership changes in a separate transfer.
+                  {role === "admin"
+                    ? "Can publish, share and delete content, edit Project details, and add or remove regular members."
+                    : "Can edit Documents and Demos and upload media. Cannot publish, share or delete content."}
                 </p>
+                {selected?.organizationRole === "admin" && <p>Organization Admin access still applies.</p>}
               </>
             )}
           </div>
@@ -581,7 +621,7 @@ export function ProjectMemberAction({
                 !selected ||
                 pending ||
                 ownerChanged ||
-                project.role === "member"
+                !allowed
               }
               onClick={() => setReview(true)}
             >
@@ -589,7 +629,7 @@ export function ProjectMemberAction({
             </IconButton>
           ) : (
             <>
-              {action.kind !== "remove" && (
+              {!("member" in action) && (
                 <IconButton
                   label="Change selection"
                   variant="neutral"
@@ -600,17 +640,25 @@ export function ProjectMemberAction({
                 </IconButton>
               )}
               <IconButton
-                label={pending ? "Saving…" : action.kind === "remove" ? `Remove ${selected?.name}` : action.kind === "transfer" ? `Transfer to ${selected?.name}` : `Add ${selected?.name} to Project`}
+                label={pending ? "Saving…" : {
+                  remove: `Remove ${selected?.name}`,
+                  transfer: `Transfer to ${selected?.name}`,
+                  role: "Confirm role change",
+                  add: `Add ${selected?.name} to Project`,
+                }[action.kind]}
                 variant={action.kind === "remove" ? "danger" : "default"}
                 disabled={
                   !selected ||
                   pending ||
                   ownerChanged ||
-                  project.role === "member"
+                  !allowed
                 }
                 onClick={send}
               >
-                {action.kind === "remove" ? <RemoveMemberIcon /> : action.kind === "transfer" ? <TransferOwnershipIcon /> : <InviteMemberIcon />}
+                {action.kind === "remove" && <RemoveMemberIcon />}
+                {action.kind === "transfer" && <TransferOwnershipIcon />}
+                {action.kind === "role" && <ManageRoleIcon />}
+                {action.kind === "add" && <InviteMemberIcon />}
               </IconButton>
             </>
           )}
