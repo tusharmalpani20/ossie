@@ -181,6 +181,7 @@ native("Projects uses one desktop row and adds reset dynamically without a blank
     await browser('set', 'viewport', String(width), '844');
     await browser('open', server.url.href + '?mode=projects&tab=projects');
     await browser('wait', '--text', 'Create your first Project');
+    await browser('wait', '--text', 'Direct project role');
     const reset = `document.querySelector('button[aria-label="Clear filters"]')`;
     const actions = `document.querySelector('.collection-search-actions')`;
     expect(await evaluate(`!!${reset}`)).toBe(false);

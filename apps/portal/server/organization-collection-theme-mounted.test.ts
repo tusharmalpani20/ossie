@@ -163,27 +163,27 @@ async function chooseFilter(name: string, index: number, queryKey: string, value
 async function phoneFilters(preset: AppearancePresetId, width: number) {
   await open(owner, '/?tab=projects', width); await wait(`document.querySelectorAll('.project-row').length===2&&!document.querySelector('.collection-skeleton')`);
   await focusFilter('Status');
-  await filterGeometry(preset, width, 'active', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
+  await filterGeometry(preset, width, 'active', { Status: 'Active Projects', 'Direct project role': 'Any role', Sort: 'Recently updated' });
   await browser('press', 'Space'); await wait(`!!document.querySelector('[role=option]')`); await browser('press', 'Escape');
   await wait(`document.activeElement?.getAttribute('aria-expanded')==='false'&&document.activeElement?.getAttribute('aria-labelledby')==='project-status-label'`);
   await chooseFilter('Status', 1, 'status', 'deleted', 0);
   await filterGeometry(preset, width, 'deleted', { Status: 'Deleted Projects' });
   await chooseFilter('Status', 0, 'status', 'active', 2);
-  await chooseFilter('Role', 1, 'role', 'owner', 2);
-  await filterGeometry(preset, width, 'owned', { Role: 'Owned by me' });
-  await chooseFilter('Role', 2, 'role', 'project_admin', 0);
-  await chooseFilter('Role', 3, 'role', 'member', 0);
-  await filterGeometry(preset, width, 'shared', { Role: 'Project Member', Sort: 'Recently updated' });
-  await chooseFilter('Role', 0, 'role', 'all', 2);
+  await chooseFilter('Direct project role', 1, 'role', 'owner', 2);
+  await filterGeometry(preset, width, 'owned', { 'Direct project role': 'Owned by me' });
+  await chooseFilter('Direct project role', 2, 'role', 'project_admin', 0);
+  await chooseFilter('Direct project role', 3, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'shared', { 'Direct project role': 'Project Member', Sort: 'Recently updated' });
+  await chooseFilter('Direct project role', 0, 'role', 'all', 2);
   await chooseFilter('Sort', 1, 'sort', 'name', 2);
   expect(collectionReads.at(-1)!.names).toEqual(['Other168 Project', 'Saved168 Project']);
   await chooseFilter('Sort', 0, 'sort', 'updated', 2);
-  await filterGeometry(preset, width, 'restored', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
+  await filterGeometry(preset, width, 'restored', { Status: 'Active Projects', 'Direct project role': 'Any role', Sort: 'Recently updated' });
   await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.project-row')`);
-  await chooseFilter('Role', 3, 'role', 'member', 0);
-  await filterGeometry(preset, width, 'embedded', { Role: 'Project Member', Sort: 'Recently updated' });
+  await chooseFilter('Direct project role', 3, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'embedded', { 'Direct project role': 'Project Member', Sort: 'Recently updated' });
   expect(await evaluate(`!!document.querySelector('#project-status-label')`)).toBe(false);
-  await chooseFilter('Role', 0, 'role', 'all', 2);
+  await chooseFilter('Direct project role', 0, 'role', 'all', 2);
 }
 async function readyProject() {
   await wait(`document.querySelector('.project-overview-panel')?.getAttribute('aria-busy')==='false'&&!!document.querySelector('.project-overview-actions button')`);
@@ -804,15 +804,15 @@ native('actual 200% browser zoom retains keyboard Project filters and original M
       await fonts(preset);
       const zoomed = await zoomMetrics(`${preset}-zoom175-projects`, 640); expect(zoomed.outerHeight).toBe(baselineZoom.outerHeight);
       await focusFilter('Status');
-      await filterGeometry(preset, 640, 'zoom175-active', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
+      await filterGeometry(preset, 640, 'zoom175-active', { Status: 'Active Projects', 'Direct project role': 'Any role', Sort: 'Recently updated' });
       await browser('press', 'Space'); await wait(`document.activeElement?.getAttribute('role')==='option'`); await browser('press', 'Escape');
       await wait(`document.activeElement?.getAttribute('aria-labelledby')==='project-status-label'&&document.activeElement.getAttribute('aria-expanded')==='false'`);
       await chooseFilter('Status', 1, 'status', 'deleted', deletedNames.length);
       expect([...collectionReads.at(-1)!.names].sort()).toEqual(deletedNames);
       await filterGeometry(preset, 640, 'zoom175-deleted', { Status: 'Deleted Projects' });
       await chooseFilter('Status', 0, 'status', 'active', activeCount);
-      await chooseFilter('Role', 3, 'role', 'member', 0); await filterGeometry(preset, 640, 'zoom175-shared', { Role: 'Project Member' });
-      await chooseFilter('Role', 0, 'role', 'all', 2); await chooseFilter('Sort', 1, 'sort', 'name', 2);
+      await chooseFilter('Direct project role', 3, 'role', 'member', 0); await filterGeometry(preset, 640, 'zoom175-shared', { 'Direct project role': 'Project Member' });
+      await chooseFilter('Direct project role', 0, 'role', 'all', 2); await chooseFilter('Sort', 1, 'sort', 'name', 2);
       expect(collectionReads.at(-1)!.names).toEqual(['Other168 Project', 'Saved168 Project']);
       await chooseFilter('Sort', 0, 'sort', 'updated', 2); await filterGeometry(preset, 640, 'zoom175-restored', { Sort: 'Recently updated' });
       await reachable('Saved168 Project', `${preset}-zoom175-project`); await browser('press', 'Enter'); await readyProject();

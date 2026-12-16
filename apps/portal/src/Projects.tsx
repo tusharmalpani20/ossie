@@ -250,7 +250,7 @@ export function ProjectsLibrary({
             />}
             <SelectControl
               id="project-role"
-              label="Role"
+              label="Direct project role"
               value={role}
               options={[
                 { value: "all", label: "Any role" },
