@@ -1,3 +1,4 @@
+import { type ProjectRole } from "@ossie/shared";
 /** Safe broker responses only. Proofs and session credentials never reach the popup. */
 export type Organization = {
   id: string;
@@ -13,7 +14,7 @@ export type Project = {
   name: string;
   slug: string;
   organizationId: string;
-  role: "owner" | "admin" | "member";
+  role: ProjectRole;
   description?: string | null;
 };
 export type ConnectionState = {

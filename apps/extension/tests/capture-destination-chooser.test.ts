@@ -320,3 +320,15 @@ test('expiry during a denial notification suppresses the obsolete access-loss ca
   expect(controller.view.contents).toBeNull();expect(lost).toBe(0);controller.dispose();
  } finally {Date.now=originalNow;}
 });
+
+test('Project Admin can choose a capture destination as an ordinary Organization Member', async () => {
+ const state = connection();
+ state.project!.role = 'project_admin';
+ for (const kind of ['document', 'demo'] as const) {
+  const f = fixtures(kind);
+  const chooser = new CaptureDestinationChooser(state, kind, () => {}, () => {}, f.read);
+  await selected(chooser, f);
+  expect(chooser.view.parent?.id).toBe(f.parent.id);
+  chooser.dispose();
+ }
+});

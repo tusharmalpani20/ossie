@@ -1,3 +1,4 @@
+import { projectRoleLabel } from "@ossie/shared";
 import { useEffect, useRef, useState } from "react";
 import { Check, Search, RefreshCw } from "lucide-react";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
@@ -218,7 +219,7 @@ export function DestinationPicker({
                   {q
                     ? "Try a different search."
                     : kind === "project"
-                      ? "Ask a Project Owner to add you, or open the portal to create a Project."
+                      ? "Ask a Project Owner or Project Admin to add you, or open the portal to create a Project."
                       : "Create or join an Organization in this instance's portal."}
                 </p>
                 {!q && <Button variant="neutral" onClick={onOpenWorkspace}>Open Ossie workspace</Button>}
@@ -251,11 +252,9 @@ export function DestinationPicker({
                     <span className="destination-name">
                       {item.name}
                       <small>
-                        {item.role === "admin"
-                          ? "Organization Admin"
-                          : item.role === "owner"
-                            ? "Project Owner"
-                            : `${noun} Member`}
+                        {kind === "organization" && item.role === "member"
+                          ? "Organization Member"
+                          : projectRoleLabel(item.role)}
                       </small>
                     </span>
                     {selected === item.id ? (

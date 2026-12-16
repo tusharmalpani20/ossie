@@ -1,3 +1,4 @@
+import { isProjectRole } from "@ossie/shared";
 import {validateAnyCaptureEditorHint,validateCaptureDestinationReview,type AnyCaptureEditorHint,type CaptureDestinationReview} from '@ossie/shared';
 import { request } from './runtime-client';
 import { connectionStatus } from './extension-types';
@@ -20,7 +21,7 @@ export class CaptureEditorReviewClient {
   const c=this.connection,id=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
   try{return this.active&&!!c.instance&&c.instance.capture&&c.instance.protocolMajor===1&&!!c.user&&!!c.organization&&!!c.project
    &&[c.instance.id,c.user.id,c.organization.id,c.project.id].every(value=>id.test(value))
-   &&c.project.organizationId===c.organization.id&&['admin','member'].includes(c.organization.role)&&['owner','admin','member'].includes(c.project.role)
+   &&c.project.organizationId===c.organization.id&&['admin','member'].includes(c.organization.role)&&isProjectRole(c.project.role)
    &&normalizeInstanceOrigin(c.instance.origin).origin===c.instance.origin&&Date.parse(c.sessionExpiresAt??'')>Date.now()
    &&!c.pendingSignIn&&!c.exchangeUnknown&&!c.signoutUnknown;}catch{return false;}
  }

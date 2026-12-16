@@ -1,3 +1,4 @@
+import { isProjectRole } from "@ossie/shared";
 import { clearReviewEdits } from "./review-session";
 import { CaptureAdmission } from './capture-admission';
 import { captureStartBinding, matchesCaptureStartBinding } from './capture-start-binding';
@@ -423,7 +424,7 @@ async function editorAuthority(): Promise<CaptureEditorAuthority> {
   if (!value.organization || !value.project || value.project.organizationId !== value.organization.id
     || ![value.instance.id, value.user!.id, value.organization.id, value.project.id].every(id => ids.test(id))
     || !['admin', 'member'].includes(value.organization.role)
-    || !['owner', 'admin', 'member'].includes(value.project.role)) throw new CaptureEditorBrokerError(403);
+    || !isProjectRole(value.project.role)) throw new CaptureEditorBrokerError(403);
   return { scope: { instanceId: value.instance.id, origin: auth.origin, userId: value.user!.id,
     organizationId: value.organization.id, projectId: value.project.id }, credential: auth.credential, expiresAt };
 }

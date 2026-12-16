@@ -1,3 +1,4 @@
+import { isProjectRole } from "@ossie/shared";
 import type { CaptureDestination, CaptureDestinationCollection, CaptureDestinationContent, CaptureParentPage, CaptureEntryPage, CaptureParentChoice, CaptureGapReview, CaptureDestinationReview, CaptureGapNeighbor, CaptureParent, DraftKind } from '@ossie/shared';
 import { connectionStatus, type ConnectionState } from './extension-types';
 import { request } from './runtime-client';
@@ -26,7 +27,7 @@ function context(connection: ConnectionState, kind: DraftKind) {
   sessionExpiresAt, connection.pendingSignIn, connection.exchangeUnknown, connection.signoutUnknown]);
  let available = !!instance && instance.protocolMajor === 1 && instance.capture && !!user && !!organization && !!project
   && [instance.id, user.id, organization.id, project.id].every(canonicalId) && project.organizationId === organization.id
-  && ['admin','member'].includes(organization.role) && ['owner','admin','member'].includes(project.role)
+  && ['admin','member'].includes(organization.role) && isProjectRole(project.role)
   && !!sessionExpiresAt && Date.parse(sessionExpiresAt) > Date.now()
   && !connection.pendingSignIn && !connection.exchangeUnknown && !connection.signoutUnknown;
  try { available &&= !!instance && normalizeInstanceOrigin(instance.origin).origin === instance.origin; }
