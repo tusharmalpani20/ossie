@@ -135,7 +135,7 @@ export function ContentLinkDuplicatePanel(props: Props) {
     <LinkExpiryField value={expiry} onChange={value => { setExpiry(value); setErrors(previous => ({ ...previous, expiry: '' })); }} disabled={locked} error={errors.expiry} inputRef={expiryInput} />
    </form>}
    {operation?.error && <p className="form-error" role="alert">{operation.error}</p>}
-   {readOnly && <p className="content-note">Only a Project Owner or Organization Admin can create Links.</p>}
+   {readOnly && <p className="content-note">Only a Project Owner, Project Admin or Organization Admin can create Links.</p>}
    {!props.online && <p className="content-note">Reconnect to review, create or check this Link.</p>}
    {!duplicate.busy && ((!receipt && needsReview) || !view.verified) && <IconButton label="Refresh published version" variant="neutral" disabled={!props.online || view.loading} onClick={() => void reviewCurrent()}><RefreshCw /></IconButton>}
    {receipt && <section className="document-share-publication"><strong>{receipt.name}</strong>

@@ -378,7 +378,7 @@ export class DemoPublicationController {
       this.publishView({
         phase: "failed",
         publishDenied: true,
-        error: "Publishing requires a Project Owner or Organization Admin.",
+        error: "Publishing requires a Project Owner, Project Admin or Organization Admin.",
       });
       return null;
     }

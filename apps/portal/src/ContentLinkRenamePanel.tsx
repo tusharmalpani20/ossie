@@ -77,7 +77,7 @@ export function ContentLinkRenamePanel({ link, links, onBack }: Props) {
       {(view.error || links.error) && <p className="form-error" role="alert">{view.error || links.error}</p>}
       {links.loading && <p role="status" aria-busy="true">Refreshing Link…</p>}
       {!links.online && <p className="content-note">Reconnect to review, rename or check this Link.</p>}
-      {readOnly && <p className="content-note">Read-only. A Project Owner or Organization Admin can rename Links. Your proposed name is retained.</p>}
+      {readOnly && <p className="content-note">Read-only. A Project Owner, Project Admin or Organization Admin can rename Links. Your proposed name is retained.</p>}
       {!receipt && !links.busy && (needsReview || stale) && <section className="document-share-notice">
         <p>Refresh this Link before saving. Your entered name is kept.</p>
         <IconButton label="Refresh current Link" variant="neutral" disabled={!links.online || links.loading || view.tombstoned} onClick={() => void reviewCurrent()}><RefreshCw /></IconButton>

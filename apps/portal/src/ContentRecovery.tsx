@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
@@ -25,7 +26,7 @@ const date = (value: string) => new Date(value).toLocaleString('en-GB', { timeZo
 /** Deleted rows expose management metadata only; they never open the ordinary Draft. */
 export function ContentRecovery(props: Props) {
   const { project, actorId, query } = props;
-  const canManage = project.role === 'owner' || project.role === 'admin';
+  const canManage = canManageProjectContent(project.role);
   const latest = useRef(props); latest.current = props;
   const allowed = useRef(canManage); allowed.current = canManage;
   const live = useRef(false), sequence = useRef(0), request = useRef<AbortController | null>(null);
@@ -128,7 +129,7 @@ export function ContentRecovery(props: Props) {
     </div></div>
     {!canManage || denied ? <div className="collection-state" role="status">
       <EmptyStateIllustration kind="permission" /><h2>Content recovery is unavailable</h2>
-      <p>A Project Owner or Organization Admin can manage deleted Content.</p>
+      <p>A Project Owner, Project Admin or Organization Admin can manage deleted Content.</p>
       <Button variant="neutral" disabled={busy} onClick={props.onActive}>Back to active</Button>
     </div> : <>
       {!online && <p role="status">You’re offline. Reconnect to review current recovery deadlines.</p>}

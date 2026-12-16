@@ -1,3 +1,4 @@
+import { projectRoleLabel } from "@ossie/shared";
 import { useId } from "react";
 import { ChevronDown, Image, Info, Link2, RotateCw } from "lucide-react";
 import { Button } from "@ossie/ui/components/button";
@@ -47,9 +48,7 @@ const presets: { label: string; access?: Pick<ConnectionPolicy, "tools" | "capab
   } },
 ];
 
-export const projectRole = (role: Project["role"]) => ({
-  admin: "Organization Admin", owner: "Project Owner", member: "Project Member",
-})[role];
+export const projectRole = projectRoleLabel;
 export const projectIncluded = (policy: ConnectionPolicy, id: string) =>
   policy.projects.mode === "all" || policy.projects.projectIds.includes(id);
 export const selectedProjectLabel = (count: number) => `${count} selected ${count === 1 ? "Project" : "Projects"}`;
@@ -128,7 +127,7 @@ export function AgentPolicyFields({ value, directory, disabled, onChange, saveNo
             <span><strong>{tool.title}</strong>
               <small id={helpId}>{toolHelp[id]}
                 {hasMissingAccess && <> {missing.length > 0 && <>Needs {missing.join(", ")}.</>} {sources && <>Needs one of {sources}.</>}</>}
-                {"managesProject" in tool && <> For Organization Admins and Project Owners.</>}
+                {"managesProject" in tool && <> For Project Owners, Project Admins and Organization Admins.</>}
               </small>
             </span>
           </label></li>;

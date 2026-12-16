@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
 import type { ContentLifecycleResult, ContentDuplicateReceipt } from '@ossie/shared';
 import { Button } from '@ossie/ui/components/button';
@@ -19,7 +20,7 @@ export function ContentEditorLifecycle({ project, onBusy, onOpenCopy, ...draft }
   const outcome = useRef<ContentLifecycleResult | null>(null), busy = useRef(false);
   const live = useRef(false);
   const invoker = useRef<HTMLButtonElement | null>(null), surface = useRef<HTMLDivElement>(null);
-  const canManage = project.role === 'owner' || project.role === 'admin';
+  const canManage = canManageProjectContent(project.role);
   const latest = useRef({ draft, onBusy, onOpenCopy }); latest.current = { draft, onBusy, onOpenCopy };
   useLayoutEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const finalFocus = () => invoker.current?.isConnected && !invoker.current.disabled

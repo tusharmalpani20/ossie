@@ -111,7 +111,7 @@ export function ProjectSharedLinksView(props: ProjectSharedLinksViewProps) {
   </ul>
   {!online && <p className="shared-links-notice" role="status">You’re offline. Reconnect, then refresh to confirm current Links. Search and actions are paused.</p>}
   {busy && <p className="shared-links-notice" role="status">Finish or check the current Link operation before changing this collection.</p>}
-  {data && !data.canManage && <p className="shared-links-muted">Read-only access. An Organization Admin or Project Owner manages Links.</p>}
+  {data && !data.canManage && <p className="shared-links-muted">Read-only access. An Organization Admin, Project Admin or Project Owner manages Links.</p>}
   <div className="shared-links-panel">
    <form className="shared-links-filters collection-toolbar" onSubmit={event=>{event.preventDefault();issue({...query,q:searchValue,page:1});}}>
     <Field id={`${id}-search`} label="Search shared links"><div className="shared-links-search"><Search aria-hidden="true" />

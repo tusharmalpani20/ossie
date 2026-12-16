@@ -1,3 +1,4 @@
+import { isProjectRole } from "@ossie/shared";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { Images, Upload, ArrowLeft, RefreshCw } from "lucide-react";
@@ -78,7 +79,7 @@ export function ProjectImageSourcePicker({ projectId, currentAssetId, selected, 
       if (!valid()) return false;
       const project = value.project;
       if (!project || project.id !== projectId || !project.name?.trim() || project.deletedAt ||
-        !["admin", "owner", "member"].includes(project.role))
+        !isProjectRole(project.role))
         throw new ApiError("Project access could not be confirmed.");
       paused.current = false;
       setDenied(false);

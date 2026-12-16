@@ -90,7 +90,7 @@ export function DocumentPublicationDialog({
           <>
             <p className="document-publication-source sr-only">Reviewed saved revision {review.source.revision}.</p>
             {view.stale && <p className="form-error" role="status">The saved source changed. Review it again before publishing.</p>}
-            {view.publishDenied && <p className="content-note">A Project Owner or Organization Admin can publish. You can still inspect content your current access permits.</p>}
+            {view.publishDenied && <p className="content-note">A Project Owner, Project Admin or Organization Admin can publish. You can still inspect content your current access permits.</p>}
             {issues.length ? (
               <section className="document-publication-issues" aria-label="Publication issues">
                 <h3 className="sr-only">{issues.length} issue{issues.length === 1 ? "" : "s"} to fix</h3>

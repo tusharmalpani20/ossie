@@ -1,3 +1,4 @@
+import { canManageProjectContent, isProjectRole } from "@ossie/shared";
 import {
   canonicalDocumentPublicationProposal,
   canonicalDemoPublicationProposal,
@@ -61,7 +62,7 @@ export class SavedPublicationSource {
     private deadline: SavedPublicationSourceDeadline = preparationDeadline,
   ) {}
   canPublish(): boolean {
-    return this.role === "admin" || this.role === "owner";
+    return canManageProjectContent(this.role);
   }
   canRead(): boolean {
     return !this.disposed && this.readable && this.context.canRead();
@@ -189,7 +190,7 @@ export class SavedPublicationSource {
       if (
         !project ||
         project.id !== this.projectId ||
-        !["admin", "owner", "member"].includes(project.role) ||
+        !isProjectRole(project.role) ||
         project.deletedAt ||
         receipt.content.id !== this.contentId ||
         receipt.content.projectId !== this.projectId ||

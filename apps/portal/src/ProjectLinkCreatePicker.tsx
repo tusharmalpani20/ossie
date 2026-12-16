@@ -72,7 +72,7 @@ export function ProjectLinkCreatePicker(props: Props) {
       </header>
       <div className="document-share-body">
         {!props.online && <p role="status" className="content-note">Reconnect, then retry choosing a published copy.</p>}
-        {!props.canManage && <p role="alert" className="content-note">Creating Links requires Project Owner or Organization Admin access.</p>}
+        {!props.canManage && <p role="alert" className="content-note">Creating Links requires Project Owner, Project Admin or Organization Admin access.</p>}
         <ProjectLinkTargetPicker projectId={props.projectId} view={view} selected={selected} disabled={locked}
           onQuery={(query: ProjectLinkTargetsQuery) => { if (!locked) void runtime.current?.load(query); }}
           onSelect={target => void review(target)} />

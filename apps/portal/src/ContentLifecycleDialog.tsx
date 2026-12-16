@@ -77,7 +77,7 @@ export function ContentLifecycleDialog({ open, kind, action, view, online,
     <DialogContent className="content-lifecycle-dialog content-action-dialog" showCloseButton={!locked && !confirmed} finalFocus={finalFocus}>
       <header className="content-action-header"><DialogTitle ref={heading} tabIndex={-1}>{title}</DialogTitle>
       <DialogDescription>
-        {view.accessDenied ? 'A Project Owner or Organization Admin can manage Content deletion and recovery.'
+        {view.accessDenied ? 'A Project Owner, Project Admin or Organization Admin can manage Content deletion and recovery.'
           : locked ? `Keep this review open until the exact ${deleting ? 'deletion' : 'restoration'} result is confirmed.`
           : confirmed ? 'The saved operation outcome and the latest Content state are shown separately.'
           : stale ? 'Your proposal is preserved. Review the current Content before confirming again.'

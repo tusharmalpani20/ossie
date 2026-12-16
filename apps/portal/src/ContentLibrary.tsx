@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { CreateContentIcon, SearchActionIcon, DeleteActionIcon, DuplicateActionIcon } from "@ossie/ui/components/ossie-action-icons";
 import { ClearFiltersButton } from "@ossie/ui/components/clear-filters-button";
@@ -355,7 +356,7 @@ export function ContentLibrary({
   if (
     selected && kind === "demo" && (params.get("history") === "1" || recoveringRestore) && !createOpen
   ) return <DemoHistory key={`${project.id}:${selected}`} contentId={selected} projectId={project.id}
-    actorUserId={actorUserId} canRestore={project.role === "admin" || project.role === "owner"}
+    actorUserId={actorUserId} canRestore={canManageProjectContent(project.role)}
     onEditor={() => update({ history: null, historyPreview: null, demoPreview: null, contentEdit: 1 })}
     onBack={() => update({ history: null, historyPreview: null, demoPreview: null })}
     onAccessLost={loseAccess} checkAuthority={checkAuthority} />;
@@ -371,7 +372,7 @@ export function ContentLibrary({
         contentId={selected}
         projectId={project.id}
         actorUserId={actorUserId}
-        canRestore={project.role === "admin" || project.role === "owner"}
+        canRestore={canManageProjectContent(project.role)}
         onEditor={() =>
           update({ history: null, historyPreview: null, contentEdit: 1 })
         }
@@ -659,7 +660,7 @@ export function ContentLibrary({
       {lifecycleTarget && <ContentLifecycle
         key={`${actorUserId}:${project.id}:${lifecycleTarget}:${kind}`}
         scope={{ contentId: lifecycleTarget, projectId: project.id, organizationId: project.organizationId, kind }}
-        actorId={actorUserId} canManage={project.role === 'admin' || project.role === 'owner'} action="delete"
+        actorId={actorUserId} canManage={canManageProjectContent(project.role)} action="delete"
         finalFocus={finalFocus} checkAuthority={checkAuthority}
         onBusy={value => { blocked.current = value; setBusy(value); }}
         onClose={closeLifecycle}

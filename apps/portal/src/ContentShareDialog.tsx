@@ -608,7 +608,7 @@ export function ContentShareDialog(props: ContentShareDialogProps) {
               )}
               {review && !review.canManage && (
                 <p className="content-note">
-                  Read-only. A Project Owner or Organization Admin can create,
+                  Read-only. A Project Owner, Project Admin or Organization Admin can create,
                   rename and revoke Links.
                 </p>
               )}

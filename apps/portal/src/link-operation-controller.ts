@@ -144,7 +144,7 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
         phase: "failed",
         managementDenied: true,
         error:
-          "Managing public Links requires a Project Owner or Organization Admin.",
+          "Managing public Links requires a Project Owner, Project Admin or Organization Admin.",
       });
       return null;
     }
@@ -232,7 +232,7 @@ export class LinkController<T extends DocumentLinkOperation | DemoLinkOperation>
         phase: "failed",
         managementDenied: true,
         error:
-          "Managing public Links requires a Project Owner or Organization Admin.",
+          "Managing public Links requires a Project Owner, Project Admin or Organization Admin.",
       });
       return null;
     }
