@@ -148,6 +148,8 @@
   white-space: nowrap;
 }
 .project-role-badge {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border: 1px solid var(--border);
   border-radius: 30px;
   padding: 3px 8px;

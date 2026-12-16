@@ -171,16 +171,17 @@ async function phoneFilters(preset: AppearancePresetId, width: number) {
   await chooseFilter('Status', 0, 'status', 'active', 2);
   await chooseFilter('Role', 1, 'role', 'owner', 2);
   await filterGeometry(preset, width, 'owned', { Role: 'Owned by me' });
-  await chooseFilter('Role', 2, 'role', 'member', 0);
-  await filterGeometry(preset, width, 'shared', { Role: 'Shared with me', Sort: 'Recently updated' });
+  await chooseFilter('Role', 2, 'role', 'project_admin', 0);
+  await chooseFilter('Role', 3, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'shared', { Role: 'Project Member', Sort: 'Recently updated' });
   await chooseFilter('Role', 0, 'role', 'all', 2);
   await chooseFilter('Sort', 1, 'sort', 'name', 2);
   expect(collectionReads.at(-1)!.names).toEqual(['Other168 Project', 'Saved168 Project']);
   await chooseFilter('Sort', 0, 'sort', 'updated', 2);
   await filterGeometry(preset, width, 'restored', { Status: 'Active Projects', Role: 'Any role', Sort: 'Recently updated' });
   await open(owner, '/?tab=home', width); await wait(`!!document.querySelector('.project-row')`);
-  await chooseFilter('Role', 2, 'role', 'member', 0);
-  await filterGeometry(preset, width, 'embedded', { Role: 'Shared with me', Sort: 'Recently updated' });
+  await chooseFilter('Role', 3, 'role', 'member', 0);
+  await filterGeometry(preset, width, 'embedded', { Role: 'Project Member', Sort: 'Recently updated' });
   expect(await evaluate(`!!document.querySelector('#project-status-label')`)).toBe(false);
   await chooseFilter('Role', 0, 'role', 'all', 2);
 }
@@ -810,7 +811,7 @@ native('actual 200% browser zoom retains keyboard Project filters and original M
       expect([...collectionReads.at(-1)!.names].sort()).toEqual(deletedNames);
       await filterGeometry(preset, 640, 'zoom175-deleted', { Status: 'Deleted Projects' });
       await chooseFilter('Status', 0, 'status', 'active', activeCount);
-      await chooseFilter('Role', 2, 'role', 'member', 0); await filterGeometry(preset, 640, 'zoom175-shared', { Role: 'Shared with me' });
+      await chooseFilter('Role', 3, 'role', 'member', 0); await filterGeometry(preset, 640, 'zoom175-shared', { Role: 'Project Member' });
       await chooseFilter('Role', 0, 'role', 'all', 2); await chooseFilter('Sort', 1, 'sort', 'name', 2);
       expect(collectionReads.at(-1)!.names).toEqual(['Other168 Project', 'Saved168 Project']);
       await chooseFilter('Sort', 0, 'sort', 'updated', 2); await filterGeometry(preset, 640, 'zoom175-restored', { Sort: 'Recently updated' });

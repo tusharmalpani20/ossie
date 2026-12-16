@@ -76,6 +76,8 @@ function SelectControl({
     </div>
   );
 }
+const roleBadges = { admin: "Org Admin", owner: "Owner", project_admin: "Project Admin", member: "Member" } as const;
+
 export function ProjectsLibrary({
   organization,
   onOpen,
@@ -96,7 +98,7 @@ export function ProjectsLibrary({
   const pageSize = [25, 50, 100].includes(Number(params.get("pageSize")))
     ? Number(params.get("pageSize"))
     : 25;
-  const role = ["owner", "member"].includes(params.get("role") || "")
+  const role = ["owner", "project_admin", "member"].includes(params.get("role") || "")
     ? params.get("role")!
     : "all";
   const status = !embedded && params.get("status") === "deleted" ? "deleted" : "active";
@@ -253,7 +255,8 @@ export function ProjectsLibrary({
               options={[
                 { value: "all", label: "Any role" },
                 { value: "owner", label: "Owned by me" },
-                { value: "member", label: "Shared with me" },
+                { value: "project_admin", label: "Project Admin" },
+                { value: "member", label: "Project Member" },
               ]}
               onChange={(value) => update({ role: value, page: "1" })}
             />
@@ -360,11 +363,7 @@ export function ProjectsLibrary({
                           <p title={project.description || undefined}>{project.description || "No description"}</p>
                         </div>
                         <span className="project-role-badge">
-                          {project.role === "admin"
-                            ? "Admin"
-                            : project.role === "owner"
-                              ? "Owner"
-                              : "Member"}
+                          {roleBadges[project.role]}
                         </span>
                         {embedded ? <>
                           <span className="project-overview-content-counts"><span className="project-overview-mobile-label">Documents / Demos</span>{project.overview ? `${formatCount(project.overview.documents,"Document")} · ${formatCount(project.overview.demos,"Demo")}` : 'Unavailable'}</span>

@@ -8,7 +8,7 @@ describe('Project navigation', () => {
     expect(sections).toContain('links');
     expect(sections).toContain('analytics');
     expect(sections).not.toContain('settings');
-    for (const role of ['admin', 'owner'] as const) expect(projectNavigationItems(role).map(item => item.view)).toContain('settings');
+    for (const role of ['admin', 'owner', 'project_admin'] as const) expect(projectNavigationItems(role).map(item => item.view)).toContain('settings');
   });
   test('section navigation leaves editor and analytics detail query state behind', () => {
     expect(projectSectionPath('project-1', 'documents')).toBe('/projects/project-1?view=documents');

@@ -1,3 +1,4 @@
+import { canManageProjectContent } from "@ossie/shared";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { IconButton } from "@ossie/ui/components/icon-button";
 import { BackActionIcon, CancelChangesActionIcon, SaveChangesActionIcon } from "@ossie/ui/components/ossie-action-icons";
@@ -24,6 +25,7 @@ type Proposal = { name: string; description: string };
 type Attempt =
   { kind: "details"; proposal: Proposal } | { kind: "slug"; slug: string };
 type Conflict = { kind: Attempt["kind"]; current: Project };
+const canControlProject = (project: Project) => project.role === "admin" || project.role === "owner";
 const identity = (project: Project): Proposal => ({
   name: project.name,
   description: project.description,
@@ -88,7 +90,8 @@ export function ProjectSettings({
   const callbacks = useRef({ onProject, onAccessLost });
   callbacks.current = { onProject, onAccessLost };
   const path = `/api/projects/${project.id}`;
-  const canEdit = !!current && current.role !== "member";
+  const canEdit = !!current && canManageProjectContent(current.role);
+  const canControl = !!current && canControlProject(current);
   const dirty =
     !!current &&
     (proposal.name !== current.name ||
@@ -127,6 +130,11 @@ export function ProjectSettings({
   }
   function confirmProject(next: Project) {
     setCurrent(next);
+    if (!canControlProject(next)) {
+      setSlugOpen(false);
+      setSlug(next.slug);
+      setConflict(previous => previous?.kind === "slug" ? null : previous);
+    }
     callbacks.current.onProject(next);
   }
   function focusFields(next: Record<string, string>) {
@@ -200,7 +208,7 @@ export function ProjectSettings({
         const detailsEdited =
           snapshot.proposal.name !== previous.name ||
           snapshot.proposal.description !== previous.description;
-        const slugEdited = snapshot.slug !== previous.slug;
+        const slugEdited = canControlProject(latest) && snapshot.slug !== previous.slug;
         confirmProject(latest);
         // Preserve actual edits, while untouched fields follow the new saved baseline.
         if (changed && !detailsEdited && snapshot.attempt?.kind !== "details")
@@ -324,7 +332,7 @@ export function ProjectSettings({
     }
   }
   async function failureState(failure: unknown, submitted: Attempt) {
-    if (submitted.kind === "details" && failure instanceof ApiError && failure.status === 403) {
+    if (failure instanceof ApiError && failure.status === 403) {
       // A denied management write does not prove loss of Project read access.
       // Keep the save pending until this read confirms the surviving surface.
       const abort = new AbortController();
@@ -335,8 +343,8 @@ export function ProjectSettings({
         if (!mounted.current) return;
         confirmProject(latest);
         setPermissionError(false);
-        setConflict(latest.role !== "member" && current && latest.revision !== current.revision
-          ? {kind: "details", current: latest} : null);
+        setConflict((submitted.kind === "details" ? latest.role !== "member" : canControlProject(latest)) && current && latest.revision !== current.revision
+          ? {kind: submitted.kind, current: latest} : null);
         setError(latest.role === "member"
           ? "Couldn't save Project settings. Check your Project permissions and try again."
           : `Couldn't save Project settings. ${errorMessage(failure)}`);
@@ -418,13 +426,13 @@ export function ProjectSettings({
     return canonical;
   }
   function reviewSlug() {
-    if (!current || !canEdit || blocked || dirty || !slugDirty) return;
+    if (!current || !canControl || blocked || dirty || !slugDirty) return;
     if (!validateSlugProposal()) return;
     setFields({}); setError(""); setSlugOpen(true);
   }
   async function saveSlug(event: FormEvent) {
     event.preventDefault();
-    if (!current || !canEdit || blocked || !slugDirty || !slugOpen) return;
+    if (!current || !canControl || blocked || !slugDirty || !slugOpen) return;
     const canonical = validateSlugProposal();
     if (!canonical) return;
     const submitted: Attempt = { kind: "slug", slug: canonical };
@@ -472,7 +480,9 @@ export function ProjectSettings({
         setSlugOpen(false);
         setConflict(null);
         setNotice(
-          "Your current role allows viewing settings. Ask the Owner or an Organization Admin to make changes.",
+          submitted.kind === "slug"
+            ? "Only the Project Owner and Organization Admins can change the URL."
+            : "Ask the Project Owner, a Project Admin or an Organization Admin to change Project details.",
         );
         return;
       }
@@ -481,6 +491,10 @@ export function ProjectSettings({
           ? latest.name === submitted.proposal.name &&
             latest.description === submitted.proposal.description
           : latest.slug === submitted.slug;
+      if (submitted.kind === "slug" && !canControlProject(latest) && !matches) {
+        setNotice("The URL change was not saved. Ask the Project Owner or an Organization Admin to change the URL.");
+        return;
+      }
       if (matches) {
         if (submitted.kind === "details") setProposal(identity(latest));
         else {
@@ -632,8 +646,8 @@ export function ProjectSettings({
       {!slugOpen && recovery}
       {!canEdit && (
         <p className="project-settings-note">
-          Your role is Member. Ask {current.owner.name} or an Organization Admin
-          to change Project settings.
+          Your role is Member. Ask {current.owner.name}, a Project Admin or an Organization Admin
+          to change Project details.
         </p>
       )}
         <form
@@ -713,15 +727,15 @@ export function ProjectSettings({
             <h3 id="project-slug-label"><Link aria-hidden="true" />URL slug</h3>
             <p>Used for new shared links. Existing link URLs stay unchanged.</p>
             <div>
-              <Input id="project-slug" ref={slugRef} value={canEdit ? slug : current.slug} maxLength={63} aria-label="URL slug"
-                readOnly={!canEdit || blocked || dirty || slugOpen} aria-invalid={!!fields.slug}
+              <Input id="project-slug" ref={slugRef} value={canControl ? slug : current.slug} maxLength={63} aria-label="URL slug"
+                readOnly={!canControl || blocked || dirty || slugOpen} aria-invalid={!!fields.slug}
                 aria-describedby={fieldDescription("project-slug", undefined, fields.slug)}
                 onChange={event => { setSlug(event.target.value); setFields({}); }}
                 onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); reviewSlug(); } }} />
               {fields.slug && <p id="project-slug-error" className="field-error">{fields.slug}</p>}
             </div>
-            {canEdit && dirty && <p>Save or cancel Project details before changing the URL slug.</p>}
-            {canEdit && <div className="project-settings-actions">
+            {canControl && dirty && <p>Save or cancel Project details before changing the URL slug.</p>}
+            {canControl && <div className="project-settings-actions">
               <IconButton type="button" variant="neutral" label="Cancel URL change" disabled={blocked || !slugDirty || slugOpen}
                 onClick={() => { setSlug(current.slug); setFields({}); setError(""); setNotice(""); }}><CancelChangesActionIcon /></IconButton>
               <IconButton type="button" label="Save URL slug" disabled={blocked || dirty || !slugDirty || slugOpen} onClick={reviewSlug}><SaveChangesActionIcon /></IconButton>
@@ -737,9 +751,9 @@ export function ProjectSettings({
               <span className="role-badge">Owner</span>
             </div>
             <p className="project-settings-helper">
-              Organization Admins can also manage this Project.
+              Only the Owner and Organization Admins can transfer ownership.
             </p>
-            {canEdit && (
+            {canControl && (
               <IconButton
                 label="Transfer ownership"
                 variant="neutral"
@@ -750,7 +764,7 @@ export function ProjectSettings({
               </IconButton>
             )}
           </section>
-      {canEdit && (
+      {canControl && (
         <ProjectLifecycle
           projectId={current.id}
           mode="danger"

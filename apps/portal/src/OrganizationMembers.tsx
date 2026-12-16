@@ -303,8 +303,7 @@ export function OrganizationMembers({
       </div>
       <div className="org-members-note">
         <strong>Copy links, send manually:</strong> Invitation links bring
-        people into this Organization. Project Owners add them to a Project
-        after they join.
+        people into this Organization. Project Owners, Project Admins and Organization Admins can add them to a Project after they join.
       </div></>}
       {notice && (
         <div className="org-members-note" role="status">
