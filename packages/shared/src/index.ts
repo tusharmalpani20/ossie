@@ -187,3 +187,4 @@ export { STEP_SCREENSHOT_CAPTURE_HINT_ATTRIBUTE, validateStepScreenshotCaptureTa
 export { validateScopedSearchResult, SCOPED_SEARCH_MAX_QUERY, type ScopedSearchItem, type ScopedSearchResult } from './scoped-search';
 
 export type {ProjectOverviewPublishedGuide} from "./project-overview-workflow";
+export * from "./project-roles";

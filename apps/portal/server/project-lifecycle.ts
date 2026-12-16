@@ -53,7 +53,7 @@ export async function projectLifecycleRoutes(db: SQL, request: Request, auth: Se
   const respond = (data: unknown) => Response.json(data, { headers: { "Cache-Control": "no-store" } });
   if (request.method === "GET" && route[2] === "lifecycle") {
     return respond(await authenticatedMutation(db, auth, async tx => {
-      await projectAccess(tx, auth, id, true, true);
+      await projectAccess(tx, auth, id, "owner", true);
       return await lifecycle(tx, auth, id);
     }));
   }
@@ -70,7 +70,7 @@ export async function projectLifecycleRoutes(db: SQL, request: Request, auth: Se
     }
   }
   return respond(await authenticatedMutation(db, auth, async tx => {
-    await projectAccess(tx, auth, id, true, true);
+    await projectAccess(tx, auth, id, "owner", true);
     const before = await lifecycle(tx, auth, id);
     const conflict = (message: string) => new ApiError(409, message, undefined, { lifecycle: before });
     if (before.project.revision !== body.revision) throw conflict("This Project changed. Review its current state before continuing.");

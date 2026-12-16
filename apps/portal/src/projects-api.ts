@@ -1,3 +1,4 @@
+import { type ProjectRole } from "@ossie/shared";
 export type Project = {
   id: string;
   organizationId: string;
@@ -5,7 +6,7 @@ export type Project = {
   slug: string;
   description: string;
   revision: number;
-  role: "admin" | "owner" | "member";
+  role: ProjectRole;
   owner: { id: string; name: string };
   memberCount: number;
   updatedAt: string;
