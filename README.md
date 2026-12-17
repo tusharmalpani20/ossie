@@ -31,3 +31,7 @@ To capture a workflow, [install and connect Ossie Capture in Chromium](apps/exte
 ## Connect an AI assistant
 
 Connect a compatible AI assistant to find guides or help create and edit them. You choose which Projects and actions it can access. [Set up Agent Connections](docs/agent-connections.md).
+
+## License
+
+Ossie is available under the [MIT License](LICENSE). You can self-host it, modify it privately, and use it commercially. Third-party components retain their own licenses.
